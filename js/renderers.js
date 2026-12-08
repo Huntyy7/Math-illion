@@ -272,7 +272,7 @@ function renderGridHunt(tiles) {
           class="grid-tile"
           data-action="select-tile"
           data-index="${idx}"
-        >${formatMathHtml(tile.html)}</button>
+        ><span class="grid-tile-inner">${formatMathHtml(tile.html)}</span></button>
       `
     )
     .join('');
@@ -379,7 +379,7 @@ export function renderSpellcheckSuggestion(suggestion) {
   return `
     <button
       type="button"
-      class="btn btn-primary"
+      class="btn btn-spellcheck"
       data-action="apply-suggestion"
       data-suggestion="${escapeHtml(suggestion)}"
       style="margin-bottom:0.65rem; padding:0.6rem 0.9rem; font-size:0.95rem;"
