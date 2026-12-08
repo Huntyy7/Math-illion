@@ -1,11 +1,53 @@
 /**
  * Math-illion View Renderers
- * Pure HTML renderers for Home, Question mechanics, Retry/Spellcheck, Feedback, and Review.
+ * Renders Home, Maths-formatted Questions, Grid Hunt with Lock-In, Scientific Calculator & Review.
  */
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
-const OP_KEYS = new Set(['+', '-', '×', '÷', '=', '(', ')', '^', '√', '.', '!']);
-const CLEAR_KEYS = new Set(['⌫', 'C']);
+
+const SCI_KEYS = [
+  { key: 'frac',  label: 'a/b',  cls: 'key-fn' },
+  { key: 'sqrt',  label: '√',    cls: 'key-fn' },
+  { key: 'cbrt',  label: '∛',    cls: 'key-fn' },
+  { key: 'sq',    label: 'x²',   cls: 'key-fn' },
+  { key: 'pow',   label: 'xʸ',   cls: 'key-fn' },
+
+  { key: 'sin',   label: 'sin',  cls: 'key-fn' },
+  { key: 'cos',   label: 'cos',  cls: 'key-fn' },
+  { key: 'tan',   label: 'tan',  cls: 'key-fn' },
+  { key: 'log',   label: 'log',  cls: 'key-fn' },
+  { key: 'ln',    label: 'ln',   cls: 'key-fn' },
+
+  { key: '(',     label: '(',    cls: 'key-op' },
+  { key: ')',     label: ')',    cls: 'key-op' },
+  { key: 'π',     label: 'π',    cls: 'key-fn' },
+  { key: '!',     label: 'x!',   cls: 'key-fn' },
+  { key: 'abs',   label: '|x|',  cls: 'key-fn' },
+
+  { key: 'x',     label: 'x',    cls: 'key-accent' },
+  { key: '=',     label: '=',    cls: 'key-accent' },
+  { key: 'left',  label: '◀',    cls: 'key-op' },
+  { key: 'right', label: '▶',    cls: 'key-op' },
+  { key: 'C',     label: 'C',    cls: 'key-clear' },
+
+  { key: '7',     label: '7',    cls: '' },
+  { key: '8',     label: '8',    cls: '' },
+  { key: '9',     label: '9',    cls: '' },
+  { key: '×',     label: '×',    cls: 'key-op' },
+  { key: '⌫',     label: '⌫',    cls: 'key-clear' },
+
+  { key: '4',     label: '4',    cls: '' },
+  { key: '5',     label: '5',    cls: '' },
+  { key: '6',     label: '6',    cls: '' },
+  { key: '+',     label: '+',    cls: 'key-op' },
+  { key: '÷',     label: '÷',    cls: 'key-op' },
+
+  { key: '1',     label: '1',    cls: '' },
+  { key: '2',     label: '2',    cls: '' },
+  { key: '3',     label: '3',    cls: '' },
+  { key: '−',     label: '−',    cls: 'key-op' },
+  { key: '0',     label: '0',    cls: '' }
+];
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -26,7 +68,102 @@ export function shuffle(list) {
 }
 
 /* =========================================
-   1. Home, Loading & Error Views
+   1. Mathematical Typesetting Formatter
+   ========================================= */
+function renderInlineMathSegment(expr) {
+  let s = String(expr ?? '').trim();
+
+  // Escape HTML first, then transform math tokens safely
+  s = escapeHtml(s);
+
+  // Replace \text{...}
+  s = s.replace(/\\text\{([^{}]+)\}/g, '$1');
+
+  // Replace \sqrt{...}
+  s = s.replace(
+    /\\sqrt\{([^{}]+)\}/g,
+    '<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">$1</span></span>'
+  );
+
+  // Replace \frac{num}{den} (supports nested braces one level deep)
+  for (let pass = 0; pass < 3; pass++) {
+    s = s.replace(
+      /\\frac\{((?:[^{}]|\{[^{}]*\})+)\}\{((?:[^{}]|\{[^{}]*\})+)\}/g,
+      '<span class="math-frac"><span class="math-num">$1</span><span class="math-den">$2</span></span>'
+    );
+  }
+
+  // Superscripts ^{...} and ^n
+  s = s.replace(/\^\{((?:[^{}]|\{[^{}]*\})+)\}/g, '<sup>$1</sup>');
+  s = s.replace(/\^(-?[0-9a-zA-Z]+)/g, '<sup>$1</sup>');
+
+  // Common LaTeX symbols
+  s = s
+    .replace(/\\times/g, '×')
+    .replace(/\\div/g, '÷')
+    .replace(/\\le/g, '≤')
+    .replace(/\\ge/g, '≥')
+    .replace(/\\pi/g, 'π')
+    .replace(/\\circ/g, '°')
+    .replace(/\\sin/g, 'sin')
+    .replace(/\\cos/g, 'cos')
+    .replace(/\\tan/g, 'tan');
+
+  // Italicise standalone variable x outside HTML tags
+  s = s.replace(/(<[^>]+>)|(\bx\b)/g, (match, tag) =>
+    tag ? tag : '<var class="math-var">x</var>'
+  );
+
+  return s;
+}
+
+export function formatMathHtml(text) {
+  const raw = String(text ?? '');
+
+  // If text contains $...$ LaTeX segments, format those cleanly while escaping prose
+  if (raw.includes('$')) {
+    return raw
+      .split(/(\$[^$]+\$)/g)
+      .map((part) => {
+        if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
+          return renderInlineMathSegment(part.slice(1, -1));
+        }
+        return formatPlainMathTokens(escapeHtml(part));
+      })
+      .join('');
+  }
+
+  return formatPlainMathTokens(escapeHtml(raw));
+}
+
+function formatPlainMathTokens(escaped) {
+  let out = escaped;
+
+  // Unicode vulgar fractions -> stacked fractions
+  out = out
+    .replace(/½/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">2</span></span>')
+    .replace(/¾/g, '<span class="math-frac"><span class="math-num">3</span><span class="math-den">4</span></span>')
+    .replace(/⅓/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">3</span></span>')
+    .replace(/⅔/g, '<span class="math-frac"><span class="math-num">2</span><span class="math-den">3</span></span>');
+
+  // Unicode superscripts -> <sup>
+  out = out
+    .replace(/²/g, '<sup>2</sup>')
+    .replace(/³/g, '<sup>3</sup>')
+    .replace(/⁴/g, '<sup>4</sup>')
+    .replace(/⁶/g, '<sup>6</sup>');
+
+  // Standalone variable x in equations (e.g. "x = 5", "2x + 1", "x²")
+  out = out.replace(
+    /(<[^>]+>)|((?<![a-zA-Z])x(?![a-zA-Z]))/g,
+    (match, tag) => (tag ? tag : '<var class="math-var">x</var>')
+  );
+
+  return out;
+}
+
+/* =========================================
+   2. Home, Loading & Error Views
    ========================================= */
 export function renderLoading() {
   return `
@@ -84,7 +221,7 @@ export function renderHome({ stats, totalQuestions, playedToday }) {
 }
 
 /* =========================================
-   2. Question Mechanics & SVG Venn
+   3. Question Mechanics & SVG Venn
    ========================================= */
 function wrapSvgText(text, maxChars = 16) {
   const words = String(text ?? '').split(/\s+/);
@@ -135,38 +272,45 @@ function renderGridHunt(tiles) {
           class="grid-tile"
           data-action="select-tile"
           data-index="${idx}"
-        >${tile.html}</button>
+        >${formatMathHtml(tile.html)}</button>
       `
     )
     .join('');
 
-  return `<div class="grid-hunt" id="grid-hunt">${buttons}</div>`;
+  return `
+    <div class="grid-hunt" id="grid-hunt">${buttons}</div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      id="submit-btn"
+      data-action="submit-answer"
+      disabled
+      style="margin-top:0.85rem;"
+    >
+      Lock in answer
+    </button>
+  `;
 }
 
-function renderEquationKeypad(keys) {
-  const buttons = keys
-    .map((key) => {
-      let extra = '';
-      if (CLEAR_KEYS.has(key)) extra = ' key-clear';
-      else if (OP_KEYS.has(key)) extra = ' key-op';
-      return `
-        <button
-          type="button"
-          class="key-btn${extra}"
-          data-action="key-press"
-          data-key="${escapeHtml(key)}"
-        >${escapeHtml(key)}</button>
-      `;
-    })
-    .join('');
+function renderEquationKeypad() {
+  const buttons = SCI_KEYS.map(
+    (item) => `
+      <button
+        type="button"
+        class="key-btn ${item.cls}"
+        data-action="key-press"
+        data-key="${escapeHtml(item.key)}"
+      >${escapeHtml(item.label)}</button>
+    `
+  ).join('');
 
   return `
-    <div id="math-display" class="math-display is-empty" aria-live="polite">
-      Tap keys to build equation…
+    <div id="math-display" class="math-display sci-display is-empty" aria-live="polite">
+      Build an equation with x…
     </div>
-    <div class="keypad-grid">${buttons}</div>
+    <div class="sci-keypad">${buttons}</div>
     <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer">
-      Lock In Equation
+      Lock in answer
     </button>
   `;
 }
@@ -199,7 +343,7 @@ export function renderQuestion({ question, index, total, tiles = [] }) {
   if (question.type === 'grid_hunt') {
     mechanicHtml = renderGridHunt(tiles);
   } else if (question.type === 'dynamic_eval') {
-    mechanicHtml = renderEquationKeypad(question.keys || []);
+    mechanicHtml = renderEquationKeypad();
   } else {
     const vennHtml =
       question.type === 'venn'
@@ -219,7 +363,7 @@ export function renderQuestion({ question, index, total, tiles = [] }) {
       </div>
 
       <span class="q-type-tag">${escapeHtml(question.typeLabel)} · ${escapeHtml(question.strand)}</span>
-      <h2 class="q-prompt">${escapeHtml(question.prompt)}</h2>
+      <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
 
       ${mechanicHtml}
       <div id="feedback-slot"></div>
@@ -228,17 +372,17 @@ export function renderQuestion({ question, index, total, tiles = [] }) {
 }
 
 /* =========================================
-   3. Spell-Check, Retry Prompt & Final Feedback
+   4. Spell-Check, Retry Prompt & Final Feedback
    ========================================= */
 export function renderSpellcheckSuggestion(suggestion) {
   if (!suggestion) return '';
   return `
     <button
       type="button"
-      class="btn btn-secondary"
+      class="btn btn-primary"
       data-action="apply-suggestion"
       data-suggestion="${escapeHtml(suggestion)}"
-      style="margin-bottom:0.6rem; padding:0.55rem 0.85rem; font-size:0.9rem;"
+      style="margin-bottom:0.65rem; padding:0.6rem 0.9rem; font-size:0.95rem;"
     >
       <span>Did you mean <strong>${escapeHtml(suggestion)}</strong>?</span>
     </button>
@@ -274,11 +418,11 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
 
   let noteHtml = '';
   if (result.rarity === 'mathillion' && question.jackpotNote) {
-    noteHtml = `<p style="margin:0.5rem 0 0; font-size:0.9rem;">${escapeHtml(question.jackpotNote)}</p>`;
+    noteHtml = `<p style="margin:0.5rem 0 0; font-size:0.9rem;">${formatMathHtml(question.jackpotNote)}</p>`;
   } else if (timedOut && result.suggestion) {
     noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
   } else if (result.feedback) {
-    noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(result.feedback)}</p>`;
+    noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">${formatMathHtml(result.feedback)}</p>`;
   }
 
   return `
@@ -301,7 +445,7 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
 }
 
 /* =========================================
-   4. Post-Round Collapsible Review
+   5. Post-Round Collapsible Review
    ========================================= */
 function renderTierBreakdown(question, rarityMeta) {
   if (question.type === 'dynamic_eval') {
@@ -312,7 +456,7 @@ function renderTierBreakdown(question, rarityMeta) {
       return `
         <div class="tier-row">
           <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
-          <span>${escapeHtml(text)}</span>
+          <span>${formatMathHtml(text)}</span>
         </div>
       `;
     }).join('');
@@ -323,7 +467,7 @@ function renderTierBreakdown(question, rarityMeta) {
       const items = (question.tiles || []).filter((t) => t.rarity === key);
       if (!items.length) return '';
       const meta = rarityMeta[key];
-      const joined = items.map((t) => t.html).join(', ');
+      const joined = items.map((t) => formatMathHtml(t.html)).join(', ');
       return `
         <div class="tier-row">
           <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
@@ -345,7 +489,7 @@ function renderTierBreakdown(question, rarityMeta) {
     return `
       <div class="tier-row">
         <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
-        <span>${escapeHtml(display)}</span>
+        <span>${formatMathHtml(display)}</span>
       </div>
     `;
   }).join('');
@@ -357,12 +501,14 @@ export function renderSummary({ history, totalScore, stats, rarityMeta, mode }) 
   const itemsHtml = history
     .map((entry, idx) => {
       const { question, answerDisplay, result, timedOut } = entry;
-      const shownAnswer = timedOut
+      const shownAnswerHtml = timedOut
         ? 'Timed out'
-        : answerDisplay || 'No answer';
+        : answerDisplay
+          ? formatMathHtml(answerDisplay)
+          : 'No answer';
 
       const jackpotHtml = question.jackpotNote
-        ? `<p class="muted" style="margin:0.5rem 0 0.65rem;"><strong>Mathillion note:</strong> ${escapeHtml(question.jackpotNote)}</p>`
+        ? `<p class="muted" style="margin:0.5rem 0 0.65rem;"><strong>Mathillion note:</strong> ${formatMathHtml(question.jackpotNote)}</p>`
         : '';
 
       return `
@@ -373,14 +519,14 @@ export function renderSummary({ history, totalScore, stats, rarityMeta, mode }) 
                 <span class="rarity-badge badge-${result.css}">${escapeHtml(result.label)}</span>
                 <strong style="font-size:0.85rem;">+${result.points} pts</strong>
               </div>
-              <span class="review-preview">Q${idx + 1}: ${escapeHtml(shownAnswer)}</span>
+              <span class="review-preview">Q${idx + 1}: ${shownAnswerHtml}</span>
             </div>
             <span class="review-chevron" aria-hidden="true">▼</span>
           </summary>
 
           <div class="review-body">
-            <p style="margin:0 0 0.5rem;"><strong>${escapeHtml(question.prompt)}</strong></p>
-            ${entry.result.feedback ? `<p class="muted" style="margin:0 0 0.5rem;">${escapeHtml(entry.result.feedback)}</p>` : ''}
+            <p style="margin:0 0 0.5rem;"><strong>${formatMathHtml(question.prompt)}</strong></p>
+            ${entry.result.feedback ? `<p class="muted" style="margin:0 0 0.5rem;">${formatMathHtml(entry.result.feedback)}</p>` : ''}
             ${jackpotHtml}
             ${renderTierBreakdown(question, rarityMeta)}
           </div>
