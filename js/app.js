@@ -1,6 +1,6 @@
 /**
  * Math-illion Main Application Controller
- * Loads question banks, manages round state, scientific calculator tree & Grid Hunt lock-in.
+ * Loads question banks, manages round state, natural-display math keypad & Grid Hunt lock-in.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
@@ -13,6 +13,7 @@ import {
 import {
   escapeHtml,
   shuffle,
+  isMathKeypadQuestion,
   renderLoading,
   renderError,
   renderHome,
@@ -99,7 +100,7 @@ function pickBalancedRound(questions, shuffleFn) {
 }
 
 /* =========================================
-   2. Natural-Display Scientific Calculator Engine
+   2. Natural-Display Math Keypad Engine
    ========================================= */
 function resetCalculator() {
   state.calcRoot = [];
@@ -202,7 +203,6 @@ function handleCalcBackspace() {
     return;
   }
 
-  // At index 0 of a sub-container: unwrap contents back into parent
   const parent = findParentSlot(state.calcRoot, list);
   if (!parent) return;
   const node = parent.parentList[parent.nodeIndex];
@@ -233,7 +233,6 @@ function handleKeypadPress(key) {
   } else if (key === 'right') {
     moveCursorRight();
   } else if (key === 'frac') {
-    // Pull preceding contiguous term into numerator if present
     const { list, index } = state.calcCursor;
     let start = index;
     while (start > 0) {
@@ -300,6 +299,10 @@ function renderCalcListHtml(list) {
   return html;
 }
 
+function isSimpleAtom(str) {
+  return /^[0-9a-zA-Z.]+$/.test(str);
+}
+
 function serializeCalcList(list, forDisplay = false) {
   return list
     .map((node) => {
@@ -307,11 +310,14 @@ function serializeCalcList(list, forDisplay = false) {
       if (node.type === 'frac') {
         const n = serializeCalcList(node.num, forDisplay);
         const d = serializeCalcList(node.den, forDisplay);
+        if (isSimpleAtom(n) && isSimpleAtom(d)) {
+          return `${n}/${d}`;
+        }
         return forDisplay ? `(${n})/(${d})` : `((${n})/(${d}))`;
       }
       if (node.type === 'pow') {
         const b = serializeCalcList(node.body, forDisplay);
-        return `^(${b})`;
+        return isSimpleAtom(b) ? `^${b}` : `^(${b})`;
       }
       if (node.type === 'sqrt') {
         return `√(${serializeCalcList(node.body, forDisplay)})`;
@@ -358,7 +364,7 @@ function updateEquationDisplay() {
   if (!displayEl) return;
 
   if (state.calcRoot.length === 0) {
-    displayEl.textContent = 'Build an equation with x…';
+    displayEl.textContent = displayEl.dataset.emptyLabel || 'Enter your answer…';
     displayEl.classList.add('is-empty');
   } else {
     displayEl.innerHTML = renderCalcListHtml(state.calcRoot);
@@ -467,7 +473,7 @@ function lockStandardInputs() {
 }
 
 function clearInputsForRetry(question) {
-  if (question.type === 'dynamic_eval') {
+  if (isMathKeypadQuestion(question)) {
     resetCalculator();
     updateEquationDisplay();
     return;
@@ -483,6 +489,7 @@ function handleSubmission({ timedOut = false } = {}) {
   if (state.locked) return;
 
   const question = state.roundQuestions[state.currentIndex];
+  const usesMathPad = isMathKeypadQuestion(question);
   let rawInput = null;
   let answerDisplay = '';
 
@@ -492,7 +499,7 @@ function handleSubmission({ timedOut = false } = {}) {
       state.selectedTileIndex !== null ? state.currentTiles[state.selectedTileIndex] : null;
     rawInput = pickedTile;
     answerDisplay = pickedTile ? pickedTile.html : '';
-  } else if (question.type === 'dynamic_eval') {
+  } else if (usesMathPad) {
     const expr = serializeCalcList(state.calcRoot, false).trim();
     if (!timedOut && !expr) return;
     rawInput = expr;
@@ -544,7 +551,7 @@ function handleSubmission({ timedOut = false } = {}) {
     if (submitBtn) submitBtn.disabled = true;
     revealGridTiles(state.selectedTileIndex);
   } else {
-    if (question.type === 'dynamic_eval') {
+    if (usesMathPad) {
       const displayEl = document.getElementById('math-display');
       if (displayEl && state.calcRoot.length > 0) {
         displayEl.innerHTML = renderStaticCalcHtml(state.calcRoot);
