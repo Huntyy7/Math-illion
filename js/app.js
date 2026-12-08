@@ -16,6 +16,7 @@ import {
   renderError,
   renderHome,
   renderQuestion,
+  renderSpellcheckSuggestion,
   renderRetryPrompt,
   renderFeedback,
   renderSummary
@@ -230,15 +231,25 @@ function handleSubmission({ timedOut = false, tileIndex = null } = {}) {
 
   const result = scoreAnswer(question, rawInput, state.config.rarityMeta);
   const feedbackSlot = document.getElementById('feedback-slot');
+  const spellcheckSlot = document.getElementById('spellcheck-slot');
 
-  // If timer is still running and non-grid answer is invalid, wipe input & let user retry
+  // If timer is still running and non-grid answer is invalid, wipe input & prompt retry or spelling fix
   if (!timedOut && question.type !== 'grid_hunt' && result.points === 0) {
     clearInputsForRetry(question);
-    if (feedbackSlot) {
-      feedbackSlot.innerHTML = renderRetryPrompt({
-        submittedText: answerDisplay,
-        result
-      });
+
+    if (result.suggestion) {
+      if (feedbackSlot) feedbackSlot.innerHTML = '';
+      if (spellcheckSlot) {
+        spellcheckSlot.innerHTML = renderSpellcheckSuggestion(result.suggestion);
+      }
+    } else {
+      if (spellcheckSlot) spellcheckSlot.innerHTML = '';
+      if (feedbackSlot) {
+        feedbackSlot.innerHTML = renderRetryPrompt({
+          submittedText: answerDisplay,
+          result
+        });
+      }
     }
     return;
   }
@@ -246,6 +257,8 @@ function handleSubmission({ timedOut = false, tileIndex = null } = {}) {
   // Otherwise lock the question (valid answer, grid tap, or timer expired)
   state.locked = true;
   timer.stop();
+
+  if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
   if (question.type === 'grid_hunt') {
     revealGridTiles(tileIndex);
@@ -283,10 +296,11 @@ function applySpellingSuggestion(suggestion) {
     inputEl.focus();
     inputEl.setSelectionRange(suggestion.length, suggestion.length);
   }
+  const spellcheckSlot = document.getElementById('spellcheck-slot');
+  if (spellcheckSlot) spellcheckSlot.innerHTML = '';
+
   const feedbackSlot = document.getElementById('feedback-slot');
-  if (feedbackSlot) {
-    feedbackSlot.innerHTML = '';
-  }
+  if (feedbackSlot) feedbackSlot.innerHTML = '';
 }
 
 function updateEquationDisplay() {
