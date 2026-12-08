@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "rarityMeta": {
+    "common":     { "label": "Common",               "points": 10,  "css": "common" },
+    "uncommon":   { "label": "Uncommon",             "points": 30,  "css": "uncommon" },
+    "rare":       { "label": "Rare",                 "points": 60,  "css": "rare" },
+    "epic":       { "label": "Epic",                 "points": 85,  "css": "epic" },
+    "mathillion": { "label": "One in a Math-illion", "points": 100, "css": "mythic" },
+    "miss":       { "label": "Miss",                 "points": 0,   "css": "miss" }
+  },
+  "banks": [
+    "data/category_recall.json",
+    "data/number_gen.json",
+    "data/letter_constraint.json",
+    "data/grid_hunt.json",
+    "data/venn.json",
+    "data/dynamic_eval.json"
+  ]
+}
