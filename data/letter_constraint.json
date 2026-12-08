@@ -1,0 +1,229 @@
+[
+  {
+    "id": "Q009",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a GCSE maths topic that contains the letter P",
+    "placeholder": "Contains the letter P...",
+    "jackpotNote": "A Higher-tier GCSE sampling method used to estimate the size of a large population by tagging a first sample and counting tagged individuals in a second sample.",
+    "tiers": {
+      "common": [
+        "Percentages", "Probability", "Pythagoras", "Perimeter",
+        "Proportion", "Prime numbers", "Pie charts", "Powers"
+      ],
+      "uncommon": [
+        "Place value", "Polygons", "Parallel lines", "Pictograms",
+        "Prime factorisation", "Compound interest", "Simple interest",
+        "Multiplication", "Shapes", "Graphs", "Expanding brackets",
+        "Simplifying", "Expressions", "Speed, distance, time",
+        "Plans and elevations", "Plotting coordinates"
+      ],
+      "rare": [
+        "Direct proportion", "Inverse proportion", "Compound measures", "Pressure",
+        "Sampling", "Scatter graphs", "Box plots", "Frequency polygons",
+        "Stem and leaf plots", "Cumulative frequency graphs", "Reverse percentages",
+        "Percentage change", "Repeated percentage change", "Depreciation",
+        "Probability trees", "Probability scale", "Experimental probability",
+        "Theoretical probability", "Sample space", "Quadratic graphs",
+        "Real-life graphs", "Compound shapes", "Similar shapes", "Congruent shapes",
+        "Prisms", "Pyramids", "Spheres", "Parts of a circle", "Improper fractions",
+        "Reciprocals", "Maps and scales", "Area of a trapezium", "Area of a parallelogram"
+      ],
+      "epic": [
+        "Conditional probability", "Independent events", "Expected frequency",
+        "Cubic graphs", "Reciprocal graphs", "Exponential graphs",
+        "Trigonometric graphs", "Graph transformations", "Parabolas",
+        "Perpendicular lines", "Perpendicular bisector", "3D Pythagoras",
+        "Completing the square", "Turning points", "Upper and lower bounds",
+        "Approximation", "Product rule for counting", "Composite functions",
+        "Proof", "Expanding triple brackets", "Graphical inequalities",
+        "Arithmetic progressions", "Geometric progressions", "Parallel vectors",
+        "Midpoints", "Measures of spread", "Extrapolation"
+      ],
+      "mathillion": ["Capture-recapture"]
+    },
+    "aliases": {
+      "percentage": "common", "probabilities": "common",
+      "pythagoras' theorem": "common", "pythagoras theorem": "common", "pythagorean theorem": "common",
+      "perimeters": "common", "proportions": "common", "primes": "common",
+      "pie chart": "common", "powers and roots": "common",
+      "angles in polygons": "uncommon", "regular polygons": "uncommon",
+      "angles in parallel lines": "uncommon", "pictogram": "uncommon",
+      "prime factor decomposition": "uncommon", "prime factors": "uncommon",
+      "multiplying": "uncommon", "2d shapes": "uncommon", "3d shapes": "uncommon",
+      "properties of shapes": "uncommon", "plotting graphs": "uncommon",
+      "linear graphs": "uncommon", "straight line graphs": "uncommon", "line graphs": "uncommon",
+      "expanding": "uncommon", "expanding single brackets": "uncommon", "expanding double brackets": "uncommon",
+      "simplifying expressions": "uncommon", "simplifying algebra": "uncommon",
+      "simplifying fractions": "uncommon", "simplifying ratios": "uncommon",
+      "algebraic expressions": "uncommon", "speed": "uncommon", "plotting points": "uncommon",
+      "compound units": "rare", "force, area and pressure": "rare",
+      "random sampling": "rare", "population sampling": "rare",
+      "scatter plots": "rare", "box and whisker plots": "rare", "boxplots": "rare",
+      "stemplots": "rare", "percentage increase": "rare", "percentage decrease": "rare",
+      "percentage profit": "rare", "percentage loss": "rare", "profit and loss": "rare",
+      "probability tree diagrams": "rare", "sample space diagrams": "rare",
+      "conversion graphs": "rare", "distance-time graphs": "rare", "speed-time graphs": "rare",
+      "velocity-time graphs": "rare", "time series graphs": "rare",
+      "composite shapes": "rare", "compound area": "rare",
+      "volume of prisms": "rare", "surface area of prisms": "rare",
+      "volume of pyramids": "rare", "surface area of pyramids": "rare",
+      "volume of spheres": "rare", "surface area of spheres": "rare", "hemispheres": "rare",
+      "map scales": "rare", "trapezium": "rare", "parallelogram": "rare",
+      "independent probability": "epic", "expected outcomes": "epic",
+      "exponential functions": "epic", "exponential growth": "epic", "exponential decay": "epic",
+      "trig graphs": "epic", "transformations of graphs": "epic", "parabola": "epic",
+      "pythagoras in 3d": "epic", "upper bounds": "epic", "approximating": "epic",
+      "algebraic proof": "epic", "geometric proof": "epic",
+      "graphical simultaneous equations": "epic", "arithmetic progression": "epic",
+      "geometric progression": "epic", "midpoint of a line segment": "epic",
+      "comparing distributions": "epic", "interpolation": "epic",
+      "capture recapture": "mathillion", "capture-recapture method": "mathillion"
+    }
+  },
+  {
+    "id": "Q015",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a geometry word or shape that starts with the letter C",
+    "placeholder": "Starts with C...",
+    "tiers": {
+      "common": ["Circle", "Cube", "Cuboid"],
+      "uncommon": ["Cone", "Cylinder", "Circumference", "Coordinates"],
+      "rare": [
+        "Chord", "Congruent", "Compass", "Cross-section", "Centre",
+        "Corresponding angles", "Co-interior angles", "Capacity",
+        "Centimetre", "Construction"
+      ],
+      "epic": [
+        "Cyclic quadrilateral", "Cosine", "Complementary angles", "Concave",
+        "Convex", "Collinear", "Crescent", "Centroid", "Circumcircle",
+        "Circumcentre", "Conic section", "Cuboctahedron", "Cardioid",
+        "Curvature", "Cubic", "Chevron"
+      ],
+      "mathillion": ["Concentric"]
+    },
+    "aliases": {
+      "concentric circles": "mathillion"
+    }
+  },
+  {
+    "id": "Q016",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "numeric",
+    "prompt": "Write a positive whole number less than 10,000 whose English spelling does NOT contain the letter E",
+    "placeholder": "Enter a whole number",
+    "epicRule": "no_letter_e_lt_10000",
+    "epicSummary": "Any 1000a + b with a ∈ {2, 4, 6} and b ∈ {2, 4, 6, 30, 32, 34, 36, 40, 42, 44, 46, 50, 52, 54, 56, 60, 62, 64, 66}",
+    "jackpotNote": "Forty-two",
+    "tiers": {
+      "common": ["2", "4", "6"],
+      "uncommon": ["30", "40", "50", "60"],
+      "rare": ["32", "34", "36", "44", "46", "52", "54", "56", "62", "64", "66", "2000", "4000", "6000"],
+      "epic": [],
+      "mathillion": ["42"]
+    }
+  },
+  {
+    "id": "Q017",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a unit of measurement that contains the letter L (write the full name, not the abbreviation)",
+    "placeholder": "Full unit name...",
+    "tiers": {
+      "common": ["Litre", "Millilitre", "Millimetre", "Kilometre"],
+      "uncommon": ["Kilogram", "Mile", "Milligram", "Centilitre", "Miles per hour"],
+      "rare": [
+        "Millisecond", "Kilometres per hour", "Square kilometre",
+        "Square millimetre", "Cubic millimetre", "Square mile",
+        "Gallon", "Celsius", "Kelvin", "Calorie", "Volt"
+      ],
+      "epic": [
+        "Light-year", "Pascal", "Joule", "Kilowatt", "Decibel", "Fluid ounce",
+        "Nautical mile", "League", "Millennium", "Cubic kilometre", "Cubic mile",
+        "Kilobyte", "Kilohertz", "Kilonewton", "Microlitre", "Megalitre",
+        "Millibar", "Coulomb", "Tesla", "Lux", "Lumen", "Mole", "Barrel", "Bushel"
+      ],
+      "mathillion": ["Furlong"]
+    }
+  },
+  {
+    "id": "Q018",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a maths word or term that contains a double letter (e.g. \"Addition\")",
+    "placeholder": "Type a maths term...",
+    "tiers": {
+      "common": ["Addition", "Odd", "Parallel", "Symmetry"],
+      "uncommon": ["Square root", "Difference", "Speed", "Mass", "Tree diagram", "Degree"],
+      "rare": [
+        "Venn diagram", "Scatter graph", "Tally chart", "Compass", "Parallelogram",
+        "Proof", "Expression", "Coordinate", "Opposite", "Million", "Millimetre",
+        "Millilitre", "Recurring decimal", "Irrational number"
+      ],
+      "epic": [
+        "Coefficient", "Correlation", "Acceleration", "Upper bound", "Error interval",
+        "Cross-section", "Fibonacci", "Tessellation", "Pressure", "Progression",
+        "Corresponding angles", "Irregular polygon", "Approximation", "Commutative",
+        "Associative", "Class width", "Rearranging formulae", "Questionnaire",
+        "Impossible", "Annulus", "Supplementary angles", "Collinear", "Billion",
+        "Trillion", "Millennium", "Milligram", "Bell curve", "Lattice method"
+      ],
+      "mathillion": ["Googol"]
+    },
+    "aliases": {
+      "googolplex": "mathillion"
+    }
+  },
+  {
+    "id": "Q019",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a maths word or term that contains the letter Q",
+    "placeholder": "Contains the letter Q...",
+    "tiers": {
+      "common": ["Square", "Equals", "Equation", "Quarter"],
+      "uncommon": ["Quadrilateral", "Quadratic", "Sequence", "Frequency", "Equilateral triangle"],
+      "rare": [
+        "Inequality", "Equivalent", "Quadrant", "Quartile", "Interquartile range",
+        "Cumulative frequency", "Simultaneous equations", "Square-based pyramid",
+        "Completing the square", "Questionnaire"
+      ],
+      "epic": [
+        "Quotient", "Equidistant", "Expected frequency", "Relative frequency",
+        "Difference of two squares", "Square brackets", "Cyclic quadrilateral",
+        "Square metre", "Quadrillion", "Quintic", "Squircle", "Quatrefoil",
+        "Equiangular", "Equiprobable"
+      ],
+      "mathillion": ["Q.E.D."]
+    },
+    "aliases": {
+      "qed": "mathillion",
+      "quod erat demonstrandum": "mathillion"
+    }
+  }
+]
