@@ -28,25 +28,51 @@ const SCI_KEYS = [
   { key: '=',     label: '=',    cls: 'key-accent' },
   { key: 'left',  label: '◀',    cls: 'key-op' },
   { key: 'right', label: '▶',    cls: 'key-op' },
-  { key: 'C',     label: 'C',    cls: 'key-clear' },
-
-  { key: '7',     label: '7',    cls: '' },
-  { key: '8',     label: '8',    cls: '' },
-  { key: '9',     label: '9',    cls: '' },
-  { key: '×',     label: '×',    cls: 'key-op' },
   { key: '⌫',     label: '⌫',    cls: 'key-clear' },
 
-  { key: '4',     label: '4',    cls: '' },
-  { key: '5',     label: '5',    cls: '' },
-  { key: '6',     label: '6',    cls: '' },
+  { key: '9',     label: '9',    cls: '' },
+  { key: '8',     label: '8',    cls: '' },
+  { key: '7',     label: '7',    cls: '' },
   { key: '+',     label: '+',    cls: 'key-op' },
+  { key: '−',     label: '−',    cls: 'key-op' },
+
+  { key: '6',     label: '6',    cls: '' },
+  { key: '5',     label: '5',    cls: '' },
+  { key: '4',     label: '4',    cls: '' },
+  { key: '×',     label: '×',    cls: 'key-op' },
   { key: '÷',     label: '÷',    cls: 'key-op' },
 
-  { key: '1',     label: '1',    cls: '' },
-  { key: '2',     label: '2',    cls: '' },
   { key: '3',     label: '3',    cls: '' },
+  { key: '2',     label: '2',    cls: '' },
+  { key: '1',     label: '1',    cls: '' },
+  { key: '0',     label: '0',    cls: '' },
+  { key: 'C',     label: 'C',    cls: 'key-clear' }
+];
+
+const FRACTION_MATH_KEYS = [
+  { key: 'frac',  label: 'a/b',  cls: 'key-fn' },
+  { key: 'sq',    label: 'x²',   cls: 'key-fn' },
+  { key: 'pow',   label: 'xʸ',   cls: 'key-fn' },
+  { key: 'sqrt',  label: '√',    cls: 'key-fn' },
+  { key: '⌫',     label: '⌫',    cls: 'key-clear' },
+
+  { key: '9',     label: '9',    cls: '' },
+  { key: '8',     label: '8',    cls: '' },
+  { key: '7',     label: '7',    cls: '' },
+  { key: 'left',  label: '◀',    cls: 'key-op' },
+  { key: 'right', label: '▶',    cls: 'key-op' },
+
+  { key: '6',     label: '6',    cls: '' },
+  { key: '5',     label: '5',    cls: '' },
+  { key: '4',     label: '4',    cls: '' },
   { key: '−',     label: '−',    cls: 'key-op' },
-  { key: '0',     label: '0',    cls: '' }
+  { key: '.',     label: '.',    cls: 'key-op' },
+
+  { key: '3',     label: '3',    cls: '' },
+  { key: '2',     label: '2',    cls: '' },
+  { key: '1',     label: '1',    cls: '' },
+  { key: '0',     label: '0',    cls: '' },
+  { key: 'C',     label: 'C',    cls: 'key-clear' }
 ];
 
 export function escapeHtml(value) {
@@ -71,21 +97,14 @@ export function shuffle(list) {
    1. Mathematical Typesetting Formatter
    ========================================= */
 function renderInlineMathSegment(expr) {
-  let s = String(expr ?? '').trim();
+  let s = escapeHtml(String(expr ?? '').trim());
 
-  // Escape HTML first, then transform math tokens safely
-  s = escapeHtml(s);
-
-  // Replace \text{...}
   s = s.replace(/\\text\{([^{}]+)\}/g, '$1');
-
-  // Replace \sqrt{...}
   s = s.replace(
     /\\sqrt\{([^{}]+)\}/g,
     '<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">$1</span></span>'
   );
 
-  // Replace \frac{num}{den} (supports nested braces one level deep)
   for (let pass = 0; pass < 3; pass++) {
     s = s.replace(
       /\\frac\{((?:[^{}]|\{[^{}]*\})+)\}\{((?:[^{}]|\{[^{}]*\})+)\}/g,
@@ -93,11 +112,9 @@ function renderInlineMathSegment(expr) {
     );
   }
 
-  // Superscripts ^{...} and ^n
   s = s.replace(/\^\{((?:[^{}]|\{[^{}]*\})+)\}/g, '<sup>$1</sup>');
   s = s.replace(/\^(-?[0-9a-zA-Z]+)/g, '<sup>$1</sup>');
 
-  // Common LaTeX symbols
   s = s
     .replace(/\\times/g, '×')
     .replace(/\\div/g, '÷')
@@ -109,7 +126,6 @@ function renderInlineMathSegment(expr) {
     .replace(/\\cos/g, 'cos')
     .replace(/\\tan/g, 'tan');
 
-  // Italicise standalone variable x outside HTML tags
   s = s.replace(/(<[^>]+>)|(\bx\b)/g, (match, tag) =>
     tag ? tag : '<var class="math-var">x</var>'
   );
@@ -120,7 +136,6 @@ function renderInlineMathSegment(expr) {
 export function formatMathHtml(text) {
   const raw = String(text ?? '');
 
-  // If text contains $...$ LaTeX segments, format those cleanly while escaping prose
   if (raw.includes('$')) {
     return raw
       .split(/(\$[^$]+\$)/g)
@@ -139,6 +154,21 @@ export function formatMathHtml(text) {
 function formatPlainMathTokens(escaped) {
   let out = escaped;
 
+  // Compact numeric fractions like 1/2, 3/4, 5/8 (no spaces around /) -> stacked fractions
+  out = out.replace(
+    /(<[^>]+>)|\b(\d+)\/(\d+)\b/g,
+    (match, tag, num, den) =>
+      tag
+        ? tag
+        : `<span class="math-frac"><span class="math-num">${num}</span><span class="math-den">${den}</span></span>`
+  );
+
+  // Caret exponents like 2^5 or x^3 -> <sup>
+  out = out.replace(
+    /(<[^>]+>)|\^(-?[0-9a-zA-Z]+)/g,
+    (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
+  );
+
   // Unicode vulgar fractions -> stacked fractions
   out = out
     .replace(/½/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">2</span></span>')
@@ -153,7 +183,7 @@ function formatPlainMathTokens(escaped) {
     .replace(/⁴/g, '<sup>4</sup>')
     .replace(/⁶/g, '<sup>6</sup>');
 
-  // Standalone variable x in equations (e.g. "x = 5", "2x + 1", "x²")
+  // Standalone variable x outside HTML tags
   out = out.replace(
     /(<[^>]+>)|((?<![a-zA-Z])x(?![a-zA-Z]))/g,
     (match, tag) => (tag ? tag : '<var class="math-var">x</var>')
@@ -221,43 +251,20 @@ export function renderHome({ stats, totalQuestions, playedToday }) {
 }
 
 /* =========================================
-   3. Question Mechanics & SVG Venn
+   3. Question Mechanics & Venn Diagram
    ========================================= */
-function wrapSvgText(text, maxChars = 16) {
-  const words = String(text ?? '').split(/\s+/);
-  const lines = [];
-  let current = '';
-
-  for (const word of words) {
-    if (current && (current + ' ' + word).length > maxChars) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = current ? `${current} ${word}` : word;
-    }
-  }
-  if (current) lines.push(current);
-  return lines.slice(0, 2);
-}
-
-function renderVennSvg(leftLabel, rightLabel) {
-  const leftLines = wrapSvgText(leftLabel);
-  const rightLines = wrapSvgText(rightLabel);
-
-  const renderLines = (lines, x) =>
-    lines
-      .map((line, i) => `<tspan x="${x}" dy="${i === 0 ? 0 : 14}">${escapeHtml(line)}</tspan>`)
-      .join('');
-
+function renderVennDiagram(leftLabel, rightLabel) {
   return `
+    <div class="venn-headers">
+      <div class="venn-header-col">${formatMathHtml(leftLabel)}</div>
+      <div class="venn-header-col">${formatMathHtml(rightLabel)}</div>
+    </div>
     <div class="venn-wrap">
-      <svg class="venn-svg" viewBox="0 0 320 185" role="img" aria-label="Venn diagram intersection">
-        <text class="venn-label" x="82" y="18">${renderLines(leftLines, 82)}</text>
-        <text class="venn-label" x="238" y="18">${renderLines(rightLines, 238)}</text>
-        <circle class="venn-circle" cx="116" cy="110" r="64" />
-        <circle class="venn-circle" cx="204" cy="110" r="64" />
-        <path class="venn-lens" d="M 160 63.52 A 64 64 0 0 1 160 156.48 A 64 64 0 0 1 160 63.52 Z" />
-        <text x="160" y="116" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">?</text>
+      <svg class="venn-svg" viewBox="0 0 320 148" role="img" aria-label="Venn diagram intersection">
+        <circle class="venn-circle" cx="116" cy="74" r="64" />
+        <circle class="venn-circle" cx="204" cy="74" r="64" />
+        <path class="venn-lens" d="M 160 27.52 A 64 64 0 0 1 160 120.48 A 64 64 0 0 1 160 27.52 Z" />
+        <text x="160" y="80" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">?</text>
       </svg>
     </div>
   `;
@@ -292,8 +299,17 @@ function renderGridHunt(tiles) {
   `;
 }
 
-function renderEquationKeypad() {
-  const buttons = SCI_KEYS.map(
+function renderMathKeypad(question) {
+  const isFullSci = question.type === 'dynamic_eval' || question.inputMode === 'math';
+  const keySet = isFullSci ? SCI_KEYS : FRACTION_MATH_KEYS;
+  const emptyPrompt = isFullSci
+    ? 'Build an equation with x…'
+    : 'Enter your answer…';
+  const submitLabel = question.type === 'dynamic_eval'
+    ? 'Lock in answer'
+    : 'Submit Answer';
+
+  const buttons = keySet.map(
     (item) => `
       <button
         type="button"
@@ -305,12 +321,12 @@ function renderEquationKeypad() {
   ).join('');
 
   return `
-    <div id="math-display" class="math-display sci-display is-empty" aria-live="polite">
-      Build an equation with x…
+    <div id="math-display" class="math-display is-empty" data-empty-label="${escapeHtml(emptyPrompt)}" aria-live="polite">
+      ${escapeHtml(emptyPrompt)}
     </div>
     <div class="sci-keypad">${buttons}</div>
     <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer">
-      Lock in answer
+      ${submitLabel}
     </button>
   `;
 }
@@ -337,19 +353,27 @@ function renderStandardInput(question) {
   `;
 }
 
+export function isMathKeypadQuestion(question) {
+  return (
+    question.type === 'dynamic_eval' ||
+    ['fraction', 'math', 'exponent'].includes(question.inputMode)
+  );
+}
+
 export function renderQuestion({ question, index, total, tiles = [] }) {
   let mechanicHtml = '';
 
   if (question.type === 'grid_hunt') {
     mechanicHtml = renderGridHunt(tiles);
-  } else if (question.type === 'dynamic_eval') {
-    mechanicHtml = renderEquationKeypad();
   } else {
     const vennHtml =
       question.type === 'venn'
-        ? renderVennSvg(question.leftLabel, question.rightLabel)
+        ? renderVennDiagram(question.leftLabel, question.rightLabel)
         : '';
-    mechanicHtml = vennHtml + renderStandardInput(question);
+    const inputHtml = isMathKeypadQuestion(question)
+      ? renderMathKeypad(question)
+      : renderStandardInput(question);
+    mechanicHtml = vennHtml + inputHtml;
   }
 
   return `
@@ -399,7 +423,7 @@ export function renderRetryPrompt({ submittedText, result }) {
     <div class="feedback-box" role="status" aria-live="polite">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
         <span class="rarity-badge badge-miss">Try Again</span>
-        <span class="muted" style="font-size:0.85rem;">“${escapeHtml(submittedText)}”</span>
+        <span class="muted" style="font-size:0.85rem;">“${formatMathHtml(submittedText)}”</span>
       </div>
       <p style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(hint)}</p>
     </div>
