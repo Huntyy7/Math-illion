@@ -166,7 +166,7 @@ function checkEpicRule(ruleName, normValue) {
 }
 
 /* =========================================
-   3. Safe Math Parser & Q008 Equation Grader
+   3. Safe Scientific Math Parser & Q008 Grader
    ========================================= */
 function factorial(n) {
   if (!Number.isInteger(n) || n < 0 || n > 20) return NaN;
@@ -174,6 +174,8 @@ function factorial(n) {
   for (let i = 2; i <= n; i++) acc *= i;
   return acc;
 }
+
+const FUNC_NAMES = new Set(['sin', 'cos', 'tan', 'sqrt', 'cbrt', 'log', 'ln', 'abs']);
 
 function tokenizeMath(expr) {
   const tokens = [];
@@ -198,12 +200,28 @@ function tokenizeMath(expr) {
       continue;
     }
 
+    if (ch === '∛') {
+      tokens.push({ type: 'func', value: 'cbrt' });
+      i++;
+      continue;
+    }
+
+    if (ch === 'π') {
+      tokens.push({ type: 'num', value: Math.PI });
+      i++;
+      continue;
+    }
+
     if (/[a-z]/.test(ch)) {
       let word = '';
       while (i < expr.length && /[a-z]/.test(expr[i])) word += expr[i++];
       if (word === 'x') {
         tokens.push({ type: 'var', value: 'x' });
-      } else if (['sin', 'cos', 'tan', 'sqrt'].includes(word)) {
+      } else if (word === 'pi') {
+        tokens.push({ type: 'num', value: Math.PI });
+      } else if (word === 'e') {
+        tokens.push({ type: 'num', value: Math.E });
+      } else if (FUNC_NAMES.has(word)) {
         tokens.push({ type: 'func', value: word });
       } else {
         return null;
@@ -220,6 +238,7 @@ function tokenizeMath(expr) {
     return null;
   }
 
+  // Insert implicit multiplication (e.g. 2x, 3(x-2), (x-5)(x+2), 2π, 2√x)
   const expanded = [];
   for (let idx = 0; idx < tokens.length; idx++) {
     const cur = tokens[idx];
@@ -233,7 +252,7 @@ function tokenizeMath(expr) {
         cur.type === 'var' ||
         cur.type === 'func' ||
         (cur.type === 'op' && cur.value === '(') ||
-        (cur.type === 'num' && prev.type === 'op' && (prev.value === ')' || prev.value === '!'));
+        (cur.type === 'num' && (prev.type !== 'num'));
       if (prevEndsVal && curStartsVal) {
         expanded.push({ type: 'op', value: '*' });
       }
@@ -317,6 +336,11 @@ function evaluateExpr(rawExpr, xVal) {
         arg = parseAtom();
       }
       if (tok.value === 'sqrt') return arg < 0 ? NaN : Math.sqrt(arg);
+      if (tok.value === 'cbrt') return Math.cbrt(arg);
+      if (tok.value === 'log') return arg <= 0 ? NaN : Math.log10(arg);
+      if (tok.value === 'ln') return arg <= 0 ? NaN : Math.log(arg);
+      if (tok.value === 'abs') return Math.abs(arg);
+
       const rad = (arg * Math.PI) / 180;
       if (tok.value === 'sin') return Math.sin(rad);
       if (tok.value === 'cos') return Math.cos(rad);
@@ -400,6 +424,7 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: `That equation is not true when x = ${target}.` };
   }
 
+  // Guardrail: reject identities
   const testPoints = [-3.7, -1.3, 0.5, 2.3, 7.1, 11.4].filter((v) => v !== target);
   let validPts = 0;
   let equalPts = 0;
@@ -415,16 +440,18 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
   }
 
+  // Jackpot pattern match (e.g. 3^2 + 4^2 = x^2)
+  const simplifiedNorm = norm.replace(/\(([^()]+)\)/g, '$1');
   const patterns = (question.mathillionPatterns || []).map(normalizeEquationString);
-  if (patterns.includes(norm)) {
+  if (patterns.includes(norm) || patterns.includes(simplifiedNorm)) {
     return { rarity: 'mathillion', feedback: 'Exact Pythagorean triple jackpot!' };
   }
 
-  const hasTrig = /(?:sin|cos|tan)/.test(norm);
+  const hasTrigOrLog = /(?:sin|cos|tan|log|ln)/.test(norm);
   const hasFactorial = norm.includes('!');
   const hasExpX = /\^(?:\([^)]*x[^)]*\)|[+-]?x)/.test(norm);
-  if (hasTrig || hasFactorial || hasExpX) {
-    return { rarity: 'epic', feedback: 'Advanced exponential, trig, or factorial equation.' };
+  if (hasTrigOrLog || hasFactorial || hasExpX) {
+    return { rarity: 'epic', feedback: 'Advanced scientific, trig, log, or factorial equation.' };
   }
 
   const lhsUsesX = sideDependsOnX(lhs);
@@ -461,7 +488,7 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'epic', feedback: 'Advanced algebraic fraction equation.' };
   }
 
-  const rootMatch = norm.match(/(?:√|sqrt)\(([^)]+)\)/);
+  const rootMatch = norm.match(/(?:√|∛|sqrt|cbrt)\(([^)]+)\)/);
   if (rootMatch && rootMatch[1].includes('x')) {
     const inner = rootMatch[1];
     const innerFn = (x) => evaluateExpr(inner, x);
@@ -490,7 +517,7 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'rare', feedback: 'Multi-step reciprocal equation.' };
   }
 
-  const simplePower = xSide.match(/^x\^(\d+(?:\.\d+)?)$/);
+  const simplePower = xSide.match(/^x\^\(?(\d+(?:\.\d+)?)\)?$/);
   if (simplePower) {
     const power = Number(simplePower[1]);
     return power <= 3
@@ -498,7 +525,7 @@ function scoreEquation(question, rawInput) {
       : { rarity: 'rare', feedback: 'Higher power equation.' };
   }
 
-  if (/^(?:√x|sqrt\(x\))$/.test(xSide)) {
+  if (/^(?:√x|∛x|sqrt\(x\)|cbrt\(x\))$/.test(xSide)) {
     return { rarity: 'uncommon', feedback: 'Single-step root equation.' };
   }
 
@@ -539,7 +566,6 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
 
   const norm = normalizeInput(trimmed, question.inputMode);
 
-  // 1. Direct tier lookup
   for (const tierKey of TIER_ORDER) {
     const list = question.tiers?.[tierKey] || [];
     if (list.some((ans) => normalizeInput(ans, question.inputMode) === norm)) {
@@ -547,7 +573,6 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     }
   }
 
-  // 2. Alias lookup
   if (question.aliases) {
     for (const [alias, tierKey] of Object.entries(question.aliases)) {
       if (normalizeInput(alias, question.inputMode) === norm) {
@@ -556,12 +581,10 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     }
   }
 
-  // 3. Rule-based Epic fallback
   if (question.epicRule && checkEpicRule(question.epicRule, norm)) {
     return buildResult('epic', rarityMeta);
   }
 
-  // 4. Close spelling match check for text prompts
   const suggestion = findSpellingSuggestion(question, norm);
   return buildResult(
     'miss',
