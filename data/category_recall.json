@@ -1,0 +1,439 @@
+[
+  {
+    "id": "Q001",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a 2D shape",
+    "placeholder": "Type a 2D shape...",
+    "jackpotNote": "A never-ending, infinitely complex geometric pattern that looks similar to itself no matter how far you zoom in.",
+    "tiers": {
+      "common": ["Square", "Circle", "Triangle", "Rectangle", "Pentagon", "Hexagon", "Octagon", "Oval", "Star"],
+      "uncommon": [
+        "Semicircle", "Trapezium", "Parallelogram", "Rhombus", "Kite", "Heptagon",
+        "Nonagon", "Decagon", "Equilateral triangle", "Isosceles triangle",
+        "Scalene triangle", "Right-angled triangle", "Quarter circle", "Crescent", "Heart", "Cross"
+      ],
+      "rare": [
+        "Quadrilateral", "Polygon", "Ellipse", "Sector", "Segment", "Arrowhead",
+        "Hendecagon", "Dodecagon", "Annulus", "Oblong", "Obtuse-angled triangle",
+        "Acute-angled triangle", "Isosceles trapezium", "Right-angled trapezium",
+        "Chevron", "Pentagram", "Hexagram", "Octagram", "Teardrop"
+      ],
+      "epic": [
+        "Tridecagon", "Tetradecagon", "Pentadecagon", "Hexadecagon", "Heptadecagon",
+        "Octadecagon", "Enneadecagon", "Icosagon", "Triacontagon", "Pentacontagon",
+        "Hectogon", "Chiliagon", "Myriagon", "Megagon", "Apeirogon",
+        "Cyclic quadrilateral", "Regular polygon", "Irregular polygon",
+        "Convex polygon", "Concave polygon", "Stadium", "Lens", "Trefoil",
+        "Quatrefoil", "Lune", "Lozenge", "Squircle", "Cardioid",
+        "Reuleaux triangle", "Domino", "Tetromino", "Pentomino",
+        "Golden rectangle", "Golden triangle", "Koch snowflake", "Sierpinski triangle"
+      ],
+      "mathillion": ["Fractal"]
+    },
+    "aliases": {
+      "5-gon": "common", "6-gon": "common", "8-gon": "common",
+      "semi-circle": "uncommon", "half circle": "uncommon", "half-circle": "uncommon",
+      "trapezoid": "uncommon", "diamond": "uncommon", "septagon": "uncommon", "7-gon": "uncommon",
+      "enneagon": "uncommon", "9-gon": "uncommon", "10-gon": "uncommon",
+      "right triangle": "uncommon", "right angled triangle": "uncommon",
+      "quadrant": "uncommon", "quarter-circle": "uncommon", "crescent moon": "uncommon", "plus": "uncommon",
+      "tetragon": "rare", "quadrangle": "rare", "4-gon": "rare",
+      "circular sector": "rare", "circular segment": "rare",
+      "dart": "rare", "concave kite": "rare", "delta": "rare", "deltoid": "rare",
+      "undecagon": "rare", "11-gon": "rare", "11-sided polygon": "rare",
+      "12-gon": "rare", "12-sided polygon": "rare", "ring": "rare",
+      "obtuse triangle": "rare", "obtuse angled triangle": "rare",
+      "acute triangle": "rare", "acute angled triangle": "rare",
+      "isosceles trapezoid": "rare", "right trapezium": "rare", "right trapezoid": "rare",
+      "5-pointed star": "rare", "five-pointed star": "rare",
+      "6-pointed star": "rare", "six-pointed star": "rare",
+      "8-pointed star": "rare", "eight-pointed star": "rare", "drop": "rare",
+      "triskaidecagon": "epic", "13-gon": "epic", "tetrakaidecagon": "epic", "14-gon": "epic",
+      "pentakaidecagon": "epic", "15-gon": "epic", "hexakaidecagon": "epic", "16-gon": "epic",
+      "heptakaidecagon": "epic", "17-gon": "epic", "octakaidecagon": "epic", "18-gon": "epic",
+      "nonadecagon": "epic", "enneakaidecagon": "epic", "19-gon": "epic",
+      "20-gon": "epic", "30-gon": "epic", "50-gon": "epic", "hecatontagon": "epic",
+      "100-gon": "epic", "1000-gon": "epic", "10000-gon": "epic", "1000000-gon": "epic",
+      "infinite-sided polygon": "epic", "non-convex polygon": "epic",
+      "discorectangle": "epic", "obround": "epic", "capsule": "epic",
+      "vesica piscis": "epic", "clover": "epic",
+      "koch island": "epic", "koch star": "epic",
+      "sierpinski gasket": "epic", "sierpinski sieve": "epic",
+      "fractals": "mathillion"
+    }
+  },
+  {
+    "id": "Q003",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Statistics",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a type of diagram used to represent data (e.g. Bar chart)",
+    "placeholder": "Type a data diagram...",
+    "jackpotNote": "A circular chart invented by Florence Nightingale in 1858 where every slice shares the same angle but varies in radius to show size.",
+    "tiers": {
+      "common": ["Bar chart", "Pie chart", "Line graph"],
+      "uncommon": ["Pictogram", "Scatter graph", "Tally chart", "Two-way table", "Tree diagram"],
+      "rare": [
+        "Venn diagram", "Histogram", "Stem and leaf diagram", "Box plot",
+        "Cumulative frequency graph", "Frequency polygon", "Time series graph",
+        "Frequency tree", "Frequency table", "Dot plot"
+      ],
+      "epic": [
+        "Dual bar chart", "Composite bar chart", "Back-to-back stem and leaf diagram",
+        "Vertical line graph", "Population pyramid", "Sankey diagram", "Flow chart",
+        "Timeline", "Carroll diagram", "Donut chart", "Area chart", "Choropleth map",
+        "Bubble chart", "Radar chart", "Heatmap", "Word cloud", "Gantt chart",
+        "Funnel chart", "Waterfall chart", "Treemap", "Sunburst chart", "Waffle chart",
+        "Lollipop chart", "Gauge chart", "Pyramid chart", "Contour map",
+        "Dot density map", "Proportional symbol map", "Cartogram", "Candlestick chart",
+        "Network diagram", "Step chart", "Euler diagram"
+      ],
+      "mathillion": ["Nightingale rose diagram"]
+    },
+    "aliases": {
+      "bar graph": "common", "column chart": "common", "column graph": "common",
+      "pie graph": "common", "circle graph": "common", "line chart": "common",
+      "pictograph": "uncommon", "picture graph": "uncommon", "picture chart": "uncommon",
+      "scatter diagram": "uncommon", "scatter plot": "uncommon", "scatterplot": "uncommon",
+      "tally table": "uncommon", "two way table": "uncommon", "contingency table": "uncommon",
+      "probability tree": "uncommon", "probability tree diagram": "uncommon",
+      "venn chart": "rare", "stem-and-leaf diagram": "rare", "stem and leaf plot": "rare", "stemplot": "rare",
+      "box and whisker plot": "rare", "box-and-whisker diagram": "rare", "box diagram": "rare", "boxplot": "rare",
+      "cumulative frequency curve": "rare", "cumulative frequency diagram": "rare",
+      "cumulative frequency polygon": "rare", "ogive": "rare",
+      "time-series graph": "rare", "time series chart": "rare",
+      "frequency tree diagram": "rare", "frequency chart": "rare", "dot chart": "rare", "line plot": "rare",
+      "comparative bar chart": "epic", "double bar chart": "epic", "side-by-side bar chart": "epic",
+      "stacked bar chart": "epic", "compound bar chart": "epic",
+      "back to back stem and leaf plot": "epic", "back-to-back stemplot": "epic",
+      "vertical line chart": "epic", "stick graph": "epic",
+      "age-sex pyramid": "epic", "age structure diagram": "epic",
+      "sankey chart": "epic", "flowchart": "epic", "chronological chart": "epic", "carroll table": "epic",
+      "doughnut chart": "epic", "ring chart": "epic", "area graph": "epic", "stacked area chart": "epic",
+      "choropleth": "epic", "bubble plot": "epic", "bubble graph": "epic",
+      "spider chart": "epic", "spider diagram": "epic", "web chart": "epic", "star plot": "epic",
+      "heat map": "epic", "tag cloud": "epic", "funnel diagram": "epic", "bridge chart": "epic",
+      "tree map": "epic", "sunburst diagram": "epic", "multilevel pie chart": "epic",
+      "square pie chart": "epic", "lollipop plot": "epic", "dial chart": "epic",
+      "speedometer chart": "epic", "triangle chart": "epic", "contour plot": "epic",
+      "isoline map": "epic", "dot distribution map": "epic", "graduated symbol map": "epic",
+      "candlestick graph": "epic", "network graph": "epic", "node-link diagram": "epic", "step line graph": "epic",
+      "coxcomb chart": "mathillion", "polar area diagram": "mathillion",
+      "rose chart": "mathillion", "rose diagram": "mathillion"
+    }
+  },
+  {
+    "id": "Q004",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a type of number",
+    "placeholder": "Type a number type...",
+    "jackpotNote": "An ancient number system using Latin letters (I, V, X, L, C, D, M) instead of digits, with no symbol for zero.",
+    "tiers": {
+      "common": ["Prime number", "Even number", "Odd number", "Square number"],
+      "uncommon": ["Cube number", "Integer", "Fraction", "Decimal", "Negative number", "Positive number", "Whole number"],
+      "rare": [
+        "Triangular number", "Rational number", "Irrational number", "Real number",
+        "Natural number", "Composite number", "Mixed number", "Improper fraction",
+        "Proper fraction", "Recurring decimal", "Terminating decimal", "Fibonacci number", "Surd"
+      ],
+      "epic": [
+        "Imaginary number", "Complex number", "Directed number", "Unit fraction",
+        "Equivalent fraction", "Algebraic fraction", "Decimal fraction", "Cardinal number",
+        "Ordinal number", "Binary number", "Hexadecimal number", "Denary number",
+        "Octal number", "Palindromic number", "Perfect number", "Pentagonal number",
+        "Hexagonal number", "Tetrahedral number", "Fermat number", "Mersenne number",
+        "Twin prime", "Semiprime", "Happy number", "Amicable number", "Abundant number",
+        "Deficient number", "Algebraic number", "Transcendental number"
+      ],
+      "mathillion": ["Roman numeral"]
+    },
+    "aliases": {
+      "prime": "common", "primes": "common", "even": "common", "evens": "common",
+      "odd": "common", "odds": "common", "square": "common", "squares": "common", "perfect square": "common",
+      "cube": "uncommon", "cubes": "uncommon", "perfect cube": "uncommon", "integers": "uncommon",
+      "fractions": "uncommon", "decimals": "uncommon", "decimal number": "uncommon",
+      "negative": "uncommon", "negatives": "uncommon", "minus number": "uncommon",
+      "positive": "uncommon", "positives": "uncommon", "plus number": "uncommon",
+      "whole": "uncommon", "whole numbers": "uncommon",
+      "triangle number": "rare", "triangular": "rare", "triangle numbers": "rare",
+      "rational": "rare", "rationals": "rare", "irrational": "rare", "irrationals": "rare",
+      "real": "rare", "reals": "rare", "natural": "rare", "naturals": "rare",
+      "counting number": "rare", "counting numbers": "rare", "composite": "rare", "composites": "rare",
+      "mixed fraction": "rare", "mixed numbers": "rare", "top-heavy fraction": "rare", "top heavy fraction": "rare",
+      "common fraction": "rare", "vulgar fraction": "rare", "repeating decimal": "rare",
+      "exact decimal": "rare", "fibonacci": "rare", "surds": "rare", "radical": "rare",
+      "imaginary": "epic", "imaginary numbers": "epic", "complex": "epic", "complex numbers": "epic",
+      "signed number": "epic", "unit fractions": "epic", "equivalent fractions": "epic",
+      "algebraic fractions": "epic", "decimal fractions": "epic", "cardinal": "epic", "cardinals": "epic",
+      "ordinal": "epic", "ordinals": "epic", "binary": "epic", "base 2 number": "epic", "base-2 number": "epic",
+      "hexadecimal": "epic", "hex number": "epic", "base 16 number": "epic",
+      "base 10 number": "epic", "base-10 number": "epic", "octal": "epic", "base 8 number": "epic",
+      "palindrome number": "epic", "palindrome": "epic", "perfect numbers": "epic",
+      "pentagonal": "epic", "hexagonal": "epic", "triangular pyramidal number": "epic",
+      "fermat prime": "epic", "mersenne prime": "epic", "twin primes": "epic",
+      "semi-prime": "epic", "biprime": "epic", "happy numbers": "epic", "amicable numbers": "epic",
+      "excessive number": "epic", "defective number": "epic", "algebraic numbers": "epic",
+      "transcendental": "epic", "transcendental numbers": "epic",
+      "roman numerals": "mathillion"
+    }
+  },
+  {
+    "id": "Q005",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a mathematical symbol (must give the name and not the symbol itself)",
+    "placeholder": "Type the symbol's name...",
+    "jackpotNote": "The horizontal line between the numerator and denominator in a fraction, or drawn over digits in a recurring decimal.",
+    "tiers": {
+      "common": ["Plus", "Minus", "Multiply", "Divide", "Equals"],
+      "uncommon": ["Percentage", "Decimal point", "Pi", "Square root", "Brackets", "Greater than", "Less than", "Infinity"],
+      "rare": [
+        "Not equal to", "Greater than or equal to", "Less than or equal to",
+        "Approximately equal to", "Degree", "Angle", "Ratio", "Cube root",
+        "Plus or minus", "Theta", "Therefore", "Parallel"
+      ],
+      "epic": [
+        "Perpendicular", "Congruent", "Similar", "Identical to", "Proportional to",
+        "Factorial", "Sigma", "Delta", "Alpha", "Beta", "Gamma", "Phi", "Element of",
+        "Not an element of", "Union", "Intersection", "Empty set", "Subset",
+        "Universal set", "Because", "Prime", "Modulus", "Square brackets",
+        "Curly brackets", "Asterisk", "Caret", "Slash", "Obelus"
+      ],
+      "mathillion": ["Vinculum"]
+    },
+    "aliases": {
+      "plus sign": "common", "addition sign": "common", "minus sign": "common",
+      "subtraction sign": "common", "take away sign": "common",
+      "multiplication sign": "common", "times sign": "common", "division sign": "common",
+      "equals sign": "common", "equal sign": "common",
+      "percent": "uncommon", "percentage sign": "uncommon", "percent sign": "uncommon",
+      "point": "uncommon", "dot": "uncommon", "pi symbol": "uncommon", "pi sign": "uncommon",
+      "square root sign": "uncommon", "radical": "uncommon", "radical sign": "uncommon",
+      "parentheses": "uncommon", "round brackets": "uncommon",
+      "greater than sign": "uncommon", "more than sign": "uncommon",
+      "less than sign": "uncommon", "fewer than sign": "uncommon",
+      "infinity sign": "uncommon", "infinity symbol": "uncommon",
+      "not equals": "rare", "does not equal": "rare", "inequality sign": "rare",
+      "more than or equal to": "rare", "fewer than or equal to": "rare",
+      "approximately": "rare", "roughly equal to": "rare",
+      "degrees": "rare", "degree sign": "rare", "degree symbol": "rare",
+      "angle sign": "rare", "angle symbol": "rare", "colon": "rare", "ratio sign": "rare",
+      "cube root sign": "rare", "plus-minus": "rare", "plus minus sign": "rare",
+      "theta symbol": "rare", "therefore sign": "rare", "parallel lines": "rare", "parallel to": "rare",
+      "perpendicular to": "epic", "right angle sign": "epic",
+      "congruent to": "epic", "congruence sign": "epic", "similar to": "epic", "tilde": "epic",
+      "identity": "epic", "identity sign": "epic", "triple bar": "epic",
+      "proportionality sign": "epic", "varies as": "epic", "exclamation mark": "epic",
+      "summation": "epic", "summation sign": "epic", "sum of": "epic", "change in": "epic",
+      "golden ratio": "epic", "member of": "epic", "belongs to": "epic",
+      "not a member of": "epic", "does not belong to": "epic", "union of sets": "epic",
+      "intersect": "epic", "intersection of sets": "epic", "null set": "epic", "subset of": "epic",
+      "xi": "epic", "curly e": "epic", "because sign": "epic", "apostrophe": "epic", "dash": "epic",
+      "absolute value": "epic", "vertical bars": "epic", "box brackets": "epic",
+      "braces": "epic", "set brackets": "epic", "star": "epic", "hat": "epic",
+      "power sign": "epic", "exponent sign": "epic", "forward slash": "epic",
+      "solidus": "epic", "fraction slash": "epic", "classical division sign": "epic",
+      "fraction bar": "mathillion", "fraction line": "mathillion"
+    }
+  },
+  {
+    "id": "Q006",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a 3D shape",
+    "placeholder": "Type a 3D shape...",
+    "tiers": {
+      "common": ["Cube", "Cuboid"],
+      "uncommon": ["Sphere", "Cylinder", "Cone", "Pyramid", "Prism"],
+      "rare": [
+        "Triangular prism", "Hemisphere", "Tetrahedron", "Pentagonal prism",
+        "Hexagonal prism", "Octahedron", "Dodecahedron", "Icosahedron",
+        "Frustum", "Torus"
+      ],
+      "epic": [
+        "Heptagonal prism", "Octagonal prism", "Nonagonal prism", "Decagonal prism",
+        "Dodecagonal prism", "Rectangular-based pyramid", "Pentagonal-based pyramid",
+        "Hexagonal-based pyramid", "Heptagonal-based pyramid", "Octagonal-based pyramid",
+        "Decagonal-based pyramid", "Square frustum", "Polyhedron", "Regular polyhedron",
+        "Irregular polyhedron", "Ellipsoid", "Right prism", "Oblique prism",
+        "Oblique cone", "Oblique cylinder", "Parallelepiped", "Rhombohedron",
+        "Triangular bipyramid", "Square bipyramid", "Pentagonal bipyramid", "Antiprism",
+        "Wedge", "Capsule", "Spherical cap", "Spherical wedge", "Helix",
+        "Mobius strip", "Klein bottle", "Cuboctahedron", "Truncated tetrahedron",
+        "Truncated cube"
+      ],
+      "mathillion": ["Truncated icosahedron"]
+    },
+    "aliases": {
+      "rectangular prism": "common", "ball": "uncommon",
+      "square-based pyramid": "uncommon", "square based pyramid": "uncommon",
+      "half sphere": "rare", "triangular-based pyramid": "rare", "triangular based pyramid": "rare",
+      "conical frustum": "rare", "truncated cone": "rare", "doughnut": "rare", "donut": "rare",
+      "truncated pyramid": "epic", "platonic solid": "epic", "spheroid": "epic",
+      "spherocylinder": "epic", "dome": "epic", "coil": "epic", "spiral": "epic",
+      "möbius strip": "epic",
+      "buckyball": "mathillion", "fullerene": "mathillion", "football polyhedron": "mathillion"
+    }
+  },
+  {
+    "id": "Q020",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Algebra",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a maths word or term used in Algebra",
+    "placeholder": "Type an algebra term...",
+    "tiers": {
+      "common": ["Equation", "Formula", "Expression", "Variable"],
+      "uncommon": ["Term", "Brackets", "Simplify", "Expand", "Factorise", "Substitute"],
+      "rare": [
+        "Coefficient", "Constant", "Linear", "Quadratic", "Simultaneous equations",
+        "Inequality", "Sequence", "Nth term", "Gradient", "Intercept",
+        "Function", "Rearranging", "Solution", "Identity"
+      ],
+      "epic": [
+        "Cubic", "Quartic", "Reciprocal", "Exponential", "Surd", "Discriminant",
+        "Completing the square", "Asymptote", "Parabola", "Hyperbola", "Domain",
+        "Inverse function", "Composite function", "Iteration", "Arithmetic progression",
+        "Geometric progression", "Binomial", "Turning point", "Algebraic proof",
+        "Commutative", "Distributive"
+      ],
+      "mathillion": ["Polynomial"]
+    }
+  },
+  {
+    "id": "Q021",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Probability & Statistics",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a maths word or term used in Probability or Statistics",
+    "placeholder": "Type a probability/stats term...",
+    "tiers": {
+      "common": ["Probability", "Likely", "Unlikely", "Impossible", "Certain"],
+      "uncommon": ["Mean", "Median", "Mode", "Range", "Average", "Chance"],
+      "rare": [
+        "Even chance", "Random", "Outcome", "Event", "Bias", "Fair", "Frequency",
+        "Sample", "Correlation", "Outlier", "Quartile", "Interquartile range",
+        "Mutually exclusive", "Independent events"
+      ],
+      "epic": [
+        "Conditional probability", "Relative frequency", "Expected frequency",
+        "Experimental probability", "Theoretical probability", "Sample space",
+        "Modal class", "Cumulative frequency", "Line of best fit", "Interpolation",
+        "Discrete data", "Continuous data", "Qualitative data", "Quantitative data",
+        "Census", "Population", "Capture-recapture", "Standard deviation",
+        "Variance", "Normal distribution", "Skewness", "Percentile",
+        "Exhaustive events", "Permutation"
+      ],
+      "mathillion": ["Extrapolation"]
+    }
+  },
+  {
+    "id": "Q022",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Ratio & Proportion",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a measurable quantity in Maths or Science (e.g. Speed, Length)",
+    "placeholder": "Type a measurable quantity...",
+    "jackpotNote": "Rate of change of acceleration",
+    "tiers": {
+      "common": ["Length", "Weight", "Time", "Speed"],
+      "uncommon": ["Mass", "Distance", "Area", "Volume", "Temperature", "Height"],
+      "rare": [
+        "Width", "Depth", "Perimeter", "Circumference", "Surface area", "Capacity",
+        "Density", "Pressure", "Force", "Angle", "Acceleration", "Velocity", "Energy"
+      ],
+      "epic": [
+        "Power", "Voltage", "Current", "Resistance", "Frequency", "Wavelength",
+        "Momentum", "Gradient", "Rate of change", "Flow rate", "Population density",
+        "Bearing", "Torque", "Electric charge", "Work done", "Impulse", "Luminosity",
+        "Sound intensity", "Humidity", "Half-life", "Specific heat capacity", "Magnitude"
+      ],
+      "mathillion": ["Jerk"]
+    }
+  },
+  {
+    "id": "Q023",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a piece of equipment you might use in a maths classroom",
+    "placeholder": "Type classroom equipment...",
+    "tiers": {
+      "common": ["Ruler", "Pen", "Pencil", "Rubber"],
+      "uncommon": ["Calculator", "Protractor", "Sharpener", "Pencil case", "Highlighter", "Scissors", "Glue stick"],
+      "rare": [
+        "Compass", "Tracing paper", "Tape measure", "Coin", "Graph paper",
+        "Squared paper", "Metre stick", "Weighing scales", "Stopwatch",
+        "Measuring jug", "Formula sheet", "Dice"
+      ],
+      "epic": [
+        "Set square", "Isometric paper", "Straightedge", "Mirror", "Algebra tiles",
+        "Multilink cubes", "Spinner", "Counters", "Geoboard", "Fraction wall",
+        "Number line", "Mini whiteboard", "Graphing calculator"
+      ],
+      "mathillion": ["Trundle wheel"]
+    }
+  },
+  {
+    "id": "Q024",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Cross-Strand",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "text",
+    "prompt": "Name a famous mathematician",
+    "placeholder": "Type a mathematician's name...",
+    "tiers": {
+      "common": ["Pythagoras", "Isaac Newton", "Albert Einstein"],
+      "uncommon": ["Alan Turing", "Fibonacci", "Euclid", "Archimedes", "Blaise Pascal"],
+      "rare": [
+        "Ada Lovelace", "René Descartes", "Leonhard Euler", "Galileo Galilei",
+        "Stephen Hawking", "Katherine Johnson", "Florence Nightingale",
+        "Pierre de Fermat", "John Venn", "Johannes Kepler", "Hypatia"
+      ],
+      "epic": [
+        "Al-Khwarizmi", "Srinivasa Ramanujan", "Emmy Noether", "Maryam Mirzakhani",
+        "Sophie Germain", "Évariste Galois", "Georg Cantor", "Bernhard Riemann",
+        "David Hilbert", "Kurt Gödel", "John von Neumann", "Benoit Mandelbrot",
+        "John Nash", "Terence Tao", "Andrew Wiles", "Henri Poincaré",
+        "Augustin-Louis Cauchy", "Gottfried Wilhelm Leibniz", "Joseph Fourier",
+        "Thomas Bayes", "Daniel Bernoulli", "Brahmagupta", "Aryabhata"
+      ],
+      "mathillion": ["Carl Friedrich Gauss"]
+    }
+  }
+]
