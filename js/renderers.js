@@ -1,6 +1,6 @@
 /**
  * Math-illion View Renderers
- * Pure HTML renderers for Home, Question mechanics, Feedback, and Collapsible Review.
+ * Pure HTML renderers for Home, Question mechanics, Retry/Spellcheck, Feedback, and Review.
  */
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
@@ -229,22 +229,58 @@ export function renderQuestion({ question, index, total, tiles = [] }) {
 }
 
 /* =========================================
-   3. Post-Submit Inline Feedback
+   3. Retry Prompt & Final Inline Feedback
    ========================================= */
-export function renderFeedback({ question, result, isLast, timedOut }) {
+export function renderRetryPrompt({ submittedText, result }) {
+  const hint =
+    result.feedback && result.feedback !== 'Not in the accepted answer bank.'
+      ? result.feedback
+      : 'Not quite — try again before time runs out!';
+
+  const suggestionBtn = result.suggestion
+    ? `
+      <button
+        type="button"
+        class="btn btn-secondary"
+        data-action="apply-suggestion"
+        data-suggestion="${escapeHtml(result.suggestion)}"
+        style="margin-top:0.65rem;"
+      >
+        Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?
+      </button>
+    `
+    : '';
+
+  return `
+    <div class="feedback-box" role="status" aria-live="polite">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+        <span class="rarity-badge badge-miss">Try Again</span>
+        <span class="muted" style="font-size:0.85rem;">“${escapeHtml(submittedText)}”</span>
+      </div>
+      <p style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(hint)}</p>
+      ${suggestionBtn}
+    </div>
+  `;
+}
+
+export function renderFeedback({ question, result, isLast, timedOut, autoSubmitted = false }) {
   const badgeClass = `badge-${result.css}`;
   const headline = timedOut
-    ? 'Time’s up!'
-    : result.points > 0
-      ? `+${result.points} pts`
-      : '0 pts';
+    ? 'Time’s up! · 0 pts'
+    : autoSubmitted
+      ? `+${result.points} pts (at the buzzer!)`
+      : result.points > 0
+        ? `+${result.points} pts`
+        : '0 pts';
 
-  const noteHtml =
-    result.rarity === 'mathillion' && question.jackpotNote
-      ? `<p style="margin:0.5rem 0 0; font-size:0.9rem;">${escapeHtml(question.jackpotNote)}</p>`
-      : result.feedback
-        ? `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(result.feedback)}</p>`
-        : '';
+  let noteHtml = '';
+  if (result.rarity === 'mathillion' && question.jackpotNote) {
+    noteHtml = `<p style="margin:0.5rem 0 0; font-size:0.9rem;">${escapeHtml(question.jackpotNote)}</p>`;
+  } else if (timedOut && result.suggestion) {
+    noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
+  } else if (result.feedback) {
+    noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(result.feedback)}</p>`;
+  }
 
   return `
     <div class="feedback-box">
