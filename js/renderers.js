@@ -173,10 +173,10 @@ function renderEquationKeypad(keys) {
 
 function renderStandardInput(question) {
   const inputModeAttr = question.inputMode === 'numeric' ? 'numeric' : 'text';
-  const placeholder = question.placeholder || 'Type your answer…';
 
   return `
     <form id="answer-form" autocomplete="off">
+      <div id="spellcheck-slot" aria-live="polite"></div>
       <input
         id="answer-input"
         class="text-input"
@@ -184,7 +184,6 @@ function renderStandardInput(question) {
         inputmode="${inputModeAttr}"
         autocapitalize="off"
         spellcheck="false"
-        placeholder="${escapeHtml(placeholder)}"
         aria-label="Your answer"
       />
       <button class="btn btn-primary" type="submit" id="submit-btn">
@@ -229,27 +228,28 @@ export function renderQuestion({ question, index, total, tiles = [] }) {
 }
 
 /* =========================================
-   3. Retry Prompt & Final Inline Feedback
+   3. Spell-Check, Retry Prompt & Final Feedback
    ========================================= */
+export function renderSpellcheckSuggestion(suggestion) {
+  if (!suggestion) return '';
+  return `
+    <button
+      type="button"
+      class="btn btn-secondary"
+      data-action="apply-suggestion"
+      data-suggestion="${escapeHtml(suggestion)}"
+      style="margin-bottom:0.6rem; padding:0.55rem 0.85rem; font-size:0.9rem;"
+    >
+      <span>Did you mean <strong>${escapeHtml(suggestion)}</strong>?</span>
+    </button>
+  `;
+}
+
 export function renderRetryPrompt({ submittedText, result }) {
   const hint =
     result.feedback && result.feedback !== 'Not in the accepted answer bank.'
       ? result.feedback
       : 'Not quite — try again before time runs out!';
-
-  const suggestionBtn = result.suggestion
-    ? `
-      <button
-        type="button"
-        class="btn btn-secondary"
-        data-action="apply-suggestion"
-        data-suggestion="${escapeHtml(result.suggestion)}"
-        style="margin-top:0.65rem;"
-      >
-        Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?
-      </button>
-    `
-    : '';
 
   return `
     <div class="feedback-box" role="status" aria-live="polite">
@@ -258,7 +258,6 @@ export function renderRetryPrompt({ submittedText, result }) {
         <span class="muted" style="font-size:0.85rem;">“${escapeHtml(submittedText)}”</span>
       </div>
       <p style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(hint)}</p>
-      ${suggestionBtn}
     </div>
   `;
 }
