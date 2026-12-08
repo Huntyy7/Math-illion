@@ -1,12 +1,12 @@
 /**
- * Math-illion Scoring, Equation Evaluator & Local Streak Engine
+ * Math-illion Scoring, Spell-Check, Equation Evaluator & Streak Engine
  */
 
 const STATS_KEY = 'mathillion_stats_v1';
 const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 /* =========================================
-   1. Input Normalisation
+   1. Input Normalisation & Spell-Checking
    ========================================= */
 export function normalizeText(value) {
   return String(value ?? '')
@@ -33,6 +33,70 @@ function normalizeInput(raw, inputMode) {
     return /^\d+$/.test(cleaned) ? String(Number(cleaned)) : normalizeText(str);
   }
   return normalizeText(str);
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const curr = new Array(b.length + 1);
+
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(
+        prev[j] + 1,
+        curr[j - 1] + 1,
+        prev[j - 1] + cost
+      );
+    }
+    for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+  }
+  return prev[b.length];
+}
+
+function getMaxEditDistance(len) {
+  if (len < 4) return 0;
+  if (len <= 6) return 1;
+  if (len <= 11) return 2;
+  return 3;
+}
+
+function findSpellingSuggestion(question, normInput) {
+  if (question.inputMode !== 'text' || normInput.length < 4) return null;
+
+  const candidates = [];
+  for (const tierKey of TIER_ORDER) {
+    for (const ans of question.tiers?.[tierKey] || []) {
+      candidates.push({ display: ans, norm: normalizeText(ans) });
+    }
+  }
+  if (question.aliases) {
+    for (const alias of Object.keys(question.aliases)) {
+      const display = alias.charAt(0).toUpperCase() + alias.slice(1);
+      candidates.push({ display, norm: normalizeText(alias) });
+    }
+  }
+
+  let best = null;
+  let bestDist = Infinity;
+
+  for (const cand of candidates) {
+    if (!cand.norm || cand.norm.length < 4) continue;
+    const maxDist = getMaxEditDistance(Math.max(normInput.length, cand.norm.length));
+    if (Math.abs(normInput.length - cand.norm.length) > maxDist) continue;
+
+    const dist = levenshtein(normInput, cand.norm);
+    if (dist > 0 && dist <= maxDist && dist < bestDist) {
+      bestDist = dist;
+      best = cand.display;
+    }
+  }
+
+  return best;
 }
 
 /* =========================================
@@ -156,7 +220,6 @@ function tokenizeMath(expr) {
     return null;
   }
 
-  // Insert implicit multiplication (e.g. 2x, 3(x-2), (x-5)(x+2), 2√x)
   const expanded = [];
   for (let idx = 0; idx < tokens.length; idx++) {
     const cur = tokens[idx];
@@ -337,7 +400,6 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: `That equation is not true when x = ${target}.` };
   }
 
-  // Guardrail: reject identities (true for every x)
   const testPoints = [-3.7, -1.3, 0.5, 2.3, 7.1, 11.4].filter((v) => v !== target);
   let validPts = 0;
   let equalPts = 0;
@@ -353,7 +415,6 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
   }
 
-  // Jackpot pattern match (e.g. 3^2 + 4^2 = x^2)
   const patterns = (question.mathillionPatterns || []).map(normalizeEquationString);
   if (patterns.includes(norm)) {
     return { rarity: 'mathillion', feedback: 'Exact Pythagorean triple jackpot!' };
@@ -388,7 +449,6 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'uncommon', feedback: 'Two-step linear equation.' };
   }
 
-  // Guardrail: cap factorised zero-product padding (e.g. (x-5)(x+2)=0) at Rare
   const isFactorisedProduct = /\)\s*\(/.test(norm) && !/x\^/.test(norm);
   if (isFactorisedProduct) {
     return { rarity: 'rare', feedback: 'Factorised polynomial equation.' };
@@ -401,7 +461,6 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'epic', feedback: 'Advanced algebraic fraction equation.' };
   }
 
-  // Radicals / roots
   const rootMatch = norm.match(/(?:√|sqrt)\(([^)]+)\)/);
   if (rootMatch && rootMatch[1].includes('x')) {
     const inner = rootMatch[1];
@@ -449,14 +508,15 @@ function scoreEquation(question, rawInput) {
 /* =========================================
    4. Master Answer Scorer
    ========================================= */
-function buildResult(rarity, rarityMeta, feedback = '') {
+function buildResult(rarity, rarityMeta, feedback = '', suggestion = null) {
   const meta = rarityMeta[rarity] || rarityMeta.miss;
   return {
     rarity,
     points: meta.points,
     label: meta.label,
     css: meta.css,
-    feedback
+    feedback,
+    suggestion
   };
 }
 
@@ -496,12 +556,19 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     }
   }
 
-  // 3. Rule-based Epic fallback (primes, squares, triangulars, no-E, even polygons)
+  // 3. Rule-based Epic fallback
   if (question.epicRule && checkEpicRule(question.epicRule, norm)) {
     return buildResult('epic', rarityMeta);
   }
 
-  return buildResult('miss', rarityMeta, 'Not in the accepted answer bank.');
+  // 4. Close spelling match check for text prompts
+  const suggestion = findSpellingSuggestion(question, norm);
+  return buildResult(
+    'miss',
+    rarityMeta,
+    'Not in the accepted answer bank.',
+    suggestion
+  );
 }
 
 /* =========================================
@@ -525,7 +592,7 @@ export function loadStats() {
     const saved = JSON.parse(localStorage.getItem(STATS_KEY));
     if (saved && typeof saved === 'object') return saved;
   } catch {
-    // Fall back cleanly if private browsing blocks storage
+    // Ignore storage block
   }
   return {
     played: 0,
