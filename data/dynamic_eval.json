@@ -1,0 +1,37 @@
+[
+  {
+    "id": "Q008",
+    "type": "dynamic_eval",
+    "typeLabel": "Dynamic Evaluation",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "equation",
+    "prompt": "Write an equation with a solution of x = 5",
+    "targetVariable": "x",
+    "targetValue": 5,
+    "keys": [
+      "7", "8", "9", "÷",
+      "4", "5", "6", "×",
+      "1", "2", "3", "-",
+      "x", "0", "=", "+",
+      "(", ")", "^", "√",
+      ".", "!", "⌫", "C"
+    ],
+    "tierSummaries": {
+      "common": "x = 5 or one-step linear equations (e.g. x = 5, x + 3 = 8, 2x = 10)",
+      "uncommon": "Two-step linear equations (e.g. 2x + 1 = 11) or single-step squares, cubes, roots, and reciprocals (e.g. x² = 25, x³ = 125, 10/x = 2)",
+      "rare": "One-step powers with power > 3 (e.g. x⁴ = 625), multi-step powers, roots, or reciprocals (e.g. x² + 4 = 29, √(x + 4) = 3), equations with brackets (e.g. 3(x − 2) = 9), or unknowns on both sides (e.g. 4x − 3 = 2x + 7)",
+      "epic": "Expanded quadratics/cubics (x² − 7x + 10 = 0), exponentials (2^x = 32), advanced algebraic fractions ((x + 7)/(x − 2) = 4), multi-step radicals (√(3x + 1) = 4), multi-feature linear equations (3(x + 1)/2 = 2x − 1), or exact trig/factorials (sin(6x°) = 0.5, x! = 120)",
+      "mathillion": "3² + 4² = x² (3–4–5 Pythagorean triple)"
+    },
+    "mathillionPatterns": [
+      "3^2+4^2=x^2",
+      "4^2+3^2=x^2",
+      "x^2=3^2+4^2",
+      "x^2=4^2+3^2",
+      "x=√(3^2+4^2)",
+      "√(3^2+4^2)=x"
+    ]
+  }
+]
