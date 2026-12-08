@@ -1,0 +1,153 @@
+[
+  {
+    "id": "Q002",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "numeric",
+    "prompt": "Write a prime number less than 500",
+    "placeholder": "Enter a prime number",
+    "epicRule": "prime_lt_500",
+    "epicSummary": "Any other prime number less than 500 (from 103 to 491, excluding 257)",
+    "jackpotNote": "One of only five known Fermat primes (2^(2^3) + 1). A regular 257-sided polygon can be constructed with just a compass and straightedge.",
+    "tiers": {
+      "common": ["2", "3", "5", "7", "11", "13", "17", "19"],
+      "uncommon": ["23", "29", "31", "37", "41", "43", "47"],
+      "rare": ["53", "59", "61", "67", "71", "73", "79", "83", "89", "97", "101", "499"],
+      "epic": [],
+      "mathillion": ["257"]
+    },
+    "aliases": {
+      "two": "common", "three": "common", "five": "common", "seven": "common",
+      "eleven": "common", "thirteen": "common", "seventeen": "common", "nineteen": "common"
+    }
+  },
+  {
+    "id": "Q007",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "numeric",
+    "prompt": "Write a square number less than 2000",
+    "placeholder": "Enter a square number",
+    "epicRule": "square_lt_2000",
+    "epicSummary": "Any other square number n² < 2000 (from 289 to 1936, excluding 400, 900, 1225, and 1600)",
+    "jackpotNote": "35² = 1225 is a rare square triangular number and equals the sum of the first seven cubes (1³ + 2³ + ... + 7³).",
+    "tiers": {
+      "common": ["4", "9", "16", "25", "100"],
+      "uncommon": ["1", "36", "49", "64", "81", "144"],
+      "rare": ["121", "169", "196", "225", "256", "400", "900", "1600"],
+      "epic": [],
+      "mathillion": ["1225"]
+    },
+    "aliases": {
+      "four": "common", "nine": "common", "sixteen": "common",
+      "twenty-five": "common", "twenty five": "common",
+      "one hundred": "common", "a hundred": "common",
+      "one": "uncommon", "thirty-six": "uncommon", "thirty six": "uncommon",
+      "forty-nine": "uncommon", "forty nine": "uncommon",
+      "sixty-four": "uncommon", "sixty four": "uncommon",
+      "eighty-one": "uncommon", "eighty one": "uncommon"
+    }
+  },
+  {
+    "id": "Q010",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "numeric",
+    "prompt": "Write a factor of 360",
+    "placeholder": "Enter a whole number",
+    "tiers": {
+      "common": ["1", "2", "10"],
+      "uncommon": ["3", "5", "180", "360"],
+      "rare": ["4", "6", "9", "12", "20", "30", "36", "60", "90"],
+      "epic": ["8", "15", "18", "24", "40", "45", "120"],
+      "mathillion": ["72"]
+    }
+  },
+  {
+    "id": "Q011",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "numeric",
+    "prompt": "Write a cube number less than 10,000",
+    "placeholder": "Enter a cube number",
+    "jackpotNote": "16³ = 64² = 2¹²",
+    "tiers": {
+      "common": ["8", "27"],
+      "uncommon": ["1", "64", "125", "1000"],
+      "rare": ["216", "343", "512", "729", "8000"],
+      "epic": ["1331", "1728", "2197", "2744", "3375", "4913", "5832", "6859", "9261"],
+      "mathillion": ["4096"]
+    }
+  },
+  {
+    "id": "Q012",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "numeric",
+    "prompt": "Write a triangular number less than 10,000",
+    "placeholder": "Enter a triangular number",
+    "epicRule": "triangular_lt_10000",
+    "epicSummary": "Any other triangular number Tₙ = n(n+1)/2 < 10,000 (from 66 up to 9,870, excluding 5,050)",
+    "jackpotNote": "T₁₀₀ — Gauss's sum (1 + 2 + ... + 100)",
+    "tiers": {
+      "common": ["1", "3", "6"],
+      "uncommon": ["10", "15", "21"],
+      "rare": ["28", "36", "45", "55"],
+      "epic": [],
+      "mathillion": ["5050"]
+    }
+  },
+  {
+    "id": "Q013",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Algebra",
+    "tier": "Foundation",
+    "timeLimit": 20,
+    "inputMode": "numeric",
+    "prompt": "Write a Fibonacci number less than 10,000",
+    "placeholder": "Enter a Fibonacci number",
+    "jackpotNote": "The only 4-digit Fibonacci prime",
+    "tiers": {
+      "common": ["1", "2", "3"],
+      "uncommon": ["5", "8", "13"],
+      "rare": ["21", "34", "55", "89", "144"],
+      "epic": ["233", "377", "610", "987", "2584", "4181", "6765"],
+      "mathillion": ["1597"]
+    }
+  },
+  {
+    "id": "Q014",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Geometry & Measures",
+    "tier": "Crossover",
+    "timeLimit": 20,
+    "inputMode": "numeric",
+    "prompt": "Write a whole-number interior angle (in degrees) of a regular polygon",
+    "placeholder": "e.g. 60",
+    "jackpotNote": "Regular 15-sided pentadecagon",
+    "tiers": {
+      "common": ["60", "90"],
+      "uncommon": ["108", "120"],
+      "rare": ["135", "140", "144", "150", "179"],
+      "epic": ["160", "162", "165", "168", "170", "171", "172", "174", "175", "176", "177", "178"],
+      "mathillion": ["156"]
+    }
+  }
+]
