@@ -67,7 +67,7 @@ export function renderHome({ stats, totalQuestions, playedToday }) {
         </div>
         <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0.65rem 0.4rem;">
           <div style="font-size:1.3rem; font-weight:800; color:var(--rarity-mythic);">${stats.mathillionCount}</div>
-          <div class="muted" style="font-size:0.72rem; text-transform:uppercase;">Jackpots</div>
+          <div class="muted" style="font-size:0.72rem; text-transform:uppercase;">Mathillions</div>
         </div>
       </div>
 
@@ -327,7 +327,7 @@ export function renderSummary({ history, totalScore, stats, rarityMeta, mode }) 
         : answerDisplay || 'No answer';
 
       const jackpotHtml = question.jackpotNote
-        ? `<p class="muted" style="margin:0.5rem 0 0.65rem;"><strong>Jackpot note:</strong> ${escapeHtml(question.jackpotNote)}</p>`
+        ? `<p class="muted" style="margin:0.5rem 0 0.65rem;"><strong>Mathillion note:</strong> ${escapeHtml(question.jackpotNote)}</p>`
         : '';
 
       return `
