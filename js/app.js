@@ -16,6 +16,7 @@ import {
   renderError,
   renderHome,
   renderQuestion,
+  renderRetryPrompt,
   renderFeedback,
   renderSummary
 } from './renderers.js';
@@ -78,14 +79,12 @@ function pickBalancedRound(questions, shuffleFn) {
   const types = shuffleFn([...byType.keys()]);
   const selected = [];
 
-  // Pick 1 question from each distinct mechanic first for a varied 5-Q round
   for (const type of types) {
     if (selected.length >= ROUND_LENGTH) break;
     const pool = shuffleFn(byType.get(type));
     selected.push(pool[0]);
   }
 
-  // Top up from remaining pool if fewer than ROUND_LENGTH mechanics exist
   if (selected.length < ROUND_LENGTH) {
     const usedIds = new Set(selected.map((q) => q.id));
     const extras = shuffleFn(questions.filter((q) => !usedIds.has(q.id)));
@@ -156,7 +155,7 @@ function showQuestion() {
 }
 
 /* =========================================
-   3. Answer Handling & Grading
+   3. Answer Handling, Retries & Buzzer Submit
    ========================================= */
 function stripHtml(html) {
   const tmp = document.createElement('div');
@@ -188,6 +187,19 @@ function lockStandardInputs() {
   });
 }
 
+function clearInputsForRetry(question) {
+  if (question.type === 'dynamic_eval') {
+    state.equationBuffer = '';
+    updateEquationDisplay();
+    return;
+  }
+  const inputEl = document.getElementById('answer-input');
+  if (inputEl) {
+    inputEl.value = '';
+    inputEl.focus();
+  }
+}
+
 function handleSubmission({ timedOut = false, tileIndex = null } = {}) {
   if (state.locked) return;
 
@@ -216,6 +228,22 @@ function handleSubmission({ timedOut = false, tileIndex = null } = {}) {
     answerDisplay = val;
   }
 
+  const result = scoreAnswer(question, rawInput, state.config.rarityMeta);
+  const feedbackSlot = document.getElementById('feedback-slot');
+
+  // If timer is still running and non-grid answer is invalid, wipe input & let user retry
+  if (!timedOut && question.type !== 'grid_hunt' && result.points === 0) {
+    clearInputsForRetry(question);
+    if (feedbackSlot) {
+      feedbackSlot.innerHTML = renderRetryPrompt({
+        submittedText: answerDisplay,
+        result
+      });
+    }
+    return;
+  }
+
+  // Otherwise lock the question (valid answer, grid tap, or timer expired)
   state.locked = true;
   timer.stop();
 
@@ -225,23 +253,39 @@ function handleSubmission({ timedOut = false, tileIndex = null } = {}) {
     lockStandardInputs();
   }
 
-  const result = scoreAnswer(question, rawInput, state.config.rarityMeta);
+  // Buzzer auto-submit: if timer ran out while a valid answer was sitting in the box, accept it!
+  const acceptedAtBuzzer = timedOut && result.points > 0;
+  const finalTimedOut = timedOut && !acceptedAtBuzzer;
 
   state.history.push({
     question,
     answerDisplay,
     result,
-    timedOut
+    timedOut: finalTimedOut
   });
 
-  const feedbackSlot = document.getElementById('feedback-slot');
   if (feedbackSlot) {
     feedbackSlot.innerHTML = renderFeedback({
       question,
       result,
       isLast: state.currentIndex === state.roundQuestions.length - 1,
-      timedOut
+      timedOut: finalTimedOut,
+      autoSubmitted: acceptedAtBuzzer
     });
+  }
+}
+
+function applySpellingSuggestion(suggestion) {
+  if (state.locked) return;
+  const inputEl = document.getElementById('answer-input');
+  if (inputEl) {
+    inputEl.value = suggestion;
+    inputEl.focus();
+    inputEl.setSelectionRange(suggestion.length, suggestion.length);
+  }
+  const feedbackSlot = document.getElementById('feedback-slot');
+  if (feedbackSlot) {
+    feedbackSlot.innerHTML = '';
   }
 }
 
@@ -325,6 +369,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'key-press':
       handleKeypadPress(target.dataset.key);
+      break;
+    case 'apply-suggestion':
+      applySpellingSuggestion(target.dataset.suggestion);
       break;
     case 'submit-answer':
       handleSubmission();
