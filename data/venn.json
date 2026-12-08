@@ -1,0 +1,74 @@
+[
+  {
+    "id": "Q028",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "text",
+    "prompt": "Name a 2D shape that fits in the intersection",
+    "placeholder": "Type a 2D shape...",
+    "leftLabel": "≥ 1 line of symmetry",
+    "rightLabel": "≥ 1 pair of parallel sides",
+    "epicRule": "regular_even_polygon_gte_14",
+    "epicSummary": "Golden rectangle, Hexagram, Octagram, Domino, Regular icosagon, Regular hectogon, plus any regular even-sided polygon with ≥ 14 sides",
+    "tiers": {
+      "common": ["Square", "Rectangle"],
+      "uncommon": ["Rhombus", "Regular hexagon", "Regular octagon"],
+      "rare": ["Isosceles trapezium", "Regular decagon", "Regular dodecagon", "Oblong", "Cross", "Chevron"],
+      "epic": ["Golden rectangle", "Hexagram", "Octagram", "Domino", "Regular icosagon", "Regular hectogon"],
+      "mathillion": ["Stadium"]
+    },
+    "aliases": {
+      "discorectangle": "mathillion",
+      "obround": "mathillion",
+      "capsule": "mathillion"
+    }
+  },
+  {
+    "id": "Q029",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Number",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Multiple of 3",
+    "rightLabel": "Factor of 3,600",
+    "tiers": {
+      "common": ["3", "36", "60", "3600"],
+      "uncommon": ["6", "9", "12", "30", "360", "1800"],
+      "rare": ["15", "18", "90", "120", "180", "300", "600", "900", "1200"],
+      "epic": ["24", "45", "48", "72", "75", "150", "225", "240", "450", "720"],
+      "mathillion": ["144"]
+    }
+  },
+  {
+    "id": "Q030",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "fraction",
+    "prompt": "Write a fraction that fits in the intersection",
+    "placeholder": "e.g. 2/3",
+    "leftLabel": "Between ½ and ¾",
+    "rightLabel": "Fully Simplified, denominator ≤ 25",
+    "tiers": {
+      "common": ["2/3", "7/10"],
+      "uncommon": ["3/5", "4/7", "5/7", "5/8", "5/9", "6/11", "7/12", "8/15", "9/16", "11/20"],
+      "rare": ["7/11", "11/16", "13/20", "7/13", "9/17", "10/19", "11/21", "12/23", "13/24", "13/25"],
+      "epic": [
+        "8/11", "8/13", "9/13", "9/14", "11/15", "10/17", "11/17", "12/17",
+        "11/18", "13/18", "11/19", "12/19", "13/19", "14/19", "13/22", "15/22",
+        "13/23", "14/23", "15/23", "16/23", "17/23", "17/24", "14/25", "16/25",
+        "17/25", "18/25"
+      ],
+      "mathillion": ["13/21"]
+    }
+  }
+]
