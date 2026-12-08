@@ -21,8 +21,13 @@ export function normalizeText(value) {
 
 function normalizeInput(raw, inputMode) {
   const str = String(raw ?? '').trim();
-  if (inputMode === 'fraction') {
-    return str.replace(/\s+/g, '').replace(/÷/g, '/');
+  if (inputMode === 'fraction' || inputMode === 'math' || inputMode === 'exponent') {
+    return str
+      .replace(/\s+/g, '')
+      .replace(/÷/g, '/')
+      .replace(/×/g, '*')
+      .replace(/[−–—]/g, '-')
+      .replace(/\(([0-9a-zA-Z]+)\)/g, '$1');
   }
   if (inputMode === 'numeric') {
     const cleaned = str
