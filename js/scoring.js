@@ -1,0 +1,560 @@
+/**
+ * Math-illion Scoring, Equation Evaluator & Local Streak Engine
+ */
+
+const STATS_KEY = 'mathillion_stats_v1';
+const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
+
+/* =========================================
+   1. Input Normalisation
+   ========================================= */
+export function normalizeText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’'`".]/g, '')
+    .replace(/[-–—]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeInput(raw, inputMode) {
+  const str = String(raw ?? '').trim();
+  if (inputMode === 'fraction') {
+    return str.replace(/\s+/g, '').replace(/÷/g, '/');
+  }
+  if (inputMode === 'numeric') {
+    const cleaned = str
+      .replace(/,/g, '')
+      .replace(/°|degrees?|deg/gi, '')
+      .replace(/^\+/, '')
+      .trim();
+    return /^\d+$/.test(cleaned) ? String(Number(cleaned)) : normalizeText(str);
+  }
+  return normalizeText(str);
+}
+
+/* =========================================
+   2. Rule-Based Epic Evaluators
+   ========================================= */
+function isPrime(n) {
+  if (!Number.isInteger(n) || n < 2) return false;
+  if (n === 2) return true;
+  if (n % 2 === 0) return false;
+  for (let i = 3; i * i <= n; i += 2) {
+    if (n % i === 0) return false;
+  }
+  return true;
+}
+
+const NO_E_THOUSANDS = new Set([0, 2, 4, 6]);
+const NO_E_REMAINDERS = new Set([
+  0, 2, 4, 6,
+  30, 32, 34, 36,
+  40, 42, 44, 46,
+  50, 52, 54, 56,
+  60, 62, 64, 66
+]);
+
+const NAMED_EVEN_POLYGONS_GTE_14 = new Set([
+  'tetradecagon', 'tetrakaidecagon', 'hexadecagon', 'hexakaidecagon',
+  'octadecagon', 'octakaidecagon', 'icosagon', 'triacontagon',
+  'pentacontagon', 'hectogon', 'hecatontagon', 'chiliagon',
+  'myriagon', 'megagon'
+]);
+
+function checkEpicRule(ruleName, normValue) {
+  const num = /^\d+$/.test(normValue) ? Number(normValue) : NaN;
+
+  switch (ruleName) {
+    case 'prime_lt_500':
+      return Number.isInteger(num) && num >= 2 && num < 500 && isPrime(num);
+
+    case 'square_lt_2000':
+      return Number.isInteger(num) && num >= 1 && num < 2000 && Number.isInteger(Math.sqrt(num));
+
+    case 'triangular_lt_10000':
+      return Number.isInteger(num) && num >= 1 && num < 10000 && Number.isInteger(Math.sqrt(8 * num + 1));
+
+    case 'no_letter_e_lt_10000':
+      return (
+        Number.isInteger(num) &&
+        num >= 1 &&
+        num < 10000 &&
+        NO_E_THOUSANDS.has(Math.floor(num / 1000)) &&
+        NO_E_REMAINDERS.has(num % 1000)
+      );
+
+    case 'regular_even_polygon_gte_14': {
+      const m = normValue.match(/^regular (\d+)\s*(?:gon|sided polygon)$/);
+      if (m) {
+        const sides = Number(m[1]);
+        return sides >= 14 && sides % 2 === 0;
+      }
+      const named = normValue.match(/^regular ([a-z]+)$/);
+      return Boolean(named && NAMED_EVEN_POLYGONS_GTE_14.has(named[1]));
+    }
+
+    default:
+      return false;
+  }
+}
+
+/* =========================================
+   3. Safe Math Parser & Q008 Equation Grader
+   ========================================= */
+function factorial(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 20) return NaN;
+  let acc = 1;
+  for (let i = 2; i <= n; i++) acc *= i;
+  return acc;
+}
+
+function tokenizeMath(expr) {
+  const tokens = [];
+  let i = 0;
+
+  while (i < expr.length) {
+    const ch = expr[i];
+    if (/\s/.test(ch)) { i++; continue; }
+
+    if (/[0-9.]/.test(ch)) {
+      let numStr = '';
+      while (i < expr.length && /[0-9.]/.test(expr[i])) numStr += expr[i++];
+      const val = Number(numStr);
+      if (Number.isNaN(val)) return null;
+      tokens.push({ type: 'num', value: val });
+      continue;
+    }
+
+    if (ch === '√') {
+      tokens.push({ type: 'func', value: 'sqrt' });
+      i++;
+      continue;
+    }
+
+    if (/[a-z]/.test(ch)) {
+      let word = '';
+      while (i < expr.length && /[a-z]/.test(expr[i])) word += expr[i++];
+      if (word === 'x') {
+        tokens.push({ type: 'var', value: 'x' });
+      } else if (['sin', 'cos', 'tan', 'sqrt'].includes(word)) {
+        tokens.push({ type: 'func', value: word });
+      } else {
+        return null;
+      }
+      continue;
+    }
+
+    if ('+-*/^!()'.includes(ch)) {
+      tokens.push({ type: 'op', value: ch });
+      i++;
+      continue;
+    }
+
+    return null;
+  }
+
+  // Insert implicit multiplication (e.g. 2x, 3(x-2), (x-5)(x+2), 2√x)
+  const expanded = [];
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const cur = tokens[idx];
+    const prev = expanded[expanded.length - 1];
+    if (prev) {
+      const prevEndsVal =
+        prev.type === 'num' ||
+        prev.type === 'var' ||
+        (prev.type === 'op' && (prev.value === ')' || prev.value === '!'));
+      const curStartsVal =
+        cur.type === 'var' ||
+        cur.type === 'func' ||
+        (cur.type === 'op' && cur.value === '(') ||
+        (cur.type === 'num' && prev.type === 'op' && (prev.value === ')' || prev.value === '!'));
+      if (prevEndsVal && curStartsVal) {
+        expanded.push({ type: 'op', value: '*' });
+      }
+    }
+    expanded.push(cur);
+  }
+  return expanded;
+}
+
+function evaluateExpr(rawExpr, xVal) {
+  const tokens = tokenizeMath(rawExpr);
+  if (!tokens || tokens.length === 0) return NaN;
+  let pos = 0;
+
+  const peek = () => tokens[pos];
+  const eat = () => tokens[pos++];
+
+  function parseExpr() {
+    let val = parseTerm();
+    while (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+      const op = eat().value;
+      const rhs = parseTerm();
+      val = op === '+' ? val + rhs : val - rhs;
+    }
+    return val;
+  }
+
+  function parseTerm() {
+    let val = parseUnary();
+    while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/')) {
+      const op = eat().value;
+      const rhs = parseUnary();
+      val = op === '*' ? val * rhs : val / rhs;
+    }
+    return val;
+  }
+
+  function parseUnary() {
+    if (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+      const op = eat().value;
+      return op === '-' ? -parseUnary() : parseUnary();
+    }
+    return parsePower();
+  }
+
+  function parsePower() {
+    const base = parsePostfix();
+    if (peek()?.type === 'op' && peek().value === '^') {
+      eat();
+      const exp = parseUnary();
+      return Math.pow(base, exp);
+    }
+    return base;
+  }
+
+  function parsePostfix() {
+    let val = parseAtom();
+    while (peek()?.type === 'op' && peek().value === '!') {
+      eat();
+      val = factorial(val);
+    }
+    return val;
+  }
+
+  function parseAtom() {
+    const tok = peek();
+    if (!tok) return NaN;
+
+    if (tok.type === 'num') { eat(); return tok.value; }
+    if (tok.type === 'var') { eat(); return xVal; }
+
+    if (tok.type === 'func') {
+      eat();
+      let arg;
+      if (peek()?.type === 'op' && peek().value === '(') {
+        eat();
+        arg = parseExpr();
+        if (peek()?.value !== ')') return NaN;
+        eat();
+      } else {
+        arg = parseAtom();
+      }
+      if (tok.value === 'sqrt') return arg < 0 ? NaN : Math.sqrt(arg);
+      const rad = (arg * Math.PI) / 180;
+      if (tok.value === 'sin') return Math.sin(rad);
+      if (tok.value === 'cos') return Math.cos(rad);
+      if (tok.value === 'tan') return Math.tan(rad);
+      return NaN;
+    }
+
+    if (tok.type === 'op' && tok.value === '(') {
+      eat();
+      const val = parseExpr();
+      if (peek()?.value !== ')') return NaN;
+      eat();
+      return val;
+    }
+
+    return NaN;
+  }
+
+  const result = parseExpr();
+  return pos === tokens.length ? result : NaN;
+}
+
+function normalizeEquationString(raw) {
+  return String(raw ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/²/g, '^2')
+    .replace(/³/g, '^3')
+    .replace(/⁴/g, '^4')
+    .replace(/°/g, '');
+}
+
+function sideDependsOnX(sideExpr) {
+  const vals = [-2.5, 1.2, 3.7, 8.4]
+    .map((v) => evaluateExpr(sideExpr, v))
+    .filter(Number.isFinite);
+  if (vals.length < 2) return false;
+  return Math.max(...vals) - Math.min(...vals) > 1e-6;
+}
+
+function isLinearFunction(fn) {
+  const pts = [-2.3, 0.7, 3.1, 7.9]
+    .map((x) => ({ x, y: fn(x) }))
+    .filter((p) => Number.isFinite(p.y));
+  if (pts.length < 3) return false;
+  const slope0 = (pts[1].y - pts[0].y) / (pts[1].x - pts[0].x);
+  for (let i = 2; i < pts.length; i++) {
+    const slope = (pts[i].y - pts[0].y) / (pts[i].x - pts[0].x);
+    if (Math.abs(slope - slope0) > 1e-5) return false;
+  }
+  return true;
+}
+
+function scoreEquation(question, rawInput) {
+  const norm = normalizeEquationString(rawInput);
+  if (!norm.includes('=')) {
+    return { rarity: 'miss', feedback: 'Include an = sign to form an equation.' };
+  }
+
+  const parts = norm.split('=');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    return { rarity: 'miss', feedback: 'Write a valid equation with one = sign.' };
+  }
+
+  const [lhs, rhs] = parts;
+  if (!norm.includes('x')) {
+    return { rarity: 'miss', feedback: 'Your equation must contain the variable x.' };
+  }
+
+  const target = question.targetValue ?? 5;
+  const lhsTarget = evaluateExpr(lhs, target);
+  const rhsTarget = evaluateExpr(rhs, target);
+
+  if (!Number.isFinite(lhsTarget) || !Number.isFinite(rhsTarget)) {
+    return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
+  }
+  if (Math.abs(lhsTarget - rhsTarget) > 1e-6) {
+    return { rarity: 'miss', feedback: `That equation is not true when x = ${target}.` };
+  }
+
+  // Guardrail: reject identities (true for every x)
+  const testPoints = [-3.7, -1.3, 0.5, 2.3, 7.1, 11.4].filter((v) => v !== target);
+  let validPts = 0;
+  let equalPts = 0;
+  for (const pt of testPoints) {
+    const lv = evaluateExpr(lhs, pt);
+    const rv = evaluateExpr(rhs, pt);
+    if (Number.isFinite(lv) && Number.isFinite(rv)) {
+      validPts++;
+      if (Math.abs(lv - rv) < 1e-6) equalPts++;
+    }
+  }
+  if (validPts >= 3 && equalPts === validPts) {
+    return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
+  }
+
+  // Jackpot pattern match (e.g. 3^2 + 4^2 = x^2)
+  const patterns = (question.mathillionPatterns || []).map(normalizeEquationString);
+  if (patterns.includes(norm)) {
+    return { rarity: 'mathillion', feedback: 'Exact Pythagorean triple jackpot!' };
+  }
+
+  const hasTrig = /(?:sin|cos|tan)/.test(norm);
+  const hasFactorial = norm.includes('!');
+  const hasExpX = /\^(?:\([^)]*x[^)]*\)|[+-]?x)/.test(norm);
+  if (hasTrig || hasFactorial || hasExpX) {
+    return { rarity: 'epic', feedback: 'Advanced exponential, trig, or factorial equation.' };
+  }
+
+  const lhsUsesX = sideDependsOnX(lhs);
+  const rhsUsesX = sideDependsOnX(rhs);
+  const hasBracketsWithX = /\([^()]*x[^()]*\)/.test(norm);
+  const hasDiv = norm.includes('/');
+  const diffFn = (x) => evaluateExpr(lhs, x) - evaluateExpr(rhs, x);
+
+  if (isLinearFunction(diffFn)) {
+    if (lhsUsesX && rhsUsesX && hasBracketsWithX && hasDiv) {
+      return { rarity: 'epic', feedback: 'Multi-feature linear equation.' };
+    }
+    if ((lhsUsesX && rhsUsesX) || hasBracketsWithX) {
+      return { rarity: 'rare', feedback: 'Linear equation with brackets or unknowns on both sides.' };
+    }
+    const xSide = lhsUsesX ? lhs : rhs;
+    const slope = evaluateExpr(xSide, 2) - evaluateExpr(xSide, 1);
+    const offset = evaluateExpr(xSide, 0);
+    if (Math.abs(Math.abs(slope) - 1) < 1e-6 || Math.abs(offset) < 1e-6) {
+      return { rarity: 'common', feedback: 'Direct or one-step linear equation.' };
+    }
+    return { rarity: 'uncommon', feedback: 'Two-step linear equation.' };
+  }
+
+  // Guardrail: cap factorised zero-product padding (e.g. (x-5)(x+2)=0) at Rare
+  const isFactorisedProduct = /\)\s*\(/.test(norm) && !/x\^/.test(norm);
+  if (isFactorisedProduct) {
+    return { rarity: 'rare', feedback: 'Factorised polynomial equation.' };
+  }
+
+  const xCount = (norm.match(/x/g) || []).length;
+  const hasXInDenom = /\/(?:\([^)]*x[^)]*\)|[0-9.]*x)/.test(norm);
+
+  if (hasXInDenom && xCount >= 2) {
+    return { rarity: 'epic', feedback: 'Advanced algebraic fraction equation.' };
+  }
+
+  // Radicals / roots
+  const rootMatch = norm.match(/(?:√|sqrt)\(([^)]+)\)/);
+  if (rootMatch && rootMatch[1].includes('x')) {
+    const inner = rootMatch[1];
+    const innerFn = (x) => evaluateExpr(inner, x);
+    if (!isLinearFunction(innerFn)) {
+      return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
+    }
+    const a = innerFn(2) - innerFn(1);
+    const b = innerFn(0);
+    if (Math.abs(Math.abs(a) - 1) > 1e-6 && Math.abs(b) > 1e-6) {
+      return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
+    }
+    return { rarity: 'rare', feedback: 'Multi-step root equation.' };
+  }
+
+  if (/x\^/.test(norm) && xCount >= 2) {
+    return { rarity: 'epic', feedback: 'Expanded polynomial equation.' };
+  }
+
+  const xSide = lhsUsesX ? lhs : rhs;
+  if (hasXInDenom && xCount === 1) {
+    const p2 = evaluateExpr(xSide, 2) * 2;
+    const p3 = evaluateExpr(xSide, 3) * 3;
+    if (Math.abs(p2 - p3) < 1e-6) {
+      return { rarity: 'uncommon', feedback: 'Single-step reciprocal equation.' };
+    }
+    return { rarity: 'rare', feedback: 'Multi-step reciprocal equation.' };
+  }
+
+  const simplePower = xSide.match(/^x\^(\d+(?:\.\d+)?)$/);
+  if (simplePower) {
+    const power = Number(simplePower[1]);
+    return power <= 3
+      ? { rarity: 'uncommon', feedback: 'Single-step square or cube equation.' }
+      : { rarity: 'rare', feedback: 'Higher power equation.' };
+  }
+
+  if (/^(?:√x|sqrt\(x\))$/.test(xSide)) {
+    return { rarity: 'uncommon', feedback: 'Single-step root equation.' };
+  }
+
+  return { rarity: 'rare', feedback: 'Multi-step power, root, or reciprocal equation.' };
+}
+
+/* =========================================
+   4. Master Answer Scorer
+   ========================================= */
+function buildResult(rarity, rarityMeta, feedback = '') {
+  const meta = rarityMeta[rarity] || rarityMeta.miss;
+  return {
+    rarity,
+    points: meta.points,
+    label: meta.label,
+    css: meta.css,
+    feedback
+  };
+}
+
+export function scoreAnswer(question, rawInput, rarityMeta) {
+  if (question.type === 'grid_hunt') {
+    const tile = rawInput;
+    const rarity = tile?.rarity || 'miss';
+    return buildResult(rarity, rarityMeta);
+  }
+
+  const trimmed = String(rawInput ?? '').trim();
+  if (!trimmed) {
+    return buildResult('miss', rarityMeta, 'No answer submitted.');
+  }
+
+  if (question.type === 'dynamic_eval') {
+    const evalResult = scoreEquation(question, trimmed);
+    return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback);
+  }
+
+  const norm = normalizeInput(trimmed, question.inputMode);
+
+  // 1. Direct tier lookup
+  for (const tierKey of TIER_ORDER) {
+    const list = question.tiers?.[tierKey] || [];
+    if (list.some((ans) => normalizeInput(ans, question.inputMode) === norm)) {
+      return buildResult(tierKey, rarityMeta);
+    }
+  }
+
+  // 2. Alias lookup
+  if (question.aliases) {
+    for (const [alias, tierKey] of Object.entries(question.aliases)) {
+      if (normalizeInput(alias, question.inputMode) === norm) {
+        return buildResult(tierKey, rarityMeta);
+      }
+    }
+  }
+
+  // 3. Rule-based Epic fallback (primes, squares, triangulars, no-E, even polygons)
+  if (question.epicRule && checkEpicRule(question.epicRule, norm)) {
+    return buildResult('epic', rarityMeta);
+  }
+
+  return buildResult('miss', rarityMeta, 'Not in the accepted answer bank.');
+}
+
+/* =========================================
+   5. Local Streaks & Stats Persistence
+   ========================================= */
+export function getTodayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getYesterdayKey(dateKey) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, m - 1, d - 1);
+  return getTodayKey(dt);
+}
+
+export function loadStats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STATS_KEY));
+    if (saved && typeof saved === 'object') return saved;
+  } catch {
+    // Fall back cleanly if private browsing blocks storage
+  }
+  return {
+    played: 0,
+    currentStreak: 0,
+    bestStreak: 0,
+    bestScore: 0,
+    mathillionCount: 0,
+    lastPlayedDate: null
+  };
+}
+
+export function recordRoundResult({ score, hitMathillion = false, dateKey = getTodayKey() }) {
+  const stats = loadStats();
+  stats.played += 1;
+  stats.bestScore = Math.max(stats.bestScore, score);
+  if (hitMathillion) stats.mathillionCount += 1;
+
+  if (stats.lastPlayedDate !== dateKey) {
+    const yesterday = getYesterdayKey(dateKey);
+    stats.currentStreak = stats.lastPlayedDate === yesterday ? stats.currentStreak + 1 : 1;
+    stats.bestStreak = Math.max(stats.bestStreak, stats.currentStreak);
+    stats.lastPlayedDate = dateKey;
+  }
+
+  try {
+    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  } catch {
+    // Ignore quota/storage restrictions silently
+  }
+
+  return stats;
+}
