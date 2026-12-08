@@ -1,6 +1,6 @@
 /**
  * Math-illion Main Application Controller
- * Loads question banks, manages round state, and delegates root UI events.
+ * Loads question banks, manages round state, scientific calculator tree & Grid Hunt lock-in.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
@@ -11,6 +11,7 @@ import {
   recordRoundResult
 } from './scoring.js';
 import {
+  escapeHtml,
   shuffle,
   renderLoading,
   renderError,
@@ -33,7 +34,9 @@ const state = {
   roundQuestions: [],
   currentIndex: 0,
   currentTiles: [],
-  equationBuffer: '',
+  selectedTileIndex: null,
+  calcRoot: [],
+  calcCursor: null,
   locked: false,
   history: []
 };
@@ -96,7 +99,275 @@ function pickBalancedRound(questions, shuffleFn) {
 }
 
 /* =========================================
-   2. Screen Transitions
+   2. Natural-Display Scientific Calculator Engine
+   ========================================= */
+function resetCalculator() {
+  state.calcRoot = [];
+  state.calcCursor = { list: state.calcRoot, index: 0 };
+}
+
+function insertCalcNode(node) {
+  const { list, index } = state.calcCursor;
+  list.splice(index, 0, node);
+  state.calcCursor.index = index + 1;
+}
+
+function findParentSlot(nodes, targetList) {
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (node.type === 'frac') {
+      if (node.num === targetList) return { parentList: nodes, nodeIndex: i, slotName: 'num' };
+      if (node.den === targetList) return { parentList: nodes, nodeIndex: i, slotName: 'den' };
+      const nested = findParentSlot(node.num, targetList) || findParentSlot(node.den, targetList);
+      if (nested) return nested;
+    } else if (node.body) {
+      if (node.body === targetList) return { parentList: nodes, nodeIndex: i, slotName: 'body' };
+      const nested = findParentSlot(node.body, targetList);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+
+function moveCursorLeft() {
+  const { list, index } = state.calcCursor;
+  if (index > 0) {
+    const prev = list[index - 1];
+    if (prev.type === 'frac') {
+      state.calcCursor = { list: prev.den, index: prev.den.length };
+    } else if (prev.body) {
+      state.calcCursor = { list: prev.body, index: prev.body.length };
+    } else {
+      state.calcCursor.index -= 1;
+    }
+    return;
+  }
+
+  const parent = findParentSlot(state.calcRoot, list);
+  if (!parent) return;
+  if (parent.slotName === 'den') {
+    const fracNode = parent.parentList[parent.nodeIndex];
+    state.calcCursor = { list: fracNode.num, index: fracNode.num.length };
+  } else {
+    state.calcCursor = { list: parent.parentList, index: parent.nodeIndex };
+  }
+}
+
+function moveCursorRight() {
+  const { list, index } = state.calcCursor;
+  if (index < list.length) {
+    const next = list[index];
+    if (next.type === 'frac') {
+      state.calcCursor = { list: next.num, index: 0 };
+    } else if (next.body) {
+      state.calcCursor = { list: next.body, index: 0 };
+    } else {
+      state.calcCursor.index += 1;
+    }
+    return;
+  }
+
+  const parent = findParentSlot(state.calcRoot, list);
+  if (!parent) return;
+  if (parent.slotName === 'num') {
+    const fracNode = parent.parentList[parent.nodeIndex];
+    state.calcCursor = { list: fracNode.den, index: 0 };
+  } else {
+    state.calcCursor = { list: parent.parentList, index: parent.nodeIndex + 1 };
+  }
+}
+
+function handleCalcBackspace() {
+  const { list, index } = state.calcCursor;
+  if (index > 0) {
+    const prev = list[index - 1];
+    if (prev.type === 'frac') {
+      if (prev.num.length === 0 && prev.den.length === 0) {
+        list.splice(index - 1, 1);
+        state.calcCursor.index -= 1;
+      } else {
+        state.calcCursor = { list: prev.den, index: prev.den.length };
+      }
+    } else if (prev.body) {
+      if (prev.body.length === 0) {
+        list.splice(index - 1, 1);
+        state.calcCursor.index -= 1;
+      } else {
+        state.calcCursor = { list: prev.body, index: prev.body.length };
+      }
+    } else {
+      list.splice(index - 1, 1);
+      state.calcCursor.index -= 1;
+    }
+    return;
+  }
+
+  // At index 0 of a sub-container: unwrap contents back into parent
+  const parent = findParentSlot(state.calcRoot, list);
+  if (!parent) return;
+  const node = parent.parentList[parent.nodeIndex];
+
+  if (node.type === 'frac') {
+    if (parent.slotName === 'den') {
+      state.calcCursor = { list: node.num, index: node.num.length };
+    } else {
+      const merged = [...node.num, ...node.den];
+      parent.parentList.splice(parent.nodeIndex, 1, ...merged);
+      state.calcCursor = { list: parent.parentList, index: parent.nodeIndex };
+    }
+  } else if (node.body) {
+    parent.parentList.splice(parent.nodeIndex, 1, ...node.body);
+    state.calcCursor = { list: parent.parentList, index: parent.nodeIndex };
+  }
+}
+
+function handleKeypadPress(key) {
+  if (state.locked) return;
+
+  if (key === 'C') {
+    resetCalculator();
+  } else if (key === '⌫') {
+    handleCalcBackspace();
+  } else if (key === 'left') {
+    moveCursorLeft();
+  } else if (key === 'right') {
+    moveCursorRight();
+  } else if (key === 'frac') {
+    // Pull preceding contiguous term into numerator if present
+    const { list, index } = state.calcCursor;
+    let start = index;
+    while (start > 0) {
+      const tok = list[start - 1];
+      if (tok.type === 'tok' && ['+', '−', '×', '÷', '=', '('].includes(tok.val)) break;
+      start -= 1;
+    }
+    const numNodes = list.splice(start, index - start);
+    const fracNode = { type: 'frac', num: numNodes, den: [] };
+    list.splice(start, 0, fracNode);
+    state.calcCursor = { list: numNodes.length ? fracNode.den : fracNode.num, index: 0 };
+  } else if (key === 'sq') {
+    const powNode = { type: 'pow', body: [{ type: 'tok', val: '2' }] };
+    insertCalcNode(powNode);
+  } else if (key === 'pow') {
+    const powNode = { type: 'pow', body: [] };
+    insertCalcNode(powNode);
+    state.calcCursor = { list: powNode.body, index: 0 };
+  } else if (key === 'sqrt' || key === 'cbrt' || key === 'abs') {
+    const boxNode = { type: key, body: [] };
+    insertCalcNode(boxNode);
+    state.calcCursor = { list: boxNode.body, index: 0 };
+  } else if (['sin', 'cos', 'tan', 'log', 'ln'].includes(key)) {
+    insertCalcNode({ type: 'tok', val: `${key}(` });
+  } else {
+    insertCalcNode({ type: 'tok', val: key });
+  }
+
+  updateEquationDisplay();
+}
+
+function renderCalcListHtml(list) {
+  const isCursorHere = state.calcCursor.list === list;
+  let html = '';
+
+  if (list.length === 0 && !isCursorHere) {
+    return '<span class="math-slot"></span>';
+  }
+
+  for (let i = 0; i <= list.length; i++) {
+    if (isCursorHere && state.calcCursor.index === i) {
+      html += '<span class="math-cursor"></span>';
+    }
+    if (i === list.length) break;
+
+    const node = list[i];
+    if (node.type === 'tok') {
+      html += node.val === 'x'
+        ? '<var class="math-var">x</var>'
+        : escapeHtml(node.val);
+    } else if (node.type === 'frac') {
+      html += `<span class="math-frac"><span class="math-num">${renderCalcListHtml(node.num)}</span><span class="math-den">${renderCalcListHtml(node.den)}</span></span>`;
+    } else if (node.type === 'pow') {
+      html += `<sup>${renderCalcListHtml(node.body)}</sup>`;
+    } else if (node.type === 'sqrt') {
+      html += `<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">${renderCalcListHtml(node.body)}</span></span>`;
+    } else if (node.type === 'cbrt') {
+      html += `<span class="math-sqrt"><span class="math-root-idx">3</span><span class="math-rad-sign">√</span><span class="math-radicand">${renderCalcListHtml(node.body)}</span></span>`;
+    } else if (node.type === 'abs') {
+      html += `|${renderCalcListHtml(node.body)}|`;
+    }
+  }
+
+  return html;
+}
+
+function serializeCalcList(list, forDisplay = false) {
+  return list
+    .map((node) => {
+      if (node.type === 'tok') return node.val;
+      if (node.type === 'frac') {
+        const n = serializeCalcList(node.num, forDisplay);
+        const d = serializeCalcList(node.den, forDisplay);
+        return forDisplay ? `(${n})/(${d})` : `((${n})/(${d}))`;
+      }
+      if (node.type === 'pow') {
+        const b = serializeCalcList(node.body, forDisplay);
+        return `^(${b})`;
+      }
+      if (node.type === 'sqrt') {
+        return `√(${serializeCalcList(node.body, forDisplay)})`;
+      }
+      if (node.type === 'cbrt') {
+        return `∛(${serializeCalcList(node.body, forDisplay)})`;
+      }
+      if (node.type === 'abs') {
+        return `abs(${serializeCalcList(node.body, forDisplay)})`;
+      }
+      return '';
+    })
+    .join('');
+}
+
+function renderStaticCalcHtml(list) {
+  return list
+    .map((node) => {
+      if (node.type === 'tok') {
+        return node.val === 'x' ? '<var class="math-var">x</var>' : escapeHtml(node.val);
+      }
+      if (node.type === 'frac') {
+        return `<span class="math-frac"><span class="math-num">${renderStaticCalcHtml(node.num)}</span><span class="math-den">${renderStaticCalcHtml(node.den)}</span></span>`;
+      }
+      if (node.type === 'pow') {
+        return `<sup>${renderStaticCalcHtml(node.body)}</sup>`;
+      }
+      if (node.type === 'sqrt') {
+        return `<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">${renderStaticCalcHtml(node.body)}</span></span>`;
+      }
+      if (node.type === 'cbrt') {
+        return `<span class="math-sqrt"><span class="math-root-idx">3</span><span class="math-rad-sign">√</span><span class="math-radicand">${renderStaticCalcHtml(node.body)}</span></span>`;
+      }
+      if (node.type === 'abs') {
+        return `|${renderStaticCalcHtml(node.body)}|`;
+      }
+      return '';
+    })
+    .join('');
+}
+
+function updateEquationDisplay() {
+  const displayEl = document.getElementById('math-display');
+  if (!displayEl) return;
+
+  if (state.calcRoot.length === 0) {
+    displayEl.textContent = 'Build an equation with x…';
+    displayEl.classList.add('is-empty');
+  } else {
+    displayEl.innerHTML = renderCalcListHtml(state.calcRoot);
+    displayEl.classList.remove('is-empty');
+  }
+}
+
+/* =========================================
+   3. Screen Transitions
    ========================================= */
 function showHome() {
   timer.stop();
@@ -127,7 +398,8 @@ function startRound(mode) {
 function showQuestion() {
   const question = state.roundQuestions[state.currentIndex];
   state.locked = false;
-  state.equationBuffer = '';
+  state.selectedTileIndex = null;
+  resetCalculator();
   state.currentTiles = question.type === 'grid_hunt' ? shuffle(question.tiles || []) : [];
 
   rootEl.innerHTML = renderQuestion({
@@ -156,12 +428,20 @@ function showQuestion() {
 }
 
 /* =========================================
-   3. Answer Handling, Retries & Buzzer Submit
+   4. Answer Handling, Grid Highlight & Buzzer Submit
    ========================================= */
-function stripHtml(html) {
-  const tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  return tmp.textContent || tmp.innerText || '';
+function selectGridTile(tileIndex) {
+  if (state.locked) return;
+  state.selectedTileIndex = tileIndex;
+
+  rootEl.querySelectorAll('.grid-tile').forEach((btn, idx) => {
+    btn.classList.toggle('is-selected', idx === tileIndex);
+  });
+
+  const submitBtn = document.getElementById('submit-btn');
+  if (submitBtn) {
+    submitBtn.disabled = false;
+  }
 }
 
 function revealGridTiles(selectedIndex) {
@@ -170,9 +450,7 @@ function revealGridTiles(selectedIndex) {
     btn.disabled = true;
     const tile = state.currentTiles[idx];
     if (!tile) return;
-    if (idx === selectedIndex) {
-      btn.classList.add('is-selected');
-    }
+    btn.classList.toggle('is-selected', idx === selectedIndex);
     const cssTier = tile.rarity === 'mathillion' ? 'mythic' : tile.rarity;
     btn.classList.add(`reveal-${cssTier}`);
   });
@@ -190,7 +468,7 @@ function lockStandardInputs() {
 
 function clearInputsForRetry(question) {
   if (question.type === 'dynamic_eval') {
-    state.equationBuffer = '';
+    resetCalculator();
     updateEquationDisplay();
     return;
   }
@@ -201,7 +479,7 @@ function clearInputsForRetry(question) {
   }
 }
 
-function handleSubmission({ timedOut = false, tileIndex = null } = {}) {
+function handleSubmission({ timedOut = false } = {}) {
   if (state.locked) return;
 
   const question = state.roundQuestions[state.currentIndex];
@@ -209,15 +487,16 @@ function handleSubmission({ timedOut = false, tileIndex = null } = {}) {
   let answerDisplay = '';
 
   if (question.type === 'grid_hunt') {
-    if (!timedOut && tileIndex === null) return;
-    const pickedTile = tileIndex !== null ? state.currentTiles[tileIndex] : null;
+    if (!timedOut && state.selectedTileIndex === null) return;
+    const pickedTile =
+      state.selectedTileIndex !== null ? state.currentTiles[state.selectedTileIndex] : null;
     rawInput = pickedTile;
-    answerDisplay = pickedTile ? stripHtml(pickedTile.html) : '';
+    answerDisplay = pickedTile ? pickedTile.html : '';
   } else if (question.type === 'dynamic_eval') {
-    const expr = state.equationBuffer.trim();
+    const expr = serializeCalcList(state.calcRoot, false).trim();
     if (!timedOut && !expr) return;
     rawInput = expr;
-    answerDisplay = expr;
+    answerDisplay = serializeCalcList(state.calcRoot, true).trim();
   } else {
     const inputEl = document.getElementById('answer-input');
     const val = (inputEl?.value ?? '').trim();
@@ -254,19 +533,26 @@ function handleSubmission({ timedOut = false, tileIndex = null } = {}) {
     return;
   }
 
-  // Otherwise lock the question (valid answer, grid tap, or timer expired)
+  // Otherwise lock the question (valid answer, locked-in grid tap, or timer expired)
   state.locked = true;
   timer.stop();
 
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
   if (question.type === 'grid_hunt') {
-    revealGridTiles(tileIndex);
+    const submitBtn = document.getElementById('submit-btn');
+    if (submitBtn) submitBtn.disabled = true;
+    revealGridTiles(state.selectedTileIndex);
   } else {
+    if (question.type === 'dynamic_eval') {
+      const displayEl = document.getElementById('math-display');
+      if (displayEl && state.calcRoot.length > 0) {
+        displayEl.innerHTML = renderStaticCalcHtml(state.calcRoot);
+      }
+    }
     lockStandardInputs();
   }
 
-  // Buzzer auto-submit: if timer ran out while a valid answer was sitting in the box, accept it!
   const acceptedAtBuzzer = timedOut && result.points > 0;
   const finalTimedOut = timedOut && !acceptedAtBuzzer;
 
@@ -303,39 +589,6 @@ function applySpellingSuggestion(suggestion) {
   if (feedbackSlot) feedbackSlot.innerHTML = '';
 }
 
-function updateEquationDisplay() {
-  const displayEl = document.getElementById('math-display');
-  if (!displayEl) return;
-
-  if (!state.equationBuffer) {
-    displayEl.textContent = 'Tap keys to build equation…';
-    displayEl.classList.add('is-empty');
-  } else {
-    displayEl.textContent = state.equationBuffer;
-    displayEl.classList.remove('is-empty');
-  }
-}
-
-function handleKeypadPress(key) {
-  if (state.locked) return;
-
-  if (key === 'C') {
-    state.equationBuffer = '';
-  } else if (key === '⌫') {
-    if (state.equationBuffer.endsWith('√(')) {
-      state.equationBuffer = state.equationBuffer.slice(0, -2);
-    } else {
-      state.equationBuffer = state.equationBuffer.slice(0, -1);
-    }
-  } else if (key === '√') {
-    state.equationBuffer += '√(';
-  } else {
-    state.equationBuffer += key;
-  }
-
-  updateEquationDisplay();
-}
-
 function advanceRound() {
   if (state.currentIndex + 1 < state.roundQuestions.length) {
     state.currentIndex += 1;
@@ -357,7 +610,7 @@ function advanceRound() {
 }
 
 /* =========================================
-   4. Root Event Delegation & Bootstrap
+   5. Root Event Delegation & Bootstrap
    ========================================= */
 rootEl.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
@@ -379,7 +632,7 @@ rootEl.addEventListener('click', (event) => {
       showHome();
       break;
     case 'select-tile':
-      handleSubmission({ tileIndex: Number(target.dataset.index) });
+      selectGridTile(Number(target.dataset.index));
       break;
     case 'key-press':
       handleKeypadPress(target.dataset.key);
