@@ -64,3 +64,33 @@ body {
   margin: 0 auto;
   padding: 0.35rem 1rem 2.25rem;
 }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.header-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+}
+
+.header-home-btn:active {
+  transform: scale(0.96);
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
