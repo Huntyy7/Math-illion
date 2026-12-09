@@ -22,7 +22,7 @@ const SCI_KEYS = [
   { key: ')',     label: ')',    cls: 'key-op' },
   { key: 'π',     label: 'π',    cls: 'key-fn' },
   { key: '!',     label: 'x!',   cls: 'key-fn' },
-  { key: 'abs',   label: '|x|',  cls: 'key-fn' },
+  { key: '.',     label: '.',    cls: 'key-op' },
 
   { key: 'x',     label: 'x',    cls: 'key-accent' },
   { key: '=',     label: '=',    cls: 'key-accent' },
