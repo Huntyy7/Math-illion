@@ -386,7 +386,9 @@ export function renderQuestion({ question, index, total, tiles = [] }) {
         <div class="timer-fill" id="timer-fill"></div>
       </div>
 
-      <span class="q-type-tag">${escapeHtml(question.typeLabel)} · ${escapeHtml(question.strand)}</span>
+      <div class="q-type-wrap">
+        <span class="q-type-tag">${escapeHtml(question.typeLabel)}</span>
+      </div>
       <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
 
       ${mechanicHtml}
