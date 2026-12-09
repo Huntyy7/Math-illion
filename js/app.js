@@ -663,6 +663,15 @@ rootEl.addEventListener('submit', (event) => {
   }
 });
 
+const homeBtn = document.getElementById('home-btn');
+if (homeBtn) {
+  homeBtn.addEventListener('click', () => {
+    if (state.questions.length) {
+      showHome();
+    }
+  });
+}
+
 async function init() {
   rootEl.innerHTML = renderLoading();
 
@@ -679,7 +688,10 @@ async function init() {
       })
     );
 
-    state.questions = bankResponses.flat();
+    state.questions = bankResponses.flat().map((q) => ({
+      ...q,
+      timeLimit: q.timeLimit === 20 ? 30 : q.timeLimit
+    }));
     if (!state.questions.length) {
       throw new Error('No questions found in data banks.');
     }
