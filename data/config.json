@@ -1,11 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
+  "days": "data/days.json",
   "rarityMeta": {
     "common":     { "label": "Common",               "points": 10,  "css": "common" },
     "uncommon":   { "label": "Uncommon",             "points": 30,  "css": "uncommon" },
     "rare":       { "label": "Rare",                 "points": 60,  "css": "rare" },
     "epic":       { "label": "Epic",                 "points": 85,  "css": "epic" },
-    "mathillion": { "label": "One in a Math-illion", "points": 100, "css": "mythic" },
+    "mathillion": { "label": "One in a Math-illion", "points": 100, "css": "mathillion" },
     "miss":       { "label": "Miss",                 "points": 0,   "css": "miss" }
   },
   "banks": [
