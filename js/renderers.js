@@ -1,7 +1,15 @@
 /**
  * Math-illion View Renderers
- * Renders Daily Home, Previous Days Archive, Maths-formatted Questions, Grid Hunt, Scientific Calculator & Summary.
+ * Renders Daily Home, Previous Days Archive, Maths-formatted Questions, Grid Hunt, Scientific Calculator, Escalator Reveal & Summary.
  */
+
+const ESCALATOR_RUNGS = [
+  { key: 'mathillion', label: 'One in a Math-illion', points: 100 },
+  { key: 'epic',       label: 'Epic',                 points: 85 },
+  { key: 'rare',       label: 'Rare',                 points: 60 },
+  { key: 'uncommon',   label: 'Uncommon',             points: 30 },
+  { key: 'common',     label: 'Common',               points: 10 }
+];
 
 const SCI_KEYS = [
   { key: 'frac',  label: 'a/b',  cls: 'key-fn' },
@@ -493,7 +501,7 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [] }
 }
 
 /* =========================================
-   4. Spell-Check, Retry Prompt & Final Feedback
+   4. Spell-Check, Retry Prompt & Rarity Escalator Reveal
    ========================================= */
 export function renderSpellcheckSuggestion(suggestion) {
   if (!suggestion) return '';
@@ -528,41 +536,72 @@ export function renderRetryPrompt({ submittedText, result }) {
 }
 
 export function renderFeedback({ question, result, isLast, timedOut, autoSubmitted = false }) {
-  const badgeClass = `badge-${result.css}`;
-  const headline = timedOut
-    ? 'Time’s up! · 0 pts'
-    : autoSubmitted
-      ? `+${result.points} pts (at the buzzer!)`
-      : result.points > 0
-        ? `+${result.points} pts`
-        : '0 pts';
+  const isScored = result.points > 0 && result.rarity !== 'miss';
+  const initialHeadline = isScored
+    ? '+0 pts'
+    : timedOut
+      ? 'Time’s up! · 0 pts'
+      : '0 pts';
 
-  const noteText = result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
+  const noteText =
+    result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
   let noteHtml = '';
 
   if (result.rarity === 'mathillion' && noteText) {
-    noteHtml = `<p style="margin:0.5rem 0 0; font-size:0.9rem;">${formatMathHtml(noteText)}</p>`;
+    noteHtml = `<p class="reveal-note">${formatMathHtml(noteText)}</p>`;
   } else if (timedOut && result.suggestion) {
-    noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
+    noteHtml = `<p class="reveal-note muted">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
   } else if (result.feedback) {
-    noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">${formatMathHtml(result.feedback)}</p>`;
+    noteHtml = `<p class="reveal-note muted">${formatMathHtml(result.feedback)}</p>`;
+  } else if (!isScored && !timedOut) {
+    noteHtml = `<p class="reveal-note muted">Not a match on this board.</p>`;
   }
 
-  return `
-    <div class="feedback-box">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
-        <span class="rarity-badge ${badgeClass}">${escapeHtml(result.label)}</span>
-        <strong>${headline}</strong>
-      </div>
-      ${noteHtml}
-      <button
-        class="btn btn-primary"
-        type="button"
-        data-action="next-question"
-        style="margin-top:0.85rem;"
+  const escalatorHtml = isScored
+    ? `
+      <div
+        class="escalator-wrap"
+        id="escalator-wrap"
+        data-action="skip-reveal"
+        role="button"
+        tabindex="0"
+        aria-label="Rarity reveal ladder. Tap to skip animation."
       >
-        ${isLast ? 'View Day Summary →' : 'Next Question →'}
-      </button>
+        <div class="reveal-sparkles" id="reveal-sparkles" aria-hidden="true"></div>
+        ${ESCALATOR_RUNGS.map(
+          (rung) => `
+            <div class="escalator-rung rung-${rung.key}" data-rung="${rung.key}">
+              <span class="rung-indicator" aria-hidden="true"></span>
+              <span class="rung-label">${escapeHtml(rung.label)}</span>
+              <span class="rung-pts">+${rung.points}</span>
+            </div>
+          `
+        ).join('')}
+        <div class="escalator-hint" id="escalator-hint">Tap to skip</div>
+      </div>
+    `
+    : '';
+
+  return `
+    <div class="feedback-box reveal-box ${isScored ? 'is-climbing' : 'landed-miss'}" id="reveal-box">
+      <div class="reveal-pts-header">
+        <strong class="reveal-pts-value" id="reveal-pts">${initialHeadline}</strong>
+        ${autoSubmitted ? '<span class="reveal-buzzer-note" id="reveal-buzzer" style="display:none;">at the buzzer!</span>' : ''}
+      </div>
+
+      ${escalatorHtml}
+
+      <div class="reveal-footer ${isScored ? 'is-pending' : ''}" id="reveal-footer">
+        ${noteHtml}
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-action="next-question"
+          style="margin-top:0.85rem;"
+        >
+          ${isLast ? 'View Day Summary →' : 'Next Question →'}
+        </button>
+      </div>
     </div>
   `;
 }
