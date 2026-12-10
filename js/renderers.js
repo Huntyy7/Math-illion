@@ -1,6 +1,6 @@
 /**
  * Math-illion View Renderers
- * Renders Home, Maths-formatted Questions, Grid Hunt with Lock-In, Scientific Calculator & Review.
+ * Renders Daily Home & Archive, Maths-formatted Questions, Grid Hunt, Scientific Calculator & Review.
  */
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
@@ -154,7 +154,6 @@ export function formatMathHtml(text) {
 function formatPlainMathTokens(escaped) {
   let out = escaped;
 
-  // Compact numeric fractions like 1/2, 3/4, 5/8 (no spaces around /) -> stacked fractions
   out = out.replace(
     /(<[^>]+>)|\b(\d+)\/(\d+)\b/g,
     (match, tag, num, den) =>
@@ -163,27 +162,23 @@ function formatPlainMathTokens(escaped) {
         : `<span class="math-frac"><span class="math-num">${num}</span><span class="math-den">${den}</span></span>`
   );
 
-  // Caret exponents like 2^5 or x^3 -> <sup>
   out = out.replace(
     /(<[^>]+>)|\^(-?[0-9a-zA-Z]+)/g,
     (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
   );
 
-  // Unicode vulgar fractions -> stacked fractions
   out = out
     .replace(/½/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">2</span></span>')
     .replace(/¾/g, '<span class="math-frac"><span class="math-num">3</span><span class="math-den">4</span></span>')
     .replace(/⅓/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">3</span></span>')
     .replace(/⅔/g, '<span class="math-frac"><span class="math-num">2</span><span class="math-den">3</span></span>');
 
-  // Unicode superscripts -> <sup>
   out = out
     .replace(/²/g, '<sup>2</sup>')
     .replace(/³/g, '<sup>3</sup>')
     .replace(/⁴/g, '<sup>4</sup>')
     .replace(/⁶/g, '<sup>6</sup>');
 
-  // Standalone variable x outside HTML tags
   out = out.replace(
     /(<[^>]+>)|((?<![a-zA-Z])x(?![a-zA-Z]))/g,
     (match, tag) => (tag ? tag : '<var class="math-var">x</var>')
@@ -193,12 +188,12 @@ function formatPlainMathTokens(escaped) {
 }
 
 /* =========================================
-   2. Home, Loading & Error Views
+   2. Home, Archive, Loading & Error Views
    ========================================= */
 export function renderLoading() {
   return `
     <section class="card" style="text-align:center;">
-      <p class="muted" style="margin:0.5rem 0;">Loading question banks…</p>
+      <p class="muted" style="margin:0.5rem 0;">Loading daily challenges…</p>
     </section>
   `;
 }
@@ -213,40 +208,107 @@ export function renderError(message) {
   `;
 }
 
-export function renderHome({ stats, totalQuestions, playedToday }) {
+function formatAttemptLabel(attempts) {
+  return attempts === 1 ? '1 attempt' : `${attempts} attempts`;
+}
+
+export function renderHome({ stats, streak, todayDay, previousDays, totalDays, maxRoundScore }) {
+  const completedDaysCount = Object.values(stats.days || {}).filter((d) => d.completed).length;
+  const todayRec = stats.days?.[String(todayDay.day)] || null;
+
+  const todayMeta = todayRec
+    ? todayRec.completed
+      ? `Best: <strong>${todayRec.bestScore} / ${maxRoundScore}</strong> · ${formatAttemptLabel(todayRec.attempts)}`
+      : `${formatAttemptLabel(todayRec.attempts)} started · Not finished yet`
+    : `${todayDay.questions.length} unique challenges · Ready to play`;
+
+  const archiveHtml = previousDays.length
+    ? `
+      <section class="card archive-section">
+        <div class="archive-header">
+          <h3 style="margin:0; font-size:1rem;">Previous Days</h3>
+          <span class="muted" style="font-size:0.8rem;">${previousDays.length} available</span>
+        </div>
+        <div class="archive-list">
+          ${previousDays
+            .map((entry) => {
+              const rec = stats.days?.[String(entry.day)] || null;
+              const statusPill = rec?.completed
+                ? `<span class="status-pill status-done">Best ${rec.bestScore}/${maxRoundScore}</span>`
+                : `<span class="status-pill">Unplayed</span>`;
+              const subline = rec
+                ? `${formatAttemptLabel(rec.attempts)}${rec.hitMathillion ? ' · ★ Mathillion' : ''}`
+                : `${entry.questions.length} questions`;
+
+              return `
+                <div class="archive-row">
+                  <div class="day-meta">
+                    <div class="day-meta-top">
+                      <strong>Day ${entry.day}</strong>
+                      ${statusPill}
+                    </div>
+                    <span class="muted" style="font-size:0.8rem;">${subline}</span>
+                  </div>
+                  <button
+                    class="btn btn-secondary btn-compact"
+                    type="button"
+                    data-action="play-day"
+                    data-day="${entry.day}"
+                  >
+                    ${rec?.attempts ? 'Replay' : 'Play'}
+                  </button>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      </section>
+    `
+    : '';
+
   return `
-    <section class="card">
-      <span class="q-type-tag">Daily GCSE Challenge</span>
-      <h2 style="margin:0 0 0.5rem;">Think Beyond the Obvious</h2>
-      <p class="muted" style="margin:0 0 1.15rem;">
-        Answer 5 rapid-fire GCSE maths prompts. Obscure answers score higher—hunt down the
-        <strong>One in a Math-illion</strong> jackpot for 100 pts.
+    <section class="card today-card">
+      <div class="today-header">
+        <span class="q-type-tag" style="margin-bottom:0;">Day ${todayDay.day} · Today’s Game</span>
+        ${todayRec?.hitMathillion ? '<span class="rarity-badge badge-mathillion">★ Mathillion</span>' : ''}
+      </div>
+
+      <h2 style="margin:0.65rem 0 0.4rem;">Think Beyond the Obvious</h2>
+      <p class="muted" style="margin:0 0 1rem; font-size:0.93rem;">
+        5 rapid-fire GCSE maths prompts. Obscure answers score higher—hunt down the
+        <strong>One in a Math-illion</strong> for 100 pts.
       </p>
 
-      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.5rem; margin-bottom:1.25rem; text-align:center;">
-        <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0.65rem 0.4rem;">
-          <div style="font-size:1.3rem; font-weight:800;">${stats.currentStreak}</div>
-          <div class="muted" style="font-size:0.72rem; text-transform:uppercase;">Streak</div>
+      <div class="stats-strip">
+        <div class="stat-box">
+          <div class="stat-val">${streak}</div>
+          <div class="stat-lbl">Streak</div>
         </div>
-        <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0.65rem 0.4rem;">
-          <div style="font-size:1.3rem; font-weight:800;">${stats.bestScore}</div>
-          <div class="muted" style="font-size:0.72rem; text-transform:uppercase;">Best Pts</div>
+        <div class="stat-box">
+          <div class="stat-val">${completedDaysCount}/${totalDays}</div>
+          <div class="stat-lbl">Days Done</div>
         </div>
-        <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0.65rem 0.4rem;">
-          <div style="font-size:1.3rem; font-weight:800; color:var(--rarity-mythic);">${stats.mathillionCount}</div>
-          <div class="muted" style="font-size:0.72rem; text-transform:uppercase;">Mathillions</div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--rarity-mathillion);">${stats.mathillionCount}</div>
+          <div class="stat-lbl">Mathillions</div>
         </div>
       </div>
 
-      <div style="display:flex; flex-direction:column; gap:0.65rem;">
-        <button class="btn btn-primary" type="button" data-action="start-daily">
-          ${playedToday ? 'Replay Today’s Challenge' : 'Play Daily Challenge (5 Qs)'}
-        </button>
-        <button class="btn btn-secondary" type="button" data-action="start-practice">
-          Random Practice Round (5 of ${totalQuestions})
-        </button>
-      </div>
+      <p class="muted" style="margin:0 0 0.85rem; font-size:0.88rem; text-align:center;">
+        ${todayMeta}
+      </p>
+
+      <button
+        class="btn btn-primary"
+        type="button"
+        data-action="play-day"
+        data-day="${todayDay.day}"
+      >
+        ${todayRec?.attempts ? 'Replay Today’s Game' : 'Play Today’s Game'}
+      </button>
     </section>
+
+    ${archiveHtml}
   `;
 }
 
@@ -360,7 +422,7 @@ export function isMathKeypadQuestion(question) {
   );
 }
 
-export function renderQuestion({ question, index, total, tiles = [] }) {
+export function renderQuestion({ dayNumber, question, index, total, tiles = [] }) {
   let mechanicHtml = '';
 
   if (question.type === 'grid_hunt') {
@@ -379,7 +441,7 @@ export function renderQuestion({ question, index, total, tiles = [] }) {
   return `
     <section class="card">
       <div class="hud-row">
-        <span class="q-counter">Question ${index + 1} / ${total}</span>
+        <span class="q-counter">Day ${dayNumber} · Q${index + 1} / ${total}</span>
         <span class="timer-pill" id="timer-pill">⏱ ${question.timeLimit}s</span>
       </div>
       <div class="timer-track">
@@ -442,9 +504,11 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
         ? `+${result.points} pts`
         : '0 pts';
 
+  const noteText = result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
   let noteHtml = '';
-  if (result.rarity === 'mathillion' && question.jackpotNote) {
-    noteHtml = `<p style="margin:0.5rem 0 0; font-size:0.9rem;">${formatMathHtml(question.jackpotNote)}</p>`;
+
+  if (result.rarity === 'mathillion' && noteText) {
+    noteHtml = `<p style="margin:0.5rem 0 0; font-size:0.9rem;">${formatMathHtml(noteText)}</p>`;
   } else if (timedOut && result.suggestion) {
     noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
   } else if (result.feedback) {
@@ -464,7 +528,7 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
         data-action="next-question"
         style="margin-top:0.85rem;"
       >
-        ${isLast ? 'View Round Summary →' : 'Next Question →'}
+        ${isLast ? 'View Day Summary →' : 'Next Question →'}
       </button>
     </div>
   `;
@@ -474,6 +538,10 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
    5. Post-Round Collapsible Review
    ========================================= */
 function renderTierBreakdown(question, rarityMeta) {
+  if (question.type === 'grid_hunt') {
+    return `<p class="muted" style="margin:0.35rem 0 0;">Unpicked tiles stay hidden so every replay deals a fresh 16-tile hunt.</p>`;
+  }
+
   if (question.type === 'dynamic_eval') {
     return REVIEW_TIERS.map((key) => {
       const text = question.tierSummaries?.[key];
@@ -483,21 +551,6 @@ function renderTierBreakdown(question, rarityMeta) {
         <div class="tier-row">
           <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
           <span>${formatMathHtml(text)}</span>
-        </div>
-      `;
-    }).join('');
-  }
-
-  if (question.type === 'grid_hunt') {
-    return REVIEW_TIERS.map((key) => {
-      const items = (question.tiles || []).filter((t) => t.rarity === key);
-      if (!items.length) return '';
-      const meta = rarityMeta[key];
-      const joined = items.map((t) => formatMathHtml(t.html)).join(', ');
-      return `
-        <div class="tier-row">
-          <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
-          <span>${joined}</span>
         </div>
       `;
     }).join('');
@@ -521,7 +574,15 @@ function renderTierBreakdown(question, rarityMeta) {
   }).join('');
 }
 
-export function renderSummary({ history, totalScore, stats, rarityMeta, mode }) {
+export function renderSummary({
+  dayEntry,
+  isToday,
+  history,
+  totalScore,
+  dayRecord,
+  streak,
+  rarityMeta
+}) {
   const maxScore = history.length * (rarityMeta.mathillion?.points || 100);
 
   const itemsHtml = history
@@ -533,8 +594,11 @@ export function renderSummary({ history, totalScore, stats, rarityMeta, mode }) 
           ? formatMathHtml(answerDisplay)
           : 'No answer';
 
-      const jackpotHtml = question.jackpotNote
-        ? `<p class="muted" style="margin:0.5rem 0 0.65rem;"><strong>Mathillion note:</strong> ${formatMathHtml(question.jackpotNote)}</p>`
+      const noteText =
+        result.mathillionNote ||
+        (question.type !== 'grid_hunt' ? question.mathillionNote : '');
+      const noteHtml = noteText
+        ? `<p class="muted" style="margin:0.5rem 0 0.65rem;"><strong>Mathillion note:</strong> ${formatMathHtml(noteText)}</p>`
         : '';
 
       return `
@@ -553,7 +617,7 @@ export function renderSummary({ history, totalScore, stats, rarityMeta, mode }) 
           <div class="review-body">
             <p style="margin:0 0 0.5rem;"><strong>${formatMathHtml(question.prompt)}</strong></p>
             ${entry.result.feedback ? `<p class="muted" style="margin:0 0 0.5rem;">${formatMathHtml(entry.result.feedback)}</p>` : ''}
-            ${jackpotHtml}
+            ${noteHtml}
             ${renderTierBreakdown(question, rarityMeta)}
           </div>
         </details>
@@ -564,18 +628,25 @@ export function renderSummary({ history, totalScore, stats, rarityMeta, mode }) 
   return `
     <section class="card">
       <div class="score-hero">
-        <span class="q-type-tag">${mode === 'daily' ? 'Daily Challenge Complete' : 'Practice Round Complete'}</span>
+        <span class="q-type-tag">Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}</span>
         <div class="score-big">${totalScore} <span class="muted" style="font-size:1rem; font-weight:700;">/ ${maxScore}</span></div>
-        <p class="muted" style="margin:0;">
-          Streak: <strong>${stats.currentStreak}</strong> · Personal Best: <strong>${stats.bestScore}</strong>
+        <p class="muted" style="margin:0; font-size:0.9rem;">
+          Day Best: <strong>${dayRecord.bestScore}</strong> ·
+          Attempts: <strong>${dayRecord.attempts}</strong> ·
+          Streak: <strong>${streak}</strong>
         </p>
       </div>
 
       <div class="review-list">${itemsHtml}</div>
 
       <div style="display:flex; flex-direction:column; gap:0.65rem;">
-        <button class="btn btn-primary" type="button" data-action="start-practice">
-          Play Another Random Round
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-action="play-day"
+          data-day="${dayEntry.day}"
+        >
+          Replay Day ${dayEntry.day}
         </button>
         <button class="btn btn-secondary" type="button" data-action="go-home">
           Back to Home
