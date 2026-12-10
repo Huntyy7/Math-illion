@@ -225,10 +225,36 @@ function playGameShowMiss() {
 }
 
 function mountSoundToggle() {
-  const container =
-    document.querySelector('.header-actions') ||
-    document.querySelector('.app-header');
-  if (!container || document.getElementById('sound-toggle-btn')) return;
+  if (document.getElementById('sound-toggle-btn')) return;
+
+  const homeBtn = document.getElementById('home-btn');
+  const header =
+    homeBtn?.parentElement ||
+    document.querySelector('.app-header') ||
+    document.querySelector('header');
+  if (!header) return;
+
+  // Group sound + home buttons together on the right
+  let actionsEl = header.classList.contains('header-actions')
+    ? header
+    : header.querySelector('.header-actions');
+
+  if (!actionsEl) {
+    actionsEl = document.createElement('div');
+    actionsEl.className = 'header-actions';
+    if (homeBtn && homeBtn.parentElement) {
+      homeBtn.parentElement.insertBefore(actionsEl, homeBtn);
+      actionsEl.appendChild(homeBtn);
+    } else {
+      header.appendChild(actionsEl);
+    }
+  }
+
+  // Force the parent bar into a clean single horizontal row
+  const barEl = actionsEl.parentElement;
+  if (barEl) {
+    barEl.classList.add('header-single-row');
+  }
 
   const btn = document.createElement('button');
   btn.id = 'sound-toggle-btn';
@@ -256,7 +282,7 @@ function mountSoundToggle() {
     }
   });
 
-  container.insertBefore(btn, container.firstChild);
+  actionsEl.insertBefore(btn, actionsEl.firstChild);
 }
 
 /* =========================================
