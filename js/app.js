@@ -1,7 +1,7 @@
 /**
  * Math-illion Main Application Controller
  * Manages daily schedule, archive page, 16-of-37 Grid Hunt deals, single-tile reveal,
- * math keypad, Ultra Dramatic Rarity Escalator & Game Show Web Audio engine.
+ * math keypad, Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
@@ -10,6 +10,7 @@ import {
   getTodayKey,
   loadStats,
   getDisplayStreak,
+  recordFoundAnswer,
   recordRunStart,
   recordRunComplete
 } from './scoring.js';
@@ -124,7 +125,6 @@ function playTone({
 }
 
 function playGameShowStep(stepIdx) {
-  // Bright rising game-show bell chimes up C major
   const baseNotes = [392.0, 440.0, 523.25, 659.25, 783.99];
   const f = baseNotes[Math.min(stepIdx, baseNotes.length - 1)];
   playTone({ freq: f, type: 'triangle', duration: 0.24, gain: 0.13 });
@@ -132,7 +132,6 @@ function playGameShowStep(stepIdx) {
 }
 
 function playGameShowTension(targetIdx) {
-  // Subtle suspense riser pulse before landing on Epic or Mathillion
   const pulses = targetIdx >= 4 ? 4 : 2;
   const startFreq = targetIdx >= 4 ? 330 : 293.66;
   for (let i = 0; i < pulses; i++) {
@@ -176,14 +175,12 @@ function playGameShowLand(rarity) {
           gain: i < 2 ? 0.055 : 0.13
         });
       });
-      // Rich chord shimmer
       playTone({ freq: 523.25, type: 'sine', startOffset: 0.3, duration: 0.65, gain: 0.09 });
       playTone({ freq: 783.99, type: 'sine', startOffset: 0.3, duration: 0.65, gain: 0.08 });
       playTone({ freq: 1046.5, type: 'triangle', startOffset: 0.3, duration: 0.72, gain: 0.12 });
       break;
 
     case 'mathillion':
-      // Full celebratory game-show jackpot fanfare
       [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
         playTone({
           freq: f,
@@ -200,7 +197,6 @@ function playGameShowLand(rarity) {
           gain: 0.05
         });
       });
-      // Warm sustained victory brass chord
       [261.63, 523.25, 659.25, 783.99, 1046.5].forEach((f) => {
         playTone({
           freq: f,
@@ -219,7 +215,6 @@ function playGameShowLand(rarity) {
 }
 
 function playGameShowMiss() {
-  // Soft descending game-show two-tone
   playTone({ freq: 246.94, endFreq: 220.0, type: 'triangle', startOffset: 0, duration: 0.22, gain: 0.13 });
   playTone({ freq: 196.0, endFreq: 164.81, type: 'triangle', startOffset: 0.2, duration: 0.38, gain: 0.13 });
 }
@@ -234,7 +229,6 @@ function mountSoundToggle() {
     document.querySelector('header');
   if (!header) return;
 
-  // Group sound + home buttons together on the right
   let actionsEl = header.classList.contains('header-actions')
     ? header
     : header.querySelector('.header-actions');
@@ -250,7 +244,6 @@ function mountSoundToggle() {
     }
   }
 
-  // Force the parent bar into a clean single horizontal row
   const barEl = actionsEl.parentElement;
   if (barEl) {
     barEl.classList.add('header-single-row');
@@ -397,7 +390,6 @@ function startEscalatorReveal({ result, autoSubmitted }) {
   for (let step = 0; step <= targetIdx; step++) {
     const stepDelay = ULTRA_DRAMATIC_DELAYS[step] ?? 450;
 
-    // Trigger subtle suspense pulse during the long wait before Epic or Mathillion
     if (step === targetIdx && targetIdx >= 3) {
       const tensionTimer = setTimeout(() => {
         if (!state.revealContext) return;
@@ -989,11 +981,23 @@ function handleSubmission({ timedOut = false } = {}) {
   const acceptedAtBuzzer = timedOut && result.points > 0;
   const finalTimedOut = timedOut && !acceptedAtBuzzer;
 
+  const savedDisplay = result.matchedDisplay || answerDisplay;
+  let isNewDiscovery = false;
+  if (result.points > 0 && result.rarity !== 'miss' && savedDisplay) {
+    const discovery = recordFoundAnswer({
+      questionId: question.id,
+      rarity: result.rarity,
+      answerDisplay: savedDisplay
+    });
+    isNewDiscovery = discovery.isNewDiscovery;
+  }
+
   state.history.push({
     question,
-    answerDisplay,
+    answerDisplay: savedDisplay || answerDisplay,
     result,
-    timedOut: finalTimedOut
+    timedOut: finalTimedOut,
+    isNewDiscovery
   });
 
   if (feedbackSlot) {
@@ -1045,7 +1049,7 @@ function advanceRound() {
   const todayDay = getTodayDay();
   const isToday = Boolean(todayDay && state.activeDay.day === todayDay.day);
 
-  const { dayRecord, isNewBest } = recordRunComplete({
+  const { stats, dayRecord, isNewBest } = recordRunComplete({
     day: state.activeDay.day,
     date: state.activeDay.date,
     score: totalScore,
@@ -1061,6 +1065,7 @@ function advanceRound() {
     totalScore,
     dayRecord,
     isNewBest,
+    foundAnswers: stats.foundAnswers || {},
     rarityMeta: state.config.rarityMeta
   });
 }
