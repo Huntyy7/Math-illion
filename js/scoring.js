@@ -1,8 +1,8 @@
 /**
- * Math-illion Scoring, Spell-Check, Equation Evaluator & Streak Engine
+ * Math-illion Scoring, Spell-Check, Equation Evaluator & Per-Day Stats Engine
  */
 
-const STATS_KEY = 'mathillion_stats_v1';
+const STATS_KEY = 'mathillion_stats_v2';
 const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 /* =========================================
@@ -243,7 +243,6 @@ function tokenizeMath(expr) {
     return null;
   }
 
-  // Insert implicit multiplication (e.g. 2x, 3(x-2), (x-5)(x+2), 2π, 2√x)
   const expanded = [];
   for (let idx = 0; idx < tokens.length; idx++) {
     const cur = tokens[idx];
@@ -257,7 +256,7 @@ function tokenizeMath(expr) {
         cur.type === 'var' ||
         cur.type === 'func' ||
         (cur.type === 'op' && cur.value === '(') ||
-        (cur.type === 'num' && (prev.type !== 'num'));
+        (cur.type === 'num' && prev.type !== 'num');
       if (prevEndsVal && curStartsVal) {
         expanded.push({ type: 'op', value: '*' });
       }
@@ -429,7 +428,6 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: `That equation is not true when x = ${target}.` };
   }
 
-  // Guardrail: reject identities
   const testPoints = [-3.7, -1.3, 0.5, 2.3, 7.1, 11.4].filter((v) => v !== target);
   let validPts = 0;
   let equalPts = 0;
@@ -445,11 +443,10 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
   }
 
-  // Jackpot pattern match (e.g. 3^2 + 4^2 = x^2)
   const simplifiedNorm = norm.replace(/\(([^()]+)\)/g, '$1');
   const patterns = (question.mathillionPatterns || []).map(normalizeEquationString);
   if (patterns.includes(norm) || patterns.includes(simplifiedNorm)) {
-    return { rarity: 'mathillion', feedback: 'Exact Pythagorean triple jackpot!' };
+    return { rarity: 'mathillion', feedback: 'Exact 3–4–5 Pythagorean triple — One in a Math-illion!' };
   }
 
   const hasTrigOrLog = /(?:sin|cos|tan|log|ln)/.test(norm);
@@ -540,7 +537,7 @@ function scoreEquation(question, rawInput) {
 /* =========================================
    4. Master Answer Scorer
    ========================================= */
-function buildResult(rarity, rarityMeta, feedback = '', suggestion = null) {
+function buildResult(rarity, rarityMeta, feedback = '', suggestion = null, mathillionNote = '') {
   const meta = rarityMeta[rarity] || rarityMeta.miss;
   return {
     rarity,
@@ -548,15 +545,19 @@ function buildResult(rarity, rarityMeta, feedback = '', suggestion = null) {
     label: meta.label,
     css: meta.css,
     feedback,
-    suggestion
+    suggestion,
+    mathillionNote: rarity === 'mathillion' ? mathillionNote : ''
   };
 }
 
 export function scoreAnswer(question, rawInput, rarityMeta) {
+  const defaultNote = question.mathillionNote || '';
+
   if (question.type === 'grid_hunt') {
     const tile = rawInput;
     const rarity = tile?.rarity || 'miss';
-    return buildResult(rarity, rarityMeta);
+    const tileNote = tile?.mathillionNote || defaultNote;
+    return buildResult(rarity, rarityMeta, '', null, tileNote);
   }
 
   const trimmed = String(rawInput ?? '').trim();
@@ -566,7 +567,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
 
   if (question.type === 'dynamic_eval') {
     const evalResult = scoreEquation(question, trimmed);
-    return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback);
+    return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback, null, defaultNote);
   }
 
   const norm = normalizeInput(trimmed, question.inputMode);
@@ -574,14 +575,14 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
   for (const tierKey of TIER_ORDER) {
     const list = question.tiers?.[tierKey] || [];
     if (list.some((ans) => normalizeInput(ans, question.inputMode) === norm)) {
-      return buildResult(tierKey, rarityMeta);
+      return buildResult(tierKey, rarityMeta, '', null, defaultNote);
     }
   }
 
   if (question.aliases) {
     for (const [alias, tierKey] of Object.entries(question.aliases)) {
       if (normalizeInput(alias, question.inputMode) === norm) {
-        return buildResult(tierKey, rarityMeta);
+        return buildResult(tierKey, rarityMeta, '', null, defaultNote);
       }
     }
   }
@@ -600,7 +601,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
 }
 
 /* =========================================
-   5. Local Streaks & Stats Persistence
+   5. Per-Day Stats, Streaks & Leaderboard Hook
    ========================================= */
 export function getTodayKey(date = new Date()) {
   const y = date.getFullYear();
@@ -609,47 +610,156 @@ export function getTodayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-function getYesterdayKey(dateKey) {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  const dt = new Date(y, m - 1, d - 1);
-  return getTodayKey(dt);
+function generatePlayerId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function loadStats() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STATS_KEY));
-    if (saved && typeof saved === 'object') return saved;
-  } catch {
-    // Ignore storage block
-  }
+function createEmptyStats() {
   return {
-    played: 0,
+    version: 2,
+    playerId: generatePlayerId(),
+    playerName: null,
     currentStreak: 0,
     bestStreak: 0,
-    bestScore: 0,
+    lastStreakDay: null,
     mathillionCount: 0,
-    lastPlayedDate: null
+    days: {}
   };
 }
 
-export function recordRoundResult({ score, hitMathillion = false, dateKey = getTodayKey() }) {
-  const stats = loadStats();
-  stats.played += 1;
-  stats.bestScore = Math.max(stats.bestScore, score);
-  if (hitMathillion) stats.mathillionCount += 1;
-
-  if (stats.lastPlayedDate !== dateKey) {
-    const yesterday = getYesterdayKey(dateKey);
-    stats.currentStreak = stats.lastPlayedDate === yesterday ? stats.currentStreak + 1 : 1;
-    stats.bestStreak = Math.max(stats.bestStreak, stats.currentStreak);
-    stats.lastPlayedDate = dateKey;
+function ensureDayRecord(stats, day, date) {
+  const key = String(day);
+  if (!stats.days[key]) {
+    stats.days[key] = {
+      day,
+      date,
+      attempts: 0,
+      completedRuns: 0,
+      completed: false,
+      firstScore: null,
+      bestScore: 0,
+      bestScoreAttempt: null,
+      hitMathillion: false,
+      lastPlayedAt: null
+    };
   }
+  return stats.days[key];
+}
 
+function saveStats(stats) {
   try {
     localStorage.setItem(STATS_KEY, JSON.stringify(stats));
   } catch {
     // Ignore quota/storage restrictions silently
   }
+}
 
-  return stats;
+export function loadStats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STATS_KEY));
+    if (saved && typeof saved === 'object' && saved.version === 2) {
+      if (!saved.playerId) saved.playerId = generatePlayerId();
+      if (!saved.days || typeof saved.days !== 'object') saved.days = {};
+      return saved;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  const fresh = createEmptyStats();
+  saveStats(fresh);
+  return fresh;
+}
+
+export function getDayRecord(stats, day) {
+  return stats.days?.[String(day)] || null;
+}
+
+/**
+ * Streak pauses automatically whenever no new day has been published yet.
+ * It only resets if a published day was missed once a newer day goes live.
+ */
+export function getDisplayStreak(stats, latestDayNumber) {
+  if (!stats.lastStreakDay || !latestDayNumber) return 0;
+  if (
+    stats.lastStreakDay === latestDayNumber ||
+    stats.lastStreakDay === latestDayNumber - 1
+  ) {
+    return stats.currentStreak || 0;
+  }
+  return 0;
+}
+
+export function recordRunStart({ day, date }) {
+  const stats = loadStats();
+  const record = ensureDayRecord(stats, day, date);
+  record.attempts += 1;
+  record.lastPlayedAt = new Date().toISOString();
+  saveStats(stats);
+  return { stats, attemptNumber: record.attempts };
+}
+
+/**
+ * Single sync hook for future per-day global leaderboard (Supabase / Firebase).
+ * Drop a fetch() call here later with zero changes to the game loop.
+ */
+async function syncLeaderboardEntry(_payload) {
+  // Future implementation:
+  // await fetch('/api/leaderboard', { method: 'POST', body: JSON.stringify(_payload) });
+}
+
+export function recordRunComplete({
+  day,
+  date,
+  score,
+  mathillionsInRound = 0,
+  attemptNumber,
+  isToday = false
+}) {
+  const stats = loadStats();
+  const record = ensureDayRecord(stats, day, date);
+
+  record.completed = true;
+  record.completedRuns += 1;
+  record.lastPlayedAt = new Date().toISOString();
+
+  if (record.firstScore === null) {
+    record.firstScore = score;
+  }
+  if (score > record.bestScore || record.bestScoreAttempt === null) {
+    record.bestScore = score;
+    record.bestScoreAttempt = attemptNumber ?? record.attempts;
+  }
+  if (mathillionsInRound > 0) {
+    record.hitMathillion = true;
+    stats.mathillionCount += mathillionsInRound;
+  }
+
+  if (isToday) {
+    if (stats.lastStreakDay !== day) {
+      stats.currentStreak =
+        stats.lastStreakDay === day - 1 ? (stats.currentStreak || 0) + 1 : 1;
+      stats.bestStreak = Math.max(stats.bestStreak || 0, stats.currentStreak);
+      stats.lastStreakDay = day;
+    }
+  }
+
+  saveStats(stats);
+
+  syncLeaderboardEntry({
+    playerId: stats.playerId,
+    playerName: stats.playerName,
+    day: record.day,
+    date: record.date,
+    bestScore: record.bestScore,
+    firstScore: record.firstScore,
+    bestScoreAttempt: record.bestScoreAttempt,
+    attempts: record.attempts,
+    hitMathillion: record.hitMathillion,
+    updatedAt: record.lastPlayedAt
+  });
+
+  return { stats, dayRecord: record };
 }
