@@ -1,5 +1,5 @@
 /**
- * Math-illion Scoring, Spell-Check, Equation Evaluator & Per-Day Stats Engine
+ * Math-illion Scoring, Spell-Check, Equation Evaluator, Per-Day Stats & Discovery Tracker
  */
 
 const STATS_KEY = 'mathillion_stats_v2';
@@ -38,6 +38,14 @@ function normalizeInput(raw, inputMode) {
     return /^\d+$/.test(cleaned) ? String(Number(cleaned)) : normalizeText(str);
   }
   return normalizeText(str);
+}
+
+function normalizeFoundKey(value) {
+  return normalizeText(value)
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/\s+/g, '');
 }
 
 function levenshtein(a, b) {
@@ -537,7 +545,14 @@ function scoreEquation(question, rawInput) {
 /* =========================================
    4. Master Answer Scorer
    ========================================= */
-function buildResult(rarity, rarityMeta, feedback = '', suggestion = null, mathillionNote = '') {
+function buildResult(
+  rarity,
+  rarityMeta,
+  feedback = '',
+  suggestion = null,
+  mathillionNote = '',
+  matchedDisplay = ''
+) {
   const meta = rarityMeta[rarity] || rarityMeta.miss;
   return {
     rarity,
@@ -546,7 +561,8 @@ function buildResult(rarity, rarityMeta, feedback = '', suggestion = null, mathi
     css: meta.css,
     feedback,
     suggestion,
-    mathillionNote: rarity === 'mathillion' ? mathillionNote : ''
+    mathillionNote: rarity === 'mathillion' ? mathillionNote : '',
+    matchedDisplay
   };
 }
 
@@ -557,7 +573,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     const tile = rawInput;
     const rarity = tile?.rarity || 'miss';
     const tileNote = tile?.mathillionNote || defaultNote;
-    return buildResult(rarity, rarityMeta, '', null, tileNote);
+    return buildResult(rarity, rarityMeta, '', null, tileNote, tile?.html || '');
   }
 
   const trimmed = String(rawInput ?? '').trim();
@@ -574,8 +590,9 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
 
   for (const tierKey of TIER_ORDER) {
     const list = question.tiers?.[tierKey] || [];
-    if (list.some((ans) => normalizeInput(ans, question.inputMode) === norm)) {
-      return buildResult(tierKey, rarityMeta, '', null, defaultNote);
+    const matched = list.find((ans) => normalizeInput(ans, question.inputMode) === norm);
+    if (matched !== undefined) {
+      return buildResult(tierKey, rarityMeta, '', null, defaultNote, matched);
     }
   }
 
@@ -601,7 +618,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
 }
 
 /* =========================================
-   5. Per-Day Stats, Streaks & Leaderboard Hook
+   5. Per-Day Stats, Streaks & Found Answers
    ========================================= */
 export function getTodayKey(date = new Date()) {
   const y = date.getFullYear();
@@ -626,7 +643,8 @@ function createEmptyStats() {
     bestStreak: 0,
     lastStreakDay: null,
     mathillionCount: 0,
-    days: {}
+    days: {},
+    foundAnswers: {}
   };
 }
 
@@ -663,6 +681,9 @@ export function loadStats() {
     if (saved && typeof saved === 'object' && saved.version === 2) {
       if (!saved.playerId) saved.playerId = generatePlayerId();
       if (!saved.days || typeof saved.days !== 'object') saved.days = {};
+      if (!saved.foundAnswers || typeof saved.foundAnswers !== 'object') {
+        saved.foundAnswers = {};
+      }
       return saved;
     }
   } catch {
@@ -686,6 +707,37 @@ export function getDisplayStreak(stats, latestDayNumber) {
     return stats.currentStreak || 0;
   }
   return 0;
+}
+
+export function recordFoundAnswer({ questionId, rarity, answerDisplay }) {
+  const stats = loadStats();
+  if (!questionId || !TIER_ORDER.includes(rarity)) {
+    return { stats, isNewDiscovery: false };
+  }
+
+  const cleaned = String(answerDisplay ?? '').trim();
+  if (!cleaned) {
+    return { stats, isNewDiscovery: false };
+  }
+
+  if (!stats.foundAnswers[questionId] || typeof stats.foundAnswers[questionId] !== 'object') {
+    stats.foundAnswers[questionId] = {};
+  }
+  if (!Array.isArray(stats.foundAnswers[questionId][rarity])) {
+    stats.foundAnswers[questionId][rarity] = [];
+  }
+
+  const list = stats.foundAnswers[questionId][rarity];
+  const targetKey = normalizeFoundKey(cleaned);
+  const alreadyFound = list.some((item) => normalizeFoundKey(item) === targetKey);
+
+  if (!alreadyFound) {
+    list.push(cleaned);
+    saveStats(stats);
+    return { stats, isNewDiscovery: true };
+  }
+
+  return { stats, isNewDiscovery: false };
 }
 
 export function recordRunStart({ day, date }) {
