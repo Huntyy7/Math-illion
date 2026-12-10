@@ -1,6 +1,6 @@
 /**
  * Math-illion Main Application Controller
- * Manages daily schedule, archive, 16-of-37 Grid Hunt deals, single-tile reveal & math keypad.
+ * Manages daily schedule, archive page, 16-of-37 Grid Hunt deals, single-tile reveal & math keypad.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
@@ -19,6 +19,7 @@ import {
   renderLoading,
   renderError,
   renderHome,
+  renderArchive,
   renderQuestion,
   renderSpellcheckSuggestion,
   renderRetryPrompt,
@@ -386,15 +387,29 @@ function showHome() {
   timer.stop();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
-  const previousDays = liveDays.slice(0, -1).reverse();
+  const previousDaysCount = Math.max(0, liveDays.length - 1);
   const stats = loadStats();
   const streak = getDisplayStreak(stats, todayDay.day);
-  const maxRoundScore = todayDay.questions.length * (state.config.rarityMeta.mathillion?.points || 100);
 
   rootEl.innerHTML = renderHome({
     stats,
     streak,
     todayDay,
+    previousDaysCount
+  });
+}
+
+function showArchive() {
+  timer.stop();
+  const liveDays = getLiveDays();
+  const todayDay = liveDays[liveDays.length - 1];
+  const previousDays = liveDays.slice(0, -1).reverse();
+  const stats = loadStats();
+  const maxRoundScore =
+    (todayDay?.questions.length || 5) * (state.config.rarityMeta.mathillion?.points || 100);
+
+  rootEl.innerHTML = renderArchive({
+    stats,
     previousDays,
     maxRoundScore
   });
@@ -665,6 +680,9 @@ rootEl.addEventListener('click', (event) => {
   switch (action) {
     case 'reload':
       init();
+      break;
+    case 'open-archive':
+      showArchive();
       break;
     case 'play-day':
       startDay(Number(target.dataset.day));
