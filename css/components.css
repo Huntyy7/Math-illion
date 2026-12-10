@@ -9,10 +9,53 @@
   box-shadow: 0 8px 24px rgba(15, 15, 18, 0.06);
 }
 
-.header-sound-btn {
-  padding: 0.28rem 0.55rem;
-  font-size: 0.85rem;
+.header-single-row {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.5rem;
+}
+
+.header-single-row > :first-child {
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.header-single-row h1 {
+  margin: 0;
+  font-size: clamp(1.1rem, 4.8vw, 1.55rem);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.header-actions .header-home-btn,
+.header-actions #home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 34px;
+  padding: 0 0.7rem;
+  font-size: 0.84rem;
   line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.header-actions .header-sound-btn {
+  min-width: 36px;
+  padding: 0 0.48rem;
+  font-size: 0.92rem;
 }
 
 .today-header {
