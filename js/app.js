@@ -1,6 +1,6 @@
 /**
  * Math-illion Main Application Controller
- * Loads question banks, manages round state, natural-display math keypad & Grid Hunt lock-in.
+ * Manages daily schedule, archive, 16-of-37 Grid Hunt deals, single-tile reveal & math keypad.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
@@ -8,7 +8,9 @@ import {
   scoreAnswer,
   getTodayKey,
   loadStats,
-  recordRoundResult
+  getDisplayStreak,
+  recordRunStart,
+  recordRunComplete
 } from './scoring.js';
 import {
   escapeHtml,
@@ -24,14 +26,25 @@ import {
   renderSummary
 } from './renderers.js';
 
-const ROUND_LENGTH = 5;
+const GRID_DEAL_QUOTA = {
+  common: 2,
+  uncommon: 2,
+  rare: 2,
+  epic: 2,
+  mathillion: 1,
+  miss: 7
+};
+
 const rootEl = document.getElementById('app');
 const timer = createTimer({ urgentAt: 10, tickMs: 100 });
 
 const state = {
   config: null,
   questions: [],
-  mode: 'daily',
+  questionMap: new Map(),
+  days: [],
+  activeDay: null,
+  currentAttempt: 0,
   roundQuestions: [],
   currentIndex: 0,
   currentTiles: [],
@@ -43,60 +56,54 @@ const state = {
 };
 
 /* =========================================
-   1. Deterministic Daily & Varied Round Picker
+   1. Daily Schedule & 16-of-37 Grid Dealer
    ========================================= */
-function hashString(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
+function getLiveDays() {
+  const todayKey = getTodayKey();
+  const sorted = [...state.days].sort((a, b) => a.day - b.day);
+  const released = sorted.filter((d) => !d.date || d.date <= todayKey);
+  return released.length ? released : sorted;
 }
 
-function createSeededRng(seedStr) {
-  let a = hashString(seedStr);
-  return function rng() {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+function getTodayDay() {
+  const live = getLiveDays();
+  return live[live.length - 1] || null;
+}
+
+function dealGridHuntTiles(question) {
+  const pool = question.tiles || [];
+  const byRarity = {
+    common: [],
+    uncommon: [],
+    rare: [],
+    epic: [],
+    mathillion: [],
+    miss: []
   };
-}
 
-function seededShuffle(list, rng) {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-function pickBalancedRound(questions, shuffleFn) {
-  const byType = new Map();
-  for (const q of questions) {
-    if (!byType.has(q.type)) byType.set(q.type, []);
-    byType.get(q.type).push(q);
+  for (const tile of pool) {
+    if (byRarity[tile.rarity]) {
+      byRarity[tile.rarity].push(tile);
+    }
   }
 
-  const types = shuffleFn([...byType.keys()]);
-  const selected = [];
+  const dealt = [];
+  const used = new Set();
 
-  for (const type of types) {
-    if (selected.length >= ROUND_LENGTH) break;
-    const pool = shuffleFn(byType.get(type));
-    selected.push(pool[0]);
+  for (const [rarity, count] of Object.entries(GRID_DEAL_QUOTA)) {
+    const picked = shuffle(byRarity[rarity]).slice(0, count);
+    for (const tile of picked) {
+      dealt.push(tile);
+      used.add(tile);
+    }
   }
 
-  if (selected.length < ROUND_LENGTH) {
-    const usedIds = new Set(selected.map((q) => q.id));
-    const extras = shuffleFn(questions.filter((q) => !usedIds.has(q.id)));
-    selected.push(...extras.slice(0, ROUND_LENGTH - selected.length));
+  if (dealt.length < 16) {
+    const leftovers = shuffle(pool.filter((t) => !used.has(t)));
+    dealt.push(...leftovers.slice(0, 16 - dealt.length));
   }
 
-  return shuffleFn(selected);
+  return shuffle(dealt);
 }
 
 /* =========================================
@@ -377,26 +384,43 @@ function updateEquationDisplay() {
    ========================================= */
 function showHome() {
   timer.stop();
+  const liveDays = getLiveDays();
+  const todayDay = liveDays[liveDays.length - 1];
+  const previousDays = liveDays.slice(0, -1).reverse();
   const stats = loadStats();
-  const playedToday = stats.lastPlayedDate === getTodayKey();
+  const streak = getDisplayStreak(stats, todayDay.day);
+  const maxRoundScore = todayDay.questions.length * (state.config.rarityMeta.mathillion?.points || 100);
+
   rootEl.innerHTML = renderHome({
     stats,
-    totalQuestions: state.questions.length,
-    playedToday
+    streak,
+    todayDay,
+    previousDays,
+    totalDays: liveDays.length,
+    maxRoundScore
   });
 }
 
-function startRound(mode) {
-  state.mode = mode;
+function startDay(dayNumber) {
+  const dayEntry = state.days.find((d) => d.day === dayNumber);
+  if (!dayEntry) return;
+
+  const resolvedQuestions = dayEntry.questions
+    .map((id) => state.questionMap.get(id))
+    .filter(Boolean);
+
+  if (!resolvedQuestions.length) return;
+
+  const { attemptNumber } = recordRunStart({
+    day: dayEntry.day,
+    date: dayEntry.date
+  });
+
+  state.activeDay = dayEntry;
+  state.currentAttempt = attemptNumber;
+  state.roundQuestions = resolvedQuestions;
   state.currentIndex = 0;
   state.history = [];
-
-  if (mode === 'daily') {
-    const rng = createSeededRng(`mathillion_${getTodayKey()}`);
-    state.roundQuestions = pickBalancedRound(state.questions, (arr) => seededShuffle(arr, rng));
-  } else {
-    state.roundQuestions = pickBalancedRound(state.questions, shuffle);
-  }
 
   showQuestion();
 }
@@ -406,9 +430,10 @@ function showQuestion() {
   state.locked = false;
   state.selectedTileIndex = null;
   resetCalculator();
-  state.currentTiles = question.type === 'grid_hunt' ? shuffle(question.tiles || []) : [];
+  state.currentTiles = question.type === 'grid_hunt' ? dealGridHuntTiles(question) : [];
 
   rootEl.innerHTML = renderQuestion({
+    dayNumber: state.activeDay.day,
     question,
     index: state.currentIndex,
     total: state.roundQuestions.length,
@@ -434,7 +459,7 @@ function showQuestion() {
 }
 
 /* =========================================
-   4. Answer Handling, Grid Highlight & Buzzer Submit
+   4. Answer Handling, Single-Tile Grid Reveal & Buzzer Submit
    ========================================= */
 function selectGridTile(tileIndex) {
   if (state.locked) return;
@@ -450,15 +475,18 @@ function selectGridTile(tileIndex) {
   }
 }
 
-function revealGridTiles(selectedIndex) {
+function revealSelectedGridTile(selectedIndex) {
   const tileEls = rootEl.querySelectorAll('.grid-tile');
   tileEls.forEach((btn, idx) => {
     btn.disabled = true;
-    const tile = state.currentTiles[idx];
-    if (!tile) return;
-    btn.classList.toggle('is-selected', idx === selectedIndex);
-    const cssTier = tile.rarity === 'mathillion' ? 'mythic' : tile.rarity;
-    btn.classList.add(`reveal-${cssTier}`);
+    if (idx === selectedIndex) {
+      const tile = state.currentTiles[idx];
+      if (!tile) return;
+      btn.classList.add('is-selected', `reveal-${tile.rarity}`);
+    } else {
+      btn.classList.remove('is-selected');
+      btn.classList.add('is-unpicked');
+    }
   });
 }
 
@@ -519,7 +547,6 @@ function handleSubmission({ timedOut = false } = {}) {
   const feedbackSlot = document.getElementById('feedback-slot');
   const spellcheckSlot = document.getElementById('spellcheck-slot');
 
-  // If timer is still running and non-grid answer is invalid, wipe input & prompt retry or spelling fix
   if (!timedOut && question.type !== 'grid_hunt' && result.points === 0) {
     clearInputsForRetry(question);
 
@@ -540,7 +567,6 @@ function handleSubmission({ timedOut = false } = {}) {
     return;
   }
 
-  // Otherwise lock the question (valid answer, locked-in grid tap, or timer expired)
   state.locked = true;
   timer.stop();
 
@@ -549,7 +575,7 @@ function handleSubmission({ timedOut = false } = {}) {
   if (question.type === 'grid_hunt') {
     const submitBtn = document.getElementById('submit-btn');
     if (submitBtn) submitBtn.disabled = true;
-    revealGridTiles(state.selectedTileIndex);
+    revealSelectedGridTile(state.selectedTileIndex);
   } else {
     if (usesMathPad) {
       const displayEl = document.getElementById('math-display');
@@ -604,15 +630,29 @@ function advanceRound() {
   }
 
   const totalScore = state.history.reduce((sum, item) => sum + item.result.points, 0);
-  const hitMathillion = state.history.some((item) => item.result.rarity === 'mathillion');
-  const stats = recordRoundResult({ score: totalScore, hitMathillion });
+  const mathillionsInRound = state.history.filter((item) => item.result.rarity === 'mathillion').length;
+  const todayDay = getTodayDay();
+  const isToday = Boolean(todayDay && state.activeDay.day === todayDay.day);
+
+  const { stats, dayRecord } = recordRunComplete({
+    day: state.activeDay.day,
+    date: state.activeDay.date,
+    score: totalScore,
+    mathillionsInRound,
+    attemptNumber: state.currentAttempt,
+    isToday
+  });
+
+  const streak = getDisplayStreak(stats, todayDay?.day || state.activeDay.day);
 
   rootEl.innerHTML = renderSummary({
+    dayEntry: state.activeDay,
+    isToday,
     history: state.history,
     totalScore,
-    stats,
-    rarityMeta: state.config.rarityMeta,
-    mode: state.mode
+    dayRecord,
+    streak,
+    rarityMeta: state.config.rarityMeta
   });
 }
 
@@ -629,11 +669,8 @@ rootEl.addEventListener('click', (event) => {
     case 'reload':
       init();
       break;
-    case 'start-daily':
-      startRound('daily');
-      break;
-    case 'start-practice':
-      startRound('practice');
+    case 'play-day':
+      startDay(Number(target.dataset.day));
       break;
     case 'go-home':
       showHome();
@@ -666,7 +703,7 @@ rootEl.addEventListener('submit', (event) => {
 const homeBtn = document.getElementById('home-btn');
 if (homeBtn) {
   homeBtn.addEventListener('click', () => {
-    if (state.questions.length) {
+    if (state.days.length) {
       showHome();
     }
   });
@@ -680,22 +717,32 @@ async function init() {
     if (!configRes.ok) throw new Error('Could not load data/config.json');
     state.config = await configRes.json();
 
-    const bankResponses = await Promise.all(
-      state.config.banks.map(async (path) => {
+    const daysPath = state.config.days || 'data/days.json';
+    const [daysRes, ...bankResponses] = await Promise.all([
+      fetch(daysPath),
+      ...state.config.banks.map(async (path) => {
         const res = await fetch(path);
         if (!res.ok) throw new Error(`Could not load ${path}`);
         return res.json();
       })
-    );
+    ]);
+
+    if (!daysRes.ok) throw new Error(`Could not load ${daysPath}`);
+    state.days = await daysRes.json();
 
     state.questions = bankResponses.flat().map((q) => ({
       ...q,
       timeLimit: q.timeLimit === 20 ? 30 : q.timeLimit
     }));
+
     if (!state.questions.length) {
       throw new Error('No questions found in data banks.');
     }
+    if (!state.days.length) {
+      throw new Error('No daily challenges found in data/days.json.');
+    }
 
+    state.questionMap = new Map(state.questions.map((q) => [q.id, q]));
     showHome();
   } catch (err) {
     rootEl.innerHTML = renderError(err.message || 'Unexpected error loading game data.');
