@@ -677,10 +677,6 @@ export function getDayRecord(stats, day) {
   return stats.days?.[String(day)] || null;
 }
 
-/**
- * Streak pauses automatically whenever no new day has been published yet.
- * It only resets if a published day was missed once a newer day goes live.
- */
 export function getDisplayStreak(stats, latestDayNumber) {
   if (!stats.lastStreakDay || !latestDayNumber) return 0;
   if (
@@ -701,10 +697,6 @@ export function recordRunStart({ day, date }) {
   return { stats, attemptNumber: record.attempts };
 }
 
-/**
- * Single sync hook for future per-day global leaderboard (Supabase / Firebase).
- * Drop a fetch() call here later with zero changes to the game loop.
- */
 async function syncLeaderboardEntry(_payload) {
   // Future implementation:
   // await fetch('/api/leaderboard', { method: 'POST', body: JSON.stringify(_payload) });
@@ -721,6 +713,10 @@ export function recordRunComplete({
   const stats = loadStats();
   const record = ensureDayRecord(stats, day, date);
 
+  const wasCompleted = record.completed;
+  const prevBest = record.bestScore;
+  const isNewBest = score > 0 && (!wasCompleted || score > prevBest);
+
   record.completed = true;
   record.completedRuns += 1;
   record.lastPlayedAt = new Date().toISOString();
@@ -728,8 +724,8 @@ export function recordRunComplete({
   if (record.firstScore === null) {
     record.firstScore = score;
   }
-  if (score > record.bestScore || record.bestScoreAttempt === null) {
-    record.bestScore = score;
+  if (!wasCompleted || score > prevBest || record.bestScoreAttempt === null) {
+    record.bestScore = Math.max(prevBest, score);
     record.bestScoreAttempt = attemptNumber ?? record.attempts;
   }
   if (mathillionsInRound > 0) {
@@ -761,5 +757,5 @@ export function recordRunComplete({
     updatedAt: record.lastPlayedAt
   });
 
-  return { stats, dayRecord: record };
+  return { stats, dayRecord: record, isNewBest };
 }
