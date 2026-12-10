@@ -254,6 +254,7 @@ function mountSoundToggle() {
   const barEl = actionsEl.parentElement;
   if (barEl) {
     barEl.classList.add('header-single-row');
+    barEl.appendChild(actionsEl);
   }
 
   const btn = document.createElement('button');
