@@ -3,6 +3,8 @@
  * Renders Daily Home, Previous Days Archive, Maths-formatted Questions, Grid Hunt, Scientific Calculator, Escalator Reveal & Summary.
  */
 
+const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
+
 const ESCALATOR_RUNGS = [
   { key: 'mathillion', label: 'One in a Math-illion', points: 100 },
   { key: 'epic',       label: 'Epic',                 points: 85 },
@@ -607,8 +609,81 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
 }
 
 /* =========================================
-   5. Post-Round Summary (Spoiler-Free)
+   5. Post-Round Summary with Personal Discovery Tracker
    ========================================= */
+function normalizeCompareKey(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+function renderFoundSoFar({ foundByRarity, currentAnswer, currentRarity, isNewDiscovery, rarityMeta }) {
+  const currentKey = currentAnswer ? normalizeCompareKey(currentAnswer) : '';
+
+  const tierGroupsHtml = REVIEW_TIERS.map((tierKey) => {
+    const items = Array.isArray(foundByRarity?.[tierKey]) ? foundByRarity[tierKey] : [];
+    if (!items.length) return '';
+
+    const meta = rarityMeta[tierKey];
+    const chipsHtml = items
+      .map((ans) => {
+        const isCurrent =
+          tierKey === currentRarity &&
+          currentKey &&
+          normalizeCompareKey(ans) === currentKey;
+        const showNew = isCurrent && isNewDiscovery;
+        return `
+          <span class="found-chip ${isCurrent ? 'is-current' : ''}">
+            ${formatMathHtml(ans)}${showNew ? '<span class="found-new-pill">New</span>' : ''}
+          </span>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="found-tier-row">
+        <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
+        <div class="found-chips">${chipsHtml}</div>
+      </div>
+    `;
+  })
+    .filter(Boolean)
+    .join('');
+
+  const totalFound = REVIEW_TIERS.reduce(
+    (sum, tierKey) => sum + (Array.isArray(foundByRarity?.[tierKey]) ? foundByRarity[tierKey].length : 0),
+    0
+  );
+
+  if (!totalFound) {
+    return `
+      <div class="found-section">
+        <div class="found-header">
+          <span class="found-title">What you’ve found so far</span>
+          <span class="muted" style="font-size:0.78rem;">0 found</span>
+        </div>
+        <p class="muted" style="margin:0.35rem 0 0; font-size:0.86rem;">
+          No answers discovered yet — replay to start building your list.
+        </p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="found-section">
+      <div class="found-header">
+        <span class="found-title">What you’ve found so far</span>
+        <span class="muted" style="font-size:0.78rem;">${totalFound} found</span>
+      </div>
+      <div class="found-tier-list">${tierGroupsHtml}</div>
+    </div>
+  `;
+}
+
 export function renderSummary({
   dayEntry,
   isToday,
@@ -616,6 +691,7 @@ export function renderSummary({
   totalScore,
   dayRecord,
   isNewBest,
+  foundAnswers = {},
   rarityMeta
 }) {
   const maxScore = history.length * (rarityMeta.mathillion?.points || 100);
@@ -625,6 +701,46 @@ export function renderSummary({
     ? `<div style="margin-top:0.4rem;"><span class="rarity-badge badge-mathillion">★ New Personal Best</span></div>`
     : `<p class="muted" style="margin:0.35rem 0 0; font-size:0.9rem;">Personal Best for ${isToday ? 'Today' : `Day ${dayEntry.day}`}: <strong>${dayRecord.bestScore} / ${maxScore}</strong></p>`;
 
+  const reviewItemsHtml = history
+    .map((entry, idx) => {
+      const { question, answerDisplay, result, timedOut, isNewDiscovery } = entry;
+      const shownAnswerHtml = timedOut
+        ? 'Timed out'
+        : answerDisplay
+          ? formatMathHtml(answerDisplay)
+          : 'No answer';
+
+      const foundByRarity = foundAnswers[question.id] || {};
+
+      return `
+        <details class="review-item">
+          <summary class="review-summary">
+            <div class="review-meta">
+              <div class="review-meta-top">
+                <span class="rarity-badge badge-${result.css}">${escapeHtml(result.label)}</span>
+                <strong style="font-size:0.85rem;">+${result.points} pts</strong>
+                ${isNewDiscovery ? '<span class="found-new-pill">New</span>' : ''}
+              </div>
+              <span class="review-preview">Q${idx + 1}: ${shownAnswerHtml}</span>
+            </div>
+            <span class="review-chevron" aria-hidden="true">▼</span>
+          </summary>
+
+          <div class="review-body">
+            <p class="review-prompt">${formatMathHtml(question.prompt)}</p>
+            ${renderFoundSoFar({
+              foundByRarity,
+              currentAnswer: timedOut ? '' : answerDisplay,
+              currentRarity: result.rarity,
+              isNewDiscovery,
+              rarityMeta
+            })}
+          </div>
+        </details>
+      `;
+    })
+    .join('');
+
   return `
     <section class="card">
       <div class="score-hero">
@@ -632,6 +748,8 @@ export function renderSummary({
         <div class="score-big">${totalScore} <span class="muted" style="font-size:1rem; font-weight:700;">/ ${maxScore}</span></div>
         ${personalBestHtml}
       </div>
+
+      <div class="review-list">${reviewItemsHtml}</div>
 
       <div style="display:flex; flex-direction:column; gap:0.65rem;">
         <button
