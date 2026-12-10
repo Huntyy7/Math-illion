@@ -1,6 +1,7 @@
 /**
  * Math-illion Main Application Controller
- * Manages daily schedule, archive page, 16-of-37 Grid Hunt deals, single-tile reveal & math keypad.
+ * Manages daily schedule, archive page, 16-of-37 Grid Hunt deals, single-tile reveal,
+ * math keypad, Ultra Dramatic Rarity Escalator & Game Show Web Audio engine.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
@@ -36,6 +37,12 @@ const GRID_DEAL_QUOTA = {
   miss: 7
 };
 
+const SOUND_MUTE_KEY = 'mathillion_sound_muted';
+const ESCALATOR_ORDER = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
+const ESCALATOR_POINTS = [10, 30, 60, 85, 100];
+// Ultra Dramatic pacing (ms pause before stepping onto each rung)
+const ULTRA_DRAMATIC_DELAYS = [220, 440, 720, 1050, 1480];
+
 const rootEl = document.getElementById('app');
 const timer = createTimer({ urgentAt: 10, tickMs: 100 });
 
@@ -53,11 +60,357 @@ const state = {
   calcRoot: [],
   calcCursor: null,
   locked: false,
-  history: []
+  history: [],
+  revealTimers: [],
+  revealContext: null
 };
 
 /* =========================================
-   1. Daily Schedule & 16-of-37 Grid Dealer
+   0. Game Show Web Audio Synthesizer
+   ========================================= */
+let audioCtx = null;
+let soundMuted = false;
+
+try {
+  soundMuted = localStorage.getItem(SOUND_MUTE_KEY) === '1';
+} catch {
+  soundMuted = false;
+}
+
+function unlockAudio() {
+  if (soundMuted) return null;
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) return null;
+  if (!audioCtx) {
+    audioCtx = new AudioCtor();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playTone({
+  freq,
+  endFreq = null,
+  type = 'triangle',
+  startOffset = 0,
+  duration = 0.18,
+  gain = 0.14,
+  attack = 0.008
+}) {
+  const ctx = unlockAudio();
+  if (!ctx || soundMuted) return;
+
+  const now = ctx.currentTime + startOffset;
+  const osc = ctx.createOscillator();
+  const amp = ctx.createGain();
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (endFreq !== null) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+  }
+
+  amp.gain.setValueAtTime(0.0001, now);
+  amp.gain.linearRampToValueAtTime(gain, now + attack);
+  amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(amp);
+  amp.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
+function playGameShowStep(stepIdx) {
+  // Bright rising game-show bell chimes up C major
+  const baseNotes = [392.0, 440.0, 523.25, 659.25, 783.99];
+  const f = baseNotes[Math.min(stepIdx, baseNotes.length - 1)];
+  playTone({ freq: f, type: 'triangle', duration: 0.24, gain: 0.13 });
+  playTone({ freq: f * 2, type: 'sine', duration: 0.18, gain: 0.05 });
+}
+
+function playGameShowTension(targetIdx) {
+  // Subtle suspense riser pulse before landing on Epic or Mathillion
+  const pulses = targetIdx >= 4 ? 4 : 2;
+  const startFreq = targetIdx >= 4 ? 330 : 293.66;
+  for (let i = 0; i < pulses; i++) {
+    playTone({
+      freq: startFreq + i * 28,
+      type: 'sine',
+      startOffset: 0.16 + i * 0.24,
+      duration: 0.14,
+      gain: 0.045
+    });
+  }
+}
+
+function playGameShowLand(rarity) {
+  switch (rarity) {
+    case 'common':
+      playTone({ freq: 523.25, type: 'triangle', duration: 0.28, gain: 0.14 });
+      playTone({ freq: 659.25, type: 'sine', startOffset: 0.06, duration: 0.3, gain: 0.1 });
+      break;
+
+    case 'uncommon':
+      playTone({ freq: 523.25, type: 'triangle', duration: 0.18, gain: 0.13 });
+      playTone({ freq: 659.25, type: 'triangle', startOffset: 0.09, duration: 0.34, gain: 0.15 });
+      playTone({ freq: 1318.5, type: 'sine', startOffset: 0.09, duration: 0.28, gain: 0.05 });
+      break;
+
+    case 'rare':
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        playTone({ freq: f, type: 'triangle', startOffset: i * 0.075, duration: 0.36, gain: 0.13 });
+        playTone({ freq: f * 2, type: 'sine', startOffset: i * 0.075, duration: 0.24, gain: 0.045 });
+      });
+      break;
+
+    case 'epic':
+      [392.0, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        playTone({
+          freq: f,
+          type: i < 2 ? 'sawtooth' : 'triangle',
+          startOffset: i * 0.07,
+          duration: 0.45,
+          gain: i < 2 ? 0.055 : 0.13
+        });
+      });
+      // Rich chord shimmer
+      playTone({ freq: 523.25, type: 'sine', startOffset: 0.3, duration: 0.65, gain: 0.09 });
+      playTone({ freq: 783.99, type: 'sine', startOffset: 0.3, duration: 0.65, gain: 0.08 });
+      playTone({ freq: 1046.5, type: 'triangle', startOffset: 0.3, duration: 0.72, gain: 0.12 });
+      break;
+
+    case 'mathillion':
+      // Full celebratory game-show jackpot fanfare
+      [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+        playTone({
+          freq: f,
+          type: 'triangle',
+          startOffset: i * 0.065,
+          duration: 0.55,
+          gain: 0.13
+        });
+        playTone({
+          freq: f * 2,
+          type: 'sine',
+          startOffset: i * 0.065 + 0.02,
+          duration: 0.38,
+          gain: 0.05
+        });
+      });
+      // Warm sustained victory brass chord
+      [261.63, 523.25, 659.25, 783.99, 1046.5].forEach((f) => {
+        playTone({
+          freq: f,
+          type: 'triangle',
+          startOffset: 0.42,
+          duration: 1.05,
+          gain: 0.075,
+          attack: 0.02
+        });
+      });
+      break;
+
+    default:
+      playGameShowMiss();
+  }
+}
+
+function playGameShowMiss() {
+  // Soft descending game-show two-tone
+  playTone({ freq: 246.94, endFreq: 220.0, type: 'triangle', startOffset: 0, duration: 0.22, gain: 0.13 });
+  playTone({ freq: 196.0, endFreq: 164.81, type: 'triangle', startOffset: 0.2, duration: 0.38, gain: 0.13 });
+}
+
+function mountSoundToggle() {
+  const container =
+    document.querySelector('.header-actions') ||
+    document.querySelector('.app-header');
+  if (!container || document.getElementById('sound-toggle-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'sound-toggle-btn';
+  btn.type = 'button';
+  btn.className = 'header-home-btn header-sound-btn';
+
+  const syncLabel = () => {
+    btn.textContent = soundMuted ? '🔇' : '🔊';
+    btn.setAttribute('aria-label', soundMuted ? 'Unmute game sounds' : 'Mute game sounds');
+    btn.title = soundMuted ? 'Sound off' : 'Sound on';
+  };
+
+  syncLabel();
+  btn.addEventListener('click', () => {
+    soundMuted = !soundMuted;
+    try {
+      localStorage.setItem(SOUND_MUTE_KEY, soundMuted ? '1' : '0');
+    } catch {
+      // Ignore storage errors
+    }
+    syncLabel();
+    if (!soundMuted) {
+      unlockAudio();
+      playTone({ freq: 659.25, type: 'triangle', duration: 0.14, gain: 0.1 });
+    }
+  });
+
+  container.insertBefore(btn, container.firstChild);
+}
+
+/* =========================================
+   1. Rarity Escalator Animation Controller
+   ========================================= */
+function cancelRevealAnimation() {
+  for (const id of state.revealTimers) {
+    clearTimeout(id);
+  }
+  state.revealTimers = [];
+  state.revealContext = null;
+}
+
+function spawnRevealSparkles(rarity) {
+  const host = document.getElementById('reveal-sparkles');
+  if (!host) return;
+  const count = rarity === 'mathillion' ? 18 : rarity === 'epic' ? 12 : rarity === 'rare' ? 7 : 0;
+  if (!count) return;
+
+  const palette = {
+    rare: ['#2563eb', '#60a5fa', '#93c5fd'],
+    epic: ['#9333ea', '#c084fc', '#e879f9'],
+    mathillion: ['#d97706', '#f59e0b', '#fbbf24', '#dc143c']
+  }[rarity] || ['#f59e0b'];
+
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    const angle = (360 / count) * i + Math.random() * 14;
+    const dist = 36 + Math.random() * 54;
+    const tx = Math.cos((angle * Math.PI) / 180) * dist;
+    const ty = Math.sin((angle * Math.PI) / 180) * dist * 0.65;
+    const color = palette[i % palette.length];
+    const delay = (Math.random() * 0.12).toFixed(2);
+    html += `<span class="reveal-spark" style="--tx:${tx.toFixed(1)}px; --ty:${ty.toFixed(1)}px; --c:${color}; animation-delay:${delay}s;"></span>`;
+  }
+  host.innerHTML = html;
+}
+
+function finalizeReveal({ result, autoSubmitted }) {
+  cancelRevealAnimation();
+
+  const boxEl = document.getElementById('reveal-box');
+  const ptsEl = document.getElementById('reveal-pts');
+  const buzzerEl = document.getElementById('reveal-buzzer');
+  const footerEl = document.getElementById('reveal-footer');
+  const hintEl = document.getElementById('escalator-hint');
+  const wrapEl = document.getElementById('escalator-wrap');
+
+  const targetIdx = ESCALATOR_ORDER.indexOf(result.rarity);
+
+  if (wrapEl && targetIdx >= 0) {
+    wrapEl.removeAttribute('data-action');
+    wrapEl.removeAttribute('tabindex');
+    wrapEl.classList.add('is-done');
+
+    wrapEl.querySelectorAll('.escalator-rung').forEach((el) => {
+      const idx = ESCALATOR_ORDER.indexOf(el.dataset.rung);
+      el.classList.remove('is-climbing', 'is-passed', 'is-landed');
+      if (idx < targetIdx) {
+        el.classList.add('is-passed');
+      } else if (idx === targetIdx) {
+        el.classList.add('is-landed');
+      }
+    });
+  }
+
+  if (hintEl) hintEl.remove();
+
+  if (boxEl) {
+    boxEl.classList.remove('is-climbing');
+    boxEl.classList.add(`landed-${result.rarity}`);
+  }
+
+  if (ptsEl) {
+    ptsEl.textContent = `+${result.points} pts`;
+    ptsEl.classList.remove('is-pop');
+    void ptsEl.offsetWidth;
+    ptsEl.classList.add('is-pop');
+  }
+
+  if (buzzerEl && autoSubmitted) {
+    buzzerEl.style.display = 'inline-block';
+  }
+
+  if (footerEl) {
+    footerEl.classList.remove('is-pending');
+  }
+
+  spawnRevealSparkles(result.rarity);
+  playGameShowLand(result.rarity);
+}
+
+function startEscalatorReveal({ result, autoSubmitted }) {
+  cancelRevealAnimation();
+
+  if (result.points <= 0 || result.rarity === 'miss') {
+    playGameShowMiss();
+    return;
+  }
+
+  const targetIdx = ESCALATOR_ORDER.indexOf(result.rarity);
+  if (targetIdx < 0) {
+    finalizeReveal({ result, autoSubmitted });
+    return;
+  }
+
+  state.revealContext = { result, autoSubmitted };
+
+  let elapsed = 0;
+
+  for (let step = 0; step <= targetIdx; step++) {
+    const stepDelay = ULTRA_DRAMATIC_DELAYS[step] ?? 450;
+
+    // Trigger subtle suspense pulse during the long wait before Epic or Mathillion
+    if (step === targetIdx && targetIdx >= 3) {
+      const tensionTimer = setTimeout(() => {
+        if (!state.revealContext) return;
+        playGameShowTension(targetIdx);
+      }, elapsed + 120);
+      state.revealTimers.push(tensionTimer);
+    }
+
+    elapsed += stepDelay;
+
+    const stepTimer = setTimeout(() => {
+      if (!state.revealContext) return;
+
+      if (step === targetIdx) {
+        finalizeReveal({ result, autoSubmitted });
+        return;
+      }
+
+      const wrapEl = document.getElementById('escalator-wrap');
+      const ptsEl = document.getElementById('reveal-pts');
+      if (wrapEl) {
+        wrapEl.querySelectorAll('.escalator-rung').forEach((el) => {
+          const idx = ESCALATOR_ORDER.indexOf(el.dataset.rung);
+          el.classList.remove('is-climbing', 'is-passed');
+          if (idx < step) el.classList.add('is-passed');
+          else if (idx === step) el.classList.add('is-climbing');
+        });
+      }
+      if (ptsEl) {
+        ptsEl.textContent = `+${ESCALATOR_POINTS[step]} pts`;
+      }
+      playGameShowStep(step);
+    }, elapsed);
+
+    state.revealTimers.push(stepTimer);
+  }
+}
+
+/* =========================================
+   2. Daily Schedule & 16-of-37 Grid Dealer
    ========================================= */
 function getLiveDays() {
   const todayKey = getTodayKey();
@@ -108,7 +461,7 @@ function dealGridHuntTiles(question) {
 }
 
 /* =========================================
-   2. Natural-Display Math Keypad Engine
+   3. Natural-Display Math Keypad Engine
    ========================================= */
 function resetCalculator() {
   state.calcRoot = [];
@@ -381,10 +734,11 @@ function updateEquationDisplay() {
 }
 
 /* =========================================
-   3. Screen Transitions
+   4. Screen Transitions
    ========================================= */
 function showHome() {
   timer.stop();
+  cancelRevealAnimation();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
   const previousDaysCount = Math.max(0, liveDays.length - 1);
@@ -401,6 +755,7 @@ function showHome() {
 
 function showArchive() {
   timer.stop();
+  cancelRevealAnimation();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
   const previousDays = liveDays.slice(0, -1).reverse();
@@ -416,6 +771,8 @@ function showArchive() {
 }
 
 function startDay(dayNumber) {
+  unlockAudio();
+  cancelRevealAnimation();
   const dayEntry = state.days.find((d) => d.day === dayNumber);
   if (!dayEntry) return;
 
@@ -440,6 +797,7 @@ function startDay(dayNumber) {
 }
 
 function showQuestion() {
+  cancelRevealAnimation();
   const question = state.roundQuestions[state.currentIndex];
   state.locked = false;
   state.selectedTileIndex = null;
@@ -473,7 +831,7 @@ function showQuestion() {
 }
 
 /* =========================================
-   4. Answer Handling, Single-Tile Grid Reveal & Buzzer Submit
+   5. Answer Handling, Single-Tile Grid Reveal & Buzzer Submit
    ========================================= */
 function selectGridTile(tileIndex) {
   if (state.locked) return;
@@ -529,6 +887,7 @@ function clearInputsForRetry(question) {
 
 function handleSubmission({ timedOut = false } = {}) {
   if (state.locked) return;
+  if (!timedOut) unlockAudio();
 
   const question = state.roundQuestions[state.currentIndex];
   const usesMathPad = isMathKeypadQuestion(question);
@@ -618,6 +977,15 @@ function handleSubmission({ timedOut = false } = {}) {
       timedOut: finalTimedOut,
       autoSubmitted: acceptedAtBuzzer
     });
+
+    startEscalatorReveal({
+      result,
+      autoSubmitted: acceptedAtBuzzer
+    });
+
+    requestAnimationFrame(() => {
+      feedbackSlot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
   }
 }
 
@@ -637,6 +1005,8 @@ function applySpellingSuggestion(suggestion) {
 }
 
 function advanceRound() {
+  cancelRevealAnimation();
+
   if (state.currentIndex + 1 < state.roundQuestions.length) {
     state.currentIndex += 1;
     showQuestion();
@@ -669,12 +1039,13 @@ function advanceRound() {
 }
 
 /* =========================================
-   5. Root Event Delegation & Bootstrap
+   6. Root Event Delegation & Bootstrap
    ========================================= */
 rootEl.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
 
+  unlockAudio();
   const action = target.dataset.action;
 
   switch (action) {
@@ -702,9 +1073,23 @@ rootEl.addEventListener('click', (event) => {
     case 'submit-answer':
       handleSubmission();
       break;
+    case 'skip-reveal':
+      if (state.revealContext) {
+        finalizeReveal(state.revealContext);
+      }
+      break;
     case 'next-question':
       advanceRound();
       break;
+  }
+});
+
+rootEl.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const target = event.target.closest('[data-action="skip-reveal"]');
+  if (target && state.revealContext) {
+    event.preventDefault();
+    finalizeReveal(state.revealContext);
   }
 });
 
@@ -725,6 +1110,7 @@ if (homeBtn) {
 }
 
 async function init() {
+  mountSoundToggle();
   rootEl.innerHTML = renderLoading();
 
   try {
