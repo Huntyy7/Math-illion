@@ -1,9 +1,7 @@
 /**
  * Math-illion View Renderers
- * Renders Daily Home & Archive, Maths-formatted Questions, Grid Hunt, Scientific Calculator & Review.
+ * Renders Daily Home & Archive, Maths-formatted Questions, Grid Hunt, Scientific Calculator & Summary.
  */
-
-const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 const SCI_KEYS = [
   { key: 'frac',  label: 'a/b',  cls: 'key-fn' },
@@ -526,109 +524,31 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
 }
 
 /* =========================================
-   5. Post-Round Collapsible Review
+   5. Post-Round Summary (Spoiler-Free)
    ========================================= */
-function renderTierBreakdown(question, rarityMeta) {
-  if (question.type === 'grid_hunt') {
-    return `<p class="muted" style="margin:0.35rem 0 0;">Unpicked tiles stay hidden so every replay deals a fresh 16-tile hunt.</p>`;
-  }
-
-  if (question.type === 'dynamic_eval') {
-    return REVIEW_TIERS.map((key) => {
-      const text = question.tierSummaries?.[key];
-      if (!text) return '';
-      const meta = rarityMeta[key];
-      return `
-        <div class="tier-row">
-          <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
-          <span>${formatMathHtml(text)}</span>
-        </div>
-      `;
-    }).join('');
-  }
-
-  return REVIEW_TIERS.map((key) => {
-    const meta = rarityMeta[key];
-    const list = question.tiers?.[key] || [];
-    let display = list.slice(0, 8).join(', ');
-    if (list.length > 8) display += ` (+${list.length - 8} more)`;
-    if (key === 'epic' && question.epicSummary) {
-      display = question.epicSummary;
-    }
-    if (!display) return '';
-    return `
-      <div class="tier-row">
-        <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
-        <span>${formatMathHtml(display)}</span>
-      </div>
-    `;
-  }).join('');
-}
-
 export function renderSummary({
   dayEntry,
   isToday,
   history,
   totalScore,
   dayRecord,
-  streak,
+  isNewBest,
   rarityMeta
 }) {
   const maxScore = history.length * (rarityMeta.mathillion?.points || 100);
+  const replayLabel = isToday ? 'Replay Today’s Game' : `Replay Day ${dayEntry.day}`;
 
-  const itemsHtml = history
-    .map((entry, idx) => {
-      const { question, answerDisplay, result, timedOut } = entry;
-      const shownAnswerHtml = timedOut
-        ? 'Timed out'
-        : answerDisplay
-          ? formatMathHtml(answerDisplay)
-          : 'No answer';
-
-      const noteText =
-        result.mathillionNote ||
-        (question.type !== 'grid_hunt' ? question.mathillionNote : '');
-      const noteHtml = noteText
-        ? `<p class="muted" style="margin:0.5rem 0 0.65rem;"><strong>Mathillion note:</strong> ${formatMathHtml(noteText)}</p>`
-        : '';
-
-      return `
-        <details class="review-item">
-          <summary class="review-summary">
-            <div class="review-meta">
-              <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
-                <span class="rarity-badge badge-${result.css}">${escapeHtml(result.label)}</span>
-                <strong style="font-size:0.85rem;">+${result.points} pts</strong>
-              </div>
-              <span class="review-preview">Q${idx + 1}: ${shownAnswerHtml}</span>
-            </div>
-            <span class="review-chevron" aria-hidden="true">▼</span>
-          </summary>
-
-          <div class="review-body">
-            <p style="margin:0 0 0.5rem;"><strong>${formatMathHtml(question.prompt)}</strong></p>
-            ${entry.result.feedback ? `<p class="muted" style="margin:0 0 0.5rem;">${formatMathHtml(entry.result.feedback)}</p>` : ''}
-            ${noteHtml}
-            ${renderTierBreakdown(question, rarityMeta)}
-          </div>
-        </details>
-      `;
-    })
-    .join('');
+  const personalBestHtml = isNewBest
+    ? `<div style="margin-top:0.4rem;"><span class="rarity-badge badge-mathillion">★ New Personal Best</span></div>`
+    : `<p class="muted" style="margin:0.35rem 0 0; font-size:0.9rem;">Personal Best for ${isToday ? 'Today' : `Day ${dayEntry.day}`}: <strong>${dayRecord.bestScore} / ${maxScore}</strong></p>`;
 
   return `
     <section class="card">
       <div class="score-hero">
         <span class="q-type-tag">Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}</span>
         <div class="score-big">${totalScore} <span class="muted" style="font-size:1rem; font-weight:700;">/ ${maxScore}</span></div>
-        <p class="muted" style="margin:0; font-size:0.9rem;">
-          Day Best: <strong>${dayRecord.bestScore}</strong> ·
-          Attempts: <strong>${dayRecord.attempts}</strong> ·
-          Streak: <strong>${streak}</strong>
-        </p>
+        ${personalBestHtml}
       </div>
-
-      <div class="review-list">${itemsHtml}</div>
 
       <div style="display:flex; flex-direction:column; gap:0.65rem;">
         <button
@@ -637,10 +557,10 @@ export function renderSummary({
           data-action="play-day"
           data-day="${dayEntry.day}"
         >
-          Replay Day ${dayEntry.day}
+          ${replayLabel}
         </button>
         <button class="btn btn-secondary" type="button" data-action="go-home">
-          Back to Home
+          Return Home
         </button>
       </div>
     </section>
