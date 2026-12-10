@@ -161,3 +161,452 @@ function formatPlainMathTokens(escaped) {
   );
 
   out = out.replace(
+    /(<[^>]+>)|\^(-?[0-9a-zA-Z]+)/g,
+    (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
+  );
+
+  out = out
+    .replace(/½/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">2</span></span>')
+    .replace(/¾/g, '<span class="math-frac"><span class="math-num">3</span><span class="math-den">4</span></span>')
+    .replace(/⅓/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">3</span></span>')
+    .replace(/⅔/g, '<span class="math-frac"><span class="math-num">2</span><span class="math-den">3</span></span>');
+
+  out = out
+    .replace(/²/g, '<sup>2</sup>')
+    .replace(/³/g, '<sup>3</sup>')
+    .replace(/⁴/g, '<sup>4</sup>')
+    .replace(/⁶/g, '<sup>6</sup>');
+
+  out = out.replace(
+    /(<[^>]+>)|((?<![a-zA-Z])x(?![a-zA-Z]))/g,
+    (match, tag) => (tag ? tag : '<var class="math-var">x</var>')
+  );
+
+  return out;
+}
+
+/* =========================================
+   2. Home, Archive Page, Loading & Error Views
+   ========================================= */
+export function renderLoading() {
+  return `
+    <section class="card" style="text-align:center;">
+      <p class="muted" style="margin:0.5rem 0;">Loading daily challenges…</p>
+    </section>
+  `;
+}
+
+export function renderError(message) {
+  return `
+    <section class="card">
+      <h2 style="margin-top:0;">Unable to Load</h2>
+      <p class="muted">${escapeHtml(message)}</p>
+      <button class="btn btn-primary" type="button" data-action="reload">Try Again</button>
+    </section>
+  `;
+}
+
+export function renderHome({ stats, streak, todayDay, previousDaysCount }) {
+  const todayRec = stats.days?.[String(todayDay.day)] || null;
+  const todayBestDisplay = todayRec?.completed ? todayRec.bestScore : '—';
+  const todayAttempts = todayRec?.attempts || 0;
+
+  const archiveBtnHtml = previousDaysCount > 0
+    ? `
+      <button
+        class="btn btn-secondary"
+        type="button"
+        data-action="open-archive"
+      >
+        Previous Days (${previousDaysCount})
+      </button>
+    `
+    : '';
+
+  return `
+    <section class="card today-card">
+      <div class="today-header">
+        <span class="q-type-tag" style="margin-bottom:0;">Day ${todayDay.day} · Today’s Game</span>
+        ${todayRec?.hitMathillion ? '<span class="rarity-badge badge-mathillion">★ Mathillion</span>' : ''}
+      </div>
+
+      <h2 style="margin:0.65rem 0 0.4rem;">Think Beyond the Obvious</h2>
+      <p class="muted" style="margin:0 0 1rem; font-size:0.93rem;">
+        5 rapid-fire GCSE maths prompts. Obscure answers score higher—hunt down the
+        <strong>One in a Math-illion</strong> for 100 pts.
+      </p>
+
+      <div class="stats-strip">
+        <div class="stat-box">
+          <div class="stat-val">${streak}</div>
+          <div class="stat-lbl">Streak</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${todayBestDisplay}</div>
+          <div class="stat-lbl">Today’s Best</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${todayAttempts}</div>
+          <div class="stat-lbl">Attempts</div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:0.65rem;">
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-action="play-day"
+          data-day="${todayDay.day}"
+        >
+          ${todayRec?.attempts ? 'Replay Today’s Game' : 'Play Today’s Game'}
+        </button>
+        ${archiveBtnHtml}
+      </div>
+    </section>
+  `;
+}
+
+export function renderArchive({ stats, previousDays, maxRoundScore }) {
+  const rowsHtml = previousDays.length
+    ? previousDays
+        .map((entry) => {
+          const rec = stats.days?.[String(entry.day)] || null;
+          const hasCompleted = Boolean(rec?.completed);
+          const firstScoreDisplay =
+            rec && rec.firstScore !== null && rec.firstScore !== undefined
+              ? `${rec.firstScore}`
+              : '—';
+          const bestScoreDisplay = hasCompleted ? `${rec.bestScore}` : '—';
+          const attemptsDisplay = rec?.attempts || 0;
+
+          const headerScorePill = hasCompleted
+            ? `<span class="status-pill status-done">Best: ${rec.bestScore} / ${maxRoundScore}</span>`
+            : `<span class="status-pill">Best: —</span>`;
+
+          return `
+            <details class="day-accordion">
+              <summary class="day-accordion-summary">
+                <span class="day-accordion-title">Day ${entry.day}</span>
+                <div class="day-accordion-right">
+                  ${headerScorePill}
+                  <span class="day-accordion-chevron" aria-hidden="true">▼</span>
+                </div>
+              </summary>
+
+              <div class="day-accordion-body">
+                <div class="stats-strip" style="margin-bottom:0.85rem;">
+                  <div class="stat-box">
+                    <div class="stat-val">${firstScoreDisplay}</div>
+                    <div class="stat-lbl">First Score</div>
+                  </div>
+                  <div class="stat-box">
+                    <div class="stat-val">${bestScoreDisplay}</div>
+                    <div class="stat-lbl">Best Score</div>
+                  </div>
+                  <div class="stat-box">
+                    <div class="stat-val">${attemptsDisplay}</div>
+                    <div class="stat-lbl">Attempts</div>
+                  </div>
+                </div>
+
+                <button
+                  class="btn btn-primary"
+                  type="button"
+                  data-action="play-day"
+                  data-day="${entry.day}"
+                >
+                  Play Day ${entry.day}
+                </button>
+              </div>
+            </details>
+          `;
+        })
+        .join('')
+    : `<p class="muted" style="margin:0 0 1rem;">No previous days available yet.</p>`;
+
+  return `
+    <section class="card">
+      <div class="archive-page-header">
+        <span class="q-type-tag" style="margin-bottom:0.4rem;">Archive</span>
+        <h2 style="margin:0 0 0.25rem;">Previous Days</h2>
+        <p class="muted" style="margin:0; font-size:0.9rem;">
+          Tap any day to view your scores and play.
+        </p>
+      </div>
+
+      <div class="archive-list" style="margin:1rem 0 1.15rem;">
+        ${rowsHtml}
+      </div>
+
+      <button class="btn btn-secondary" type="button" data-action="go-home">
+        Return Home
+      </button>
+    </section>
+  `;
+}
+
+/* =========================================
+   3. Question Mechanics & Venn Diagram
+   ========================================= */
+function renderVennDiagram(leftLabel, rightLabel) {
+  return `
+    <div class="venn-headers">
+      <div class="venn-header-col">${formatMathHtml(leftLabel)}</div>
+      <div class="venn-header-col">${formatMathHtml(rightLabel)}</div>
+    </div>
+    <div class="venn-wrap">
+      <svg class="venn-svg" viewBox="0 0 320 148" role="img" aria-label="Venn diagram intersection">
+        <circle class="venn-circle" cx="116" cy="74" r="64" />
+        <circle class="venn-circle" cx="204" cy="74" r="64" />
+        <path class="venn-lens" d="M 160 27.52 A 64 64 0 0 1 160 120.48 A 64 64 0 0 1 160 27.52 Z" />
+        <text x="160" y="80" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">?</text>
+      </svg>
+    </div>
+  `;
+}
+
+function renderGridHunt(tiles) {
+  const buttons = tiles
+    .map(
+      (tile, idx) => `
+        <button
+          type="button"
+          class="grid-tile"
+          data-action="select-tile"
+          data-index="${idx}"
+        ><span class="grid-tile-inner">${formatMathHtml(tile.html)}</span></button>
+      `
+    )
+    .join('');
+
+  return `
+    <div class="grid-hunt" id="grid-hunt">${buttons}</div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      id="submit-btn"
+      data-action="submit-answer"
+      disabled
+      style="margin-top:0.85rem;"
+    >
+      Lock in answer
+    </button>
+  `;
+}
+
+function renderMathKeypad(question) {
+  const isFullSci = question.type === 'dynamic_eval' || question.inputMode === 'math';
+  const keySet = isFullSci ? SCI_KEYS : FRACTION_MATH_KEYS;
+  const emptyPrompt = isFullSci
+    ? 'Build an equation with x…'
+    : 'Enter your answer…';
+  const submitLabel = question.type === 'dynamic_eval'
+    ? 'Lock in answer'
+    : 'Submit Answer';
+
+  const buttons = keySet.map(
+    (item) => `
+      <button
+        type="button"
+        class="key-btn ${item.cls}"
+        data-action="key-press"
+        data-key="${escapeHtml(item.key)}"
+      >${escapeHtml(item.label)}</button>
+    `
+  ).join('');
+
+  return `
+    <div id="math-display" class="math-display is-empty" data-empty-label="${escapeHtml(emptyPrompt)}" aria-live="polite">
+      ${escapeHtml(emptyPrompt)}
+    </div>
+    <div class="sci-keypad">${buttons}</div>
+    <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer">
+      ${submitLabel}
+    </button>
+  `;
+}
+
+function renderStandardInput(question) {
+  const inputModeAttr = question.inputMode === 'numeric' ? 'numeric' : 'text';
+
+  return `
+    <form id="answer-form" autocomplete="off">
+      <div id="spellcheck-slot" aria-live="polite"></div>
+      <input
+        id="answer-input"
+        class="text-input"
+        type="text"
+        inputmode="${inputModeAttr}"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Your answer"
+      />
+      <button class="btn btn-primary" type="submit" id="submit-btn">
+        Submit Answer
+      </button>
+    </form>
+  `;
+}
+
+export function isMathKeypadQuestion(question) {
+  return (
+    question.type === 'dynamic_eval' ||
+    ['fraction', 'math', 'exponent'].includes(question.inputMode)
+  );
+}
+
+export function renderQuestion({ dayNumber, question, index, total, tiles = [] }) {
+  let mechanicHtml = '';
+
+  if (question.type === 'grid_hunt') {
+    mechanicHtml = renderGridHunt(tiles);
+  } else {
+    const vennHtml =
+      question.type === 'venn'
+        ? renderVennDiagram(question.leftLabel, question.rightLabel)
+        : '';
+    const inputHtml = isMathKeypadQuestion(question)
+      ? renderMathKeypad(question)
+      : renderStandardInput(question);
+    mechanicHtml = vennHtml + inputHtml;
+  }
+
+  return `
+    <section class="card">
+      <div class="hud-row">
+        <span class="q-counter">Day ${dayNumber} · Q${index + 1} / ${total}</span>
+        <span class="timer-pill" id="timer-pill">⏱ ${question.timeLimit}s</span>
+      </div>
+      <div class="timer-track">
+        <div class="timer-fill" id="timer-fill"></div>
+      </div>
+
+      <div class="q-type-wrap">
+        <span class="q-type-tag">${escapeHtml(question.typeLabel)}</span>
+      </div>
+      <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
+
+      ${mechanicHtml}
+      <div id="feedback-slot"></div>
+    </section>
+  `;
+}
+
+/* =========================================
+   4. Spell-Check, Retry Prompt & Final Feedback
+   ========================================= */
+export function renderSpellcheckSuggestion(suggestion) {
+  if (!suggestion) return '';
+  return `
+    <button
+      type="button"
+      class="btn btn-spellcheck"
+      data-action="apply-suggestion"
+      data-suggestion="${escapeHtml(suggestion)}"
+      style="margin-bottom:0.65rem; padding:0.6rem 0.9rem; font-size:0.95rem;"
+    >
+      <span>Did you mean <strong>${escapeHtml(suggestion)}</strong>?</span>
+    </button>
+  `;
+}
+
+export function renderRetryPrompt({ submittedText, result }) {
+  const hint =
+    result.feedback && result.feedback !== 'Not in the accepted answer bank.'
+      ? result.feedback
+      : 'Not quite — try again before time runs out!';
+
+  return `
+    <div class="feedback-box" role="status" aria-live="polite">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+        <span class="rarity-badge badge-miss">Try Again</span>
+        <span class="muted" style="font-size:0.85rem;">“${formatMathHtml(submittedText)}”</span>
+      </div>
+      <p style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(hint)}</p>
+    </div>
+  `;
+}
+
+export function renderFeedback({ question, result, isLast, timedOut, autoSubmitted = false }) {
+  const badgeClass = `badge-${result.css}`;
+  const headline = timedOut
+    ? 'Time’s up! · 0 pts'
+    : autoSubmitted
+      ? `+${result.points} pts (at the buzzer!)`
+      : result.points > 0
+        ? `+${result.points} pts`
+        : '0 pts';
+
+  const noteText = result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
+  let noteHtml = '';
+
+  if (result.rarity === 'mathillion' && noteText) {
+    noteHtml = `<p style="margin:0.5rem 0 0; font-size:0.9rem;">${formatMathHtml(noteText)}</p>`;
+  } else if (timedOut && result.suggestion) {
+    noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
+  } else if (result.feedback) {
+    noteHtml = `<p class="muted" style="margin:0.45rem 0 0; font-size:0.9rem;">${formatMathHtml(result.feedback)}</p>`;
+  }
+
+  return `
+    <div class="feedback-box">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+        <span class="rarity-badge ${badgeClass}">${escapeHtml(result.label)}</span>
+        <strong>${headline}</strong>
+      </div>
+      ${noteHtml}
+      <button
+        class="btn btn-primary"
+        type="button"
+        data-action="next-question"
+        style="margin-top:0.85rem;"
+      >
+        ${isLast ? 'View Day Summary →' : 'Next Question →'}
+      </button>
+    </div>
+  `;
+}
+
+/* =========================================
+   5. Post-Round Summary (Spoiler-Free)
+   ========================================= */
+export function renderSummary({
+  dayEntry,
+  isToday,
+  history,
+  totalScore,
+  dayRecord,
+  isNewBest,
+  rarityMeta
+}) {
+  const maxScore = history.length * (rarityMeta.mathillion?.points || 100);
+  const replayLabel = isToday ? 'Replay Today’s Game' : `Replay Day ${dayEntry.day}`;
+
+  const personalBestHtml = isNewBest
+    ? `<div style="margin-top:0.4rem;"><span class="rarity-badge badge-mathillion">★ New Personal Best</span></div>`
+    : `<p class="muted" style="margin:0.35rem 0 0; font-size:0.9rem;">Personal Best for ${isToday ? 'Today' : `Day ${dayEntry.day}`}: <strong>${dayRecord.bestScore} / ${maxScore}</strong></p>`;
+
+  return `
+    <section class="card">
+      <div class="score-hero">
+        <span class="q-type-tag">Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}</span>
+        <div class="score-big">${totalScore} <span class="muted" style="font-size:1rem; font-weight:700;">/ ${maxScore}</span></div>
+        ${personalBestHtml}
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:0.65rem;">
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-action="play-day"
+          data-day="${dayEntry.day}"
+        >
+          ${replayLabel}
+        </button>
+        <button class="btn btn-secondary" type="button" data-action="go-home">
+          Return Home
+        </button>
+      </div>
+    </section>
+  `;
+}
