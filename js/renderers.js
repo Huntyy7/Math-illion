@@ -212,15 +212,10 @@ function formatAttemptLabel(attempts) {
   return attempts === 1 ? '1 attempt' : `${attempts} attempts`;
 }
 
-export function renderHome({ stats, streak, todayDay, previousDays, totalDays, maxRoundScore }) {
-  const completedDaysCount = Object.values(stats.days || {}).filter((d) => d.completed).length;
+export function renderHome({ stats, streak, todayDay, previousDays, maxRoundScore }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
-
-  const todayMeta = todayRec
-    ? todayRec.completed
-      ? `Best: <strong>${todayRec.bestScore} / ${maxRoundScore}</strong> · ${formatAttemptLabel(todayRec.attempts)}`
-      : `${formatAttemptLabel(todayRec.attempts)} started · Not finished yet`
-    : `${todayDay.questions.length} unique challenges · Ready to play`;
+  const todayBestDisplay = todayRec?.completed ? todayRec.bestScore : '—';
+  const todayAttempts = todayRec?.attempts || 0;
 
   const archiveHtml = previousDays.length
     ? `
@@ -285,18 +280,14 @@ export function renderHome({ stats, streak, todayDay, previousDays, totalDays, m
           <div class="stat-lbl">Streak</div>
         </div>
         <div class="stat-box">
-          <div class="stat-val">${completedDaysCount}/${totalDays}</div>
-          <div class="stat-lbl">Days Done</div>
+          <div class="stat-val">${todayBestDisplay}</div>
+          <div class="stat-lbl">Today’s Best</div>
         </div>
         <div class="stat-box">
-          <div class="stat-val" style="color:var(--rarity-mathillion);">${stats.mathillionCount}</div>
-          <div class="stat-lbl">Mathillions</div>
+          <div class="stat-val">${todayAttempts}</div>
+          <div class="stat-lbl">Attempts</div>
         </div>
       </div>
-
-      <p class="muted" style="margin:0 0 0.85rem; font-size:0.88rem; text-align:center;">
-        ${todayMeta}
-      </p>
 
       <button
         class="btn btn-primary"
