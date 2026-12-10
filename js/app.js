@@ -396,7 +396,6 @@ function showHome() {
     streak,
     todayDay,
     previousDays,
-    totalDays: liveDays.length,
     maxRoundScore
   });
 }
@@ -634,7 +633,7 @@ function advanceRound() {
   const todayDay = getTodayDay();
   const isToday = Boolean(todayDay && state.activeDay.day === todayDay.day);
 
-  const { stats, dayRecord } = recordRunComplete({
+  const { dayRecord, isNewBest } = recordRunComplete({
     day: state.activeDay.day,
     date: state.activeDay.date,
     score: totalScore,
@@ -643,15 +642,13 @@ function advanceRound() {
     isToday
   });
 
-  const streak = getDisplayStreak(stats, todayDay?.day || state.activeDay.day);
-
   rootEl.innerHTML = renderSummary({
     dayEntry: state.activeDay,
     isToday,
     history: state.history,
     totalScore,
     dayRecord,
-    streak,
+    isNewBest,
     rarityMeta: state.config.rarityMeta
   });
 }
