@@ -1,5 +1,5 @@
 /* =========================================
-   1. Layout Cards, Home Stats & Archive
+   1. Layout Cards, Home Stats & Archive Page
    ========================================= */
 .card {
   background: var(--surface, #ffffff);
@@ -21,7 +21,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
-  margin-bottom: 0.9rem;
+  margin-bottom: 1rem;
   text-align: center;
 }
 
@@ -43,52 +43,72 @@
   color: var(--text-muted, #52525b);
 }
 
-.archive-section {
-  margin-top: 0.9rem;
-}
-
-.archive-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
+.archive-page-header {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border, #dcdce2);
 }
 
 .archive-list {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.6rem;
 }
 
-.archive-row {
+.day-accordion {
+  background: var(--surface-alt, #f7f7fa);
+  border: 1px solid var(--border, #dcdce2);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.day-accordion-summary {
+  list-style: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.7rem 0.85rem;
-  background: var(--surface-alt, #f7f7fa);
-  border: 1px solid var(--border, #dcdce2);
-  border-radius: 12px;
+  padding: 0.85rem 0.95rem;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.day-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 0;
+.day-accordion-summary::-webkit-details-marker {
+  display: none;
 }
 
-.day-meta-top {
+.day-accordion-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text, #111116);
+}
+
+.day-accordion-right {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.day-accordion-chevron {
+  font-size: 0.72rem;
+  color: var(--text-muted, #52525b);
+  transition: transform 0.18s ease;
+}
+
+.day-accordion[open] .day-accordion-chevron {
+  transform: rotate(180deg);
+}
+
+.day-accordion-body {
+  padding: 0.85rem 0.95rem 0.95rem;
+  border-top: 1px solid var(--border, #dcdce2);
+  background: var(--surface, #ffffff);
 }
 
 .status-pill {
-  font-size: 0.7rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  padding: 0.14rem 0.5rem;
+  padding: 0.2rem 0.55rem;
   border-radius: 999px;
   background: rgba(107, 114, 128, 0.14);
   color: #374151;
@@ -97,13 +117,6 @@
 .status-pill.status-done {
   background: rgba(22, 163, 74, 0.14);
   color: #15803d;
-}
-
-.btn-compact {
-  width: auto;
-  padding: 0.5rem 0.95rem;
-  font-size: 0.86rem;
-  flex-shrink: 0;
 }
 
 /* =========================================
@@ -422,8 +435,6 @@
 .grid-tile sup,
 .q-prompt sup,
 .math-display sup,
-.review-body sup,
-.review-preview sup,
 .venn-header-col sup {
   font-size: 0.72em;
   line-height: 0;
@@ -531,7 +542,7 @@
 }
 
 /* =========================================
-   7. Feedback Badges & Post-Round Review
+   7. Feedback Badges & Summary Hero
    ========================================= */
 .feedback-box {
   margin-top: 0.9rem;
@@ -569,64 +580,6 @@
   font-size: 2.4rem;
   font-weight: 900;
   margin: 0.25rem 0;
-}
-
-.review-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1.15rem;
-}
-
-.review-item {
-  background: var(--surface-alt, #f7f7fa);
-  border: 1px solid var(--border, #dcdce2);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.review-summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.75rem 0.9rem;
-  cursor: pointer;
-}
-
-.review-summary::-webkit-details-marker {
-  display: none;
-}
-
-.review-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.review-preview {
-  font-size: 0.9rem;
-  color: var(--text, #111116);
-}
-
-.review-chevron {
-  font-size: 0.75rem;
-  color: var(--text-muted, #52525b);
-}
-
-.review-body {
-  padding: 0.75rem 0.9rem 0.9rem;
-  border-top: 1px solid var(--border, #dcdce2);
-  font-size: 0.9rem;
-}
-
-.tier-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin-top: 0.45rem;
-  line-height: 1.35;
 }
 
 .q-type-wrap {
