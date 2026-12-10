@@ -1,5 +1,5 @@
 /* =========================================
-   1. Layout Cards & Question HUD
+   1. Layout Cards, Home Stats & Archive
    ========================================= */
 .card {
   background: var(--surface, #ffffff);
@@ -9,6 +9,106 @@
   box-shadow: 0 8px 24px rgba(15, 15, 18, 0.06);
 }
 
+.today-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  text-align: center;
+}
+
+.stat-box {
+  background: var(--surface-alt, #f7f7fa);
+  border: 1px solid var(--border, #dcdce2);
+  border-radius: 10px;
+  padding: 0.65rem 0.4rem;
+}
+
+.stat-val {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.stat-lbl {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: var(--text-muted, #52525b);
+}
+
+.archive-section {
+  margin-top: 0.9rem;
+}
+
+.archive-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.archive-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--surface-alt, #f7f7fa);
+  border: 1px solid var(--border, #dcdce2);
+  border-radius: 12px;
+}
+
+.day-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.day-meta-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(107, 114, 128, 0.14);
+  color: #374151;
+}
+
+.status-pill.status-done {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+.btn-compact {
+  width: auto;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.86rem;
+  flex-shrink: 0;
+}
+
+/* =========================================
+   2. Question HUD & Timers
+   ========================================= */
 .hud-row {
   display: flex;
   align-items: center;
@@ -97,7 +197,7 @@
 }
 
 /* =========================================
-   2. Text Inputs & Buttons
+   3. Text Inputs & Buttons
    ========================================= */
 .text-input {
   width: 100%;
@@ -167,7 +267,7 @@
 }
 
 /* =========================================
-   3. Grid Hunt (4x4 Board & Two-Step Lock)
+   4. Grid Hunt (4x4 Board & Single-Tile Reveal)
    ========================================= */
 .grid-hunt {
   display: grid;
@@ -193,7 +293,7 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
 }
 
 .grid-tile-inner {
@@ -208,15 +308,19 @@
   transform: translateY(-1px);
 }
 
+.grid-tile.is-unpicked {
+  opacity: 0.5;
+}
+
 .grid-tile.reveal-common { border-color: #6b7280; background: rgba(107, 114, 128, 0.14); }
 .grid-tile.reveal-uncommon { border-color: #16a34a; background: rgba(22, 163, 74, 0.14); }
 .grid-tile.reveal-rare { border-color: #2563eb; background: rgba(37, 99, 235, 0.14); }
 .grid-tile.reveal-epic { border-color: #9333ea; background: rgba(147, 51, 234, 0.15); }
-.grid-tile.reveal-mythic { border-color: #d97706; background: rgba(217, 119, 6, 0.18); }
-.grid-tile.reveal-miss { opacity: 0.42; }
+.grid-tile.reveal-mathillion { border-color: #d97706; background: rgba(217, 119, 6, 0.18); }
+.grid-tile.reveal-miss { border-color: #dc143c; background: rgba(220, 20, 60, 0.14); }
 
 /* =========================================
-   4. Venn Diagram & Responsive Headers
+   5. Venn Diagram & Responsive Headers
    ========================================= */
 .venn-headers {
   display: grid;
@@ -260,7 +364,7 @@
 }
 
 /* =========================================
-   5. Proper Maths Typesetting & Scientific Calc
+   6. Proper Maths Typesetting & Scientific Calc
    ========================================= */
 .math-var {
   font-style: italic;
@@ -427,7 +531,7 @@
 }
 
 /* =========================================
-   6. Feedback Badges & Post-Round Review
+   7. Feedback Badges & Post-Round Review
    ========================================= */
 .feedback-box {
   margin-top: 0.9rem;
@@ -451,7 +555,7 @@
 .badge-uncommon { background: rgba(22, 163, 74, 0.14); color: #15803d; }
 .badge-rare { background: rgba(37, 99, 235, 0.14); color: #1d4ed8; }
 .badge-epic { background: rgba(147, 51, 234, 0.14); color: #7e22ce; }
-.badge-mythic { background: rgba(217, 119, 6, 0.16); color: #b45309; }
+.badge-mathillion { background: rgba(217, 119, 6, 0.16); color: #b45309; }
 .badge-miss { background: rgba(220, 20, 60, 0.14); color: #be123c; }
 
 .score-hero {
