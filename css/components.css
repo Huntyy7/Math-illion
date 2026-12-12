@@ -357,7 +357,7 @@
 
 .grid-tile {
   min-height: 66px;
-  padding: 0.4rem 0.25rem;
+  padding: 0.4rem 0.2rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -379,6 +379,11 @@
 .grid-tile-inner {
   display: inline-block;
   line-height: 1.25;
+}
+
+.grid-tile .katex {
+  font-size: 0.94em;
+  white-space: nowrap;
 }
 
 /* =========================================
