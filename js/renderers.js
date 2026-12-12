@@ -596,7 +596,29 @@ function normalizeCompareKey(value) {
     .trim();
 }
 
-function renderFoundSoFar({ foundByRarity, currentAnswer, currentRarity, isNewDiscovery, rarityMeta }) {
+function formatSummaryAnswer(value, question) {
+  const str = String(value ?? '').trim();
+  if (!str) return '';
+
+  const isMathExpr =
+    str.includes('$') ||
+    (question && (question.type === 'grid_hunt' || isMathKeypadQuestion(question)));
+
+  const displayStr = isMathExpr
+    ? str
+    : str.charAt(0).toUpperCase() + str.slice(1);
+
+  return formatMathHtml(displayStr);
+}
+
+function renderFoundSoFar({
+  question,
+  foundByRarity,
+  currentAnswer,
+  currentRarity,
+  isNewDiscovery,
+  rarityMeta
+}) {
   const currentKey = currentAnswer ? normalizeCompareKey(currentAnswer) : '';
 
   const tierGroupsHtml = REVIEW_TIERS.map((tierKey) => {
@@ -613,7 +635,7 @@ function renderFoundSoFar({ foundByRarity, currentAnswer, currentRarity, isNewDi
         const showNew = isCurrent && isNewDiscovery;
         return `
           <span class="found-chip ${isCurrent ? 'is-current' : ''}">
-            ${formatMathHtml(ans)}${showNew ? '<span class="found-new-pill">New</span>' : ''}
+            ${formatSummaryAnswer(ans, question)}${showNew ? '<span class="found-new-pill">New</span>' : ''}
           </span>
         `;
       })
@@ -682,7 +704,7 @@ export function renderSummary({
       const shownAnswerHtml = timedOut
         ? 'Timed out'
         : answerDisplay
-          ? formatMathHtml(answerDisplay)
+          ? formatSummaryAnswer(answerDisplay, question)
           : 'No answer';
 
       const foundByRarity = foundAnswers[question.id] || {};
@@ -704,6 +726,7 @@ export function renderSummary({
           <div class="review-body">
             <p class="review-prompt">${formatMathHtml(question.prompt)}</p>
             ${renderFoundSoFar({
+              question,
               foundByRarity,
               currentAnswer: timedOut ? '' : answerDisplay,
               currentRarity: result.rarity,
