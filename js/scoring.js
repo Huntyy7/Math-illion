@@ -854,52 +854,88 @@ function isTrivialMirrorEquation(lhs, rhs, target) {
   return false;
 }
 
-function unwrapSharedOuterOp(lhs, rhs, target) {
+function unwrapOnce(a, b, target) {
+  if (!nodeHasVar(a) && !nodeHasVar(b)) return null;
+
+  if (a.type === 'func' && b.type === 'func' && a.name === b.name) {
+    const va = evalAst(a.arg, target);
+    const vb = evalAst(b.arg, target);
+    if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-6) {
+      return [a.arg, b.arg];
+    }
+  }
+
+  if (a.type === 'postfix' && b.type === 'postfix' && a.op === b.op) {
+    const va = evalAst(a.arg, target);
+    const vb = evalAst(b.arg, target);
+    if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-6) {
+      return [a.arg, b.arg];
+    }
+  }
+
+  if (a.type === 'bin' && b.type === 'bin' && a.op === '^' && b.op === '^') {
+    const baseA = evalAst(a.left, target);
+    const baseB = evalAst(b.left, target);
+    const expA = evalAst(a.right, target);
+    const expB = evalAst(b.right, target);
+    const basesEqual = Number.isFinite(baseA) && Number.isFinite(baseB) && Math.abs(baseA - baseB) < 1e-6;
+    const expsEqual = Number.isFinite(expA) && Number.isFinite(expB) && Math.abs(expA - expB) < 1e-6;
+
+    if (basesEqual && expsEqual) {
+      if (!nodeHasVar(a.right) && !nodeHasVar(b.right)) {
+        return [a.left, b.left];
+      }
+      if (!nodeHasVar(a.left) && !nodeHasVar(b.left)) {
+        return [a.right, b.right];
+      }
+    }
+  }
+
+  return null;
+}
+
+function normalizeEquationSides(lhs, rhs, target) {
   let a = lhs;
   let b = rhs;
 
-  for (let depth = 0; depth < 6; depth++) {
-    if (!nodeHasVar(a) || !nodeHasVar(b)) break;
+  for (let pass = 0; pass < 8; pass++) {
+    a = stripNoOpPadding(a);
+    b = stripNoOpPadding(b);
+    [a, b] = cancelSharedSideTerms(a, b);
 
-    if (a.type === 'func' && b.type === 'func' && a.name === b.name) {
-      const va = evalAst(a.arg, target);
-      const vb = evalAst(b.arg, target);
-      if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-6) {
-        a = a.arg;
-        b = b.arg;
-        continue;
-      }
+    const unwrapZeroDiff = (nonZero) => {
+      const terms = flattenAdditive(nonZero);
+      if (terms.length !== 2 || terms[0].sign === terms[1].sign) return null;
+      const [t0, t1] = cancelSharedSideTerms(terms[0].node, terms[1].node);
+      return unwrapOnce(t0, t1, target);
+    };
+    if (isConstValue(b, 0)) {
+      const next = unwrapZeroDiff(a);
+      if (next) { [a, b] = next; continue; }
+    }
+    if (isConstValue(a, 0)) {
+      const next = unwrapZeroDiff(b);
+      if (next) { [a, b] = next; continue; }
     }
 
-    if (a.type === 'postfix' && b.type === 'postfix' && a.op === b.op) {
-      const va = evalAst(a.arg, target);
-      const vb = evalAst(b.arg, target);
-      if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-6) {
-        a = a.arg;
-        b = b.arg;
-        continue;
-      }
+    const unwrapUnitRatio = (nonOne) => {
+      if (nonOne.type !== 'bin' || nonOne.op !== '/') return null;
+      const [num, den] = cancelSharedSideTerms(nonOne.left, nonOne.right);
+      return unwrapOnce(num, den, target);
+    };
+    if (isConstValue(b, 1)) {
+      const next = unwrapUnitRatio(a);
+      if (next) { [a, b] = next; continue; }
+    }
+    if (isConstValue(a, 1)) {
+      const next = unwrapUnitRatio(b);
+      if (next) { [a, b] = next; continue; }
     }
 
-    if (a.type === 'bin' && b.type === 'bin' && a.op === '^' && b.op === '^') {
-      const baseA = evalAst(a.left, target);
-      const baseB = evalAst(b.left, target);
-      const expA = evalAst(a.right, target);
-      const expB = evalAst(b.right, target);
-      const basesEqual = Number.isFinite(baseA) && Number.isFinite(baseB) && Math.abs(baseA - baseB) < 1e-6;
-      const expsEqual = Number.isFinite(expA) && Number.isFinite(expB) && Math.abs(expA - expB) < 1e-6;
-      if (basesEqual && expsEqual) {
-        if (!nodeHasVar(a.right) && !nodeHasVar(b.right)) {
-          a = a.left;
-          b = b.left;
-          continue;
-        }
-        if (!nodeHasVar(a.left) && !nodeHasVar(b.left)) {
-          a = a.right;
-          b = b.right;
-          continue;
-        }
-      }
+    const unwrapped = unwrapOnce(a, b, target);
+    if (unwrapped) {
+      [a, b] = unwrapped;
+      continue;
     }
 
     break;
@@ -1048,18 +1084,9 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'mathillion', feedback: 'Exact 3–4–5 Pythagorean triple — One in a Math-illion!' };
   }
 
-  // Strip no-op padding & shared noise terms, then check for trivial mirror exploits
-  let cleanLhs = stripNoOpPadding(lhsAst);
-  let cleanRhs = stripNoOpPadding(rhsAst);
-  [cleanLhs, cleanRhs] = cancelSharedSideTerms(cleanLhs, cleanRhs);
-
-  if (isTrivialMirrorEquation(cleanLhs, cleanRhs, target)) {
-    return { rarity: 'common', feedback: 'Direct substitution or mirror equation.' };
-  }
-
-  // Unwrap identical outer wrappers when both sides contain x (e.g. sin(2x) = sin(x + 5))
-  [cleanLhs, cleanRhs] = unwrapSharedOuterOp(cleanLhs, cleanRhs, target);
-  [cleanLhs, cleanRhs] = cancelSharedSideTerms(stripNoOpPadding(cleanLhs), stripNoOpPadding(cleanRhs));
+  // Strip padding, cancel shared terms, and unwrap mirrored outer ops
+  // so wrapped equations (e.g. √(2x + 1) = √11) are graded on their inner equation
+  const [cleanLhs, cleanRhs] = normalizeEquationSides(lhsAst, rhsAst, target);
 
   if (isTrivialMirrorEquation(cleanLhs, cleanRhs, target)) {
     return { rarity: 'common', feedback: 'Direct substitution or mirror equation.' };
