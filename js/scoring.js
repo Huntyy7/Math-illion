@@ -179,7 +179,7 @@ function checkEpicRule(ruleName, normValue) {
 }
 
 /* =========================================
-   3. Safe Scientific Math Parser & Q008 Grader
+   3. Safe Scientific Math Parser, Mirror Detector & Q008 Grader
    ========================================= */
 function factorial(n) {
   if (!Number.isInteger(n) || n < 0 || n > 20) return NaN;
@@ -189,6 +189,7 @@ function factorial(n) {
 }
 
 const FUNC_NAMES = new Set(['sin', 'cos', 'tan', 'sqrt', 'cbrt', 'log', 'ln', 'abs']);
+const TRIG_OR_LOG_FUNCS = new Set(['sin', 'cos', 'tan', 'log', 'ln']);
 
 function tokenizeMath(expr) {
   const tokens = [];
@@ -274,67 +275,78 @@ function tokenizeMath(expr) {
   return expanded;
 }
 
-function evaluateExpr(rawExpr, xVal) {
+function parseAst(rawExpr) {
   const tokens = tokenizeMath(rawExpr);
-  if (!tokens || tokens.length === 0) return NaN;
+  if (!tokens || tokens.length === 0) return null;
   let pos = 0;
 
   const peek = () => tokens[pos];
   const eat = () => tokens[pos++];
 
   function parseExpr() {
-    let val = parseTerm();
+    let node = parseTerm();
+    if (!node) return null;
     while (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
       const op = eat().value;
-      const rhs = parseTerm();
-      val = op === '+' ? val + rhs : val - rhs;
+      const right = parseTerm();
+      if (!right) return null;
+      node = { type: 'bin', op, left: node, right };
     }
-    return val;
+    return node;
   }
 
   function parseTerm() {
-    let val = parseUnary();
+    let node = parseUnary();
+    if (!node) return null;
     while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/')) {
       const op = eat().value;
-      const rhs = parseUnary();
-      val = op === '*' ? val * rhs : val / rhs;
+      const right = parseUnary();
+      if (!right) return null;
+      node = { type: 'bin', op, left: node, right };
     }
-    return val;
+    return node;
   }
 
   function parseUnary() {
     if (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
       const op = eat().value;
-      return op === '-' ? -parseUnary() : parseUnary();
+      const arg = parseUnary();
+      if (!arg) return null;
+      if (op === '+') return arg;
+      if (arg.type === 'num') return { type: 'num', value: -arg.value };
+      return { type: 'unary', op: '-', arg };
     }
     return parsePower();
   }
 
   function parsePower() {
     const base = parsePostfix();
+    if (!base) return null;
     if (peek()?.type === 'op' && peek().value === '^') {
       eat();
       const exp = parseUnary();
-      return Math.pow(base, exp);
+      if (!exp) return null;
+      return { type: 'bin', op: '^', left: base, right: exp };
     }
     return base;
   }
 
   function parsePostfix() {
-    let val = parseAtom();
+    let node = parseAtom();
+    if (!node) return null;
     while (peek()?.type === 'op' && peek().value === '!') {
       eat();
-      val = factorial(val);
+      node = { type: 'postfix', op: '!', arg: node };
     }
-    return val;
+    return node;
   }
 
   function parseAtom() {
     const tok = peek();
-    if (!tok) return NaN;
+    if (!tok) return null;
 
-    if (tok.type === 'num') { eat(); return tok.value; }
-    if (tok.type === 'var') { eat(); return xVal; }
+    if (tok.type === 'num') { eat(); return { type: 'num', value: tok.value }; }
+    if (tok.type === 'var') { eat(); return { type: 'var', value: 'x' }; }
 
     if (tok.type === 'func') {
       eat();
@@ -342,37 +354,610 @@ function evaluateExpr(rawExpr, xVal) {
       if (peek()?.type === 'op' && peek().value === '(') {
         eat();
         arg = parseExpr();
-        if (peek()?.value !== ')') return NaN;
+        if (!arg || peek()?.value !== ')') return null;
         eat();
       } else {
         arg = parseAtom();
+        if (!arg) return null;
       }
-      if (tok.value === 'sqrt') return arg < 0 ? NaN : Math.sqrt(arg);
-      if (tok.value === 'cbrt') return Math.cbrt(arg);
-      if (tok.value === 'log') return arg <= 0 ? NaN : Math.log10(arg);
-      if (tok.value === 'ln') return arg <= 0 ? NaN : Math.log(arg);
-      if (tok.value === 'abs') return Math.abs(arg);
-
-      const rad = (arg * Math.PI) / 180;
-      if (tok.value === 'sin') return Math.sin(rad);
-      if (tok.value === 'cos') return Math.cos(rad);
-      if (tok.value === 'tan') return Math.tan(rad);
-      return NaN;
+      return { type: 'func', name: tok.value, arg };
     }
 
     if (tok.type === 'op' && tok.value === '(') {
       eat();
-      const val = parseExpr();
-      if (peek()?.value !== ')') return NaN;
+      const inner = parseExpr();
+      if (!inner || peek()?.value !== ')') return null;
       eat();
-      return val;
+      return inner;
     }
 
-    return NaN;
+    return null;
   }
 
-  const result = parseExpr();
-  return pos === tokens.length ? result : NaN;
+  const ast = parseExpr();
+  return ast && pos === tokens.length ? ast : null;
+}
+
+function evalAst(node, xVal) {
+  if (!node) return NaN;
+  switch (node.type) {
+    case 'num':
+      return node.value;
+    case 'var':
+      return xVal;
+    case 'unary':
+      return node.op === '-' ? -evalAst(node.arg, xVal) : evalAst(node.arg, xVal);
+    case 'postfix':
+      return factorial(evalAst(node.arg, xVal));
+    case 'bin': {
+      const l = evalAst(node.left, xVal);
+      const r = evalAst(node.right, xVal);
+      if (node.op === '+') return l + r;
+      if (node.op === '-') return l - r;
+      if (node.op === '*') return l * r;
+      if (node.op === '/') return l / r;
+      if (node.op === '^') return Math.pow(l, r);
+      return NaN;
+    }
+    case 'func': {
+      const arg = evalAst(node.arg, xVal);
+      if (node.name === 'sqrt') return arg < 0 ? NaN : Math.sqrt(arg);
+      if (node.name === 'cbrt') return Math.cbrt(arg);
+      if (node.name === 'log') return arg <= 0 ? NaN : Math.log10(arg);
+      if (node.name === 'ln') return arg <= 0 ? NaN : Math.log(arg);
+      if (node.name === 'abs') return Math.abs(arg);
+
+      const rad = (arg * Math.PI) / 180;
+      if (node.name === 'sin') return Math.sin(rad);
+      if (node.name === 'cos') return Math.cos(rad);
+      if (node.name === 'tan') return Math.tan(rad);
+      return NaN;
+    }
+    default:
+      return NaN;
+  }
+}
+
+function nodeHasVar(node) {
+  if (!node) return false;
+  if (node.type === 'var') return true;
+  if (node.type === 'bin') return nodeHasVar(node.left) || nodeHasVar(node.right);
+  if (node.arg) return nodeHasVar(node.arg);
+  return false;
+}
+
+function astMatches(node, predicate) {
+  if (!node) return false;
+  if (predicate(node)) return true;
+  if (node.type === 'bin') return astMatches(node.left, predicate) || astMatches(node.right, predicate);
+  if (node.arg) return astMatches(node.arg, predicate);
+  return false;
+}
+
+function isConstValue(node, expected, tol = 1e-12) {
+  if (nodeHasVar(node)) return false;
+  const v = evalAst(node, 0);
+  return Number.isFinite(v) && Math.abs(v - expected) < tol;
+}
+
+function flattenAdditive(node, sign = 1, out = []) {
+  if (node.type === 'bin' && node.op === '+') {
+    flattenAdditive(node.left, sign, out);
+    flattenAdditive(node.right, sign, out);
+  } else if (node.type === 'bin' && node.op === '-') {
+    flattenAdditive(node.left, sign, out);
+    flattenAdditive(node.right, -sign, out);
+  } else if (node.type === 'unary' && node.op === '-') {
+    flattenAdditive(node.arg, -sign, out);
+  } else if (node.type === 'num' && node.value < 0) {
+    out.push({ sign: -sign, node: { type: 'num', value: -node.value } });
+  } else {
+    out.push({ sign, node });
+  }
+  return out;
+}
+
+function buildAdditiveAst(terms) {
+  if (!terms.length) return { type: 'num', value: 0 };
+  const first = terms[0];
+  let acc = first.sign === 1
+    ? first.node
+    : first.node.type === 'num'
+      ? { type: 'num', value: -first.node.value }
+      : { type: 'unary', op: '-', arg: first.node };
+
+  for (let i = 1; i < terms.length; i++) {
+    acc = {
+      type: 'bin',
+      op: terms[i].sign === 1 ? '+' : '-',
+      left: acc,
+      right: terms[i].node
+    };
+  }
+  return acc;
+}
+
+function flattenMulOnly(node, out = []) {
+  if (node.type === 'bin' && node.op === '*') {
+    flattenMulOnly(node.left, out);
+    flattenMulOnly(node.right, out);
+  } else {
+    out.push(node);
+  }
+  return out;
+}
+
+function flattenMultiplicative(node, inDen = false, out = { num: [], den: [] }) {
+  if (node.type === 'bin' && node.op === '*') {
+    flattenMultiplicative(node.left, inDen, out);
+    flattenMultiplicative(node.right, inDen, out);
+  } else if (node.type === 'bin' && node.op === '/') {
+    flattenMultiplicative(node.left, inDen, out);
+    flattenMultiplicative(node.right, !inDen, out);
+  } else {
+    (inDen ? out.den : out.num).push(node);
+  }
+  return out;
+}
+
+function buildMultiplicativeAst({ num, den }) {
+  const numNode = num.length
+    ? num.reduce((acc, item) => ({ type: 'bin', op: '*', left: acc, right: item }))
+    : { type: 'num', value: 1 };
+  if (!den.length) return numNode;
+  const denNode = den.reduce((acc, item) => ({ type: 'bin', op: '*', left: acc, right: item }));
+  return { type: 'bin', op: '/', left: numNode, right: denNode };
+}
+
+function astEqual(a, b) {
+  if (!a || !b) return false;
+  if (a.type === 'num' && b.type === 'num') {
+    return Math.abs(a.value - b.value) < 1e-9;
+  }
+  if (a.type === 'var' && b.type === 'var') return true;
+  if (a.type === 'unary' && b.type === 'unary') {
+    return a.op === b.op && astEqual(a.arg, b.arg);
+  }
+  if (a.type === 'postfix' && b.type === 'postfix') {
+    return a.op === b.op && astEqual(a.arg, b.arg);
+  }
+  if (a.type === 'func' && b.type === 'func') {
+    return a.name === b.name && astEqual(a.arg, b.arg);
+  }
+  if (
+    (a.type === 'bin' && (a.op === '+' || a.op === '-')) ||
+    (b.type === 'bin' && (b.op === '+' || b.op === '-'))
+  ) {
+    const termsA = flattenAdditive(a);
+    const termsB = flattenAdditive(b);
+    if (termsA.length !== termsB.length) return false;
+    const used = new Array(termsB.length).fill(false);
+    for (const tA of termsA) {
+      const idx = termsB.findIndex(
+        (tB, j) => !used[j] && tA.sign === tB.sign && astEqual(tA.node, tB.node)
+      );
+      if (idx === -1) return false;
+      used[idx] = true;
+    }
+    return true;
+  }
+  if (a.type === 'bin' && b.type === 'bin' && a.op === '*' && b.op === '*') {
+    const facA = flattenMulOnly(a);
+    const facB = flattenMulOnly(b);
+    if (facA.length !== facB.length) return false;
+    const used = new Array(facB.length).fill(false);
+    for (const fA of facA) {
+      const idx = facB.findIndex((fB, j) => !used[j] && astEqual(fA, fB));
+      if (idx === -1) return false;
+      used[idx] = true;
+    }
+    return true;
+  }
+  if (a.type === 'bin' && b.type === 'bin' && a.op === b.op) {
+    return astEqual(a.left, b.left) && astEqual(a.right, b.right);
+  }
+  return false;
+}
+
+function sameNodeOrConstVal(a, b) {
+  if (astEqual(a, b)) return true;
+  if (!nodeHasVar(a) && !nodeHasVar(b)) {
+    const va = evalAst(a, 0);
+    const vb = evalAst(b, 0);
+    return Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-9;
+  }
+  return false;
+}
+
+function stripNoOpPadding(node) {
+  if (!node) return node;
+
+  if (node.type === 'unary') {
+    const arg = stripNoOpPadding(node.arg);
+    if (node.op === '-') {
+      if (arg.type === 'num') return { type: 'num', value: -arg.value };
+      if (arg.type === 'unary' && arg.op === '-') return arg.arg;
+    }
+    return { type: 'unary', op: node.op, arg };
+  }
+
+  if (node.type === 'postfix') {
+    return { type: 'postfix', op: node.op, arg: stripNoOpPadding(node.arg) };
+  }
+
+  if (node.type === 'func') {
+    return { type: 'func', name: node.name, arg: stripNoOpPadding(node.arg) };
+  }
+
+  if (node.type !== 'bin') return node;
+
+  if (node.op === '+' || node.op === '-') {
+    const terms = flattenAdditive(node).map((t) => ({
+      sign: t.sign,
+      node: stripNoOpPadding(t.node)
+    }));
+
+    // Drop constant zero terms (e.g. + 0, + sin(0), + log(1), + 0*sin(x))
+    const filtered = terms.filter((t) => !isConstValue(t.node, 0));
+
+    // Cancel opposite pairs (e.g. + sin(9) - sin(9), + sin(x) - sin(x))
+    const kept = [];
+    for (const t of filtered) {
+      const oppIdx = kept.findIndex(
+        (k) => k.sign === -t.sign && sameNodeOrConstVal(k.node, t.node)
+      );
+      if (oppIdx !== -1) {
+        kept.splice(oppIdx, 1);
+      } else {
+        kept.push(t);
+      }
+    }
+
+    return buildAdditiveAst(kept);
+  }
+
+  if (node.op === '*' || node.op === '/') {
+    const { num, den } = flattenMultiplicative(node);
+    const cleanNum = num.map(stripNoOpPadding);
+    const cleanDen = den.map(stripNoOpPadding);
+
+    // Anything multiplied by constant 0 becomes 0
+    if (cleanNum.some((f) => isConstValue(f, 0))) {
+      return { type: 'num', value: 0 };
+    }
+
+    // Drop unit factors (* 1, * cos(0), * 1!, / 1)
+    const keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
+    const keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
+
+    // Cancel matching numerator and denominator factors (e.g. x * sin(x) / sin(x))
+    for (let i = keptNum.length - 1; i >= 0; i--) {
+      const dIdx = keptDen.findIndex(
+        (d) => !isConstValue(d, 0) && sameNodeOrConstVal(keptNum[i], d)
+      );
+      if (dIdx !== -1) {
+        keptNum.splice(i, 1);
+        keptDen.splice(dIdx, 1);
+      }
+    }
+
+    return buildMultiplicativeAst({ num: keptNum, den: keptDen });
+  }
+
+  if (node.op === '^') {
+    const left = stripNoOpPadding(node.left);
+    const right = stripNoOpPadding(node.right);
+    if (isConstValue(right, 1)) return left;
+    return { type: 'bin', op: '^', left, right };
+  }
+
+  return node;
+}
+
+function cancelSharedSideTerms(lhs, rhs) {
+  let a = lhs;
+  let b = rhs;
+
+  // Cancel identical/equal additive terms appearing on both sides
+  const termsA = flattenAdditive(a);
+  const termsB = flattenAdditive(b);
+  let changedAdd = false;
+  for (let i = termsA.length - 1; i >= 0; i--) {
+    const j = termsB.findIndex(
+      (tB) => tB.sign === termsA[i].sign && sameNodeOrConstVal(termsA[i].node, tB.node)
+    );
+    if (j !== -1) {
+      termsA.splice(i, 1);
+      termsB.splice(j, 1);
+      changedAdd = true;
+    }
+  }
+  if (changedAdd) {
+    a = buildAdditiveAst(termsA);
+    b = buildAdditiveAst(termsB);
+  }
+
+  // Peel matching leading minus signs (-A = -B -> A = B)
+  if (a.type === 'unary' && a.op === '-' && b.type === 'unary' && b.op === '-') {
+    a = a.arg;
+    b = b.arg;
+  }
+
+  // Cancel identical/equal nonzero multiplicative or divisor factors on both sides
+  if (
+    (a.type === 'bin' && (a.op === '*' || a.op === '/')) ||
+    (b.type === 'bin' && (b.op === '*' || b.op === '/'))
+  ) {
+    const facA = flattenMultiplicative(a);
+    const facB = flattenMultiplicative(b);
+    let changedMul = false;
+
+    for (let i = facA.num.length - 1; i >= 0; i--) {
+      if (isConstValue(facA.num[i], 0) || isConstValue(facA.num[i], 1)) continue;
+      const j = facB.num.findIndex((f) => sameNodeOrConstVal(facA.num[i], f));
+      if (j !== -1) {
+        facA.num.splice(i, 1);
+        facB.num.splice(j, 1);
+        changedMul = true;
+      }
+    }
+
+    for (let i = facA.den.length - 1; i >= 0; i--) {
+      if (isConstValue(facA.den[i], 0) || isConstValue(facA.den[i], 1)) continue;
+      const j = facB.den.findIndex((f) => sameNodeOrConstVal(facA.den[i], f));
+      if (j !== -1) {
+        facA.den.splice(i, 1);
+        facB.den.splice(j, 1);
+        changedMul = true;
+      }
+    }
+
+    if (changedMul) {
+      a = buildMultiplicativeAst(facA);
+      b = buildMultiplicativeAst(facB);
+    }
+  }
+
+  return [a, b];
+}
+
+function substituteAst(node, target) {
+  if (!node) return node;
+  if (node.type === 'var') return { type: 'num', value: target };
+  if (node.type === 'unary') {
+    const arg = substituteAst(node.arg, target);
+    if (node.op === '-' && arg.type === 'num') return { type: 'num', value: -arg.value };
+    return { type: 'unary', op: node.op, arg };
+  }
+  if (node.type === 'postfix') {
+    return { type: 'postfix', op: node.op, arg: substituteAst(node.arg, target) };
+  }
+  if (node.type === 'func') {
+    return { type: 'func', name: node.name, arg: substituteAst(node.arg, target) };
+  }
+  if (node.type === 'bin') {
+    return {
+      type: 'bin',
+      op: node.op,
+      left: substituteAst(node.left, target),
+      right: substituteAst(node.right, target)
+    };
+  }
+  return node;
+}
+
+function subOrMirror(u, v, target) {
+  const uHasX = nodeHasVar(u);
+  const vHasX = nodeHasVar(v);
+  if (!uHasX && !vHasX) {
+    const vu = evalAst(u, target);
+    const vv = evalAst(v, target);
+    return Number.isFinite(vu) && Number.isFinite(vv) && Math.abs(vu - vv) < 1e-6;
+  }
+  if (uHasX && !vHasX) {
+    return isTrivialMirrorPair(u, v, target);
+  }
+  return false;
+}
+
+function isTrivialMirrorPair(withX, withoutX, target) {
+  if (!nodeHasVar(withX) || nodeHasVar(withoutX)) return false;
+
+  // 1. Direct substitution mirror: replacing x with target produces the other side
+  if (astEqual(substituteAst(withX, target), withoutX)) {
+    return true;
+  }
+
+  // 2. Matching outer function with equal evaluated argument (e.g. sin(2x) = sin(10), √(2x+1) = √11)
+  if (withX.type === 'func' && withoutX.type === 'func' && withX.name === withoutX.name) {
+    const a = evalAst(withX.arg, target);
+    const b = evalAst(withoutX.arg, target);
+    if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-6) {
+      return true;
+    }
+  }
+
+  // 3. Matching outer factorial (e.g. x! = 5!, (x+1)! = 6!)
+  if (withX.type === 'postfix' && withoutX.type === 'postfix' && withX.op === withoutX.op) {
+    const a = evalAst(withX.arg, target);
+    const b = evalAst(withoutX.arg, target);
+    if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-6) {
+      return true;
+    }
+  }
+
+  // 4. Matching outer power with equal base and exponent at x = target (e.g. x^7 = 5^7, (x+1)^7 = 6^7, 2^(x+1) = 2^6)
+  if (withX.type === 'bin' && withoutX.type === 'bin' && withX.op === '^' && withoutX.op === '^') {
+    const baseA = evalAst(withX.left, target);
+    const baseB = evalAst(withoutX.left, target);
+    const expA = evalAst(withX.right, target);
+    const expB = evalAst(withoutX.right, target);
+    if (
+      Number.isFinite(baseA) && Number.isFinite(baseB) && Math.abs(baseA - baseB) < 1e-6 &&
+      Number.isFinite(expA) && Number.isFinite(expB) && Math.abs(expA - expB) < 1e-6
+    ) {
+      return true;
+    }
+  }
+
+  // 5. Term-by-term mirror combinations (e.g. sin(2x) + cos(x) = sin(10) + cos(5))
+  if (withX.type === 'bin' && withoutX.type === 'bin' && withX.op === withoutX.op) {
+    if (withX.op === '-' || withX.op === '/') {
+      return (
+        subOrMirror(withX.left, withoutX.left, target) &&
+        subOrMirror(withX.right, withoutX.right, target)
+      );
+    }
+    if (withX.op === '+' || withX.op === '*') {
+      return (
+        (subOrMirror(withX.left, withoutX.left, target) && subOrMirror(withX.right, withoutX.right, target)) ||
+        (subOrMirror(withX.left, withoutX.right, target) && subOrMirror(withX.right, withoutX.left, target))
+      );
+    }
+  }
+
+  return false;
+}
+
+function isTrivialMirrorEquation(lhs, rhs, target) {
+  const lhsHasX = nodeHasVar(lhs);
+  const rhsHasX = nodeHasVar(rhs);
+
+  // Direct mirror: f(x) = f(target) or f(target) = f(x)
+  if (lhsHasX && !rhsHasX && isTrivialMirrorPair(lhs, rhs, target)) return true;
+  if (rhsHasX && !lhsHasX && isTrivialMirrorPair(rhs, lhs, target)) return true;
+
+  // Zero-difference mirror: f(x) - f(target) = 0 or 0 = f(x) - f(target)
+  const checkZeroDiff = (nonZero) => {
+    const terms = flattenAdditive(nonZero);
+    if (terms.length !== 2 || terms[0].sign === terms[1].sign) return false;
+    const [t0, t1] = terms;
+    return (
+      isTrivialMirrorPair(t0.node, t1.node, target) ||
+      isTrivialMirrorPair(t1.node, t0.node, target)
+    );
+  };
+  if (isConstValue(rhs, 0) && checkZeroDiff(lhs)) return true;
+  if (isConstValue(lhs, 0) && checkZeroDiff(rhs)) return true;
+
+  // Unit-ratio mirror: f(x) / f(target) = 1 or 1 = f(x) / f(target)
+  const checkUnitRatio = (nonOne) => {
+    if (nonOne.type !== 'bin' || nonOne.op !== '/') return false;
+    return (
+      isTrivialMirrorPair(nonOne.left, nonOne.right, target) ||
+      isTrivialMirrorPair(nonOne.right, nonOne.left, target)
+    );
+  };
+  if (isConstValue(rhs, 1) && checkUnitRatio(lhs)) return true;
+  if (isConstValue(lhs, 1) && checkUnitRatio(rhs)) return true;
+
+  return false;
+}
+
+function unwrapSharedOuterOp(lhs, rhs, target) {
+  let a = lhs;
+  let b = rhs;
+
+  for (let depth = 0; depth < 6; depth++) {
+    if (!nodeHasVar(a) || !nodeHasVar(b)) break;
+
+    if (a.type === 'func' && b.type === 'func' && a.name === b.name) {
+      const va = evalAst(a.arg, target);
+      const vb = evalAst(b.arg, target);
+      if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-6) {
+        a = a.arg;
+        b = b.arg;
+        continue;
+      }
+    }
+
+    if (a.type === 'postfix' && b.type === 'postfix' && a.op === b.op) {
+      const va = evalAst(a.arg, target);
+      const vb = evalAst(b.arg, target);
+      if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-6) {
+        a = a.arg;
+        b = b.arg;
+        continue;
+      }
+    }
+
+    if (a.type === 'bin' && b.type === 'bin' && a.op === '^' && b.op === '^') {
+      const baseA = evalAst(a.left, target);
+      const baseB = evalAst(b.left, target);
+      const expA = evalAst(a.right, target);
+      const expB = evalAst(b.right, target);
+      const basesEqual = Number.isFinite(baseA) && Number.isFinite(baseB) && Math.abs(baseA - baseB) < 1e-6;
+      const expsEqual = Number.isFinite(expA) && Number.isFinite(expB) && Math.abs(expA - expB) < 1e-6;
+      if (basesEqual && expsEqual) {
+        if (!nodeHasVar(a.right) && !nodeHasVar(b.right)) {
+          a = a.left;
+          b = b.left;
+          continue;
+        }
+        if (!nodeHasVar(a.left) && !nodeHasVar(b.left)) {
+          a = a.right;
+          b = b.right;
+          continue;
+        }
+      }
+    }
+
+    break;
+  }
+
+  return [a, b];
+}
+
+function getAstPrec(node) {
+  if (!node) return 6;
+  if (node.type === 'bin') {
+    if (node.op === '+' || node.op === '-') return 1;
+    if (node.op === '*' || node.op === '/') return 2;
+    if (node.op === '^') return 4;
+  }
+  if (node.type === 'unary') return 3;
+  if (node.type === 'postfix') return 5;
+  return 6;
+}
+
+function astToString(node) {
+  if (!node) return '';
+  switch (node.type) {
+    case 'num':
+      return String(node.value);
+    case 'var':
+      return 'x';
+    case 'unary': {
+      const inner = astToString(node.arg);
+      return getAstPrec(node.arg) < 3 ? `-(${inner})` : `-${inner}`;
+    }
+    case 'postfix': {
+      const inner = astToString(node.arg);
+      return getAstPrec(node.arg) < 5 ? `(${inner})!` : `${inner}!`;
+    }
+    case 'func':
+      return `${node.name}(${astToString(node.arg)})`;
+    case 'bin': {
+      const p = getAstPrec(node);
+      const lp = getAstPrec(node.left);
+      const rp = getAstPrec(node.right);
+      const needLeftParens =
+        node.op === '^'
+          ? lp <= p || (node.left.type === 'num' && node.left.value < 0)
+          : lp < p;
+      const needRightParens =
+        node.op === '-' || node.op === '/'
+          ? rp <= p
+          : node.op === '^'
+            ? rp < p || (node.right.type === 'num' && node.right.value < 0)
+            : rp < p;
+      const lStr = needLeftParens ? `(${astToString(node.left)})` : astToString(node.left);
+      const rStr = needRightParens ? `(${astToString(node.right)})` : astToString(node.right);
+      return `${lStr}${node.op}${rStr}`;
+    }
+    default:
+      return '';
+  }
 }
 
 function normalizeEquationString(raw) {
@@ -388,9 +973,9 @@ function normalizeEquationString(raw) {
     .replace(/°/g, '');
 }
 
-function sideDependsOnX(sideExpr) {
+function sideDependsOnX(sideAst) {
   const vals = [-2.5, 1.2, 3.7, 8.4]
-    .map((v) => evaluateExpr(sideExpr, v))
+    .map((v) => evalAst(sideAst, v))
     .filter(Number.isFinite);
   if (vals.length < 2) return false;
   return Math.max(...vals) - Math.min(...vals) > 1e-6;
@@ -425,9 +1010,15 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: 'Your equation must contain the variable x.' };
   }
 
+  const lhsAst = parseAst(lhs);
+  const rhsAst = parseAst(rhs);
+  if (!lhsAst || !rhsAst) {
+    return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
+  }
+
   const target = question.targetValue ?? 5;
-  const lhsTarget = evaluateExpr(lhs, target);
-  const rhsTarget = evaluateExpr(rhs, target);
+  const lhsTarget = evalAst(lhsAst, target);
+  const rhsTarget = evalAst(rhsAst, target);
 
   if (!Number.isFinite(lhsTarget) || !Number.isFinite(rhsTarget)) {
     return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
@@ -440,8 +1031,8 @@ function scoreEquation(question, rawInput) {
   let validPts = 0;
   let equalPts = 0;
   for (const pt of testPoints) {
-    const lv = evaluateExpr(lhs, pt);
-    const rv = evaluateExpr(rhs, pt);
+    const lv = evalAst(lhsAst, pt);
+    const rv = evalAst(rhsAst, pt);
     if (Number.isFinite(lv) && Number.isFinite(rv)) {
       validPts++;
       if (Math.abs(lv - rv) < 1e-6) equalPts++;
@@ -457,18 +1048,44 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'mathillion', feedback: 'Exact 3–4–5 Pythagorean triple — One in a Math-illion!' };
   }
 
-  const hasTrigOrLog = /(?:sin|cos|tan|log|ln)/.test(norm);
-  const hasFactorial = norm.includes('!');
-  const hasExpX = /\^(?:\([^)]*x[^)]*\)|[+-]?x)/.test(norm);
+  // Strip no-op padding & shared noise terms, then check for trivial mirror exploits
+  let cleanLhs = stripNoOpPadding(lhsAst);
+  let cleanRhs = stripNoOpPadding(rhsAst);
+  [cleanLhs, cleanRhs] = cancelSharedSideTerms(cleanLhs, cleanRhs);
+
+  if (isTrivialMirrorEquation(cleanLhs, cleanRhs, target)) {
+    return { rarity: 'common', feedback: 'Direct substitution or mirror equation.' };
+  }
+
+  // Unwrap identical outer wrappers when both sides contain x (e.g. sin(2x) = sin(x + 5))
+  [cleanLhs, cleanRhs] = unwrapSharedOuterOp(cleanLhs, cleanRhs, target);
+  [cleanLhs, cleanRhs] = cancelSharedSideTerms(stripNoOpPadding(cleanLhs), stripNoOpPadding(cleanRhs));
+
+  if (isTrivialMirrorEquation(cleanLhs, cleanRhs, target)) {
+    return { rarity: 'common', feedback: 'Direct substitution or mirror equation.' };
+  }
+
+  const cleanLhsStr = astToString(cleanLhs);
+  const cleanRhsStr = astToString(cleanRhs);
+  const cleanNorm = `${cleanLhsStr}=${cleanRhsStr}`;
+
+  const isTrigOrLogNode = (n) => n.type === 'func' && TRIG_OR_LOG_FUNCS.has(n.name);
+  const isFactorialNode = (n) => n.type === 'postfix' && n.op === '!';
+  const isExpWithXNode = (n) => n.type === 'bin' && n.op === '^' && nodeHasVar(n.right);
+
+  const hasTrigOrLog = astMatches(cleanLhs, isTrigOrLogNode) || astMatches(cleanRhs, isTrigOrLogNode);
+  const hasFactorial = astMatches(cleanLhs, isFactorialNode) || astMatches(cleanRhs, isFactorialNode);
+  const hasExpX = astMatches(cleanLhs, isExpWithXNode) || astMatches(cleanRhs, isExpWithXNode);
+
   if (hasTrigOrLog || hasFactorial || hasExpX) {
     return { rarity: 'epic', feedback: 'Advanced scientific, trig, log, or factorial equation.' };
   }
 
-  const lhsUsesX = sideDependsOnX(lhs);
-  const rhsUsesX = sideDependsOnX(rhs);
-  const hasBracketsWithX = /\([^()]*x[^()]*\)/.test(norm);
-  const hasDiv = norm.includes('/');
-  const diffFn = (x) => evaluateExpr(lhs, x) - evaluateExpr(rhs, x);
+  const lhsUsesX = sideDependsOnX(cleanLhs);
+  const rhsUsesX = sideDependsOnX(cleanRhs);
+  const hasBracketsWithX = /\([^()]*x[^()]*\)/.test(cleanNorm);
+  const hasDiv = cleanNorm.includes('/');
+  const diffFn = (x) => evalAst(cleanLhs, x) - evalAst(cleanRhs, x);
 
   if (isLinearFunction(diffFn)) {
     if (lhsUsesX && rhsUsesX && hasBracketsWithX && hasDiv) {
@@ -477,57 +1094,61 @@ function scoreEquation(question, rawInput) {
     if ((lhsUsesX && rhsUsesX) || hasBracketsWithX) {
       return { rarity: 'rare', feedback: 'Linear equation with brackets or unknowns on both sides.' };
     }
-    const xSide = lhsUsesX ? lhs : rhs;
-    const slope = evaluateExpr(xSide, 2) - evaluateExpr(xSide, 1);
-    const offset = evaluateExpr(xSide, 0);
+    const xSideAst = lhsUsesX ? cleanLhs : cleanRhs;
+    const slope = evalAst(xSideAst, 2) - evalAst(xSideAst, 1);
+    const offset = evalAst(xSideAst, 0);
     if (Math.abs(Math.abs(slope) - 1) < 1e-6 || Math.abs(offset) < 1e-6) {
       return { rarity: 'common', feedback: 'Direct or one-step linear equation.' };
     }
     return { rarity: 'uncommon', feedback: 'Two-step linear equation.' };
   }
 
-  const isFactorisedProduct = /\)\s*\(/.test(norm) && !/x\^/.test(norm);
+  const isFactorisedProduct = /\)\s*\*?\s*\(/.test(cleanNorm) && !/x\^/.test(cleanNorm);
   if (isFactorisedProduct) {
     return { rarity: 'rare', feedback: 'Factorised polynomial equation.' };
   }
 
-  const xCount = (norm.match(/x/g) || []).length;
-  const hasXInDenom = /\/(?:\([^)]*x[^)]*\)|[0-9.]*x)/.test(norm);
+  const xCount = (cleanNorm.match(/x/g) || []).length;
+  const hasXInDenom = /\/(?:\([^)]*x[^)]*\)|[0-9.]*x)/.test(cleanNorm);
 
   if (hasXInDenom && xCount >= 2) {
     return { rarity: 'epic', feedback: 'Advanced algebraic fraction equation.' };
   }
 
-  const rootMatch = norm.match(/(?:√|∛|sqrt|cbrt)\(([^)]+)\)/);
+  const rootMatch = cleanNorm.match(/(?:√|∛|sqrt|cbrt)\(([^)]+)\)/);
   if (rootMatch && rootMatch[1].includes('x')) {
-    const inner = rootMatch[1];
-    const innerFn = (x) => evaluateExpr(inner, x);
-    if (!isLinearFunction(innerFn)) {
-      return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
+    const innerAst = parseAst(rootMatch[1]);
+    if (innerAst) {
+      const innerFn = (x) => evalAst(innerAst, x);
+      if (!isLinearFunction(innerFn)) {
+        return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
+      }
+      const a = innerFn(2) - innerFn(1);
+      const b = innerFn(0);
+      if (Math.abs(Math.abs(a) - 1) > 1e-6 && Math.abs(b) > 1e-6) {
+        return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
+      }
+      return { rarity: 'rare', feedback: 'Multi-step root equation.' };
     }
-    const a = innerFn(2) - innerFn(1);
-    const b = innerFn(0);
-    if (Math.abs(Math.abs(a) - 1) > 1e-6 && Math.abs(b) > 1e-6) {
-      return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
-    }
-    return { rarity: 'rare', feedback: 'Multi-step root equation.' };
   }
 
-  if (/x\^/.test(norm) && xCount >= 2) {
+  if (/x\^/.test(cleanNorm) && xCount >= 2) {
     return { rarity: 'epic', feedback: 'Expanded polynomial equation.' };
   }
 
-  const xSide = lhsUsesX ? lhs : rhs;
+  const xSideAst = lhsUsesX ? cleanLhs : cleanRhs;
+  const xSideStr = lhsUsesX ? cleanLhsStr : cleanRhsStr;
+
   if (hasXInDenom && xCount === 1) {
-    const p2 = evaluateExpr(xSide, 2) * 2;
-    const p3 = evaluateExpr(xSide, 3) * 3;
+    const p2 = evalAst(xSideAst, 2) * 2;
+    const p3 = evalAst(xSideAst, 3) * 3;
     if (Math.abs(p2 - p3) < 1e-6) {
       return { rarity: 'uncommon', feedback: 'Single-step reciprocal equation.' };
     }
     return { rarity: 'rare', feedback: 'Multi-step reciprocal equation.' };
   }
 
-  const simplePower = xSide.match(/^x\^\(?(\d+(?:\.\d+)?)\)?$/);
+  const simplePower = xSideStr.match(/^x\^\(?(\d+(?:\.\d+)?)\)?$/);
   if (simplePower) {
     const power = Number(simplePower[1]);
     return power <= 3
@@ -535,7 +1156,7 @@ function scoreEquation(question, rawInput) {
       : { rarity: 'rare', feedback: 'Higher power equation.' };
   }
 
-  if (/^(?:√x|∛x|sqrt\(x\)|cbrt\(x\))$/.test(xSide)) {
+  if (/^(?:√x|∛x|sqrt\(x\)|cbrt\(x\))$/.test(xSideStr)) {
     return { rarity: 'uncommon', feedback: 'Single-step root equation.' };
   }
 
