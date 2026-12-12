@@ -77,7 +77,7 @@
     "tiles": [
       { "html": "$x^{3} \\times x^{3}$", "rarity": "common" },
       { "html": "$x^{4} \\times x^{2}$", "rarity": "common" },
-      { "html": "$x^{2} \\times x^{2} \\times x^{2}$", "rarity": "common" },
+      { "html": "$x^{2} \\times x^{4}$", "rarity": "common" },
       { "html": "$x^{8} \\div x^{2}$", "rarity": "common" },
       { "html": "$x^{9} \\div x^{3}$", "rarity": "common" },
 
@@ -88,24 +88,24 @@
       { "html": "$x^{6} \\times x^{0}$", "rarity": "uncommon" },
 
       { "html": "$\\frac{x^{10}}{x^{4}}$", "rarity": "rare" },
+      { "html": "$\\frac{x^{12}}{x^{6}}$", "rarity": "rare" },
       { "html": "$x^{8} \\times x^{-2}$", "rarity": "rare" },
       { "html": "$\\sqrt{x^{12}}$", "rarity": "rare" },
-      { "html": "$\\frac{x^{2} \\times x^{7}}{x^{3}}$", "rarity": "rare" },
-      { "html": "$(x^{2})^{2} \\times x^{2}$", "rarity": "rare" },
+      { "html": "$(x^{3})^{2} \\times x^{0}$", "rarity": "rare" },
 
       { "html": "$\\frac{x^{4}}{x^{-2}}$", "rarity": "epic" },
+      { "html": "$\\frac{x^{2}}{x^{-4}}$", "rarity": "epic" },
       { "html": "$\\frac{1}{x^{-6}}$", "rarity": "epic" },
-      { "html": "$x^{-2} \\div x^{-8}$", "rarity": "epic" },
       { "html": "$(x^{18})^{\\frac{1}{3}}$", "rarity": "epic" },
       { "html": "$(x^{9})^{\\frac{2}{3}}$", "rarity": "epic" },
 
       {
-        "html": "$\\left(\\frac{1}{x^{2}}\\right)^{-3}$",
+        "html": "$(\\frac{1}{x^{2}})^{-3}$",
         "rarity": "mathillion",
         "mathillionNote": "Rewriting 1/x² as x⁻² gives (x⁻²)⁻³ = x⁶."
       },
       {
-        "html": "$\\left(\\frac{1}{x^{3}}\\right)^{-2}$",
+        "html": "$(\\frac{1}{x^{3}})^{-2}$",
         "rarity": "mathillion",
         "mathillionNote": "A negative power flips the fraction to (x³)², which simplifies to x⁶."
       },
@@ -127,10 +127,10 @@
       { "html": "$\\frac{x^{8}}{x^{-2}}$", "rarity": "miss" },
       { "html": "$x^{4} \\times x^{-2}$", "rarity": "miss" },
       { "html": "$(x^{18})^{\\frac{1}{2}}$", "rarity": "miss" },
-      { "html": "$\\left(\\frac{1}{x^{3}}\\right)^{-3}$", "rarity": "miss" },
+      { "html": "$(\\frac{1}{x^{3}})^{-3}$", "rarity": "miss" },
       { "html": "$(x^{-9})^{\\frac{2}{3}}$", "rarity": "miss" }
     ]
-  },
+  }, 
   {
     "id": "Q031",
     "type": "grid_hunt",
@@ -139,62 +139,62 @@
     "tier": "Crossover",
     "timeLimit": 30,
     "inputMode": "grid",
-    "prompt": "Tap a ratio equivalent to $2 : 3$",
+    "prompt": "Tap a ratio equivalent to $2:3$",
     "tiles": [
-      { "html": "$4 : 6$", "rarity": "common" },
-      { "html": "$6 : 9$", "rarity": "common" },
-      { "html": "$10 : 15$", "rarity": "common" },
-      { "html": "$20 : 30$", "rarity": "common" },
-      { "html": "$200 : 300$", "rarity": "common" },
+      { "html": "$4:6$", "rarity": "common" },
+      { "html": "$6:9$", "rarity": "common" },
+      { "html": "$10:15$", "rarity": "common" },
+      { "html": "$20:30$", "rarity": "common" },
+      { "html": "$200:300$", "rarity": "common" },
 
-      { "html": "$8 : 12$", "rarity": "uncommon" },
-      { "html": "$12 : 18$", "rarity": "uncommon" },
-      { "html": "$14 : 21$", "rarity": "uncommon" },
-      { "html": "$16 : 24$", "rarity": "uncommon" },
-      { "html": "$18 : 27$", "rarity": "uncommon" },
+      { "html": "$8:12$", "rarity": "uncommon" },
+      { "html": "$12:18$", "rarity": "uncommon" },
+      { "html": "$14:21$", "rarity": "uncommon" },
+      { "html": "$16:24$", "rarity": "uncommon" },
+      { "html": "$18:27$", "rarity": "uncommon" },
 
-      { "html": "$1 : 1.5$", "rarity": "rare" },
-      { "html": "$0.2 : 0.3$", "rarity": "rare" },
-      { "html": "$0.4 : 0.6$", "rarity": "rare" },
-      { "html": "40% : 60%", "rarity": "rare" },
-      { "html": "$2x : 3x$", "rarity": "rare" },
+      { "html": "$1:1.5$", "rarity": "rare" },
+      { "html": "$0.2:0.3$", "rarity": "rare" },
+      { "html": "$0.4:0.6$", "rarity": "rare" },
+      { "html": "40%:60%", "rarity": "rare" },
+      { "html": "$2x:3x$", "rarity": "rare" },
 
-      { "html": "$\\frac{1}{3} : \\frac{1}{2}$", "rarity": "epic" },
-      { "html": "$\\frac{2}{3} : 1$", "rarity": "epic" },
-      { "html": "$4 : \\sqrt{36}$", "rarity": "epic" },
-      { "html": "$\\sqrt{4} : \\sqrt{9}$", "rarity": "epic" },
-      { "html": "$2^{2} : 6$", "rarity": "epic" },
+      { "html": "$\\frac{1}{3}:\\frac{1}{2}$", "rarity": "epic" },
+      { "html": "$\\frac{2}{3}:1$", "rarity": "epic" },
+      { "html": "$4:\\sqrt{36}$", "rarity": "epic" },
+      { "html": "$\\sqrt{4}:\\sqrt{9}$", "rarity": "epic" },
+      { "html": "$2^{2}:6$", "rarity": "epic" },
 
       {
-        "html": "$3^{-1} : 2^{-1}$",
+        "html": "$3^{-1}:2^{-1}$",
         "rarity": "mathillion",
         "mathillionNote": "Rewriting negative powers as fractions gives 1/3 : 1/2. Multiplying both sides by 6 simplifies this to 2 : 3."
       },
       {
-        "html": "$\\sqrt{8} : \\sqrt{18}$",
+        "html": "$\\sqrt{8}:\\sqrt{18}$",
         "rarity": "mathillion",
         "mathillionNote": "Simplifying both surds gives 2√2 : 3√2. Dividing both sides by √2 leaves 2 : 3."
       },
       {
-        "html": "$8^{\\frac{1}{3}} : 27^{\\frac{1}{3}}$",
+        "html": "$8^{\\frac{1}{3}}:27^{\\frac{1}{3}}$",
         "rarity": "mathillion",
         "mathillionNote": "A power of 1/3 means cube root: ∛8 = 2 and ∛27 = 3, giving the ratio 2 : 3."
       },
 
-      { "html": "$3 : 2$", "rarity": "miss" },
-      { "html": "$4 : 9$", "rarity": "miss" },
-      { "html": "$12 : 16$", "rarity": "miss" },
-      { "html": "$15 : 20$", "rarity": "miss" },
-      { "html": "$0.2 : 0.4$", "rarity": "miss" },
-      { "html": "$1 : 2.5$", "rarity": "miss" },
-      { "html": "20% : 50%", "rarity": "miss" },
-      { "html": "$\\frac{1}{2} : \\frac{1}{3}$", "rarity": "miss" },
-      { "html": "$2^{-1} : 3^{-1}$", "rarity": "miss" },
-      { "html": "$2^{2} : 3^{2}$", "rarity": "miss" },
-      { "html": "$\\sqrt{2} : \\sqrt{3}$", "rarity": "miss" },
-      { "html": "$\\sqrt{8} : \\sqrt{12}$", "rarity": "miss" },
-      { "html": "$8^{\\frac{1}{2}} : 27^{\\frac{1}{2}}$", "rarity": "miss" },
-      { "html": "$4 : 8$", "rarity": "miss" }
+      { "html": "$3:2$", "rarity": "miss" },
+      { "html": "$4:9$", "rarity": "miss" },
+      { "html": "$12:16$", "rarity": "miss" },
+      { "html": "$15:20$", "rarity": "miss" },
+      { "html": "$0.2:0.4$", "rarity": "miss" },
+      { "html": "$1:2.5$", "rarity": "miss" },
+      { "html": "20%:50%", "rarity": "miss" },
+      { "html": "$\\frac{1}{2}:\\frac{1}{3}$", "rarity": "miss" },
+      { "html": "$2^{-1}:3^{-1}$", "rarity": "miss" },
+      { "html": "$2^{2}:3^{2}$", "rarity": "miss" },
+      { "html": "$\\sqrt{2}:\\sqrt{3}$", "rarity": "miss" },
+      { "html": "$\\sqrt{8}:\\sqrt{12}$", "rarity": "miss" },
+      { "html": "$8^{\\frac{1}{2}}:27^{\\frac{1}{2}}$", "rarity": "miss" },
+      { "html": "$4:8$", "rarity": "miss" }
     ]
   }
 ]
