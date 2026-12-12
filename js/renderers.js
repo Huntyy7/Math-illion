@@ -104,6 +104,263 @@ export function shuffle(list) {
 /* =========================================
    1. Mathematical Typesetting Formatter (KaTeX + Plain-Text Fallback)
    ========================================= */
+function findMatchingClose(str, openIdx, openCh, closeCh) {
+  let depth = 0;
+  for (let i = openIdx; i < str.length; i++) {
+    if (str[i] === openCh) depth += 1;
+    else if (str[i] === closeCh) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findMatchingOpen(str, closeIdx, openCh, closeCh) {
+  let depth = 0;
+  for (let i = closeIdx; i >= 0; i--) {
+    if (str[i] === closeCh) depth += 1;
+    else if (str[i] === openCh) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findMatchingRightBar(str, leftBarIdx) {
+  let depth = 0;
+  let i = leftBarIdx;
+  while (i < str.length) {
+    if (str.startsWith('\\left|', i)) {
+      depth += 1;
+      i += 6;
+    } else if (str.startsWith('\\right|', i)) {
+      depth -= 1;
+      if (depth === 0) return i;
+      i += 7;
+    } else {
+      i += 1;
+    }
+  }
+  return -1;
+}
+
+function findMatchingLeftBar(str, rightBarIdx) {
+  let depth = 0;
+  let i = rightBarIdx;
+  while (i >= 0) {
+    if (str.startsWith('\\right|', i)) {
+      depth += 1;
+      i -= 1;
+    } else if (str.startsWith('\\left|', i)) {
+      depth -= 1;
+      if (depth === 0) return i;
+      i -= 1;
+    } else {
+      i -= 1;
+    }
+  }
+  return -1;
+}
+
+function stripOuterParens(expr) {
+  let s = expr.trim();
+  while (
+    s.startsWith('(') &&
+    s.endsWith(')') &&
+    findMatchingClose(s, 0, '(', ')') === s.length - 1
+  ) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
+}
+
+function replaceBalancedPrefix(str, prefix, buildLatex, requireWordStart = false) {
+  let out = '';
+  let i = 0;
+  while (i < str.length) {
+    const boundaryOk = !requireWordStart || i === 0 || !/[a-zA-Z]/.test(str[i - 1]);
+    if (boundaryOk && str.startsWith(prefix, i)) {
+      const openIdx = i + prefix.length - 1;
+      const closeIdx = findMatchingClose(str, openIdx, '(', ')');
+      if (closeIdx !== -1) {
+        const inner = convertPlainExprToLatex(str.slice(openIdx + 1, closeIdx));
+        out += buildLatex(inner);
+        i = closeIdx + 1;
+        continue;
+      }
+    }
+    out += str[i];
+    i += 1;
+  }
+  return out;
+}
+
+function extractLeftOperandStart(str, slashIdx) {
+  let end = slashIdx;
+  while (end > 0 && str[end - 1] === ' ') end -= 1;
+  let pos = end;
+
+  while (pos > 0) {
+    if (pos >= 7 && str.slice(pos - 7, pos) === '\\right|') {
+      const openBar = findMatchingLeftBar(str, pos - 7);
+      if (openBar === -1) break;
+      pos = openBar;
+      continue;
+    }
+    const ch = str[pos - 1];
+    if (ch === ')') {
+      const openIdx = findMatchingOpen(str, pos - 1, '(', ')');
+      if (openIdx === -1) break;
+      pos = openIdx;
+      continue;
+    }
+    if (ch === '}') {
+      const openIdx = findMatchingOpen(str, pos - 1, '{', '}');
+      if (openIdx === -1) break;
+      pos = openIdx;
+      continue;
+    }
+    if (ch === ']') {
+      const openIdx = findMatchingOpen(str, pos - 1, '[', ']');
+      if (openIdx === -1) break;
+      pos = openIdx;
+      continue;
+    }
+    if (/[0-9a-zA-Z.!π\\^]/.test(ch)) {
+      pos -= 1;
+      continue;
+    }
+    break;
+  }
+
+  return pos;
+}
+
+function extractRightOperandEnd(str, slashIdx) {
+  let start = slashIdx + 1;
+  while (start < str.length && str[start] === ' ') start += 1;
+  let pos = start;
+
+  if (pos < str.length && str[pos] === '-') {
+    pos += 1;
+  }
+
+  while (pos < str.length) {
+    if (str.startsWith('\\left|', pos)) {
+      const closeBar = findMatchingRightBar(str, pos);
+      if (closeBar === -1) break;
+      pos = closeBar + 7;
+      continue;
+    }
+    const ch = str[pos];
+    if (ch === '(') {
+      const closeIdx = findMatchingClose(str, pos, '(', ')');
+      if (closeIdx === -1) break;
+      pos = closeIdx + 1;
+      continue;
+    }
+    if (ch === '{') {
+      const closeIdx = findMatchingClose(str, pos, '{', '}');
+      if (closeIdx === -1) break;
+      pos = closeIdx + 1;
+      continue;
+    }
+    if (ch === '[') {
+      const closeIdx = findMatchingClose(str, pos, '[', ']');
+      if (closeIdx === -1) break;
+      pos = closeIdx + 1;
+      continue;
+    }
+    if (/[0-9a-zA-Z.!π\\^]/.test(ch)) {
+      pos += 1;
+      continue;
+    }
+    break;
+  }
+
+  return pos;
+}
+
+function convertFractionsToLatex(input) {
+  let str = input;
+  let i = 0;
+
+  while (i < str.length) {
+    if (str[i] === '{') {
+      const closeIdx = findMatchingClose(str, i, '{', '}');
+      i = closeIdx !== -1 ? closeIdx + 1 : i + 1;
+      continue;
+    }
+
+    if (str[i] === '/') {
+      const leftStart = extractLeftOperandStart(str, i);
+      const rightEnd = extractRightOperandEnd(str, i);
+      const rawLeft = str.slice(leftStart, i).trim();
+      const rawRight = str.slice(i + 1, rightEnd).trim();
+
+      if (rawLeft && rawRight) {
+        const num = convertFractionsToLatex(stripOuterParens(rawLeft));
+        const den = convertFractionsToLatex(stripOuterParens(rawRight));
+        const frac = `\\frac{${num}}{${den}}`;
+        str = str.slice(0, leftStart) + frac + str.slice(rightEnd);
+        i = leftStart + frac.length;
+        continue;
+      }
+    }
+
+    i += 1;
+  }
+
+  return str;
+}
+
+function convertPlainExprToLatex(raw) {
+  let s = String(raw ?? '').trim();
+  if (!s) return '';
+
+  // Normalize dashes, unicode fractions, and superscripts
+  s = s
+    .replace(/[−–—]/g, '-')
+    .replace(/½/g, '\\frac{1}{2}')
+    .replace(/⅓/g, '\\frac{1}{3}')
+    .replace(/⅔/g, '\\frac{2}{3}')
+    .replace(/¾/g, '\\frac{3}{4}')
+    .replace(/²/g, '^{2}')
+    .replace(/³/g, '^{3}')
+    .replace(/⁴/g, '^{4}')
+    .replace(/⁶/g, '^{6}');
+
+  // Convert balanced roots, absolute value, and parenthesised exponents recursively
+  s = replaceBalancedPrefix(s, '√(', (inner) => `\\sqrt{${inner}}`);
+  s = replaceBalancedPrefix(s, '∛(', (inner) => `\\sqrt[3]{${inner}}`);
+  s = replaceBalancedPrefix(s, 'abs(', (inner) => `\\left|${inner}\\right|`, true);
+  s = replaceBalancedPrefix(s, '^(', (inner) => `^{${inner}}`);
+
+  // Convert unparenthesised roots and simple exponents
+  s = s
+    .replace(/√([0-9a-zA-Z.π]+)/g, '\\sqrt{$1}')
+    .replace(/∛([0-9a-zA-Z.π]+)/g, '\\sqrt[3]{$1}')
+    .replace(/\^(-?[0-9a-zA-Z.π]+)/g, '^{$1}');
+
+  // Convert inline division slashes into proper LaTeX fractions
+  s = convertFractionsToLatex(s);
+
+  // Convert operators, functions, constants, and percentages
+  s = s
+    .replace(/(^|[^\\a-zA-Z])(sin|cos|tan|log|ln)\b/g, '$1\\$2')
+    .replace(/×|\*/g, ' \\times ')
+    .replace(/÷/g, ' \\div ')
+    .replace(/<=|≤/g, ' \\le ')
+    .replace(/>=|≥/g, ' \\ge ')
+    .replace(/≠/g, ' \\ne ')
+    .replace(/π/g, '\\pi ')
+    .replace(/(^|[^\\])%/g, '$1\\%');
+
+  return s;
+}
+
 export function formatMathHtml(text) {
   const raw = String(text ?? '');
 
@@ -344,7 +601,7 @@ function renderVennDiagram(leftLabel, rightLabel) {
 function formatGridTileHtml(rawHtml) {
   const str = String(rawHtml ?? '').trim();
   if (!str.includes('$') && !/[a-zA-Z]{2,}/.test(str)) {
-    const katexReady = str.replace(/(?<!\\)%/g, '\\%');
+    const katexReady = str.replace(/(^|[^\\])%/g, '$1\\%');
     return formatMathHtml(`$${katexReady}$`);
   }
   return formatMathHtml(str);
@@ -600,15 +857,22 @@ function formatSummaryAnswer(value, question) {
   const str = String(value ?? '').trim();
   if (!str) return '';
 
-  const isMathExpr =
-    str.includes('$') ||
-    (question && (question.type === 'grid_hunt' || isMathKeypadQuestion(question)));
+  if (str.includes('$')) {
+    return formatMathHtml(str);
+  }
 
-  const displayStr = isMathExpr
-    ? str
-    : str.charAt(0).toUpperCase() + str.slice(1);
+  if (question?.type === 'grid_hunt') {
+    return formatGridTileHtml(str);
+  }
 
-  return formatMathHtml(displayStr);
+  if (question && isMathKeypadQuestion(question)) {
+    const isPlainWords = /^[a-zA-Z]{2,}(?:[\s'-][a-zA-Z]+)*$/.test(str);
+    if (!isPlainWords) {
+      return formatMathHtml(`$${convertPlainExprToLatex(str)}$`);
+    }
+  }
+
+  return formatMathHtml(str.charAt(0).toUpperCase() + str.slice(1));
 }
 
 function renderFoundSoFar({
