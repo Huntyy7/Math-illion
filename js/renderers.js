@@ -102,54 +102,20 @@ export function shuffle(list) {
 }
 
 /* =========================================
-   1. Mathematical Typesetting Formatter
+   1. Mathematical Typesetting Formatter (KaTeX + Plain-Text Fallback)
    ========================================= */
-function renderInlineMathSegment(expr) {
-  let s = escapeHtml(String(expr ?? '').trim());
-
-  s = s.replace(/\\text\{([^{}]+)\}/g, '$1');
-  s = s.replace(
-    /\\sqrt\{([^{}]+)\}/g,
-    '<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">$1</span></span>'
-  );
-
-  for (let pass = 0; pass < 3; pass++) {
-    s = s.replace(
-      /\\frac\{((?:[^{}]|\{[^{}]*\})+)\}\{((?:[^{}]|\{[^{}]*\})+)\}/g,
-      '<span class="math-frac"><span class="math-num">$1</span><span class="math-den">$2</span></span>'
-    );
-  }
-
-  s = s.replace(/\^\{((?:[^{}]|\{[^{}]*\})+)\}/g, '<sup>$1</sup>');
-  s = s.replace(/\^(-?[0-9a-zA-Z]+)/g, '<sup>$1</sup>');
-
-  s = s
-    .replace(/\\times/g, '×')
-    .replace(/\\div/g, '÷')
-    .replace(/\\le/g, '≤')
-    .replace(/\\ge/g, '≥')
-    .replace(/\\pi/g, 'π')
-    .replace(/\\circ/g, '°')
-    .replace(/\\sin/g, 'sin')
-    .replace(/\\cos/g, 'cos')
-    .replace(/\\tan/g, 'tan');
-
-  s = s.replace(/(<[^>]+>)|(\bx\b)/g, (match, tag) =>
-    tag ? tag : '<var class="math-var">x</var>'
-  );
-
-  return s;
-}
-
 export function formatMathHtml(text) {
   const raw = String(text ?? '');
 
   if (raw.includes('$')) {
     return raw
-      .split(/(\$[^$]+\$)/g)
+      .split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g)
       .map((part) => {
-        if (part.startsWith('$') && part.endsWith('$') && part.length > 2) {
-          return renderInlineMathSegment(part.slice(1, -1));
+        if (
+          (part.startsWith('$$') && part.endsWith('$$') && part.length > 4) ||
+          (part.startsWith('$') && part.endsWith('$') && part.length > 2)
+        ) {
+          return escapeHtml(part);
         }
         return formatPlainMathTokens(escapeHtml(part));
       })
