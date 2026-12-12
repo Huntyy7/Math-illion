@@ -421,6 +421,18 @@ function formatPlainMathTokens(escaped) {
 /* =========================================
    2. Home, Archive Page, Loading & Error Views
    ========================================= */
+function countDayMathillions(stats, dayEntry) {
+  const questionIds = Array.isArray(dayEntry?.questions)
+    ? [...new Set(dayEntry.questions)]
+    : [];
+  const foundAnswers = stats?.foundAnswers || {};
+
+  return questionIds.reduce((total, qId) => {
+    const found = foundAnswers[qId]?.mathillion;
+    return total + (Array.isArray(found) ? found.length : 0);
+  }, 0);
+}
+
 export function renderLoading() {
   return `
     <section class="card" style="text-align:center;">
@@ -442,7 +454,7 @@ export function renderError(message) {
 export function renderHome({ stats, streak, todayDay, previousDaysCount }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
   const todayBestDisplay = todayRec?.completed ? todayRec.bestScore : '—';
-  const todayAttempts = todayRec?.attempts || 0;
+  const todayMathillions = countDayMathillions(stats, todayDay);
 
   const archiveBtnHtml = previousDaysCount > 0
     ? `
@@ -479,8 +491,8 @@ export function renderHome({ stats, streak, todayDay, previousDaysCount }) {
           <div class="stat-lbl">Today’s Best</div>
         </div>
         <div class="stat-box">
-          <div class="stat-val">${todayAttempts}</div>
-          <div class="stat-lbl">Attempts</div>
+          <div class="stat-val">${todayMathillions}</div>
+          <div class="stat-lbl">Mathillions</div>
         </div>
       </div>
 
@@ -510,7 +522,7 @@ export function renderArchive({ stats, previousDays, maxRoundScore }) {
               ? `${rec.firstScore}`
               : '—';
           const bestScoreDisplay = hasCompleted ? `${rec.bestScore}` : '—';
-          const attemptsDisplay = rec?.attempts || 0;
+          const mathillionsDisplay = countDayMathillions(stats, entry);
 
           const headerScorePill = hasCompleted
             ? `<span class="status-pill status-done">Best: ${rec.bestScore} / ${maxRoundScore}</span>`
@@ -537,8 +549,8 @@ export function renderArchive({ stats, previousDays, maxRoundScore }) {
                     <div class="stat-lbl">Best Score</div>
                   </div>
                   <div class="stat-box">
-                    <div class="stat-val">${attemptsDisplay}</div>
-                    <div class="stat-lbl">Attempts</div>
+                    <div class="stat-val">${mathillionsDisplay}</div>
+                    <div class="stat-lbl">Mathillions</div>
                   </div>
                 </div>
 
