@@ -341,6 +341,15 @@ function renderVennDiagram(leftLabel, rightLabel) {
   `;
 }
 
+function formatGridTileHtml(rawHtml) {
+  const str = String(rawHtml ?? '').trim();
+  if (!str.includes('$') && !/[a-zA-Z]{2,}/.test(str)) {
+    const katexReady = str.replace(/(?<!\\)%/g, '\\%');
+    return formatMathHtml(`$${katexReady}$`);
+  }
+  return formatMathHtml(str);
+}
+
 function renderGridHunt(tiles) {
   const buttons = tiles
     .map(
@@ -350,7 +359,7 @@ function renderGridHunt(tiles) {
           class="grid-tile"
           data-action="select-tile"
           data-index="${idx}"
-        ><span class="grid-tile-inner">${formatMathHtml(tile.html)}</span></button>
+        ><span class="grid-tile-inner">${formatGridTileHtml(tile.html)}</span></button>
       `
     )
     .join('');
