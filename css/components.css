@@ -270,6 +270,7 @@
   line-height: 1.38;
   margin: 0 0 1rem;
   color: var(--text, #111116);
+  text-align: center;
 }
 
 .muted {
@@ -1052,6 +1053,7 @@
   font-weight: 700;
   line-height: 1.35;
   color: var(--text, #111116);
+  text-align: center;
 }
 
 .found-section {
