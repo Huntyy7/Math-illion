@@ -66,6 +66,17 @@ const state = {
   revealContext: null
 };
 
+function renderMath(container = rootEl) {
+  if (!container || typeof window.renderMathInElement !== 'function') return;
+  window.renderMathInElement(container, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '$', right: '$', display: false }
+    ],
+    throwOnError: false
+  });
+}
+
 /* =========================================
    0. Game Show Web Audio Synthesizer
    ========================================= */
@@ -830,6 +841,7 @@ function showQuestion() {
     total: state.roundQuestions.length,
     tiles: state.currentTiles
   });
+  renderMath(rootEl);
 
   const pillEl = document.getElementById('timer-pill');
   const fillEl = document.getElementById('timer-fill');
@@ -954,6 +966,7 @@ function handleSubmission({ timedOut = false } = {}) {
           submittedText: answerDisplay,
           result
         });
+        renderMath(feedbackSlot);
       }
     }
     return;
@@ -1008,6 +1021,7 @@ function handleSubmission({ timedOut = false } = {}) {
       timedOut: finalTimedOut,
       autoSubmitted: acceptedAtBuzzer
     });
+    renderMath(feedbackSlot);
 
     startEscalatorReveal({
       result,
@@ -1068,6 +1082,7 @@ function advanceRound() {
     foundAnswers: stats.foundAnswers || {},
     rarityMeta: state.config.rarityMeta
   });
+  renderMath(rootEl);
 }
 
 /* =========================================
