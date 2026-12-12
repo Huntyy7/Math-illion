@@ -357,13 +357,15 @@
 
 .grid-tile {
   min-height: 66px;
-  padding: 0.4rem 0.25rem;
+  padding: 0.4rem 0.2rem;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
   font-family: inherit;
-  font-size: 0.92rem;
+  font-size: clamp(0.76rem, 3.3vw, 0.92rem);
   font-weight: 700;
   line-height: 1.2;
   color: var(--text, #111116);
@@ -378,6 +380,7 @@
 
 .grid-tile-inner {
   display: inline-block;
+  white-space: nowrap;
   line-height: 1.25;
 }
 
