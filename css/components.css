@@ -357,15 +357,13 @@
 
 .grid-tile {
   min-height: 66px;
-  padding: 0.4rem 0.2rem;
+  padding: 0.4rem 0.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
   font-family: inherit;
-  font-size: clamp(0.76rem, 3.3vw, 0.92rem);
+  font-size: clamp(0.78rem, 3.4vw, 0.92rem);
   font-weight: 700;
   line-height: 1.2;
   color: var(--text, #111116);
@@ -380,27 +378,8 @@
 
 .grid-tile-inner {
   display: inline-block;
-  white-space: nowrap;
   line-height: 1.25;
 }
-
-.grid-tile.is-selected {
-  border-color: var(--crimson, #dc143c);
-  background: rgba(220, 20, 60, 0.12);
-  box-shadow: 0 0 0 2px var(--crimson, #dc143c);
-  transform: translateY(-1px);
-}
-
-.grid-tile.is-unpicked {
-  opacity: 0.5;
-}
-
-.grid-tile.reveal-common { border-color: #6b7280; background: rgba(107, 114, 128, 0.14); }
-.grid-tile.reveal-uncommon { border-color: #16a34a; background: rgba(22, 163, 74, 0.14); }
-.grid-tile.reveal-rare { border-color: #2563eb; background: rgba(37, 99, 235, 0.14); }
-.grid-tile.reveal-epic { border-color: #9333ea; background: rgba(147, 51, 234, 0.15); }
-.grid-tile.reveal-mathillion { border-color: #d97706; background: rgba(217, 119, 6, 0.18); }
-.grid-tile.reveal-miss { border-color: #dc143c; background: rgba(220, 20, 60, 0.14); }
 
 /* =========================================
    5. Venn Diagram & Responsive Headers
