@@ -66,6 +66,19 @@ const state = {
   revealContext: null
 };
 
+function fitGridTiles() {
+  rootEl.querySelectorAll('.grid-tile').forEach((tile) => {
+    const inner = tile.querySelector('.grid-tile-inner');
+    if (!inner) return;
+    inner.style.fontSize = '';
+    const maxWidth = tile.clientWidth - 4;
+    if (maxWidth > 0 && inner.scrollWidth > maxWidth) {
+      const scale = Math.max(0.72, maxWidth / inner.scrollWidth);
+      inner.style.fontSize = `${(scale * 100).toFixed(1)}%`;
+    }
+  });
+}
+
 function renderMath(container = rootEl) {
   if (!container || typeof window.renderMathInElement !== 'function') return;
   window.renderMathInElement(container, {
@@ -75,6 +88,10 @@ function renderMath(container = rootEl) {
     ],
     throwOnError: false
   });
+  fitGridTiles();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => fitGridTiles());
+  }
 }
 
 /* =========================================
@@ -1155,6 +1172,8 @@ if (homeBtn) {
     }
   });
 }
+
+window.addEventListener('resize', fitGridTiles);
 
 async function init() {
   mountSoundToggle();
