@@ -1,3 +1,15 @@
+html,
+body,
+button,
+a,
+input,
+summary,
+.grid-tile,
+.key-btn,
+.btn {
+  touch-action: manipulation;
+}
+
 /* =========================================
    1. Header Alignment, Layout Cards, Home Stats & Archive Page
    ========================================= */
