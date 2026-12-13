@@ -67,6 +67,12 @@ const state = {
   revealContext: null
 };
 
+function syncVisualViewport() {
+  const vv = window.visualViewport;
+  const offset = vv ? Math.max(0, vv.offsetTop) : 0;
+  document.documentElement.style.setProperty('--vv-offset', `${offset}px`);
+}
+
 function fitGridTiles() {
   rootEl.querySelectorAll('.grid-tile').forEach((tile) => {
     const inner = tile.querySelector('.grid-tile-inner');
@@ -787,6 +793,7 @@ function updateEquationDisplay() {
 function showHome() {
   timer.stop();
   cancelRevealAnimation();
+  syncVisualViewport();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
   const previousDaysCount = Math.max(0, liveDays.length - 1);
@@ -804,6 +811,7 @@ function showHome() {
 function showArchive() {
   timer.stop();
   cancelRevealAnimation();
+  syncVisualViewport();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
   const previousDays = liveDays.slice(0, -1).reverse();
@@ -846,6 +854,7 @@ function startDay(dayNumber) {
 
 function showQuestion() {
   cancelRevealAnimation();
+  syncVisualViewport();
   const question = state.roundQuestions[state.currentIndex];
   state.locked = false;
   state.selectedTileIndex = null;
@@ -875,7 +884,7 @@ function showQuestion() {
 
   const inputEl = document.getElementById('answer-input');
   if (inputEl) {
-    requestAnimationFrame(() => inputEl.focus());
+    requestAnimationFrame(() => inputEl.focus({ preventScroll: true }));
   }
 }
 
@@ -930,7 +939,7 @@ function clearInputsForRetry(question) {
   const inputEl = document.getElementById('answer-input');
   if (inputEl) {
     inputEl.value = '';
-    inputEl.focus();
+    inputEl.focus({ preventScroll: true });
   }
 }
 
@@ -958,7 +967,7 @@ function handleSubmission({ timedOut = false } = {}) {
     const inputEl = document.getElementById('answer-input');
     const val = (inputEl?.value ?? '').trim();
     if (!timedOut && !val) {
-      inputEl?.focus();
+      inputEl?.focus({ preventScroll: true });
       return;
     }
     rawInput = val;
@@ -1062,7 +1071,7 @@ function applySpellingSuggestion(suggestion) {
   const inputEl = document.getElementById('answer-input');
   if (inputEl) {
     inputEl.value = suggestion;
-    inputEl.focus();
+    inputEl.focus({ preventScroll: true });
     inputEl.setSelectionRange(suggestion.length, suggestion.length);
   }
   const spellcheckSlot = document.getElementById('spellcheck-slot');
@@ -1078,7 +1087,7 @@ function dismissHint() {
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
   const inputEl = document.getElementById('answer-input');
-  if (inputEl) inputEl.focus();
+  if (inputEl) inputEl.focus({ preventScroll: true });
 }
 
 function advanceRound() {
@@ -1191,10 +1200,15 @@ if (homeBtn) {
   });
 }
 
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', syncVisualViewport);
+  window.visualViewport.addEventListener('scroll', syncVisualViewport);
+}
 window.addEventListener('resize', fitGridTiles);
 
 async function init() {
   mountSoundToggle();
+  syncVisualViewport();
   rootEl.innerHTML = renderLoading();
 
   try {
