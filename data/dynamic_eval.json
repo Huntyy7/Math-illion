@@ -60,5 +60,30 @@
       "2^(4!/4)",
       "2^(3!)"
     ]
+  },
+  {
+    "id": "Q033",
+    "type": "dynamic_eval",
+    "typeLabel": "Dynamic Evaluation",
+    "strand": "Number",
+    "tier": "Higher",
+    "timeLimit": 45,
+    "inputMode": "expression",
+    "placeholder": "Build an expression equal to √18…",
+    "prompt": "Write an expression equal to $\\sqrt{18}$",
+    "targetExpression": "√(18)",
+    "tierSummaries": {
+      "common": "Trivial rewrites and arithmetic inside a single root (e.g. √(9 × 2), √9 × √2, 18^(1/2), √(10 + 8), √(36 ÷ 2))",
+      "uncommon": "Simplified surd form (3√2), scaled fractions (6√2 ÷ 2), like-surd sums (2√2 + √2), index forms (3 × 2^(1/2)), or powers inside a root (√(3² × 2), √(3² + 3²))",
+      "rare": "Unsimplified surd sums (√8 + √2, √50 − √8), reverse rationalising (6 ÷ √2), or higher roots and indices (324^(1/4), ∛(18√18))",
+      "epic": "Nested roots (√(9 + √81)), factorial/index combos (√(3! × 3)), or exact trigonometry (6 × sin(45°))",
+      "mathillion": "Cross-topic exact surd identities using logarithms (3√(log(100))), reciprocal trig (3 ÷ cos(45°)), or surd conjugates (3 ÷ (√2 − 1) − 3)"
+    },
+    "mathillionNote": "Cross-topic exact surd identity — One in a Math-illion!",
+    "mathillionPatterns": [
+      "3√(log(100))",
+      "3/cos(45)",
+      "3/(√(2)-1)-3"
+    ]
   }
 ]
