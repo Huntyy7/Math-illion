@@ -20,10 +20,10 @@
     ],
     "tierSummaries": {
       "common": "x = 5 or one-step linear equations (e.g. x = 5, x + 3 = 8, 2x = 10)",
-      "uncommon": "Two-step linear equations (e.g. 2x + 1 = 11) or single-step squares, cubes, roots, and reciprocals (e.g. x² = 25, x³ = 125, 10/x = 2)",
+      "uncommon": "Two-step linear equations (e.g. 2x + 1 = 11), one-step linear equations with a power or root (e.g. x + 4 = 3², 2x = √100), or single-step squares, cubes, roots, and reciprocals (e.g. x² = 25, x³ = 125, 10/x = 2)",
       "rare": "One-step powers with power > 3 (e.g. x⁴ = 625), multi-step powers, roots, or reciprocals (e.g. x² + 4 = 29, √(x + 4) = 3), brackets (e.g. 3(x − 2) = 9), unknowns on both sides (e.g. 4x − 3 = 2x + 7), or zero/unit trig/log identities (e.g. x + sin(0°) = 5)",
-      "epic": "Single-concept advanced equations: fractional or negative indices ((x + 4)^(1/2) = 3, x^(-1) = 0.2), exponentials (2^x = 32), advanced algebraic fractions ((x + 7)/(x − 2) = 4), multi-step radicals (√(3x + 1) = 4), multi-feature linear equations (3(x + 1)/2 = 2x − 1), or exact trig/logs/factorials (sin(6x°) = 0.5, log(2x) = 1, x! = 120)",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. √(x + 4) = 6 × sin(30°), 2^x = 4! + 8, x² − 7x + 10 = 0) or use the 3–4–5 Pythagorean triple (3² + 4² = x²)"
+      "epic": "Single-concept advanced equations: expanded quadratics (x² − 7x + 10 = 0), fractional or negative indices ((x + 4)^(1/2) = 3, x^(-1) = 0.2), exponentials (2^x = 32), advanced algebraic fractions ((x + 7)/(x − 2) = 4), multi-step radicals (√(3x + 1) = 4, √(x + 4) = x − 2), multi-feature linear equations (3(x + 1)/2 = 2x − 1), or exact trig/logs/factorials (sin(6x°) = 0.5, log(2x) = 1, x! = 120)",
+      "mathillion": "Combine 2 or more distinct non-linear GCSE concepts (e.g. √(x + 4) = 6 × sin(30°), 2^x = 4! + 8, x² + 5/x = 26) or use the 3–4–5 Pythagorean triple (3² + 4² = x²)"
     },
     "mathillionNote": "Mathematical synthesis! Combining multiple GCSE concepts (or the 3–4–5 Pythagorean triple) earns One in a Math-illion.",
     "mathillionPatterns": [
