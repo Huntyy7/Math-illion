@@ -200,19 +200,8 @@ summary,
 }
 
 /* =========================================
-   2. Question HUD & Timers (Pinned to Visible Viewport)
+   2. Question HUD & Timers
    ========================================= */
-.timer-hud {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: var(--surface, #ffffff);
-  margin: -0.5rem -0.35rem 0.85rem;
-  padding: 0.5rem 0.35rem 0.45rem;
-  border-radius: 12px 12px 8px 8px;
-  transform: translateY(var(--vv-offset, 0px));
-}
-
 .hud-row {
   display: flex;
   align-items: center;
@@ -250,6 +239,36 @@ summary,
   animation: pulseUrgent 0.6s ease-in-out infinite alternate;
 }
 
+.floating-timer-pill {
+  position: fixed;
+  top: calc(var(--vv-offset, 0px) + 8px);
+  right: 12px;
+  z-index: 50;
+  display: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface, #ffffff);
+  border: 1.5px solid var(--border, #dcdce2);
+  color: var(--text, #111116);
+  box-shadow: 0 4px 14px rgba(15, 15, 18, 0.14);
+  pointer-events: none;
+}
+
+.floating-timer-pill.is-visible {
+  display: inline-flex;
+}
+
+.floating-timer-pill.is-urgent {
+  background: #fff1f2;
+  border-color: var(--crimson, #dc143c);
+  color: #be123c;
+}
+
 @keyframes pulseUrgent {
   from { transform: scale(1); }
   to { transform: scale(1.06); }
@@ -261,7 +280,7 @@ summary,
   background: rgba(15, 15, 18, 0.09);
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 0;
+  margin-bottom: 1rem;
 }
 
 .timer-fill {
