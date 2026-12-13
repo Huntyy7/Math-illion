@@ -648,12 +648,27 @@ function renderGridHunt(tiles) {
   `;
 }
 
+function getKeypadEmptyPrompt(question) {
+  if (question.placeholder) return question.placeholder;
+
+  if (question.type === 'dynamic_eval') {
+    const isExpressionMode = question.inputMode === 'expression';
+    const variable = question.targetVariable;
+    if (isExpressionMode) {
+      return variable
+        ? `Build an expression with ${variable}…`
+        : 'Build an expression…';
+    }
+    return `Build an equation with ${variable || 'x'}…`;
+  }
+
+  return 'Enter your answer…';
+}
+
 function renderMathKeypad(question) {
   const isFullSci = question.type === 'dynamic_eval' || question.inputMode === 'math';
   const keySet = isFullSci ? SCI_KEYS : FRACTION_MATH_KEYS;
-  const emptyPrompt = isFullSci
-    ? 'Build an equation with x…'
-    : 'Enter your answer…';
+  const emptyPrompt = getKeypadEmptyPrompt(question);
   const submitLabel = question.type === 'dynamic_eval'
     ? 'Lock in answer'
     : 'Submit Answer';
@@ -706,7 +721,7 @@ function renderStandardInput(question) {
 export function isMathKeypadQuestion(question) {
   return (
     question.type === 'dynamic_eval' ||
-    ['fraction', 'math', 'exponent'].includes(question.inputMode)
+    ['fraction', 'math', 'exponent', 'expression', 'equation'].includes(question.inputMode)
   );
 }
 
