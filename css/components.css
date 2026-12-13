@@ -86,6 +86,7 @@ summary,
   border-radius: 16px;
   padding: 1.25rem;
   box-shadow: 0 8px 24px rgba(15, 15, 18, 0.06);
+  overflow: visible;
 }
 
 .today-header {
@@ -199,8 +200,19 @@ summary,
 }
 
 /* =========================================
-   2. Question HUD & Timers
+   2. Question HUD & Timers (Pinned to Visible Viewport)
    ========================================= */
+.timer-hud {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--surface, #ffffff);
+  margin: -0.5rem -0.35rem 0.85rem;
+  padding: 0.5rem 0.35rem 0.45rem;
+  border-radius: 12px 12px 8px 8px;
+  transform: translateY(var(--vv-offset, 0px));
+}
+
 .hud-row {
   display: flex;
   align-items: center;
@@ -249,7 +261,7 @@ summary,
   background: rgba(15, 15, 18, 0.09);
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 1rem;
+  margin-bottom: 0;
 }
 
 .timer-fill {
@@ -297,7 +309,7 @@ summary,
   box-sizing: border-box;
   padding: 0.85rem 1rem;
   margin-bottom: 0.75rem;
-  font-size: 1.05rem;
+  font-size: max(16px, 1.05rem);
   font-family: inherit;
   color: var(--text, #111116);
   background: var(--surface-alt, #f7f7fa);
