@@ -71,6 +71,19 @@ function syncVisualViewport() {
   const vv = window.visualViewport;
   const offset = vv ? Math.max(0, vv.offsetTop) : 0;
   document.documentElement.style.setProperty('--vv-offset', `${offset}px`);
+
+  const floatingPill = document.getElementById('floating-timer-pill');
+  const mainPill = document.getElementById('timer-pill');
+  if (!floatingPill) return;
+
+  if (!mainPill || state.locked) {
+    floatingPill.classList.remove('is-visible');
+    return;
+  }
+
+  const rect = mainPill.getBoundingClientRect();
+  const isScrolledOutOfView = rect.bottom < offset + 4;
+  floatingPill.classList.toggle('is-visible', isScrolledOutOfView);
 }
 
 function fitGridTiles() {
@@ -854,7 +867,6 @@ function startDay(dayNumber) {
 
 function showQuestion() {
   cancelRevealAnimation();
-  syncVisualViewport();
   const question = state.roundQuestions[state.currentIndex];
   state.locked = false;
   state.selectedTileIndex = null;
@@ -869,13 +881,19 @@ function showQuestion() {
     tiles: state.currentTiles
   });
   renderMath(rootEl);
+  syncVisualViewport();
 
   const pillEl = document.getElementById('timer-pill');
   const fillEl = document.getElementById('timer-fill');
+  const floatingPillEl = document.getElementById('floating-timer-pill');
 
   timer.start(question.timeLimit, {
     onTick(tickState) {
       updateTimerUI(pillEl, fillEl, tickState);
+      if (floatingPillEl && pillEl) {
+        floatingPillEl.textContent = pillEl.textContent;
+        floatingPillEl.classList.toggle('is-urgent', pillEl.classList.contains('is-urgent'));
+      }
     },
     onExpire() {
       handleSubmission({ timedOut: true });
@@ -1006,6 +1024,7 @@ function handleSubmission({ timedOut = false } = {}) {
 
   state.locked = true;
   timer.stop();
+  syncVisualViewport();
 
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
@@ -1204,6 +1223,7 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', syncVisualViewport);
   window.visualViewport.addEventListener('scroll', syncVisualViewport);
 }
+window.addEventListener('scroll', syncVisualViewport, { passive: true });
 window.addEventListener('resize', fitGridTiles);
 
 async function init() {
