@@ -186,7 +186,7 @@ function checkEpicRule(ruleName, normValue) {
 }
 
 /* =========================================
-   3. Safe Scientific Math Parser, Mirror Detector & Dynamic Evaluators
+   3. Safe Scientific Math Parser, Anti-Cheese AST Cleaner & Concept-Combo Evaluator
    ========================================= */
 function factorial(n) {
   if (!Number.isInteger(n) || n < 0 || n > 20) return NaN;
@@ -196,6 +196,8 @@ function factorial(n) {
 }
 
 const FUNC_NAMES = new Set(['sin', 'cos', 'tan', 'sqrt', 'cbrt', 'log', 'ln', 'abs']);
+const TRIG_FUNCS = new Set(['sin', 'cos', 'tan']);
+const LOG_FUNCS = new Set(['log', 'ln']);
 const TRIG_OR_LOG_FUNCS = new Set(['sin', 'cos', 'tan', 'log', 'ln']);
 
 function tokenizeMath(expr) {
@@ -417,7 +419,10 @@ function evalAst(node, xVal) {
       const rad = (arg * Math.PI) / 180;
       if (node.name === 'sin') return Math.sin(rad);
       if (node.name === 'cos') return Math.cos(rad);
-      if (node.name === 'tan') return Math.tan(rad);
+      if (node.name === 'tan') {
+        if (Math.abs(Math.cos(rad)) < 1e-12) return NaN;
+        return Math.tan(rad);
+      }
       return NaN;
     }
     default:
@@ -612,8 +617,10 @@ function stripNoOpPadding(node) {
       node: stripNoOpPadding(t.node)
     }));
 
+    // Drop constant zero terms (e.g. + 0, + sin(0), + log(1), + 0*sin(x))
     const filtered = terms.filter((t) => !isConstValue(t.node, 0));
 
+    // Cancel opposite pairs (e.g. + sin(9) - sin(9), + sin(x) - sin(x))
     const kept = [];
     for (const t of filtered) {
       const oppIdx = kept.findIndex(
@@ -634,13 +641,16 @@ function stripNoOpPadding(node) {
     const cleanNum = num.map(stripNoOpPadding);
     const cleanDen = den.map(stripNoOpPadding);
 
+    // Anything multiplied by constant 0 becomes 0
     if (cleanNum.some((f) => isConstValue(f, 0))) {
       return { type: 'num', value: 0 };
     }
 
+    // Drop unit factors (* 1, * cos(0), * 1!, / 1)
     const keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
     const keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
 
+    // Cancel matching numerator and denominator factors (e.g. x * sin(x) / sin(x))
     for (let i = keptNum.length - 1; i >= 0; i--) {
       const dIdx = keptDen.findIndex(
         (d) => !isConstValue(d, 0) && sameNodeOrConstVal(keptNum[i], d)
@@ -1046,6 +1056,83 @@ function matchesMathillionPattern(question, normStr, cleanStr = '') {
   return false;
 }
 
+/* =========================================
+   3b. Concept-Combo & Zero/Unit Trig/Log Identity Helpers
+   ========================================= */
+function hasLinearX(node) {
+  if (!node) return false;
+  if (node.type === 'var') return true;
+  if (node.type === 'unary') return hasLinearX(node.arg);
+  if (node.type === 'bin') {
+    if (node.op === '+' || node.op === '-') {
+      return hasLinearX(node.left) || hasLinearX(node.right);
+    }
+    if (node.op === '*') {
+      const lHas = nodeHasVar(node.left);
+      const rHas = nodeHasVar(node.right);
+      if (lHas && !rHas) return hasLinearX(node.left);
+      if (rHas && !lHas) return hasLinearX(node.right);
+      return false;
+    }
+    if (node.op === '/') {
+      return !nodeHasVar(node.right) && hasLinearX(node.left);
+    }
+  }
+  return false;
+}
+
+function detectActiveConcepts(nodes, { includeLinear = false } = {}) {
+  const list = Array.isArray(nodes) ? nodes : [nodes];
+  const concepts = [];
+
+  if (includeLinear && list.some((n) => hasLinearX(n))) {
+    concepts.push('Linear');
+  }
+  if (list.some((n) => astMatches(n, (x) => x.type === 'bin' && x.op === '^' && !nodeHasVar(x.right)))) {
+    concepts.push('Indices / Powers');
+  }
+  if (list.some((n) => astMatches(n, (x) => x.type === 'func' && (x.name === 'sqrt' || x.name === 'cbrt')))) {
+    concepts.push('Roots / Surds');
+  }
+  if (list.some((n) => astMatches(n, (x) => x.type === 'bin' && x.op === '/' && nodeHasVar(x.right)))) {
+    concepts.push('Algebraic Fractions');
+  }
+  if (list.some((n) => astMatches(n, (x) => x.type === 'func' && TRIG_FUNCS.has(x.name)))) {
+    concepts.push('Trigonometry');
+  }
+  if (list.some((n) => astMatches(n, (x) => x.type === 'func' && LOG_FUNCS.has(x.name)))) {
+    concepts.push('Logarithms');
+  }
+  if (list.some((n) => astMatches(n, (x) => x.type === 'postfix' && x.op === '!'))) {
+    concepts.push('Factorials');
+  }
+  if (list.some((n) => astMatches(n, (x) => x.type === 'bin' && x.op === '^' && nodeHasVar(x.right)))) {
+    concepts.push('Exponentials');
+  }
+
+  return concepts;
+}
+
+function hasZeroOrUnitTrigOrLog(node) {
+  return astMatches(node, (n) => {
+    if (n.type !== 'func' || !TRIG_OR_LOG_FUNCS.has(n.name)) return false;
+    if (nodeHasVar(n.arg)) return false;
+    const v = evalAst(n, 0);
+    return Number.isFinite(v) && (Math.abs(v) < 1e-9 || Math.abs(Math.abs(v) - 1) < 1e-9);
+  });
+}
+
+function applyTrigLogIdentityFloor(result, hadZeroOrUnitTrigLog) {
+  if (!hadZeroOrUnitTrigLog) return result;
+  if (result.rarity === 'common' || result.rarity === 'uncommon') {
+    return {
+      rarity: 'rare',
+      feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).'
+    };
+  }
+  return result;
+}
+
 function scoreEquation(question, rawInput) {
   const norm = normalizeEquationString(rawInput);
   if (!norm.includes('=')) {
@@ -1099,22 +1186,34 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
   }
 
-  if (matchesMathillionPattern(question, norm)) {
-    return {
-      rarity: 'mathillion',
-      feedback: question.mathillionNote || 'One in a Math-illion!'
-    };
-  }
-
+  const hadZeroOrUnitTrigLog = hasZeroOrUnitTrigOrLog(lhsAst) || hasZeroOrUnitTrigOrLog(rhsAst);
   const [cleanLhs, cleanRhs] = normalizeEquationSides(lhsAst, rhsAst, primaryTarget);
-
-  if (targets.length === 1 && isTrivialMirrorEquation(cleanLhs, cleanRhs, primaryTarget)) {
-    return { rarity: 'common', feedback: 'Direct substitution or mirror equation.' };
-  }
-
   const cleanLhsStr = astToString(cleanLhs);
   const cleanRhsStr = astToString(cleanRhs);
   const cleanNorm = `${cleanLhsStr}=${cleanRhsStr}`;
+
+  if (matchesMathillionPattern(question, norm, cleanNorm)) {
+    return {
+      rarity: 'mathillion',
+      feedback: question.mathillionNote || 'Signature Math-illion equation!'
+    };
+  }
+
+  if (targets.length === 1 && isTrivialMirrorEquation(cleanLhs, cleanRhs, primaryTarget)) {
+    return applyTrigLogIdentityFloor(
+      { rarity: 'common', feedback: 'Direct substitution or mirror equation.' },
+      hadZeroOrUnitTrigLog
+    );
+  }
+
+  // Concept-Combo rule: combining 2 or more active GCSE concepts earns Math-illion
+  const activeConcepts = detectActiveConcepts([cleanLhs, cleanRhs], { includeLinear: true });
+  if (activeConcepts.length >= 2) {
+    return {
+      rarity: 'mathillion',
+      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
+    };
+  }
 
   const isTrigOrLogNode = (n) => n.type === 'func' && TRIG_OR_LOG_FUNCS.has(n.name);
   const isFactorialNode = (n) => n.type === 'postfix' && n.op === '!';
@@ -1145,9 +1244,15 @@ function scoreEquation(question, rawInput) {
     const slope = evalAst(xSideAst, 2) - evalAst(xSideAst, 1);
     const offset = evalAst(xSideAst, 0);
     if (Math.abs(Math.abs(slope) - 1) < 1e-6 || Math.abs(offset) < 1e-6) {
-      return { rarity: 'common', feedback: 'Direct or one-step linear equation.' };
+      return applyTrigLogIdentityFloor(
+        { rarity: 'common', feedback: 'Direct or one-step linear equation.' },
+        hadZeroOrUnitTrigLog
+      );
     }
-    return { rarity: 'uncommon', feedback: 'Two-step linear equation.' };
+    return applyTrigLogIdentityFloor(
+      { rarity: 'uncommon', feedback: 'Two-step linear equation.' },
+      hadZeroOrUnitTrigLog
+    );
   }
 
   const isFactorisedProduct = /\)\s*\*?\s*\(/.test(cleanNorm) && !/x\^/.test(cleanNorm);
@@ -1190,7 +1295,10 @@ function scoreEquation(question, rawInput) {
     const p2 = evalAst(xSideAst, 2) * 2;
     const p3 = evalAst(xSideAst, 3) * 3;
     if (Math.abs(p2 - p3) < 1e-6) {
-      return { rarity: 'uncommon', feedback: 'Single-step reciprocal equation.' };
+      return applyTrigLogIdentityFloor(
+        { rarity: 'uncommon', feedback: 'Single-step reciprocal equation.' },
+        hadZeroOrUnitTrigLog
+      );
     }
     return { rarity: 'rare', feedback: 'Multi-step reciprocal equation.' };
   }
@@ -1199,18 +1307,32 @@ function scoreEquation(question, rawInput) {
   if (simplePower) {
     const power = Number(simplePower[1]);
     return power <= 3
-      ? { rarity: 'uncommon', feedback: 'Single-step square or cube equation.' }
+      ? applyTrigLogIdentityFloor(
+          { rarity: 'uncommon', feedback: 'Single-step square or cube equation.' },
+          hadZeroOrUnitTrigLog
+        )
       : { rarity: 'rare', feedback: 'Higher power equation.' };
   }
 
   if (/^(?:√x|∛x|sqrt\(x\)|cbrt\(x\))$/.test(xSideStr)) {
-    return { rarity: 'uncommon', feedback: 'Single-step root equation.' };
+    return applyTrigLogIdentityFloor(
+      { rarity: 'uncommon', feedback: 'Single-step root equation.' },
+      hadZeroOrUnitTrigLog
+    );
   }
 
   return { rarity: 'rare', feedback: 'Multi-step power, root, or reciprocal equation.' };
 }
 
-function classifyCleanExpression(cleanExpr, cleanStr) {
+function classifyCleanExpression(cleanExpr, cleanStr, { includeLinear = false, hadZeroOrUnitTrigLog = false } = {}) {
+  const activeConcepts = detectActiveConcepts([cleanExpr], { includeLinear });
+  if (activeConcepts.length >= 2) {
+    return {
+      rarity: 'mathillion',
+      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
+    };
+  }
+
   const isTrigOrLogNode = (n) => n.type === 'func' && TRIG_OR_LOG_FUNCS.has(n.name);
   const isFactorialNode = (n) => n.type === 'postfix' && n.op === '!';
   const isExpWithXNode = (n) => n.type === 'bin' && n.op === '^' && nodeHasVar(n.right);
@@ -1252,10 +1374,16 @@ function classifyCleanExpression(cleanExpr, cleanStr) {
   }
 
   if (hasPower || hasRoot || opCount >= 2) {
-    return { rarity: 'uncommon', feedback: 'Two-step or power/root expression.' };
+    return applyTrigLogIdentityFloor(
+      { rarity: 'uncommon', feedback: 'Two-step or power/root expression.' },
+      hadZeroOrUnitTrigLog
+    );
   }
 
-  return { rarity: 'common', feedback: 'Direct single-step expression.' };
+  return applyTrigLogIdentityFloor(
+    { rarity: 'common', feedback: 'Direct single-step expression.' },
+    hadZeroOrUnitTrigLog
+  );
 }
 
 function scoreExpression(question, rawInput) {
@@ -1269,6 +1397,7 @@ function scoreExpression(question, rawInput) {
     return { rarity: 'miss', feedback: 'Could not evaluate that expression — check brackets and operators.' };
   }
 
+  const hadZeroOrUnitTrigLog = hasZeroOrUnitTrigOrLog(exprAst);
   const cleanExpr = stripNoOpPadding(exprAst);
   const cleanStr = astToString(cleanExpr);
   const hasTargetExpr = Boolean(question.targetExpression);
@@ -1300,6 +1429,9 @@ function scoreExpression(question, rawInput) {
 
     const cleanTarget = stripNoOpPadding(targetAst);
     if (astEqual(cleanExpr, cleanTarget)) {
+      if (hadZeroOrUnitTrigLog) {
+        return { rarity: 'rare', feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).' };
+      }
       return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
     }
 
@@ -1307,7 +1439,7 @@ function scoreExpression(question, rawInput) {
       return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
     }
 
-    return classifyCleanExpression(cleanExpr, cleanStr);
+    return classifyCleanExpression(cleanExpr, cleanStr, { includeLinear: false, hadZeroOrUnitTrigLog });
   }
 
   // Mode 2: Function Output at a Given x (e.g. evalAt: 3, targetValue: 10)
@@ -1331,7 +1463,7 @@ function scoreExpression(question, rawInput) {
       return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
     }
 
-    return classifyCleanExpression(cleanExpr, cleanStr);
+    return classifyCleanExpression(cleanExpr, cleanStr, { includeLinear: true, hadZeroOrUnitTrigLog });
   }
 
   // Mode 3: Algebraic Identity / Constant Cancellation (e.g. requireVariable: true, targetValue: 1)
@@ -1362,16 +1494,21 @@ function scoreExpression(question, rawInput) {
       return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
     }
 
-    // Direct self-cancellations like x/x or x + 1 - x collapse to a constant under stripNoOpPadding
     if (!nodeHasVar(cleanExpr)) {
       const rawOps = countAstOps(exprAst);
       if (norm.includes('(') || norm.includes('^') || rawOps >= 3) {
-        return { rarity: 'uncommon', feedback: 'Bracketed or powered self-cancelling identity.' };
+        return applyTrigLogIdentityFloor(
+          { rarity: 'uncommon', feedback: 'Bracketed or powered self-cancelling identity.' },
+          hadZeroOrUnitTrigLog
+        );
       }
-      return { rarity: 'common', feedback: 'Direct self-cancelling identity.' };
+      return applyTrigLogIdentityFloor(
+        { rarity: 'common', feedback: 'Direct self-cancelling identity.' },
+        hadZeroOrUnitTrigLog
+      );
     }
 
-    return classifyCleanExpression(cleanExpr, cleanStr);
+    return classifyCleanExpression(cleanExpr, cleanStr, { includeLinear: false, hadZeroOrUnitTrigLog });
   }
 
   // Mode 4: Target Number or Surd Builder (e.g. targetValue: 64 or targetExpression: "√(18)")
@@ -1390,9 +1527,15 @@ function scoreExpression(question, rawInput) {
   }
 
   if (cleanExpr.type === 'num') {
+    if (hadZeroOrUnitTrigLog) {
+      return { rarity: 'rare', feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).' };
+    }
     return { rarity: 'miss', feedback: 'Use an operation, power, or root rather than just the number itself.' };
   }
   if (targetAst && astEqual(cleanExpr, stripNoOpPadding(targetAst))) {
+    if (hadZeroOrUnitTrigLog) {
+      return { rarity: 'rare', feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).' };
+    }
     return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
   }
 
@@ -1400,7 +1543,7 @@ function scoreExpression(question, rawInput) {
     return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
   }
 
-  return classifyCleanExpression(cleanExpr, cleanStr);
+  return classifyCleanExpression(cleanExpr, cleanStr, { includeLinear: false, hadZeroOrUnitTrigLog });
 }
 
 /* =========================================
@@ -1449,7 +1592,11 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
       question.inputMode === 'expression'
         ? scoreExpression(question, trimmed)
         : scoreEquation(question, trimmed);
-    return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback, null, defaultNote);
+    const note =
+      evalResult.rarity === 'mathillion'
+        ? (evalResult.feedback || defaultNote)
+        : defaultNote;
+    return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback, null, note);
   }
 
   const norm = normalizeInput(trimmed, question.inputMode);
