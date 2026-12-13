@@ -1026,6 +1026,9 @@ function handleSubmission({ timedOut = false } = {}) {
   timer.stop();
   syncVisualViewport();
 
+  const skipRow = document.getElementById('skip-row');
+  if (skipRow) skipRow.style.display = 'none';
+
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
   if (question.type === 'grid_hunt') {
@@ -1061,6 +1064,7 @@ function handleSubmission({ timedOut = false } = {}) {
     answerDisplay: savedDisplay || answerDisplay,
     result,
     timedOut: finalTimedOut,
+    skipped: false,
     isNewDiscovery
   });
 
@@ -1083,6 +1087,34 @@ function handleSubmission({ timedOut = false } = {}) {
       feedbackSlot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }
+}
+
+function handleSkipQuestion() {
+  if (state.locked) return;
+  unlockAudio();
+
+  state.locked = true;
+  timer.stop();
+  syncVisualViewport();
+
+  const question = state.roundQuestions[state.currentIndex];
+  const baseMiss = scoreAnswer(question, '', state.config.rarityMeta);
+  const result = {
+    ...baseMiss,
+    points: 0,
+    feedback: 'Question skipped.'
+  };
+
+  state.history.push({
+    question,
+    answerDisplay: '',
+    result,
+    timedOut: false,
+    skipped: true,
+    isNewDiscovery: false
+  });
+
+  advanceRound();
 }
 
 function applySpellingSuggestion(suggestion) {
@@ -1182,6 +1214,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'submit-answer':
       handleSubmission();
+      break;
+    case 'skip-question':
+      handleSkipQuestion();
       break;
     case 'skip-reveal':
       if (state.revealContext) {
