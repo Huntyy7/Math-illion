@@ -24,6 +24,7 @@ import {
   renderArchive,
   renderQuestion,
   renderSpellcheckSuggestion,
+  renderAmbiguousPrompt,
   renderRetryPrompt,
   renderFeedback,
   renderSummary
@@ -972,13 +973,9 @@ function handleSubmission({ timedOut = false } = {}) {
     clearInputsForRetry(question);
 
     if (result.ambiguous) {
-      if (spellcheckSlot) spellcheckSlot.innerHTML = '';
-      if (feedbackSlot) {
-        feedbackSlot.innerHTML = renderRetryPrompt({
-          submittedText: answerDisplay,
-          result
-        });
-        renderMath(feedbackSlot);
+      if (feedbackSlot) feedbackSlot.innerHTML = '';
+      if (spellcheckSlot) {
+        spellcheckSlot.innerHTML = renderAmbiguousPrompt('Be more specific');
       }
     } else if (result.suggestion) {
       if (feedbackSlot) feedbackSlot.innerHTML = '';
@@ -1075,6 +1072,15 @@ function applySpellingSuggestion(suggestion) {
   if (feedbackSlot) feedbackSlot.innerHTML = '';
 }
 
+function dismissHint() {
+  if (state.locked) return;
+  const spellcheckSlot = document.getElementById('spellcheck-slot');
+  if (spellcheckSlot) spellcheckSlot.innerHTML = '';
+
+  const inputEl = document.getElementById('answer-input');
+  if (inputEl) inputEl.focus();
+}
+
 function advanceRound() {
   cancelRevealAnimation();
 
@@ -1142,6 +1148,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'apply-suggestion':
       applySpellingSuggestion(target.dataset.suggestion);
+      break;
+    case 'dismiss-hint':
+      dismissHint();
       break;
     case 'submit-answer':
       handleSubmission();
