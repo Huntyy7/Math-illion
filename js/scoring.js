@@ -1438,6 +1438,201 @@ function classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = f
   );
 }
 
+/* =========================================
+   3c. Surd Expression Evaluator (e.g. Q015: √18)
+   ========================================= */
+function stripSurdPadding(node) {
+  if (!node) return { node, hadPadding: false };
+
+  if (node.type === 'unary') {
+    const inner = stripSurdPadding(node.arg);
+    return { node: { ...node, arg: inner.node }, hadPadding: inner.hadPadding };
+  }
+  if (node.type === 'postfix') {
+    const inner = stripSurdPadding(node.arg);
+    return { node: { ...node, arg: inner.node }, hadPadding: inner.hadPadding };
+  }
+  if (node.type === 'func') {
+    const inner = stripSurdPadding(node.arg);
+    return { node: { ...node, arg: inner.node }, hadPadding: inner.hadPadding };
+  }
+  if (node.type !== 'bin') return { node, hadPadding: false };
+
+  const l = stripSurdPadding(node.left);
+  const r = stripSurdPadding(node.right);
+  let hadPadding = l.hadPadding || r.hadPadding;
+
+  if (node.op === '+') {
+    if (isConstValue(l.node, 0)) return { node: r.node, hadPadding: true };
+    if (isConstValue(r.node, 0)) return { node: l.node, hadPadding: true };
+  }
+  if (node.op === '-') {
+    if (isConstValue(r.node, 0)) return { node: l.node, hadPadding: true };
+  }
+  if (node.op === '*') {
+    if (isConstValue(l.node, 1)) return { node: r.node, hadPadding: true };
+    if (isConstValue(r.node, 1)) return { node: l.node, hadPadding: true };
+  }
+  if (node.op === '/') {
+    if (isConstValue(r.node, 1)) return { node: l.node, hadPadding: true };
+  }
+  if (node.op === '^') {
+    if (isConstValue(r.node, 1)) return { node: l.node, hadPadding: true };
+  }
+
+  return {
+    node: { type: 'bin', op: node.op, left: l.node, right: r.node },
+    hadPadding
+  };
+}
+
+function getSquareFreePart(n) {
+  let rem = Math.round(n);
+  for (let d = 2; d * d <= rem; d++) {
+    while (rem % (d * d) === 0) rem /= d * d;
+  }
+  return rem;
+}
+
+function scoreSurdExpression(question, rawInput, exprAst, targetAst, norm) {
+  const targetN = Math.round(evalAst(targetAst.arg, 0));
+  const sqFree = getSquareFreePart(targetN);
+  const { node: coreAst, hadPadding } = stripSurdPadding(exprAst);
+  const coreStr = astToString(coreAst);
+
+  // Reject exact copy of √N with no padding/operations
+  const isBareTargetRoot = (n) =>
+    n.type === 'func' &&
+    n.name === 'sqrt' &&
+    n.arg.type === 'num' &&
+    Math.abs(n.arg.value - targetN) < 1e-9;
+
+  if (!hadPadding && isBareTargetRoot(exprAst)) {
+    return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
+  }
+
+  if (matchesMathillionPattern(question, norm, coreStr)) {
+    return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+  }
+
+  const isRoot = (n) => n.type === 'func' && (n.name === 'sqrt' || n.name === 'cbrt');
+  const isLog = (n) => n.type === 'func' && LOG_FUNCS.has(n.name);
+  const isTrig = (n) => n.type === 'func' && TRIG_FUNCS.has(n.name);
+  const isFact = (n) => n.type === 'postfix' && n.op === '!';
+
+  const hasLog = astMatches(coreAst, isLog);
+  const hasTrig = astMatches(coreAst, isTrig);
+  const hasFact = astMatches(coreAst, isFact);
+
+  const hasReciprocalTrig = astMatches(
+    coreAst,
+    (n) => n.type === 'bin' && n.op === '/' && astMatches(n.right, isTrig)
+  );
+  const hasSurdConjugateDenom = astMatches(
+    coreAst,
+    (n) =>
+      n.type === 'bin' &&
+      n.op === '/' &&
+      n.right.type === 'bin' &&
+      (n.right.op === '+' || n.right.op === '-') &&
+      astMatches(n.right, isRoot)
+  );
+  const hasNestedRoot = astMatches(
+    coreAst,
+    (n) => isRoot(n) && astMatches(n.arg, isRoot)
+  );
+  const hasRootInDenom = astMatches(
+    coreAst,
+    (n) => n.type === 'bin' && n.op === '/' && astMatches(n.right, isRoot)
+  );
+  const hasHigherRootOrIndex = astMatches(coreAst, (n) => {
+    if (n.type === 'func' && n.name === 'cbrt') return true;
+    if (n.type === 'bin' && n.op === '^') {
+      const exp = evalAst(n.right, 0);
+      if (Number.isFinite(exp)) {
+        const isHalf = Math.abs(exp - 0.5) < 1e-9;
+        const isFrac = Math.abs(exp - Math.round(exp)) > 1e-9;
+        return isFrac && !isHalf;
+      }
+    }
+    return false;
+  });
+
+  // Check for sum/difference of surds (e.g. √8 + √2 vs 2√2 + √2)
+  let hasUnsimplifiedSurdSum = false;
+  let hasLikeSurdSum = false;
+  if (coreAst.type === 'bin' && (coreAst.op === '+' || coreAst.op === '-')) {
+    const terms = flattenAdditive(coreAst);
+    const rootTerms = terms.filter((t) => astMatches(t.node, isRoot));
+    if (rootTerms.length >= 2) {
+      const hasNonBaseSurd = rootTerms.some((t) =>
+        astMatches(t.node, (n) => {
+          if (n.type !== 'func' || n.name !== 'sqrt') return false;
+          const v = evalAst(n.arg, 0);
+          return Number.isFinite(v) && Math.abs(v - sqFree) > 1e-6 && !Number.isInteger(Math.sqrt(v));
+        })
+      );
+      if (hasNonBaseSurd) hasUnsimplifiedSurdSum = true;
+      else hasLikeSurdSum = true;
+    }
+  }
+
+  // Check for simplified surd form (k√sqFree), scaled fraction (6√2/2), or k * sqFree^(1/2)
+  const usesBaseRadicand = astMatches(coreAst, (n) => {
+    if (n.type === 'func' && n.name === 'sqrt') {
+      return Math.abs(evalAst(n.arg, 0) - sqFree) < 1e-6;
+    }
+    if (n.type === 'bin' && n.op === '^') {
+      const base = evalAst(n.left, 0);
+      const exp = evalAst(n.right, 0);
+      return Math.abs(base - sqFree) < 1e-6 && Math.abs(exp - 0.5) < 1e-6;
+    }
+    return false;
+  });
+
+  const hasSplitRoots =
+    coreAst.type === 'bin' &&
+    coreAst.op === '*' &&
+    coreAst.left.type === 'func' &&
+    coreAst.left.name === 'sqrt' &&
+    coreAst.right.type === 'func' &&
+    coreAst.right.name === 'sqrt';
+
+  const hasPowerInsideRoot =
+    coreAst.type === 'func' &&
+    coreAst.name === 'sqrt' &&
+    astMatches(coreAst.arg, (n) => n.type === 'bin' && n.op === '^');
+
+  let tier = 'common';
+  let feedback = 'Equivalent surd or single-root rewrite.';
+
+  if (hasLog || hasReciprocalTrig || hasSurdConjugateDenom) {
+    tier = 'mathillion';
+    feedback = 'Cross-topic exact surd identity — One in a Math-illion!';
+  } else if (hasNestedRoot || hasFact || hasTrig) {
+    tier = 'epic';
+    feedback = 'Nested root, factorial, or exact trig surd expression.';
+  } else if (hasRootInDenom || hasHigherRootOrIndex || hasUnsimplifiedSurdSum) {
+    tier = 'rare';
+    feedback = 'Reverse rationalising, higher root, or unsimplified surd sum.';
+  } else if (
+    !isBareTargetRoot(coreAst) &&
+    !hasSplitRoots &&
+    (usesBaseRadicand || hasLikeSurdSum || hasPowerInsideRoot)
+  ) {
+    tier = 'uncommon';
+    feedback = 'Simplified surd form or structured power/surd expression.';
+  }
+
+  // Cap padded expressions (e.g. 3√2 + 0 -> Uncommon, √18 + 0 -> Common)
+  if (hadPadding && ['rare', 'epic', 'mathillion'].includes(tier)) {
+    tier = 'uncommon';
+    feedback = 'Identity padding detected — capped at Uncommon.';
+  }
+
+  return { rarity: tier, feedback };
+}
+
 function scoreExpression(question, rawInput) {
   const norm = normalizeEquationString(rawInput);
   if (norm.includes('=')) {
@@ -1576,6 +1771,14 @@ function scoreExpression(question, rawInput) {
   }
   if (Math.abs(val - targetVal) > 1e-6) {
     return { rarity: 'miss', feedback: 'That expression does not equal the target value.' };
+  }
+
+  // Route irrational square-root targets (e.g. Q015: √(18)) to the dedicated surd evaluator
+  if (targetAst && targetAst.type === 'func' && targetAst.name === 'sqrt') {
+    const innerVal = evalAst(targetAst.arg, 0);
+    if (Number.isInteger(innerVal) && innerVal > 1 && !Number.isInteger(Math.sqrt(innerVal))) {
+      return scoreSurdExpression(question, rawInput, exprAst, targetAst, norm);
+    }
   }
 
   if (cleanExpr.type === 'num') {
