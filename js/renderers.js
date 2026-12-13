@@ -759,6 +759,16 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [] }
 
       ${mechanicHtml}
       <div id="feedback-slot"></div>
+      <div class="skip-row" id="skip-row">
+        <button
+          type="button"
+          class="btn-skip"
+          id="skip-question-btn"
+          data-action="skip-question"
+        >
+          Skip Question
+        </button>
+      </div>
     </section>
   `;
 }
@@ -1006,12 +1016,14 @@ export function renderSummary({
 
   const reviewItemsHtml = history
     .map((entry, idx) => {
-      const { question, answerDisplay, result, timedOut, isNewDiscovery } = entry;
-      const shownAnswerHtml = timedOut
-        ? 'Timed out'
-        : answerDisplay
-          ? formatSummaryAnswer(answerDisplay, question)
-          : 'No answer';
+      const { question, answerDisplay, result, timedOut, skipped, isNewDiscovery } = entry;
+      const shownAnswerHtml = skipped
+        ? 'Skipped'
+        : timedOut
+          ? 'Timed out'
+          : answerDisplay
+            ? formatSummaryAnswer(answerDisplay, question)
+            : 'No answer';
 
       const foundByRarity = foundAnswers[question.id] || {};
 
@@ -1034,7 +1046,7 @@ export function renderSummary({
             ${renderFoundSoFar({
               question,
               foundByRarity,
-              currentAnswer: timedOut ? '' : answerDisplay,
+              currentAnswer: timedOut || skipped ? '' : answerDisplay,
               currentRarity: result.rarity,
               isNewDiscovery,
               rarityMeta
