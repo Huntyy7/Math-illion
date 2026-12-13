@@ -841,14 +841,16 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
     result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
   let noteHtml = '';
 
-  if (result.rarity === 'mathillion' && noteText) {
-    noteHtml = `<p class="reveal-note">${formatMathHtml(noteText)}</p>`;
-  } else if (timedOut && result.suggestion) {
-    noteHtml = `<p class="reveal-note muted">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
-  } else if (result.feedback) {
-    noteHtml = `<p class="reveal-note muted">${formatMathHtml(result.feedback)}</p>`;
-  } else if (!isScored && !timedOut) {
-    noteHtml = `<p class="reveal-note muted">Not a match on this board.</p>`;
+  if (question.type !== 'dynamic_eval') {
+    if (result.rarity === 'mathillion' && noteText) {
+      noteHtml = `<p class="reveal-note">${formatMathHtml(noteText)}</p>`;
+    } else if (timedOut && result.suggestion) {
+      noteHtml = `<p class="reveal-note muted">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
+    } else if (result.feedback) {
+      noteHtml = `<p class="reveal-note muted">${formatMathHtml(result.feedback)}</p>`;
+    } else if (!isScored && !timedOut) {
+      noteHtml = `<p class="reveal-note muted">Not a match on this board.</p>`;
+    }
   }
 
   const escalatorHtml = isScored
