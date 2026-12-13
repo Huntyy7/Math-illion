@@ -10,21 +10,83 @@
     "prompt": "Name a 2D shape that fits in the intersection",
     "placeholder": "Type a 2D shape...",
     "leftLabel": "≥ 1 line of symmetry",
-    "rightLabel": "≥ 1 pair of parallel sides",
-    "epicRule": "regular_even_polygon_gte_14",
-    "epicSummary": "Golden rectangle, Hexagram, Octagram, Domino, Regular icosagon, Regular hectogon, plus any regular even-sided polygon with ≥ 14 sides",
+    "rightLabel": "No parallel sides",
+    "mathillionNote": "A \"pizza-slice\" region of a circle bounded by two radii and an arc — it has 1 line of symmetry bisecting the central angle and no parallel sides.",
     "tiers": {
-      "common": ["Square", "Rectangle"],
-      "uncommon": ["Rhombus", "Regular hexagon", "Regular octagon"],
-      "rare": ["Isosceles trapezium", "Regular decagon", "Regular dodecagon", "Oblong", "Cross", "Chevron"],
-      "epic": ["Golden rectangle", "Hexagram", "Octagram", "Domino", "Regular icosagon", "Regular hectogon"],
-      "mathillion": ["Stadium"]
+      "common": ["Circle", "Kite"],
+      "uncommon": ["Equilateral triangle", "Isosceles triangle"],
+      "rare": [
+        "Semicircle", "Oval", "Crescent", "Regular pentagon",
+        "Quarter circle", "Heart"
+      ],
+      "epic": [
+        "Arrowhead", "Right-angled isosceles triangle", "Regular heptagon",
+        "Ellipse", "Segment", "Annulus", "Regular nonagon",
+        "Regular hendecagon", "Pentagram", "Heptagram", "Teardrop",
+        "Lens", "Reuleaux triangle"
+      ],
+      "mathillion": ["Sector"]
     },
     "aliases": {
-      "discorectangle": "mathillion",
-      "obround": "mathillion",
-      "capsule": "mathillion"
-    }
+      "circles": "common",
+      "kites": "common",
+      "equilateral triangles": "uncommon",
+      "isosceles triangles": "uncommon",
+      "semicircles": "rare",
+      "semi-circle": "rare",
+      "semi circle": "rare",
+      "ovals": "rare",
+      "crescents": "rare",
+      "regular pentagons": "rare",
+      "regular 5-gon": "rare",
+      "quarter circles": "rare",
+      "quadrant": "rare",
+      "quadrants": "rare",
+      "hearts": "rare",
+      "arrowheads": "epic",
+      "dart": "epic",
+      "darts": "epic",
+      "concave kite": "epic",
+      "reflex kite": "epic",
+      "right isosceles triangle": "epic",
+      "isosceles right triangle": "epic",
+      "regular heptagons": "epic",
+      "regular 7-gon": "epic",
+      "ellipses": "epic",
+      "segments": "epic",
+      "circle segment": "epic",
+      "circular segment": "epic",
+      "annuli": "epic",
+      "ring": "epic",
+      "rings": "epic",
+      "regular nonagons": "epic",
+      "regular 9-gon": "epic",
+      "regular hendecagons": "epic",
+      "regular undecagon": "epic",
+      "regular 11-gon": "epic",
+      "pentagrams": "epic",
+      "5-pointed star": "epic",
+      "five-pointed star": "epic",
+      "heptagrams": "epic",
+      "7-pointed star": "epic",
+      "seven-pointed star": "epic",
+      "teardrops": "epic",
+      "lenses": "epic",
+      "vesica piscis": "epic",
+      "reuleaux triangles": "epic",
+      "sectors": "mathillion",
+      "circle sector": "mathillion",
+      "circular sector": "mathillion"
+    },
+    "ambiguous": [
+      "triangle", "triangles",
+      "pentagon", "pentagons",
+      "heptagon", "heptagons",
+      "nonagon", "nonagons",
+      "hendecagon", "hendecagons", "undecagon", "undecagons",
+      "star", "stars",
+      "polygon", "polygons", "regular polygon", "regular polygons"
+    ]
   },
   {
     "id": "Q029",
@@ -38,6 +100,7 @@
     "placeholder": "Enter a whole number",
     "leftLabel": "Multiple of 3",
     "rightLabel": "Factor of 3,600",
+    "mathillionNote": "Equal to 12² (a gross, or 12 dozen), 144 is a multiple of 3 (3 × 48) and divides 3,600 cleanly (3,600 ÷ 144 = 25 = 5²).",
     "tiers": {
       "common": ["3", "36", "60", "3600"],
       "uncommon": ["6", "9", "12", "30", "360", "1800"],
@@ -55,13 +118,20 @@
     "timeLimit": 45,
     "inputMode": "fraction",
     "prompt": "Write a fraction that fits in the intersection",
-    "placeholder": "e.g. 2/3",
+    "placeholder": "Enter a simplified fraction",
     "leftLabel": "Between ½ and ¾",
     "rightLabel": "Fully Simplified, denominator ≤ 25",
+    "mathillionNote": "Both 13 and 21 are consecutive Fibonacci numbers — their ratio (13/21 ≈ 0.619) closely approximates the reciprocal of the golden ratio (1/φ ≈ 0.618).",
     "tiers": {
       "common": ["2/3", "7/10"],
-      "uncommon": ["3/5", "4/7", "5/7", "5/8", "5/9", "6/11", "7/12", "8/15", "9/16", "11/20"],
-      "rare": ["7/11", "11/16", "13/20", "7/13", "9/17", "10/19", "11/21", "12/23", "13/24", "13/25"],
+      "uncommon": [
+        "3/5", "4/7", "5/7", "5/8", "5/9",
+        "6/11", "7/12", "8/15", "9/16", "11/20"
+      ],
+      "rare": [
+        "7/11", "11/16", "13/20", "7/13", "9/17",
+        "10/19", "11/21", "12/23", "13/24", "13/25"
+      ],
       "epic": [
         "8/11", "8/13", "9/13", "9/14", "11/15", "10/17", "11/17", "12/17",
         "11/18", "13/18", "11/19", "12/19", "13/19", "14/19", "13/22", "15/22",
