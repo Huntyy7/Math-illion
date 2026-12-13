@@ -54,6 +54,7 @@ const state = {
   questionMap: new Map(),
   days: [],
   activeDay: null,
+  isTestMode: false,
   currentAttempt: 0,
   roundQuestions: [],
   currentIndex: 0,
@@ -817,7 +818,8 @@ function showHome() {
     stats,
     streak,
     todayDay,
-    previousDaysCount
+    previousDaysCount,
+    totalQuestionsCount: state.questions.length
   });
 }
 
@@ -856,9 +858,29 @@ function startDay(dayNumber) {
     date: dayEntry.date
   });
 
+  state.isTestMode = false;
   state.activeDay = dayEntry;
   state.currentAttempt = attemptNumber;
   state.roundQuestions = resolvedQuestions;
+  state.currentIndex = 0;
+  state.history = [];
+
+  showQuestion();
+}
+
+function startAllQuestionsTest() {
+  unlockAudio();
+  cancelRevealAnimation();
+  if (!state.questions.length) return;
+
+  state.isTestMode = true;
+  state.activeDay = {
+    day: 0,
+    date: getTodayKey(),
+    questions: state.questions.map((q) => q.id)
+  };
+  state.currentAttempt = 1;
+  state.roundQuestions = [...state.questions];
   state.currentIndex = 0;
   state.history = [];
 
@@ -878,7 +900,8 @@ function showQuestion() {
     question,
     index: state.currentIndex,
     total: state.roundQuestions.length,
-    tiles: state.currentTiles
+    tiles: state.currentTiles,
+    isTestMode: state.isTestMode
   });
   renderMath(rootEl);
   syncVisualViewport();
@@ -1151,6 +1174,24 @@ function advanceRound() {
   }
 
   const totalScore = state.history.reduce((sum, item) => sum + item.result.points, 0);
+
+  if (state.isTestMode) {
+    const stats = loadStats();
+    rootEl.innerHTML = renderSummary({
+      dayEntry: state.activeDay,
+      isToday: false,
+      isTestMode: true,
+      history: state.history,
+      totalScore,
+      dayRecord: null,
+      isNewBest: false,
+      foundAnswers: stats.foundAnswers || {},
+      rarityMeta: state.config.rarityMeta
+    });
+    renderMath(rootEl);
+    return;
+  }
+
   const mathillionsInRound = state.history.filter((item) => item.result.rarity === 'mathillion').length;
   const todayDay = getTodayDay();
   const isToday = Boolean(todayDay && state.activeDay.day === todayDay.day);
@@ -1167,6 +1208,7 @@ function advanceRound() {
   rootEl.innerHTML = renderSummary({
     dayEntry: state.activeDay,
     isToday,
+    isTestMode: false,
     history: state.history,
     totalScore,
     dayRecord,
@@ -1196,6 +1238,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'play-day':
       startDay(Number(target.dataset.day));
+      break;
+    case 'play-all-test':
+      startAllQuestionsTest();
       break;
     case 'go-home':
       showHome();
