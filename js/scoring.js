@@ -48,6 +48,13 @@ function normalizeFoundKey(value) {
     .replace(/\s+/g, '');
 }
 
+export function isAmbiguousAnswer(question, normInput) {
+  if (!Array.isArray(question?.ambiguous) || !normInput) return false;
+  return question.ambiguous.some(
+    (term) => normalizeInput(term, question.inputMode) === normInput
+  );
+}
+
 function levenshtein(a, b) {
   if (a === b) return 0;
   if (!a.length) return b.length;
@@ -1199,7 +1206,8 @@ function buildResult(
   feedback = '',
   suggestion = null,
   mathillionNote = '',
-  matchedDisplay = ''
+  matchedDisplay = '',
+  ambiguous = false
 ) {
   const meta = rarityMeta[rarity] || rarityMeta.miss;
   return {
@@ -1209,6 +1217,7 @@ function buildResult(
     css: meta.css,
     feedback,
     suggestion,
+    ambiguous,
     mathillionNote: rarity === 'mathillion' ? mathillionNote : '',
     matchedDisplay
   };
@@ -1254,6 +1263,10 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
 
   if (question.epicRule && checkEpicRule(question.epicRule, norm)) {
     return buildResult('epic', rarityMeta);
+  }
+
+  if (isAmbiguousAnswer(question, norm)) {
+    return buildResult('miss', rarityMeta, 'Be more specific.', null, '', '', true);
   }
 
   const suggestion = findSpellingSuggestion(question, norm);
