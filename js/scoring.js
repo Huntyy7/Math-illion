@@ -1439,7 +1439,7 @@ function classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = f
 }
 
 /* =========================================
-   3c. Surd Expression Evaluator (e.g. Q015: √18)
+   3c. Surd Expression Evaluator (e.g. Q033: √18)
    ========================================= */
 function stripSurdPadding(node) {
   if (!node) return { node, hadPadding: false };
@@ -1633,6 +1633,84 @@ function scoreSurdExpression(question, rawInput, exprAst, targetAst, norm) {
   return { rarity: tier, feedback };
 }
 
+/* =========================================
+   3d. Linear Equivalence Evaluator (e.g. Q034: 2x + 6)
+   ========================================= */
+function isScaledBracketLinearNode(node) {
+  if (!node || node.type !== 'bin' || (node.op !== '*' && node.op !== '/')) return false;
+  const isAdditiveWithX = (n) =>
+    n && n.type === 'bin' && (n.op === '+' || n.op === '-') && nodeHasVar(n);
+  return isAdditiveWithX(node.left) || isAdditiveWithX(node.right);
+}
+
+function classifyLinearEquivalence(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = false } = {}) {
+  const activeConcepts = detectActiveConcepts([cleanExpr]);
+  if (activeConcepts.length >= 2) {
+    return {
+      rarity: 'mathillion',
+      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
+    };
+  }
+
+  const isTrigOrLogNode = (n) => n.type === 'func' && TRIG_OR_LOG_FUNCS.has(n.name);
+  const isFactorialNode = (n) => n.type === 'postfix' && n.op === '!';
+  const isExpWithXNode = (n) => n.type === 'bin' && n.op === '^' && nodeHasVar(n.right);
+  const isPowerOrRootNode = (n) =>
+    (n.type === 'bin' && n.op === '^') ||
+    (n.type === 'func' && (n.name === 'sqrt' || n.name === 'cbrt'));
+  const isPowerOrRootWithXNode = (n) => isPowerOrRootNode(n) && nodeHasVar(n);
+  const isXInDenomNode = (n) => n.type === 'bin' && n.op === '/' && nodeHasVar(n.right);
+
+  if (
+    astMatches(cleanExpr, isTrigOrLogNode) ||
+    astMatches(cleanExpr, isFactorialNode) ||
+    astMatches(cleanExpr, isExpWithXNode) ||
+    astMatches(cleanExpr, isFractionalOrNegativeExponentNode)
+  ) {
+    return { rarity: 'epic', feedback: 'Advanced scientific, trig, log, index, or factorial equivalence.' };
+  }
+
+  if (astMatches(cleanExpr, isXInDenomNode) || astMatches(cleanExpr, isPowerOrRootWithXNode)) {
+    return { rarity: 'epic', feedback: 'Non-linear algebraic cancellation or algebraic fraction equivalence.' };
+  }
+
+  // Expand-and-simplify: bracketed linear factor combined with external additive terms (e.g. 2(x + 1) + 4, 3(x + 2) - x)
+  if (
+    cleanExpr.type === 'bin' &&
+    (cleanExpr.op === '+' || cleanExpr.op === '-') &&
+    astMatches(cleanExpr, isScaledBracketLinearNode)
+  ) {
+    return { rarity: 'rare', feedback: 'Expand-and-simplify bracketed linear expression.' };
+  }
+
+  // Embedded numeric power or root (e.g. 2x + √36, 2x + 2^3 - 2)
+  if (astMatches(cleanExpr, isPowerOrRootNode)) {
+    return { rarity: 'rare', feedback: 'Linear expression with an embedded power or root.' };
+  }
+
+  // Factorised or scaled form (e.g. 2(x + 3), (4x + 12)/2)
+  if (isScaledBracketLinearNode(cleanExpr)) {
+    return applyTrigLogIdentityFloor(
+      { rarity: 'uncommon', feedback: 'Factorised or scaled linear expression.' },
+      hadZeroOrUnitTrigLog
+    );
+  }
+
+  // Additive simplification: 1-step (<= 3 terms, e.g. 3x - x + 6) vs 2+-step (4+ terms, e.g. 5x + 10 - 3x - 4)
+  const terms = flattenAdditive(cleanExpr);
+  if (terms.length >= 4) {
+    return applyTrigLogIdentityFloor(
+      { rarity: 'uncommon', feedback: 'Multi-step linear simplification.' },
+      hadZeroOrUnitTrigLog
+    );
+  }
+
+  return applyTrigLogIdentityFloor(
+    { rarity: 'common', feedback: 'Single-step linear simplification.' },
+    hadZeroOrUnitTrigLog
+  );
+}
+
 function scoreExpression(question, rawInput) {
   const norm = normalizeEquationString(rawInput);
   if (norm.includes('=')) {
@@ -1652,7 +1730,7 @@ function scoreExpression(question, rawInput) {
     ? parseAst(normalizeEquationString(question.targetExpression))
     : null;
 
-  // Mode 1: Equivalent Algebraic Expression (e.g. targetExpression: "x^2 - 9")
+  // Mode 1: Equivalent Algebraic Expression (e.g. targetExpression: "2x + 6" or "x^2 - 9")
   if (hasTargetExpr && targetAst && nodeHasVar(targetAst)) {
     if (!nodeHasVar(exprAst)) {
       return { rarity: 'miss', feedback: 'Your expression must contain the variable x.' };
@@ -1684,6 +1762,11 @@ function scoreExpression(question, rawInput) {
 
     if (matchesMathillionPattern(question, norm, cleanStr)) {
       return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+    }
+
+    // Route linear targets (e.g. Q034: 2x + 6) to the dedicated linear equivalence classifier
+    if (isLinearFunction((x) => evalAst(targetAst, x))) {
+      return classifyLinearEquivalence(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });
     }
 
     return classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });
@@ -1773,7 +1856,7 @@ function scoreExpression(question, rawInput) {
     return { rarity: 'miss', feedback: 'That expression does not equal the target value.' };
   }
 
-  // Route irrational square-root targets (e.g. Q015: √(18)) to the dedicated surd evaluator
+  // Route irrational square-root targets (e.g. Q033: √(18)) to the dedicated surd evaluator
   if (targetAst && targetAst.type === 'func' && targetAst.name === 'sqrt') {
     const innerVal = evalAst(targetAst.arg, 0);
     if (Number.isInteger(innerVal) && innerVal > 1 && !Number.isInteger(Math.sqrt(innerVal))) {
