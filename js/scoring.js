@@ -606,7 +606,23 @@ function stripNoOpPadding(node) {
   }
 
   if (node.type === 'func') {
-    return { type: 'func', name: node.name, arg: stripNoOpPadding(node.arg) };
+    const arg = stripNoOpPadding(node.arg);
+
+    // Collapse inverse root/power stacking: √(a^2) -> |a| (or a) and ∛(a^3) -> a
+    if (node.name === 'sqrt' && arg.type === 'bin' && arg.op === '^' && isConstValue(arg.right, 2)) {
+      if (!nodeHasVar(arg.left)) {
+        const baseVal = evalAst(arg.left, 0);
+        if (Number.isFinite(baseVal) && baseVal < 0) {
+          return stripNoOpPadding({ type: 'unary', op: '-', arg: arg.left });
+        }
+      }
+      return arg.left;
+    }
+    if (node.name === 'cbrt' && arg.type === 'bin' && arg.op === '^' && isConstValue(arg.right, 3)) {
+      return arg.left;
+    }
+
+    return { type: 'func', name: node.name, arg };
   }
 
   if (node.type !== 'bin') return node;
@@ -668,6 +684,30 @@ function stripNoOpPadding(node) {
     const left = stripNoOpPadding(node.left);
     const right = stripNoOpPadding(node.right);
     if (isConstValue(right, 1)) return left;
+
+    // Collapse inverse root/power stacking: (√a)^2 -> a and (∛a)^3 -> a
+    if (left.type === 'func' && left.name === 'sqrt' && isConstValue(right, 2)) {
+      return left.arg;
+    }
+    if (left.type === 'func' && left.name === 'cbrt' && isConstValue(right, 3)) {
+      return left.arg;
+    }
+
+    // Collapse stacked reciprocal exponents: (a^k)^(1/k) -> a
+    if (left.type === 'bin' && left.op === '^' && !nodeHasVar(left.right) && !nodeHasVar(right)) {
+      const p1 = evalAst(left.right, 0);
+      const p2 = evalAst(right, 0);
+      if (Number.isFinite(p1) && Number.isFinite(p2) && Math.abs(p1 * p2 - 1) < 1e-9) {
+        if (Math.abs(p1 % 2) < 1e-9 && !nodeHasVar(left.left)) {
+          const baseVal = evalAst(left.left, 0);
+          if (Number.isFinite(baseVal) && baseVal < 0) {
+            return stripNoOpPadding({ type: 'unary', op: '-', arg: left.left });
+          }
+        }
+        return left.left;
+      }
+    }
+
     return { type: 'bin', op: '^', left, right };
   }
 
@@ -1057,42 +1097,32 @@ function matchesMathillionPattern(question, normStr, cleanStr = '') {
 }
 
 /* =========================================
-   3b. Concept-Combo & Zero/Unit Trig/Log Identity Helpers
+   3b. Concept-Combo, Fractional/Negative Index & Zero/Unit Trig/Log Helpers
    ========================================= */
-function hasLinearX(node) {
-  if (!node) return false;
-  if (node.type === 'var') return true;
-  if (node.type === 'unary') return hasLinearX(node.arg);
-  if (node.type === 'bin') {
-    if (node.op === '+' || node.op === '-') {
-      return hasLinearX(node.left) || hasLinearX(node.right);
-    }
-    if (node.op === '*') {
-      const lHas = nodeHasVar(node.left);
-      const rHas = nodeHasVar(node.right);
-      if (lHas && !rHas) return hasLinearX(node.left);
-      if (rHas && !lHas) return hasLinearX(node.right);
-      return false;
-    }
-    if (node.op === '/') {
-      return !nodeHasVar(node.right) && hasLinearX(node.left);
-    }
-  }
-  return false;
+function isFractionalOrNegativeExponentNode(node) {
+  if (!node || node.type !== 'bin' || node.op !== '^') return false;
+  if (nodeHasVar(node.right)) return false;
+  const expVal = evalAst(node.right, 0);
+  if (!Number.isFinite(expVal)) return false;
+  const isNegative = expVal < -1e-9;
+  const isFractional = Math.abs(expVal - Math.round(expVal)) > 1e-9;
+  return isNegative || isFractional;
 }
 
-function detectActiveConcepts(nodes, { includeLinear = false } = {}) {
+function detectActiveConcepts(nodes) {
   const list = Array.isArray(nodes) ? nodes : [nodes];
   const concepts = [];
 
-  if (includeLinear && list.some((n) => hasLinearX(n))) {
-    concepts.push('Linear');
-  }
-  if (list.some((n) => astMatches(n, (x) => x.type === 'bin' && x.op === '^' && !nodeHasVar(x.right)))) {
-    concepts.push('Indices / Powers');
-  }
-  if (list.some((n) => astMatches(n, (x) => x.type === 'func' && (x.name === 'sqrt' || x.name === 'cbrt')))) {
-    concepts.push('Roots / Surds');
+  const hasPowerOrRoot = list.some((n) =>
+    astMatches(
+      n,
+      (x) =>
+        (x.type === 'bin' && x.op === '^' && !nodeHasVar(x.right)) ||
+        (x.type === 'func' && (x.name === 'sqrt' || x.name === 'cbrt'))
+    )
+  );
+  if (hasPowerOrRoot) {
+    concepts.push('Powers & Roots');
   }
   if (list.some((n) => astMatches(n, (x) => x.type === 'bin' && x.op === '/' && nodeHasVar(x.right)))) {
     concepts.push('Algebraic Fractions');
@@ -1206,8 +1236,8 @@ function scoreEquation(question, rawInput) {
     );
   }
 
-  // Concept-Combo rule: combining 2 or more active GCSE concepts earns Math-illion
-  const activeConcepts = detectActiveConcepts([cleanLhs, cleanRhs], { includeLinear: true });
+  // Concept-Combo rule: combining 2 or more active non-linear GCSE concepts earns Math-illion
+  const activeConcepts = detectActiveConcepts([cleanLhs, cleanRhs]);
   if (activeConcepts.length >= 2) {
     return {
       rarity: 'mathillion',
@@ -1227,6 +1257,14 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'epic', feedback: 'Advanced scientific, trig, log, or factorial equation.' };
   }
 
+  const hasFracOrNegIndex =
+    astMatches(cleanLhs, isFractionalOrNegativeExponentNode) ||
+    astMatches(cleanRhs, isFractionalOrNegativeExponentNode);
+
+  if (hasFracOrNegIndex) {
+    return { rarity: 'epic', feedback: 'Fractional or negative index equation.' };
+  }
+
   const lhsUsesX = sideDependsOnX(cleanLhs);
   const rhsUsesX = sideDependsOnX(cleanRhs);
   const hasBracketsWithX = /\([^()]*x[^()]*\)/.test(cleanNorm);
@@ -1244,6 +1282,12 @@ function scoreEquation(question, rawInput) {
     const slope = evalAst(xSideAst, 2) - evalAst(xSideAst, 1);
     const offset = evalAst(xSideAst, 0);
     if (Math.abs(Math.abs(slope) - 1) < 1e-6 || Math.abs(offset) < 1e-6) {
+      if (activeConcepts.includes('Powers & Roots')) {
+        return applyTrigLogIdentityFloor(
+          { rarity: 'uncommon', feedback: 'One-step linear equation with a power or root.' },
+          hadZeroOrUnitTrigLog
+        );
+      }
       return applyTrigLogIdentityFloor(
         { rarity: 'common', feedback: 'Direct or one-step linear equation.' },
         hadZeroOrUnitTrigLog
@@ -1269,6 +1313,10 @@ function scoreEquation(question, rawInput) {
 
   const rootMatch = cleanNorm.match(/(?:√|∛|sqrt|cbrt)\(([^)]+)\)/);
   if (rootMatch && rootMatch[1].includes('x')) {
+    const rootXCount = (rootMatch[1].match(/x/g) || []).length;
+    if ((lhsUsesX && rhsUsesX) || xCount > rootXCount) {
+      return { rarity: 'epic', feedback: 'Radical equation with x outside the root.' };
+    }
     const innerAst = parseAst(rootMatch[1]);
     if (innerAst) {
       const innerFn = (x) => evalAst(innerAst, x);
@@ -1324,8 +1372,8 @@ function scoreEquation(question, rawInput) {
   return { rarity: 'rare', feedback: 'Multi-step power, root, or reciprocal equation.' };
 }
 
-function classifyCleanExpression(cleanExpr, cleanStr, { includeLinear = false, hadZeroOrUnitTrigLog = false } = {}) {
-  const activeConcepts = detectActiveConcepts([cleanExpr], { includeLinear });
+function classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = false } = {}) {
+  const activeConcepts = detectActiveConcepts([cleanExpr]);
   if (activeConcepts.length >= 2) {
     return {
       rarity: 'mathillion',
@@ -1345,6 +1393,10 @@ function classifyCleanExpression(cleanExpr, cleanStr, { includeLinear = false, h
 
   if (hasTrigOrLog || hasFactorial || hasExpX) {
     return { rarity: 'epic', feedback: 'Advanced scientific, trig, log, or factorial expression.' };
+  }
+
+  if (astMatches(cleanExpr, isFractionalOrNegativeExponentNode)) {
+    return { rarity: 'epic', feedback: 'Fractional or negative index expression.' };
   }
 
   const opCount = countAstOps(cleanExpr);
@@ -1439,7 +1491,7 @@ function scoreExpression(question, rawInput) {
       return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
     }
 
-    return classifyCleanExpression(cleanExpr, cleanStr, { includeLinear: false, hadZeroOrUnitTrigLog });
+    return classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });
   }
 
   // Mode 2: Function Output at a Given x (e.g. evalAt: 3, targetValue: 10)
@@ -1463,7 +1515,7 @@ function scoreExpression(question, rawInput) {
       return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
     }
 
-    return classifyCleanExpression(cleanExpr, cleanStr, { includeLinear: true, hadZeroOrUnitTrigLog });
+    return classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });
   }
 
   // Mode 3: Algebraic Identity / Constant Cancellation (e.g. requireVariable: true, targetValue: 1)
@@ -1508,7 +1560,7 @@ function scoreExpression(question, rawInput) {
       );
     }
 
-    return classifyCleanExpression(cleanExpr, cleanStr, { includeLinear: false, hadZeroOrUnitTrigLog });
+    return classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });
   }
 
   // Mode 4: Target Number or Surd Builder (e.g. targetValue: 64 or targetExpression: "√(18)")
@@ -1543,7 +1595,7 @@ function scoreExpression(question, rawInput) {
     return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
   }
 
-  return classifyCleanExpression(cleanExpr, cleanStr, { includeLinear: false, hadZeroOrUnitTrigLog });
+  return classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });
 }
 
 /* =========================================
