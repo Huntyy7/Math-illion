@@ -670,6 +670,7 @@ function renderMathKeypad(question) {
   ).join('');
 
   return `
+    <div id="spellcheck-slot" aria-live="polite"></div>
     <div id="math-display" class="math-display is-empty" data-empty-label="${escapeHtml(emptyPrompt)}" aria-live="polite">
       ${escapeHtml(emptyPrompt)}
     </div>
@@ -747,7 +748,7 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [] }
 }
 
 /* =========================================
-   4. Spell-Check, Retry Prompt & Rarity Escalator Reveal
+   4. Spell-Check, Ambiguity Prompt, Retry Prompt & Rarity Escalator Reveal
    ========================================= */
 export function renderSpellcheckSuggestion(suggestion) {
   if (!suggestion) return '';
@@ -760,6 +761,19 @@ export function renderSpellcheckSuggestion(suggestion) {
       style="margin-bottom:0.65rem; padding:0.6rem 0.9rem; font-size:0.95rem;"
     >
       <span>Did you mean <strong>${escapeHtml(suggestion)}</strong>?</span>
+    </button>
+  `;
+}
+
+export function renderAmbiguousPrompt(message = 'Be more specific') {
+  return `
+    <button
+      type="button"
+      class="btn btn-spellcheck"
+      data-action="dismiss-hint"
+      style="margin-bottom:0.65rem; padding:0.6rem 0.9rem; font-size:0.95rem;"
+    >
+      <span><strong>${escapeHtml(message)}</strong></span>
     </button>
   `;
 }
