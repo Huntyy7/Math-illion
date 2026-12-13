@@ -451,7 +451,7 @@ export function renderError(message) {
   `;
 }
 
-export function renderHome({ stats, streak, todayDay, previousDaysCount }) {
+export function renderHome({ stats, streak, todayDay, previousDaysCount, totalQuestionsCount = 0 }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
   const todayBestDisplay = todayRec?.completed ? todayRec.bestScore : '—';
   const todayMathillions = countDayMathillions(stats, todayDay);
@@ -506,6 +506,14 @@ export function renderHome({ stats, streak, todayDay, previousDaysCount }) {
           ${todayRec?.attempts ? 'Replay Today’s Game' : 'Play Today’s Game'}
         </button>
         ${archiveBtnHtml}
+        <button
+          class="btn btn-secondary"
+          type="button"
+          data-action="play-all-test"
+          style="border-style:dashed;"
+        >
+          Test Mode: All Questions (${totalQuestionsCount})
+        </button>
       </div>
     </section>
   `;
@@ -725,7 +733,7 @@ export function isMathKeypadQuestion(question) {
   );
 }
 
-export function renderQuestion({ dayNumber, question, index, total, tiles = [] }) {
+export function renderQuestion({ dayNumber, question, index, total, tiles = [], isTestMode = false }) {
   let mechanicHtml = '';
 
   if (question.type === 'grid_hunt') {
@@ -745,7 +753,7 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [] }
     <div class="floating-timer-pill" id="floating-timer-pill" aria-hidden="true">⏱ ${question.timeLimit}s</div>
     <section class="card">
       <div class="hud-row">
-        <span class="q-counter">Day ${dayNumber} · Q${index + 1} / ${total}</span>
+        <span class="q-counter">${isTestMode ? 'Test Mode' : `Day ${dayNumber}`} · Q${index + 1} / ${total}</span>
         <span class="timer-pill" id="timer-pill">⏱ ${question.timeLimit}s</span>
       </div>
       <div class="timer-track">
@@ -885,7 +893,7 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
           data-action="next-question"
           style="margin-top:0.85rem;"
         >
-          ${isLast ? 'View Day Summary →' : 'Next Question →'}
+          ${isLast ? 'View Summary →' : 'Next Question →'}
         </button>
       </div>
     </div>
@@ -1000,6 +1008,7 @@ function renderFoundSoFar({
 export function renderSummary({
   dayEntry,
   isToday,
+  isTestMode = false,
   history,
   totalScore,
   dayRecord,
@@ -1008,11 +1017,17 @@ export function renderSummary({
   rarityMeta
 }) {
   const maxScore = history.length * (rarityMeta.mathillion?.points || 100);
-  const replayLabel = isToday ? 'Replay Today’s Game' : `Replay Day ${dayEntry.day}`;
+  const replayLabel = isTestMode
+    ? 'Replay All Questions'
+    : isToday
+      ? 'Replay Today’s Game'
+      : `Replay Day ${dayEntry.day}`;
 
-  const personalBestHtml = isNewBest
-    ? `<div style="margin-top:0.4rem;"><span class="rarity-badge badge-mathillion">★ New Personal Best</span></div>`
-    : `<p class="muted" style="margin:0.35rem 0 0; font-size:0.9rem;">Personal Best for ${isToday ? 'Today' : `Day ${dayEntry.day}`}: <strong>${dayRecord.bestScore} / ${maxScore}</strong></p>`;
+  const personalBestHtml = isTestMode
+    ? `<p class="muted" style="margin:0.35rem 0 0; font-size:0.9rem;">Temporary test run — daily stats &amp; streaks not affected.</p>`
+    : isNewBest
+      ? `<div style="margin-top:0.4rem;"><span class="rarity-badge badge-mathillion">★ New Personal Best</span></div>`
+      : `<p class="muted" style="margin:0.35rem 0 0; font-size:0.9rem;">Personal Best for ${isToday ? 'Today' : `Day ${dayEntry.day}`}: <strong>${dayRecord.bestScore} / ${maxScore}</strong></p>`;
 
   const reviewItemsHtml = history
     .map((entry, idx) => {
@@ -1060,7 +1075,7 @@ export function renderSummary({
   return `
     <section class="card">
       <div class="score-hero">
-        <span class="q-type-tag">Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}</span>
+        <span class="q-type-tag">${isTestMode ? 'Test Mode · All Questions' : `Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}`}</span>
         <div class="score-big">${totalScore} <span class="muted" style="font-size:1rem; font-weight:700;">/ ${maxScore}</span></div>
         ${personalBestHtml}
       </div>
@@ -1071,8 +1086,8 @@ export function renderSummary({
         <button
           class="btn btn-primary"
           type="button"
-          data-action="play-day"
-          data-day="${dayEntry.day}"
+          data-action="${isTestMode ? 'play-all-test' : 'play-day'}"
+          ${isTestMode ? '' : `data-day="${dayEntry.day}"`}
         >
           ${replayLabel}
         </button>
