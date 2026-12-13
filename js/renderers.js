@@ -727,15 +727,14 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [] }
   }
 
   return `
+    <div class="floating-timer-pill" id="floating-timer-pill" aria-hidden="true">⏱ ${question.timeLimit}s</div>
     <section class="card">
-      <div class="timer-hud">
-        <div class="hud-row">
-          <span class="q-counter">Day ${dayNumber} · Q${index + 1} / ${total}</span>
-          <span class="timer-pill" id="timer-pill">⏱ ${question.timeLimit}s</span>
-        </div>
-        <div class="timer-track">
-          <div class="timer-fill" id="timer-fill"></div>
-        </div>
+      <div class="hud-row">
+        <span class="q-counter">Day ${dayNumber} · Q${index + 1} / ${total}</span>
+        <span class="timer-pill" id="timer-pill">⏱ ${question.timeLimit}s</span>
+      </div>
+      <div class="timer-track">
+        <div class="timer-fill" id="timer-fill"></div>
       </div>
 
       <div class="q-type-wrap">
