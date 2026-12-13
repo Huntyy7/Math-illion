@@ -1,1219 +1,1474 @@
 /**
- * Math-illion Main Application Controller
- * Manages daily schedule, archive page, 16-of-37 Grid Hunt deals, single-tile reveal,
- * math keypad, Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
+ * Math-illion Scoring, Spell-Check, Equation Evaluator, Per-Day Stats & Discovery Tracker
  */
 
-import { createTimer, updateTimerUI } from './timer.js';
-import {
-  scoreAnswer,
-  getTodayKey,
-  loadStats,
-  getDisplayStreak,
-  recordFoundAnswer,
-  recordRunStart,
-  recordRunComplete
-} from './scoring.js';
-import {
-  escapeHtml,
-  shuffle,
-  isMathKeypadQuestion,
-  renderLoading,
-  renderError,
-  renderHome,
-  renderArchive,
-  renderQuestion,
-  renderSpellcheckSuggestion,
-  renderRetryPrompt,
-  renderFeedback,
-  renderSummary
-} from './renderers.js';
+const STATS_KEY = 'mathillion_stats_v2';
+const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
-const GRID_DEAL_QUOTA = {
-  common: 2,
-  uncommon: 2,
-  rare: 2,
-  epic: 2,
-  mathillion: 1,
-  miss: 7
-};
-
-const SOUND_MUTE_KEY = 'mathillion_sound_muted';
-const ESCALATOR_ORDER = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
-const ESCALATOR_POINTS = [10, 30, 60, 85, 100];
-// Ultra Dramatic pacing (ms pause before stepping onto each rung)
-const ULTRA_DRAMATIC_DELAYS = [220, 440, 720, 1050, 1480];
-
-const rootEl = document.getElementById('app');
-const timer = createTimer({ urgentAt: 10, tickMs: 100 });
-
-const state = {
-  config: null,
-  questions: [],
-  questionMap: new Map(),
-  days: [],
-  activeDay: null,
-  currentAttempt: 0,
-  roundQuestions: [],
-  currentIndex: 0,
-  currentTiles: [],
-  selectedTileIndex: null,
-  calcRoot: [],
-  calcCursor: null,
-  locked: false,
-  history: [],
-  revealTimers: [],
-  revealContext: null
-};
-
-function fitGridTiles() {
-  rootEl.querySelectorAll('.grid-tile').forEach((tile) => {
-    const inner = tile.querySelector('.grid-tile-inner');
-    if (!inner) return;
-    inner.style.fontSize = '';
-    const maxWidth = tile.clientWidth - 4;
-    if (maxWidth > 0 && inner.scrollWidth > maxWidth) {
-      const scale = Math.max(0.72, maxWidth / inner.scrollWidth);
-      inner.style.fontSize = `${(scale * 100).toFixed(1)}%`;
-    }
-  });
+/* =========================================
+   1. Input Normalisation & Spell-Checking
+   ========================================= */
+export function normalizeText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’'`".]/g, '')
+    .replace(/[-–—,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-function renderMath(container = rootEl) {
-  if (!container || typeof window.renderMathInElement !== 'function') return;
-  window.renderMathInElement(container, {
-    delimiters: [
-      { left: '$$', right: '$$', display: true },
-      { left: '$', right: '$', display: false }
-    ],
-    throwOnError: false
-  });
-  fitGridTiles();
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => fitGridTiles());
+function normalizeInput(raw, inputMode) {
+  const str = String(raw ?? '').trim();
+  if (inputMode === 'fraction' || inputMode === 'math' || inputMode === 'exponent') {
+    return str
+      .replace(/\s+/g, '')
+      .replace(/÷/g, '/')
+      .replace(/×/g, '*')
+      .replace(/[−–—]/g, '-')
+      .replace(/\(([0-9a-zA-Z]+)\)/g, '$1');
   }
+  if (inputMode === 'numeric') {
+    const cleaned = str
+      .replace(/,/g, '')
+      .replace(/°|degrees?|deg/gi, '')
+      .replace(/^\+/, '')
+      .trim();
+    return /^\d+$/.test(cleaned) ? String(Number(cleaned)) : normalizeText(str);
+  }
+  return normalizeText(str);
+}
+
+function normalizeFoundKey(value) {
+  return normalizeText(value)
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/\s+/g, '');
+}
+
+export function isAmbiguousAnswer(question, normInput) {
+  if (!Array.isArray(question?.ambiguous) || !normInput) return false;
+  return question.ambiguous.some(
+    (term) => normalizeInput(term, question.inputMode) === normInput
+  );
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const curr = new Array(b.length + 1);
+
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(
+        prev[j] + 1,
+        curr[j - 1] + 1,
+        prev[j - 1] + cost
+      );
+    }
+    for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+  }
+  return prev[b.length];
+}
+
+function getMaxEditDistance(len) {
+  if (len < 4) return 0;
+  if (len <= 6) return 1;
+  if (len <= 11) return 2;
+  return 3;
+}
+
+function findSpellingSuggestion(question, normInput) {
+  if (question.inputMode !== 'text' || normInput.length < 4) return null;
+
+  const candidates = [];
+  for (const tierKey of TIER_ORDER) {
+    for (const ans of question.tiers?.[tierKey] || []) {
+      candidates.push({ display: ans, norm: normalizeText(ans) });
+    }
+  }
+  if (question.aliases) {
+    for (const alias of Object.keys(question.aliases)) {
+      const display = alias.charAt(0).toUpperCase() + alias.slice(1);
+      candidates.push({ display, norm: normalizeText(alias) });
+    }
+  }
+
+  let best = null;
+  let bestDist = Infinity;
+
+  for (const cand of candidates) {
+    if (!cand.norm || cand.norm.length < 4) continue;
+    const maxDist = getMaxEditDistance(Math.max(normInput.length, cand.norm.length));
+    if (Math.abs(normInput.length - cand.norm.length) > maxDist) continue;
+
+    const dist = levenshtein(normInput, cand.norm);
+    if (dist > 0 && dist <= maxDist && dist < bestDist) {
+      bestDist = dist;
+      best = cand.display;
+    }
+  }
+
+  return best;
 }
 
 /* =========================================
-   0. Game Show Web Audio Synthesizer
+   2. Rule-Based Epic Evaluators
    ========================================= */
-let audioCtx = null;
-let soundMuted = false;
-
-try {
-  soundMuted = localStorage.getItem(SOUND_MUTE_KEY) === '1';
-} catch {
-  soundMuted = false;
-}
-
-function unlockAudio() {
-  if (soundMuted) return null;
-  const AudioCtor = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtor) return null;
-  if (!audioCtx) {
-    audioCtx = new AudioCtor();
+function isPrime(n) {
+  if (!Number.isInteger(n) || n < 2) return false;
+  if (n === 2) return true;
+  if (n % 2 === 0) return false;
+  for (let i = 3; i * i <= n; i += 2) {
+    if (n % i === 0) return false;
   }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
-  return audioCtx;
+  return true;
 }
 
-function playTone({
-  freq,
-  endFreq = null,
-  type = 'triangle',
-  startOffset = 0,
-  duration = 0.18,
-  gain = 0.14,
-  attack = 0.008
-}) {
-  const ctx = unlockAudio();
-  if (!ctx || soundMuted) return;
+const NO_E_THOUSANDS = new Set([0, 2, 4, 6]);
+const NO_E_REMAINDERS = new Set([
+  0, 2, 4, 6,
+  30, 32, 34, 36,
+  40, 42, 44, 46,
+  50, 52, 54, 56,
+  60, 62, 64, 66
+]);
 
-  const now = ctx.currentTime + startOffset;
-  const osc = ctx.createOscillator();
-  const amp = ctx.createGain();
+const NAMED_EVEN_POLYGONS_GTE_14 = new Set([
+  'tetradecagon', 'tetrakaidecagon', 'hexadecagon', 'hexakaidecagon',
+  'octadecagon', 'octakaidecagon', 'icosagon', 'triacontagon',
+  'pentacontagon', 'hectogon', 'hecatontagon', 'chiliagon',
+  'myriagon', 'megagon'
+]);
 
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  if (endFreq !== null) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-  }
+function checkEpicRule(ruleName, normValue) {
+  const num = /^\d+$/.test(normValue) ? Number(normValue) : NaN;
 
-  amp.gain.setValueAtTime(0.0001, now);
-  amp.gain.linearRampToValueAtTime(gain, now + attack);
-  amp.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  switch (ruleName) {
+    case 'prime_lt_500':
+      return Number.isInteger(num) && num >= 2 && num < 500 && isPrime(num);
 
-  osc.connect(amp);
-  amp.connect(ctx.destination);
+    case 'square_lt_2000':
+      return Number.isInteger(num) && num >= 1 && num < 2000 && Number.isInteger(Math.sqrt(num));
 
-  osc.start(now);
-  osc.stop(now + duration + 0.02);
-}
+    case 'triangular_lt_10000':
+      return Number.isInteger(num) && num >= 1 && num < 10000 && Number.isInteger(Math.sqrt(8 * num + 1));
 
-function playGameShowStep(stepIdx) {
-  const baseNotes = [392.0, 440.0, 523.25, 659.25, 783.99];
-  const f = baseNotes[Math.min(stepIdx, baseNotes.length - 1)];
-  playTone({ freq: f, type: 'triangle', duration: 0.24, gain: 0.13 });
-  playTone({ freq: f * 2, type: 'sine', duration: 0.18, gain: 0.05 });
-}
+    case 'no_letter_e_lt_10000':
+      return (
+        Number.isInteger(num) &&
+        num >= 1 &&
+        num < 10000 &&
+        NO_E_THOUSANDS.has(Math.floor(num / 1000)) &&
+        NO_E_REMAINDERS.has(num % 1000)
+      );
 
-function playGameShowTension(targetIdx) {
-  const pulses = targetIdx >= 4 ? 4 : 2;
-  const startFreq = targetIdx >= 4 ? 330 : 293.66;
-  for (let i = 0; i < pulses; i++) {
-    playTone({
-      freq: startFreq + i * 28,
-      type: 'sine',
-      startOffset: 0.16 + i * 0.24,
-      duration: 0.14,
-      gain: 0.045
-    });
-  }
-}
-
-function playGameShowLand(rarity) {
-  switch (rarity) {
-    case 'common':
-      playTone({ freq: 523.25, type: 'triangle', duration: 0.28, gain: 0.14 });
-      playTone({ freq: 659.25, type: 'sine', startOffset: 0.06, duration: 0.3, gain: 0.1 });
-      break;
-
-    case 'uncommon':
-      playTone({ freq: 523.25, type: 'triangle', duration: 0.18, gain: 0.13 });
-      playTone({ freq: 659.25, type: 'triangle', startOffset: 0.09, duration: 0.34, gain: 0.15 });
-      playTone({ freq: 1318.5, type: 'sine', startOffset: 0.09, duration: 0.28, gain: 0.05 });
-      break;
-
-    case 'rare':
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-        playTone({ freq: f, type: 'triangle', startOffset: i * 0.075, duration: 0.36, gain: 0.13 });
-        playTone({ freq: f * 2, type: 'sine', startOffset: i * 0.075, duration: 0.24, gain: 0.045 });
-      });
-      break;
-
-    case 'epic':
-      [392.0, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-        playTone({
-          freq: f,
-          type: i < 2 ? 'sawtooth' : 'triangle',
-          startOffset: i * 0.07,
-          duration: 0.45,
-          gain: i < 2 ? 0.055 : 0.13
-        });
-      });
-      playTone({ freq: 523.25, type: 'sine', startOffset: 0.3, duration: 0.65, gain: 0.09 });
-      playTone({ freq: 783.99, type: 'sine', startOffset: 0.3, duration: 0.65, gain: 0.08 });
-      playTone({ freq: 1046.5, type: 'triangle', startOffset: 0.3, duration: 0.72, gain: 0.12 });
-      break;
-
-    case 'mathillion':
-      [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
-        playTone({
-          freq: f,
-          type: 'triangle',
-          startOffset: i * 0.065,
-          duration: 0.55,
-          gain: 0.13
-        });
-        playTone({
-          freq: f * 2,
-          type: 'sine',
-          startOffset: i * 0.065 + 0.02,
-          duration: 0.38,
-          gain: 0.05
-        });
-      });
-      [261.63, 523.25, 659.25, 783.99, 1046.5].forEach((f) => {
-        playTone({
-          freq: f,
-          type: 'triangle',
-          startOffset: 0.42,
-          duration: 1.05,
-          gain: 0.075,
-          attack: 0.02
-        });
-      });
-      break;
+    case 'regular_even_polygon_gte_14': {
+      const m = normValue.match(/^regular (\d+)\s*(?:gon|sided polygon)$/);
+      if (m) {
+        const sides = Number(m[1]);
+        return sides >= 14 && sides % 2 === 0;
+      }
+      const named = normValue.match(/^regular ([a-z]+)$/);
+      return Boolean(named && NAMED_EVEN_POLYGONS_GTE_14.has(named[1]));
+    }
 
     default:
-      playGameShowMiss();
+      return false;
   }
 }
 
-function playGameShowMiss() {
-  playTone({ freq: 246.94, endFreq: 220.0, type: 'triangle', startOffset: 0, duration: 0.22, gain: 0.13 });
-  playTone({ freq: 196.0, endFreq: 164.81, type: 'triangle', startOffset: 0.2, duration: 0.38, gain: 0.13 });
+/* =========================================
+   3. Safe Scientific Math Parser, Mirror Detector & Q008 Grader
+   ========================================= */
+function factorial(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 20) return NaN;
+  let acc = 1;
+  for (let i = 2; i <= n; i++) acc *= i;
+  return acc;
 }
 
-function mountSoundToggle() {
-  if (document.getElementById('sound-toggle-btn')) return;
+const FUNC_NAMES = new Set(['sin', 'cos', 'tan', 'sqrt', 'cbrt', 'log', 'ln', 'abs']);
+const TRIG_OR_LOG_FUNCS = new Set(['sin', 'cos', 'tan', 'log', 'ln']);
 
-  const homeBtn = document.getElementById('home-btn');
-  const header =
-    homeBtn?.parentElement ||
-    document.querySelector('.app-header') ||
-    document.querySelector('header');
-  if (!header) return;
+function tokenizeMath(expr) {
+  const tokens = [];
+  let i = 0;
 
-  let actionsEl = header.classList.contains('header-actions')
-    ? header
-    : header.querySelector('.header-actions');
+  while (i < expr.length) {
+    const ch = expr[i];
+    if (/\s/.test(ch)) { i++; continue; }
 
-  if (!actionsEl) {
-    actionsEl = document.createElement('div');
-    actionsEl.className = 'header-actions';
-    if (homeBtn && homeBtn.parentElement) {
-      homeBtn.parentElement.insertBefore(actionsEl, homeBtn);
-      actionsEl.appendChild(homeBtn);
-    } else {
-      header.appendChild(actionsEl);
+    if (/[0-9.]/.test(ch)) {
+      let numStr = '';
+      while (i < expr.length && /[0-9.]/.test(expr[i])) numStr += expr[i++];
+      const val = Number(numStr);
+      if (Number.isNaN(val)) return null;
+      tokens.push({ type: 'num', value: val });
+      continue;
+    }
+
+    if (ch === '√') {
+      tokens.push({ type: 'func', value: 'sqrt' });
+      i++;
+      continue;
+    }
+
+    if (ch === '∛') {
+      tokens.push({ type: 'func', value: 'cbrt' });
+      i++;
+      continue;
+    }
+
+    if (ch === 'π') {
+      tokens.push({ type: 'num', value: Math.PI });
+      i++;
+      continue;
+    }
+
+    if (/[a-z]/.test(ch)) {
+      let word = '';
+      while (i < expr.length && /[a-z]/.test(expr[i])) word += expr[i++];
+      if (word === 'x') {
+        tokens.push({ type: 'var', value: 'x' });
+      } else if (word === 'pi') {
+        tokens.push({ type: 'num', value: Math.PI });
+      } else if (word === 'e') {
+        tokens.push({ type: 'num', value: Math.E });
+      } else if (FUNC_NAMES.has(word)) {
+        tokens.push({ type: 'func', value: word });
+      } else {
+        return null;
+      }
+      continue;
+    }
+
+    if ('+-*/^!()'.includes(ch)) {
+      tokens.push({ type: 'op', value: ch });
+      i++;
+      continue;
+    }
+
+    return null;
+  }
+
+  const expanded = [];
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const cur = tokens[idx];
+    const prev = expanded[expanded.length - 1];
+    if (prev) {
+      const prevEndsVal =
+        prev.type === 'num' ||
+        prev.type === 'var' ||
+        (prev.type === 'op' && (prev.value === ')' || prev.value === '!'));
+      const curStartsVal =
+        cur.type === 'var' ||
+        cur.type === 'func' ||
+        (cur.type === 'op' && cur.value === '(') ||
+        (cur.type === 'num' && prev.type !== 'num');
+      if (prevEndsVal && curStartsVal) {
+        expanded.push({ type: 'op', value: '*' });
+      }
+    }
+    expanded.push(cur);
+  }
+  return expanded;
+}
+
+function parseAst(rawExpr) {
+  const tokens = tokenizeMath(rawExpr);
+  if (!tokens || tokens.length === 0) return null;
+  let pos = 0;
+
+  const peek = () => tokens[pos];
+  const eat = () => tokens[pos++];
+
+  function parseExpr() {
+    let node = parseTerm();
+    if (!node) return null;
+    while (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+      const op = eat().value;
+      const right = parseTerm();
+      if (!right) return null;
+      node = { type: 'bin', op, left: node, right };
+    }
+    return node;
+  }
+
+  function parseTerm() {
+    let node = parseUnary();
+    if (!node) return null;
+    while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/')) {
+      const op = eat().value;
+      const right = parseUnary();
+      if (!right) return null;
+      node = { type: 'bin', op, left: node, right };
+    }
+    return node;
+  }
+
+  function parseUnary() {
+    if (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+      const op = eat().value;
+      const arg = parseUnary();
+      if (!arg) return null;
+      if (op === '+') return arg;
+      if (arg.type === 'num') return { type: 'num', value: -arg.value };
+      return { type: 'unary', op: '-', arg };
+    }
+    return parsePower();
+  }
+
+  function parsePower() {
+    const base = parsePostfix();
+    if (!base) return null;
+    if (peek()?.type === 'op' && peek().value === '^') {
+      eat();
+      const exp = parseUnary();
+      if (!exp) return null;
+      return { type: 'bin', op: '^', left: base, right: exp };
+    }
+    return base;
+  }
+
+  function parsePostfix() {
+    let node = parseAtom();
+    if (!node) return null;
+    while (peek()?.type === 'op' && peek().value === '!') {
+      eat();
+      node = { type: 'postfix', op: '!', arg: node };
+    }
+    return node;
+  }
+
+  function parseAtom() {
+    const tok = peek();
+    if (!tok) return null;
+
+    if (tok.type === 'num') { eat(); return { type: 'num', value: tok.value }; }
+    if (tok.type === 'var') { eat(); return { type: 'var', value: 'x' }; }
+
+    if (tok.type === 'func') {
+      eat();
+      let arg;
+      if (peek()?.type === 'op' && peek().value === '(') {
+        eat();
+        arg = parseExpr();
+        if (!arg || peek()?.value !== ')') return null;
+        eat();
+      } else {
+        arg = parseAtom();
+        if (!arg) return null;
+      }
+      return { type: 'func', name: tok.value, arg };
+    }
+
+    if (tok.type === 'op' && tok.value === '(') {
+      eat();
+      const inner = parseExpr();
+      if (!inner || peek()?.value !== ')') return null;
+      eat();
+      return inner;
+    }
+
+    return null;
+  }
+
+  const ast = parseExpr();
+  return ast && pos === tokens.length ? ast : null;
+}
+
+function evalAst(node, xVal) {
+  if (!node) return NaN;
+  switch (node.type) {
+    case 'num':
+      return node.value;
+    case 'var':
+      return xVal;
+    case 'unary':
+      return node.op === '-' ? -evalAst(node.arg, xVal) : evalAst(node.arg, xVal);
+    case 'postfix':
+      return factorial(evalAst(node.arg, xVal));
+    case 'bin': {
+      const l = evalAst(node.left, xVal);
+      const r = evalAst(node.right, xVal);
+      if (node.op === '+') return l + r;
+      if (node.op === '-') return l - r;
+      if (node.op === '*') return l * r;
+      if (node.op === '/') return l / r;
+      if (node.op === '^') return Math.pow(l, r);
+      return NaN;
+    }
+    case 'func': {
+      const arg = evalAst(node.arg, xVal);
+      if (node.name === 'sqrt') return arg < 0 ? NaN : Math.sqrt(arg);
+      if (node.name === 'cbrt') return Math.cbrt(arg);
+      if (node.name === 'log') return arg <= 0 ? NaN : Math.log10(arg);
+      if (node.name === 'ln') return arg <= 0 ? NaN : Math.log(arg);
+      if (node.name === 'abs') return Math.abs(arg);
+
+      const rad = (arg * Math.PI) / 180;
+      if (node.name === 'sin') return Math.sin(rad);
+      if (node.name === 'cos') return Math.cos(rad);
+      if (node.name === 'tan') return Math.tan(rad);
+      return NaN;
+    }
+    default:
+      return NaN;
+  }
+}
+
+function nodeHasVar(node) {
+  if (!node) return false;
+  if (node.type === 'var') return true;
+  if (node.type === 'bin') return nodeHasVar(node.left) || nodeHasVar(node.right);
+  if (node.arg) return nodeHasVar(node.arg);
+  return false;
+}
+
+function astMatches(node, predicate) {
+  if (!node) return false;
+  if (predicate(node)) return true;
+  if (node.type === 'bin') return astMatches(node.left, predicate) || astMatches(node.right, predicate);
+  if (node.arg) return astMatches(node.arg, predicate);
+  return false;
+}
+
+function isConstValue(node, expected, tol = 1e-12) {
+  if (nodeHasVar(node)) return false;
+  const v = evalAst(node, 0);
+  return Number.isFinite(v) && Math.abs(v - expected) < tol;
+}
+
+function flattenAdditive(node, sign = 1, out = []) {
+  if (node.type === 'bin' && node.op === '+') {
+    flattenAdditive(node.left, sign, out);
+    flattenAdditive(node.right, sign, out);
+  } else if (node.type === 'bin' && node.op === '-') {
+    flattenAdditive(node.left, sign, out);
+    flattenAdditive(node.right, -sign, out);
+  } else if (node.type === 'unary' && node.op === '-') {
+    flattenAdditive(node.arg, -sign, out);
+  } else if (node.type === 'num' && node.value < 0) {
+    out.push({ sign: -sign, node: { type: 'num', value: -node.value } });
+  } else {
+    out.push({ sign, node });
+  }
+  return out;
+}
+
+function buildAdditiveAst(terms) {
+  if (!terms.length) return { type: 'num', value: 0 };
+  const first = terms[0];
+  let acc = first.sign === 1
+    ? first.node
+    : first.node.type === 'num'
+      ? { type: 'num', value: -first.node.value }
+      : { type: 'unary', op: '-', arg: first.node };
+
+  for (let i = 1; i < terms.length; i++) {
+    acc = {
+      type: 'bin',
+      op: terms[i].sign === 1 ? '+' : '-',
+      left: acc,
+      right: terms[i].node
+    };
+  }
+  return acc;
+}
+
+function flattenMulOnly(node, out = []) {
+  if (node.type === 'bin' && node.op === '*') {
+    flattenMulOnly(node.left, out);
+    flattenMulOnly(node.right, out);
+  } else {
+    out.push(node);
+  }
+  return out;
+}
+
+function flattenMultiplicative(node, inDen = false, out = { num: [], den: [] }) {
+  if (node.type === 'bin' && node.op === '*') {
+    flattenMultiplicative(node.left, inDen, out);
+    flattenMultiplicative(node.right, inDen, out);
+  } else if (node.type === 'bin' && node.op === '/') {
+    flattenMultiplicative(node.left, inDen, out);
+    flattenMultiplicative(node.right, !inDen, out);
+  } else {
+    (inDen ? out.den : out.num).push(node);
+  }
+  return out;
+}
+
+function buildMultiplicativeAst({ num, den }) {
+  const numNode = num.length
+    ? num.reduce((acc, item) => ({ type: 'bin', op: '*', left: acc, right: item }))
+    : { type: 'num', value: 1 };
+  if (!den.length) return numNode;
+  const denNode = den.reduce((acc, item) => ({ type: 'bin', op: '*', left: acc, right: item }));
+  return { type: 'bin', op: '/', left: numNode, right: denNode };
+}
+
+function astEqual(a, b) {
+  if (!a || !b) return false;
+  if (a.type === 'num' && b.type === 'num') {
+    return Math.abs(a.value - b.value) < 1e-9;
+  }
+  if (a.type === 'var' && b.type === 'var') return true;
+  if (a.type === 'unary' && b.type === 'unary') {
+    return a.op === b.op && astEqual(a.arg, b.arg);
+  }
+  if (a.type === 'postfix' && b.type === 'postfix') {
+    return a.op === b.op && astEqual(a.arg, b.arg);
+  }
+  if (a.type === 'func' && b.type === 'func') {
+    return a.name === b.name && astEqual(a.arg, b.arg);
+  }
+  if (
+    (a.type === 'bin' && (a.op === '+' || a.op === '-')) ||
+    (b.type === 'bin' && (b.op === '+' || b.op === '-'))
+  ) {
+    const termsA = flattenAdditive(a);
+    const termsB = flattenAdditive(b);
+    if (termsA.length !== termsB.length) return false;
+    const used = new Array(termsB.length).fill(false);
+    for (const tA of termsA) {
+      const idx = termsB.findIndex(
+        (tB, j) => !used[j] && tA.sign === tB.sign && astEqual(tA.node, tB.node)
+      );
+      if (idx === -1) return false;
+      used[idx] = true;
+    }
+    return true;
+  }
+  if (a.type === 'bin' && b.type === 'bin' && a.op === '*' && b.op === '*') {
+    const facA = flattenMulOnly(a);
+    const facB = flattenMulOnly(b);
+    if (facA.length !== facB.length) return false;
+    const used = new Array(facB.length).fill(false);
+    for (const fA of facA) {
+      const idx = facB.findIndex((fB, j) => !used[j] && astEqual(fA, fB));
+      if (idx === -1) return false;
+      used[idx] = true;
+    }
+    return true;
+  }
+  if (a.type === 'bin' && b.type === 'bin' && a.op === b.op) {
+    return astEqual(a.left, b.left) && astEqual(a.right, b.right);
+  }
+  return false;
+}
+
+function sameNodeOrConstVal(a, b) {
+  if (astEqual(a, b)) return true;
+  if (!nodeHasVar(a) && !nodeHasVar(b)) {
+    const va = evalAst(a, 0);
+    const vb = evalAst(b, 0);
+    return Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-9;
+  }
+  return false;
+}
+
+function stripNoOpPadding(node) {
+  if (!node) return node;
+
+  if (node.type === 'unary') {
+    const arg = stripNoOpPadding(node.arg);
+    if (node.op === '-') {
+      if (arg.type === 'num') return { type: 'num', value: -arg.value };
+      if (arg.type === 'unary' && arg.op === '-') return arg.arg;
+    }
+    return { type: 'unary', op: node.op, arg };
+  }
+
+  if (node.type === 'postfix') {
+    return { type: 'postfix', op: node.op, arg: stripNoOpPadding(node.arg) };
+  }
+
+  if (node.type === 'func') {
+    return { type: 'func', name: node.name, arg: stripNoOpPadding(node.arg) };
+  }
+
+  if (node.type !== 'bin') return node;
+
+  if (node.op === '+' || node.op === '-') {
+    const terms = flattenAdditive(node).map((t) => ({
+      sign: t.sign,
+      node: stripNoOpPadding(t.node)
+    }));
+
+    // Drop constant zero terms (e.g. + 0, + sin(0), + log(1), + 0*sin(x))
+    const filtered = terms.filter((t) => !isConstValue(t.node, 0));
+
+    // Cancel opposite pairs (e.g. + sin(9) - sin(9), + sin(x) - sin(x))
+    const kept = [];
+    for (const t of filtered) {
+      const oppIdx = kept.findIndex(
+        (k) => k.sign === -t.sign && sameNodeOrConstVal(k.node, t.node)
+      );
+      if (oppIdx !== -1) {
+        kept.splice(oppIdx, 1);
+      } else {
+        kept.push(t);
+      }
+    }
+
+    return buildAdditiveAst(kept);
+  }
+
+  if (node.op === '*' || node.op === '/') {
+    const { num, den } = flattenMultiplicative(node);
+    const cleanNum = num.map(stripNoOpPadding);
+    const cleanDen = den.map(stripNoOpPadding);
+
+    // Anything multiplied by constant 0 becomes 0
+    if (cleanNum.some((f) => isConstValue(f, 0))) {
+      return { type: 'num', value: 0 };
+    }
+
+    // Drop unit factors (* 1, * cos(0), * 1!, / 1)
+    const keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
+    const keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
+
+    // Cancel matching numerator and denominator factors (e.g. x * sin(x) / sin(x))
+    for (let i = keptNum.length - 1; i >= 0; i--) {
+      const dIdx = keptDen.findIndex(
+        (d) => !isConstValue(d, 0) && sameNodeOrConstVal(keptNum[i], d)
+      );
+      if (dIdx !== -1) {
+        keptNum.splice(i, 1);
+        keptDen.splice(dIdx, 1);
+      }
+    }
+
+    return buildMultiplicativeAst({ num: keptNum, den: keptDen });
+  }
+
+  if (node.op === '^') {
+    const left = stripNoOpPadding(node.left);
+    const right = stripNoOpPadding(node.right);
+    if (isConstValue(right, 1)) return left;
+    return { type: 'bin', op: '^', left, right };
+  }
+
+  return node;
+}
+
+function cancelSharedSideTerms(lhs, rhs) {
+  let a = lhs;
+  let b = rhs;
+
+  // Cancel identical/equal additive terms appearing on both sides
+  const termsA = flattenAdditive(a);
+  const termsB = flattenAdditive(b);
+  let changedAdd = false;
+  for (let i = termsA.length - 1; i >= 0; i--) {
+    const j = termsB.findIndex(
+      (tB) => tB.sign === termsA[i].sign && sameNodeOrConstVal(termsA[i].node, tB.node)
+    );
+    if (j !== -1) {
+      termsA.splice(i, 1);
+      termsB.splice(j, 1);
+      changedAdd = true;
+    }
+  }
+  if (changedAdd) {
+    a = buildAdditiveAst(termsA);
+    b = buildAdditiveAst(termsB);
+  }
+
+  // Peel matching leading minus signs (-A = -B -> A = B)
+  if (a.type === 'unary' && a.op === '-' && b.type === 'unary' && b.op === '-') {
+    a = a.arg;
+    b = b.arg;
+  }
+
+  // Cancel identical/equal nonzero multiplicative or divisor factors on both sides
+  if (
+    (a.type === 'bin' && (a.op === '*' || a.op === '/')) ||
+    (b.type === 'bin' && (b.op === '*' || b.op === '/'))
+  ) {
+    const facA = flattenMultiplicative(a);
+    const facB = flattenMultiplicative(b);
+    let changedMul = false;
+
+    for (let i = facA.num.length - 1; i >= 0; i--) {
+      if (isConstValue(facA.num[i], 0) || isConstValue(facA.num[i], 1)) continue;
+      const j = facB.num.findIndex((f) => sameNodeOrConstVal(facA.num[i], f));
+      if (j !== -1) {
+        facA.num.splice(i, 1);
+        facB.num.splice(j, 1);
+        changedMul = true;
+      }
+    }
+
+    for (let i = facA.den.length - 1; i >= 0; i--) {
+      if (isConstValue(facA.den[i], 0) || isConstValue(facA.den[i], 1)) continue;
+      const j = facB.den.findIndex((f) => sameNodeOrConstVal(facA.den[i], f));
+      if (j !== -1) {
+        facA.den.splice(i, 1);
+        facB.den.splice(j, 1);
+        changedMul = true;
+      }
+    }
+
+    if (changedMul) {
+      a = buildMultiplicativeAst(facA);
+      b = buildMultiplicativeAst(facB);
     }
   }
 
-  const barEl = actionsEl.parentElement;
-  if (barEl) {
-    barEl.classList.add('header-single-row');
-    barEl.appendChild(actionsEl);
+  return [a, b];
+}
+
+function substituteAst(node, target) {
+  if (!node) return node;
+  if (node.type === 'var') return { type: 'num', value: target };
+  if (node.type === 'unary') {
+    const arg = substituteAst(node.arg, target);
+    if (node.op === '-' && arg.type === 'num') return { type: 'num', value: -arg.value };
+    return { type: 'unary', op: node.op, arg };
+  }
+  if (node.type === 'postfix') {
+    return { type: 'postfix', op: node.op, arg: substituteAst(node.arg, target) };
+  }
+  if (node.type === 'func') {
+    return { type: 'func', name: node.name, arg: substituteAst(node.arg, target) };
+  }
+  if (node.type === 'bin') {
+    return {
+      type: 'bin',
+      op: node.op,
+      left: substituteAst(node.left, target),
+      right: substituteAst(node.right, target)
+    };
+  }
+  return node;
+}
+
+function subOrMirror(u, v, target) {
+  const uHasX = nodeHasVar(u);
+  const vHasX = nodeHasVar(v);
+  if (!uHasX && !vHasX) {
+    const vu = evalAst(u, target);
+    const vv = evalAst(v, target);
+    return Number.isFinite(vu) && Number.isFinite(vv) && Math.abs(vu - vv) < 1e-6;
+  }
+  if (uHasX && !vHasX) {
+    return isTrivialMirrorPair(u, v, target);
+  }
+  return false;
+}
+
+function isTrivialMirrorPair(withX, withoutX, target) {
+  if (!nodeHasVar(withX) || nodeHasVar(withoutX)) return false;
+
+  // 1. Direct substitution mirror: replacing x with target produces the other side
+  if (astEqual(substituteAst(withX, target), withoutX)) {
+    return true;
   }
 
-  const btn = document.createElement('button');
-  btn.id = 'sound-toggle-btn';
-  btn.type = 'button';
-  btn.className = 'header-home-btn header-sound-btn';
+  // 2. Matching outer function with equal evaluated argument (e.g. sin(2x) = sin(10), √(2x+1) = √11)
+  if (withX.type === 'func' && withoutX.type === 'func' && withX.name === withoutX.name) {
+    const a = evalAst(withX.arg, target);
+    const b = evalAst(withoutX.arg, target);
+    if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-6) {
+      return true;
+    }
+  }
 
-  const syncLabel = () => {
-    btn.textContent = soundMuted ? '🔇' : '🔊';
-    btn.setAttribute('aria-label', soundMuted ? 'Unmute game sounds' : 'Mute game sounds');
-    btn.title = soundMuted ? 'Sound off' : 'Sound on';
+  // 3. Matching outer factorial (e.g. x! = 5!, (x+1)! = 6!)
+  if (withX.type === 'postfix' && withoutX.type === 'postfix' && withX.op === withoutX.op) {
+    const a = evalAst(withX.arg, target);
+    const b = evalAst(withoutX.arg, target);
+    if (Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-6) {
+      return true;
+    }
+  }
+
+  // 4. Matching outer power with equal base and exponent at x = target (e.g. x^7 = 5^7, (x+1)^7 = 6^7, 2^(x+1) = 2^6)
+  if (withX.type === 'bin' && withoutX.type === 'bin' && withX.op === '^' && withoutX.op === '^') {
+    const baseA = evalAst(withX.left, target);
+    const baseB = evalAst(withoutX.left, target);
+    const expA = evalAst(withX.right, target);
+    const expB = evalAst(withoutX.right, target);
+    if (
+      Number.isFinite(baseA) && Number.isFinite(baseB) && Math.abs(baseA - baseB) < 1e-6 &&
+      Number.isFinite(expA) && Number.isFinite(expB) && Math.abs(expA - expB) < 1e-6
+    ) {
+      return true;
+    }
+  }
+
+  // 5. Term-by-term mirror combinations (e.g. sin(2x) + cos(x) = sin(10) + cos(5))
+  if (withX.type === 'bin' && withoutX.type === 'bin' && withX.op === withoutX.op) {
+    if (withX.op === '-' || withX.op === '/') {
+      return (
+        subOrMirror(withX.left, withoutX.left, target) &&
+        subOrMirror(withX.right, withoutX.right, target)
+      );
+    }
+    if (withX.op === '+' || withX.op === '*') {
+      return (
+        (subOrMirror(withX.left, withoutX.left, target) && subOrMirror(withX.right, withoutX.right, target)) ||
+        (subOrMirror(withX.left, withoutX.right, target) && subOrMirror(withX.right, withoutX.left, target))
+      );
+    }
+  }
+
+  return false;
+}
+
+function isTrivialMirrorEquation(lhs, rhs, target) {
+  const lhsHasX = nodeHasVar(lhs);
+  const rhsHasX = nodeHasVar(rhs);
+
+  // Direct mirror: f(x) = f(target) or f(target) = f(x)
+  if (lhsHasX && !rhsHasX && isTrivialMirrorPair(lhs, rhs, target)) return true;
+  if (rhsHasX && !lhsHasX && isTrivialMirrorPair(rhs, lhs, target)) return true;
+
+  // Zero-difference mirror: f(x) - f(target) = 0 or 0 = f(x) - f(target)
+  const checkZeroDiff = (nonZero) => {
+    const terms = flattenAdditive(nonZero);
+    if (terms.length !== 2 || terms[0].sign === terms[1].sign) return false;
+    const [t0, t1] = terms;
+    return (
+      isTrivialMirrorPair(t0.node, t1.node, target) ||
+      isTrivialMirrorPair(t1.node, t0.node, target)
+    );
   };
+  if (isConstValue(rhs, 0) && checkZeroDiff(lhs)) return true;
+  if (isConstValue(lhs, 0) && checkZeroDiff(rhs)) return true;
 
-  syncLabel();
-  btn.addEventListener('click', () => {
-    soundMuted = !soundMuted;
-    try {
-      localStorage.setItem(SOUND_MUTE_KEY, soundMuted ? '1' : '0');
-    } catch {
-      // Ignore storage errors
-    }
-    syncLabel();
-    if (!soundMuted) {
-      unlockAudio();
-      playTone({ freq: 659.25, type: 'triangle', duration: 0.14, gain: 0.1 });
-    }
-  });
-
-  actionsEl.insertBefore(btn, actionsEl.firstChild);
-}
-
-/* =========================================
-   1. Rarity Escalator Animation Controller
-   ========================================= */
-function cancelRevealAnimation() {
-  for (const id of state.revealTimers) {
-    clearTimeout(id);
-  }
-  state.revealTimers = [];
-  state.revealContext = null;
-}
-
-function spawnRevealSparkles(rarity) {
-  const host = document.getElementById('reveal-sparkles');
-  if (!host) return;
-  const count = rarity === 'mathillion' ? 18 : rarity === 'epic' ? 12 : rarity === 'rare' ? 7 : 0;
-  if (!count) return;
-
-  const palette = {
-    rare: ['#2563eb', '#60a5fa', '#93c5fd'],
-    epic: ['#9333ea', '#c084fc', '#e879f9'],
-    mathillion: ['#d97706', '#f59e0b', '#fbbf24', '#dc143c']
-  }[rarity] || ['#f59e0b'];
-
-  let html = '';
-  for (let i = 0; i < count; i++) {
-    const angle = (360 / count) * i + Math.random() * 14;
-    const dist = 36 + Math.random() * 54;
-    const tx = Math.cos((angle * Math.PI) / 180) * dist;
-    const ty = Math.sin((angle * Math.PI) / 180) * dist * 0.65;
-    const color = palette[i % palette.length];
-    const delay = (Math.random() * 0.12).toFixed(2);
-    html += `<span class="reveal-spark" style="--tx:${tx.toFixed(1)}px; --ty:${ty.toFixed(1)}px; --c:${color}; animation-delay:${delay}s;"></span>`;
-  }
-  host.innerHTML = html;
-}
-
-function finalizeReveal({ result, autoSubmitted }) {
-  cancelRevealAnimation();
-
-  const boxEl = document.getElementById('reveal-box');
-  const ptsEl = document.getElementById('reveal-pts');
-  const buzzerEl = document.getElementById('reveal-buzzer');
-  const footerEl = document.getElementById('reveal-footer');
-  const hintEl = document.getElementById('escalator-hint');
-  const wrapEl = document.getElementById('escalator-wrap');
-
-  const targetIdx = ESCALATOR_ORDER.indexOf(result.rarity);
-
-  if (wrapEl && targetIdx >= 0) {
-    wrapEl.removeAttribute('data-action');
-    wrapEl.removeAttribute('tabindex');
-    wrapEl.classList.add('is-done');
-
-    wrapEl.querySelectorAll('.escalator-rung').forEach((el) => {
-      const idx = ESCALATOR_ORDER.indexOf(el.dataset.rung);
-      el.classList.remove('is-climbing', 'is-passed', 'is-landed');
-      if (idx < targetIdx) {
-        el.classList.add('is-passed');
-      } else if (idx === targetIdx) {
-        el.classList.add('is-landed');
-      }
-    });
-  }
-
-  if (hintEl) hintEl.remove();
-
-  if (boxEl) {
-    boxEl.classList.remove('is-climbing');
-    boxEl.classList.add(`landed-${result.rarity}`);
-  }
-
-  if (ptsEl) {
-    ptsEl.textContent = `+${result.points} pts`;
-    ptsEl.classList.remove('is-pop');
-    void ptsEl.offsetWidth;
-    ptsEl.classList.add('is-pop');
-  }
-
-  if (buzzerEl && autoSubmitted) {
-    buzzerEl.style.display = 'inline-block';
-  }
-
-  if (footerEl) {
-    footerEl.classList.remove('is-pending');
-  }
-
-  spawnRevealSparkles(result.rarity);
-  playGameShowLand(result.rarity);
-}
-
-function startEscalatorReveal({ result, autoSubmitted }) {
-  cancelRevealAnimation();
-
-  if (result.points <= 0 || result.rarity === 'miss') {
-    playGameShowMiss();
-    return;
-  }
-
-  const targetIdx = ESCALATOR_ORDER.indexOf(result.rarity);
-  if (targetIdx < 0) {
-    finalizeReveal({ result, autoSubmitted });
-    return;
-  }
-
-  state.revealContext = { result, autoSubmitted };
-
-  let elapsed = 0;
-
-  for (let step = 0; step <= targetIdx; step++) {
-    const stepDelay = ULTRA_DRAMATIC_DELAYS[step] ?? 450;
-
-    if (step === targetIdx && targetIdx >= 3) {
-      const tensionTimer = setTimeout(() => {
-        if (!state.revealContext) return;
-        playGameShowTension(targetIdx);
-      }, elapsed + 120);
-      state.revealTimers.push(tensionTimer);
-    }
-
-    elapsed += stepDelay;
-
-    const stepTimer = setTimeout(() => {
-      if (!state.revealContext) return;
-
-      if (step === targetIdx) {
-        finalizeReveal({ result, autoSubmitted });
-        return;
-      }
-
-      const wrapEl = document.getElementById('escalator-wrap');
-      const ptsEl = document.getElementById('reveal-pts');
-      if (wrapEl) {
-        wrapEl.querySelectorAll('.escalator-rung').forEach((el) => {
-          const idx = ESCALATOR_ORDER.indexOf(el.dataset.rung);
-          el.classList.remove('is-climbing', 'is-passed');
-          if (idx < step) el.classList.add('is-passed');
-          else if (idx === step) el.classList.add('is-climbing');
-        });
-      }
-      if (ptsEl) {
-        ptsEl.textContent = `+${ESCALATOR_POINTS[step]} pts`;
-      }
-      playGameShowStep(step);
-    }, elapsed);
-
-    state.revealTimers.push(stepTimer);
-  }
-}
-
-/* =========================================
-   2. Daily Schedule & 16-of-37 Grid Dealer
-   ========================================= */
-function getLiveDays() {
-  const todayKey = getTodayKey();
-  const sorted = [...state.days].sort((a, b) => a.day - b.day);
-  const released = sorted.filter((d) => !d.date || d.date <= todayKey);
-  return released.length ? released : sorted;
-}
-
-function getTodayDay() {
-  const live = getLiveDays();
-  return live[live.length - 1] || null;
-}
-
-function dealGridHuntTiles(question) {
-  const pool = question.tiles || [];
-  const byRarity = {
-    common: [],
-    uncommon: [],
-    rare: [],
-    epic: [],
-    mathillion: [],
-    miss: []
+  // Unit-ratio mirror: f(x) / f(target) = 1 or 1 = f(x) / f(target)
+  const checkUnitRatio = (nonOne) => {
+    if (nonOne.type !== 'bin' || nonOne.op !== '/') return false;
+    return (
+      isTrivialMirrorPair(nonOne.left, nonOne.right, target) ||
+      isTrivialMirrorPair(nonOne.right, nonOne.left, target)
+    );
   };
+  if (isConstValue(rhs, 1) && checkUnitRatio(lhs)) return true;
+  if (isConstValue(lhs, 1) && checkUnitRatio(rhs)) return true;
 
-  for (const tile of pool) {
-    if (byRarity[tile.rarity]) {
-      byRarity[tile.rarity].push(tile);
+  return false;
+}
+
+function unwrapOnce(a, b, target) {
+  if (!nodeHasVar(a) && !nodeHasVar(b)) return null;
+
+  if (a.type === 'func' && b.type === 'func' && a.name === b.name) {
+    const va = evalAst(a.arg, target);
+    const vb = evalAst(b.arg, target);
+    if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-6) {
+      return [a.arg, b.arg];
     }
   }
 
-  const dealt = [];
-  const used = new Set();
-
-  for (const [rarity, count] of Object.entries(GRID_DEAL_QUOTA)) {
-    const picked = shuffle(byRarity[rarity]).slice(0, count);
-    for (const tile of picked) {
-      dealt.push(tile);
-      used.add(tile);
+  if (a.type === 'postfix' && b.type === 'postfix' && a.op === b.op) {
+    const va = evalAst(a.arg, target);
+    const vb = evalAst(b.arg, target);
+    if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) < 1e-6) {
+      return [a.arg, b.arg];
     }
   }
 
-  if (dealt.length < 16) {
-    const leftovers = shuffle(pool.filter((t) => !used.has(t)));
-    dealt.push(...leftovers.slice(0, 16 - dealt.length));
-  }
+  if (a.type === 'bin' && b.type === 'bin' && a.op === '^' && b.op === '^') {
+    const baseA = evalAst(a.left, target);
+    const baseB = evalAst(b.left, target);
+    const expA = evalAst(a.right, target);
+    const expB = evalAst(b.right, target);
+    const basesEqual = Number.isFinite(baseA) && Number.isFinite(baseB) && Math.abs(baseA - baseB) < 1e-6;
+    const expsEqual = Number.isFinite(expA) && Number.isFinite(expB) && Math.abs(expA - expB) < 1e-6;
 
-  return shuffle(dealt);
-}
-
-/* =========================================
-   3. Natural-Display Math Keypad Engine
-   ========================================= */
-function resetCalculator() {
-  state.calcRoot = [];
-  state.calcCursor = { list: state.calcRoot, index: 0 };
-}
-
-function insertCalcNode(node) {
-  const { list, index } = state.calcCursor;
-  list.splice(index, 0, node);
-  state.calcCursor.index = index + 1;
-}
-
-function findParentSlot(nodes, targetList) {
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    if (node.type === 'frac') {
-      if (node.num === targetList) return { parentList: nodes, nodeIndex: i, slotName: 'num' };
-      if (node.den === targetList) return { parentList: nodes, nodeIndex: i, slotName: 'den' };
-      const nested = findParentSlot(node.num, targetList) || findParentSlot(node.den, targetList);
-      if (nested) return nested;
-    } else if (node.body) {
-      if (node.body === targetList) return { parentList: nodes, nodeIndex: i, slotName: 'body' };
-      const nested = findParentSlot(node.body, targetList);
-      if (nested) return nested;
+    if (basesEqual && expsEqual) {
+      if (!nodeHasVar(a.right) && !nodeHasVar(b.right)) {
+        return [a.left, b.left];
+      }
+      if (!nodeHasVar(a.left) && !nodeHasVar(b.left)) {
+        return [a.right, b.right];
+      }
     }
   }
+
   return null;
 }
 
-function moveCursorLeft() {
-  const { list, index } = state.calcCursor;
-  if (index > 0) {
-    const prev = list[index - 1];
-    if (prev.type === 'frac') {
-      state.calcCursor = { list: prev.den, index: prev.den.length };
-    } else if (prev.body) {
-      state.calcCursor = { list: prev.body, index: prev.body.length };
-    } else {
-      state.calcCursor.index -= 1;
+function normalizeEquationSides(lhs, rhs, target) {
+  let a = lhs;
+  let b = rhs;
+
+  for (let pass = 0; pass < 8; pass++) {
+    a = stripNoOpPadding(a);
+    b = stripNoOpPadding(b);
+    [a, b] = cancelSharedSideTerms(a, b);
+
+    const unwrapZeroDiff = (nonZero) => {
+      const terms = flattenAdditive(nonZero);
+      if (terms.length !== 2 || terms[0].sign === terms[1].sign) return null;
+      const [t0, t1] = cancelSharedSideTerms(terms[0].node, terms[1].node);
+      return unwrapOnce(t0, t1, target);
+    };
+    if (isConstValue(b, 0)) {
+      const next = unwrapZeroDiff(a);
+      if (next) { [a, b] = next; continue; }
     }
-    return;
+    if (isConstValue(a, 0)) {
+      const next = unwrapZeroDiff(b);
+      if (next) { [a, b] = next; continue; }
+    }
+
+    const unwrapUnitRatio = (nonOne) => {
+      if (nonOne.type !== 'bin' || nonOne.op !== '/') return null;
+      const [num, den] = cancelSharedSideTerms(nonOne.left, nonOne.right);
+      return unwrapOnce(num, den, target);
+    };
+    if (isConstValue(b, 1)) {
+      const next = unwrapUnitRatio(a);
+      if (next) { [a, b] = next; continue; }
+    }
+    if (isConstValue(a, 1)) {
+      const next = unwrapUnitRatio(b);
+      if (next) { [a, b] = next; continue; }
+    }
+
+    const unwrapped = unwrapOnce(a, b, target);
+    if (unwrapped) {
+      [a, b] = unwrapped;
+      continue;
+    }
+
+    break;
   }
 
-  const parent = findParentSlot(state.calcRoot, list);
-  if (!parent) return;
-  if (parent.slotName === 'den') {
-    const fracNode = parent.parentList[parent.nodeIndex];
-    state.calcCursor = { list: fracNode.num, index: fracNode.num.length };
-  } else {
-    state.calcCursor = { list: parent.parentList, index: parent.nodeIndex };
-  }
+  return [a, b];
 }
 
-function moveCursorRight() {
-  const { list, index } = state.calcCursor;
-  if (index < list.length) {
-    const next = list[index];
-    if (next.type === 'frac') {
-      state.calcCursor = { list: next.num, index: 0 };
-    } else if (next.body) {
-      state.calcCursor = { list: next.body, index: 0 };
-    } else {
-      state.calcCursor.index += 1;
-    }
-    return;
+function getAstPrec(node) {
+  if (!node) return 6;
+  if (node.type === 'bin') {
+    if (node.op === '+' || node.op === '-') return 1;
+    if (node.op === '*' || node.op === '/') return 2;
+    if (node.op === '^') return 4;
   }
-
-  const parent = findParentSlot(state.calcRoot, list);
-  if (!parent) return;
-  if (parent.slotName === 'num') {
-    const fracNode = parent.parentList[parent.nodeIndex];
-    state.calcCursor = { list: fracNode.den, index: 0 };
-  } else {
-    state.calcCursor = { list: parent.parentList, index: parent.nodeIndex + 1 };
-  }
+  if (node.type === 'unary') return 3;
+  if (node.type === 'postfix') return 5;
+  return 6;
 }
 
-function handleCalcBackspace() {
-  const { list, index } = state.calcCursor;
-  if (index > 0) {
-    const prev = list[index - 1];
-    if (prev.type === 'frac') {
-      if (prev.num.length === 0 && prev.den.length === 0) {
-        list.splice(index - 1, 1);
-        state.calcCursor.index -= 1;
-      } else {
-        state.calcCursor = { list: prev.den, index: prev.den.length };
-      }
-    } else if (prev.body) {
-      if (prev.body.length === 0) {
-        list.splice(index - 1, 1);
-        state.calcCursor.index -= 1;
-      } else {
-        state.calcCursor = { list: prev.body, index: prev.body.length };
-      }
-    } else {
-      list.splice(index - 1, 1);
-      state.calcCursor.index -= 1;
+function astToString(node) {
+  if (!node) return '';
+  switch (node.type) {
+    case 'num':
+      return String(node.value);
+    case 'var':
+      return 'x';
+    case 'unary': {
+      const inner = astToString(node.arg);
+      return getAstPrec(node.arg) < 3 ? `-(${inner})` : `-${inner}`;
     }
-    return;
-  }
-
-  const parent = findParentSlot(state.calcRoot, list);
-  if (!parent) return;
-  const node = parent.parentList[parent.nodeIndex];
-
-  if (node.type === 'frac') {
-    if (parent.slotName === 'den') {
-      state.calcCursor = { list: node.num, index: node.num.length };
-    } else {
-      const merged = [...node.num, ...node.den];
-      parent.parentList.splice(parent.nodeIndex, 1, ...merged);
-      state.calcCursor = { list: parent.parentList, index: parent.nodeIndex };
+    case 'postfix': {
+      const inner = astToString(node.arg);
+      return getAstPrec(node.arg) < 5 ? `(${inner})!` : `${inner}!`;
     }
-  } else if (node.body) {
-    parent.parentList.splice(parent.nodeIndex, 1, ...node.body);
-    state.calcCursor = { list: parent.parentList, index: parent.nodeIndex };
-  }
-}
-
-function handleKeypadPress(key) {
-  if (state.locked) return;
-
-  if (key === 'C') {
-    resetCalculator();
-  } else if (key === '⌫') {
-    handleCalcBackspace();
-  } else if (key === 'left') {
-    moveCursorLeft();
-  } else if (key === 'right') {
-    moveCursorRight();
-  } else if (key === 'frac') {
-    const { list, index } = state.calcCursor;
-    let start = index;
-    while (start > 0) {
-      const tok = list[start - 1];
-      if (tok.type === 'tok' && ['+', '−', '×', '÷', '=', '('].includes(tok.val)) break;
-      start -= 1;
+    case 'func':
+      return `${node.name}(${astToString(node.arg)})`;
+    case 'bin': {
+      const p = getAstPrec(node);
+      const lp = getAstPrec(node.left);
+      const rp = getAstPrec(node.right);
+      const needLeftParens =
+        node.op === '^'
+          ? lp <= p || (node.left.type === 'num' && node.left.value < 0)
+          : lp < p;
+      const needRightParens =
+        node.op === '-' || node.op === '/'
+          ? rp <= p
+          : node.op === '^'
+            ? rp < p || (node.right.type === 'num' && node.right.value < 0)
+            : rp < p;
+      const lStr = needLeftParens ? `(${astToString(node.left)})` : astToString(node.left);
+      const rStr = needRightParens ? `(${astToString(node.right)})` : astToString(node.right);
+      return `${lStr}${node.op}${rStr}`;
     }
-    const numNodes = list.splice(start, index - start);
-    const fracNode = { type: 'frac', num: numNodes, den: [] };
-    list.splice(start, 0, fracNode);
-    state.calcCursor = { list: numNodes.length ? fracNode.den : fracNode.num, index: 0 };
-  } else if (key === 'sq') {
-    const powNode = { type: 'pow', body: [{ type: 'tok', val: '2' }] };
-    insertCalcNode(powNode);
-  } else if (key === 'pow') {
-    const powNode = { type: 'pow', body: [] };
-    insertCalcNode(powNode);
-    state.calcCursor = { list: powNode.body, index: 0 };
-  } else if (key === 'sqrt' || key === 'cbrt' || key === 'abs') {
-    const boxNode = { type: key, body: [] };
-    insertCalcNode(boxNode);
-    state.calcCursor = { list: boxNode.body, index: 0 };
-  } else if (['sin', 'cos', 'tan', 'log', 'ln'].includes(key)) {
-    insertCalcNode({ type: 'tok', val: `${key}(` });
-  } else {
-    insertCalcNode({ type: 'tok', val: key });
-  }
-
-  updateEquationDisplay();
-}
-
-function renderCalcListHtml(list) {
-  const isCursorHere = state.calcCursor.list === list;
-  let html = '';
-
-  if (list.length === 0 && !isCursorHere) {
-    return '<span class="math-slot"></span>';
-  }
-
-  for (let i = 0; i <= list.length; i++) {
-    if (isCursorHere && state.calcCursor.index === i) {
-      html += '<span class="math-cursor"></span>';
-    }
-    if (i === list.length) break;
-
-    const node = list[i];
-    if (node.type === 'tok') {
-      html += node.val === 'x'
-        ? '<var class="math-var">x</var>'
-        : escapeHtml(node.val);
-    } else if (node.type === 'frac') {
-      html += `<span class="math-frac"><span class="math-num">${renderCalcListHtml(node.num)}</span><span class="math-den">${renderCalcListHtml(node.den)}</span></span>`;
-    } else if (node.type === 'pow') {
-      html += `<sup>${renderCalcListHtml(node.body)}</sup>`;
-    } else if (node.type === 'sqrt') {
-      html += `<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">${renderCalcListHtml(node.body)}</span></span>`;
-    } else if (node.type === 'cbrt') {
-      html += `<span class="math-sqrt"><span class="math-root-idx">3</span><span class="math-rad-sign">√</span><span class="math-radicand">${renderCalcListHtml(node.body)}</span></span>`;
-    } else if (node.type === 'abs') {
-      html += `|${renderCalcListHtml(node.body)}|`;
-    }
-  }
-
-  return html;
-}
-
-function isSimpleAtom(str) {
-  return /^[0-9a-zA-Z.]+$/.test(str);
-}
-
-function serializeCalcList(list, forDisplay = false) {
-  return list
-    .map((node) => {
-      if (node.type === 'tok') return node.val;
-      if (node.type === 'frac') {
-        const n = serializeCalcList(node.num, forDisplay);
-        const d = serializeCalcList(node.den, forDisplay);
-        if (isSimpleAtom(n) && isSimpleAtom(d)) {
-          return `${n}/${d}`;
-        }
-        return forDisplay ? `(${n})/(${d})` : `((${n})/(${d}))`;
-      }
-      if (node.type === 'pow') {
-        const b = serializeCalcList(node.body, forDisplay);
-        return isSimpleAtom(b) ? `^${b}` : `^(${b})`;
-      }
-      if (node.type === 'sqrt') {
-        return `√(${serializeCalcList(node.body, forDisplay)})`;
-      }
-      if (node.type === 'cbrt') {
-        return `∛(${serializeCalcList(node.body, forDisplay)})`;
-      }
-      if (node.type === 'abs') {
-        return `abs(${serializeCalcList(node.body, forDisplay)})`;
-      }
+    default:
       return '';
-    })
-    .join('');
-}
-
-function renderStaticCalcHtml(list) {
-  return list
-    .map((node) => {
-      if (node.type === 'tok') {
-        return node.val === 'x' ? '<var class="math-var">x</var>' : escapeHtml(node.val);
-      }
-      if (node.type === 'frac') {
-        return `<span class="math-frac"><span class="math-num">${renderStaticCalcHtml(node.num)}</span><span class="math-den">${renderStaticCalcHtml(node.den)}</span></span>`;
-      }
-      if (node.type === 'pow') {
-        return `<sup>${renderStaticCalcHtml(node.body)}</sup>`;
-      }
-      if (node.type === 'sqrt') {
-        return `<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">${renderStaticCalcHtml(node.body)}</span></span>`;
-      }
-      if (node.type === 'cbrt') {
-        return `<span class="math-sqrt"><span class="math-root-idx">3</span><span class="math-rad-sign">√</span><span class="math-radicand">${renderStaticCalcHtml(node.body)}</span></span>`;
-      }
-      if (node.type === 'abs') {
-        return `|${renderStaticCalcHtml(node.body)}|`;
-      }
-      return '';
-    })
-    .join('');
-}
-
-function updateEquationDisplay() {
-  const displayEl = document.getElementById('math-display');
-  if (!displayEl) return;
-
-  if (state.calcRoot.length === 0) {
-    displayEl.textContent = displayEl.dataset.emptyLabel || 'Enter your answer…';
-    displayEl.classList.add('is-empty');
-  } else {
-    displayEl.innerHTML = renderCalcListHtml(state.calcRoot);
-    displayEl.classList.remove('is-empty');
   }
+}
+
+function normalizeEquationString(raw) {
+  return String(raw ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/²/g, '^2')
+    .replace(/³/g, '^3')
+    .replace(/⁴/g, '^4')
+    .replace(/°/g, '');
+}
+
+function sideDependsOnX(sideAst) {
+  const vals = [-2.5, 1.2, 3.7, 8.4]
+    .map((v) => evalAst(sideAst, v))
+    .filter(Number.isFinite);
+  if (vals.length < 2) return false;
+  return Math.max(...vals) - Math.min(...vals) > 1e-6;
+}
+
+function isLinearFunction(fn) {
+  const pts = [-2.3, 0.7, 3.1, 7.9]
+    .map((x) => ({ x, y: fn(x) }))
+    .filter((p) => Number.isFinite(p.y));
+  if (pts.length < 3) return false;
+  const slope0 = (pts[1].y - pts[0].y) / (pts[1].x - pts[0].x);
+  for (let i = 2; i < pts.length; i++) {
+    const slope = (pts[i].y - pts[0].y) / (pts[i].x - pts[0].x);
+    if (Math.abs(slope - slope0) > 1e-5) return false;
+  }
+  return true;
+}
+
+function scoreEquation(question, rawInput) {
+  const norm = normalizeEquationString(rawInput);
+  if (!norm.includes('=')) {
+    return { rarity: 'miss', feedback: 'Include an = sign to form an equation.' };
+  }
+
+  const parts = norm.split('=');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    return { rarity: 'miss', feedback: 'Write a valid equation with one = sign.' };
+  }
+
+  const [lhs, rhs] = parts;
+  if (!norm.includes('x')) {
+    return { rarity: 'miss', feedback: 'Your equation must contain the variable x.' };
+  }
+
+  const lhsAst = parseAst(lhs);
+  const rhsAst = parseAst(rhs);
+  if (!lhsAst || !rhsAst) {
+    return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
+  }
+
+  const target = question.targetValue ?? 5;
+  const lhsTarget = evalAst(lhsAst, target);
+  const rhsTarget = evalAst(rhsAst, target);
+
+  if (!Number.isFinite(lhsTarget) || !Number.isFinite(rhsTarget)) {
+    return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
+  }
+  if (Math.abs(lhsTarget - rhsTarget) > 1e-6) {
+    return { rarity: 'miss', feedback: `That equation is not true when x = ${target}.` };
+  }
+
+  const testPoints = [-3.7, -1.3, 0.5, 2.3, 7.1, 11.4].filter((v) => v !== target);
+  let validPts = 0;
+  let equalPts = 0;
+  for (const pt of testPoints) {
+    const lv = evalAst(lhsAst, pt);
+    const rv = evalAst(rhsAst, pt);
+    if (Number.isFinite(lv) && Number.isFinite(rv)) {
+      validPts++;
+      if (Math.abs(lv - rv) < 1e-6) equalPts++;
+    }
+  }
+  if (validPts >= 3 && equalPts === validPts) {
+    return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
+  }
+
+  const simplifiedNorm = norm.replace(/\(([^()]+)\)/g, '$1');
+  const patterns = (question.mathillionPatterns || []).map(normalizeEquationString);
+  if (patterns.includes(norm) || patterns.includes(simplifiedNorm)) {
+    return { rarity: 'mathillion', feedback: 'Exact 3–4–5 Pythagorean triple — One in a Math-illion!' };
+  }
+
+  // Strip padding, cancel shared terms, and unwrap mirrored outer ops
+  // so wrapped equations (e.g. √(2x + 1) = √11) are graded on their inner equation
+  const [cleanLhs, cleanRhs] = normalizeEquationSides(lhsAst, rhsAst, target);
+
+  if (isTrivialMirrorEquation(cleanLhs, cleanRhs, target)) {
+    return { rarity: 'common', feedback: 'Direct substitution or mirror equation.' };
+  }
+
+  const cleanLhsStr = astToString(cleanLhs);
+  const cleanRhsStr = astToString(cleanRhs);
+  const cleanNorm = `${cleanLhsStr}=${cleanRhsStr}`;
+
+  const isTrigOrLogNode = (n) => n.type === 'func' && TRIG_OR_LOG_FUNCS.has(n.name);
+  const isFactorialNode = (n) => n.type === 'postfix' && n.op === '!';
+  const isExpWithXNode = (n) => n.type === 'bin' && n.op === '^' && nodeHasVar(n.right);
+
+  const hasTrigOrLog = astMatches(cleanLhs, isTrigOrLogNode) || astMatches(cleanRhs, isTrigOrLogNode);
+  const hasFactorial = astMatches(cleanLhs, isFactorialNode) || astMatches(cleanRhs, isFactorialNode);
+  const hasExpX = astMatches(cleanLhs, isExpWithXNode) || astMatches(cleanRhs, isExpWithXNode);
+
+  if (hasTrigOrLog || hasFactorial || hasExpX) {
+    return { rarity: 'epic', feedback: 'Advanced scientific, trig, log, or factorial equation.' };
+  }
+
+  const lhsUsesX = sideDependsOnX(cleanLhs);
+  const rhsUsesX = sideDependsOnX(cleanRhs);
+  const hasBracketsWithX = /\([^()]*x[^()]*\)/.test(cleanNorm);
+  const hasDiv = cleanNorm.includes('/');
+  const diffFn = (x) => evalAst(cleanLhs, x) - evalAst(cleanRhs, x);
+
+  if (isLinearFunction(diffFn)) {
+    if (lhsUsesX && rhsUsesX && hasBracketsWithX && hasDiv) {
+      return { rarity: 'epic', feedback: 'Multi-feature linear equation.' };
+    }
+    if ((lhsUsesX && rhsUsesX) || hasBracketsWithX) {
+      return { rarity: 'rare', feedback: 'Linear equation with brackets or unknowns on both sides.' };
+    }
+    const xSideAst = lhsUsesX ? cleanLhs : cleanRhs;
+    const slope = evalAst(xSideAst, 2) - evalAst(xSideAst, 1);
+    const offset = evalAst(xSideAst, 0);
+    if (Math.abs(Math.abs(slope) - 1) < 1e-6 || Math.abs(offset) < 1e-6) {
+      return { rarity: 'common', feedback: 'Direct or one-step linear equation.' };
+    }
+    return { rarity: 'uncommon', feedback: 'Two-step linear equation.' };
+  }
+
+  const isFactorisedProduct = /\)\s*\*?\s*\(/.test(cleanNorm) && !/x\^/.test(cleanNorm);
+  if (isFactorisedProduct) {
+    return { rarity: 'rare', feedback: 'Factorised polynomial equation.' };
+  }
+
+  const xCount = (cleanNorm.match(/x/g) || []).length;
+  const hasXInDenom = /\/(?:\([^)]*x[^)]*\)|[0-9.]*x)/.test(cleanNorm);
+
+  if (hasXInDenom && xCount >= 2) {
+    return { rarity: 'epic', feedback: 'Advanced algebraic fraction equation.' };
+  }
+
+  const rootMatch = cleanNorm.match(/(?:√|∛|sqrt|cbrt)\(([^)]+)\)/);
+  if (rootMatch && rootMatch[1].includes('x')) {
+    const innerAst = parseAst(rootMatch[1]);
+    if (innerAst) {
+      const innerFn = (x) => evalAst(innerAst, x);
+      if (!isLinearFunction(innerFn)) {
+        return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
+      }
+      const a = innerFn(2) - innerFn(1);
+      const b = innerFn(0);
+      if (Math.abs(Math.abs(a) - 1) > 1e-6 && Math.abs(b) > 1e-6) {
+        return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
+      }
+      return { rarity: 'rare', feedback: 'Multi-step root equation.' };
+    }
+  }
+
+  if (/x\^/.test(cleanNorm) && xCount >= 2) {
+    return { rarity: 'epic', feedback: 'Expanded polynomial equation.' };
+  }
+
+  const xSideAst = lhsUsesX ? cleanLhs : cleanRhs;
+  const xSideStr = lhsUsesX ? cleanLhsStr : cleanRhsStr;
+
+  if (hasXInDenom && xCount === 1) {
+    const p2 = evalAst(xSideAst, 2) * 2;
+    const p3 = evalAst(xSideAst, 3) * 3;
+    if (Math.abs(p2 - p3) < 1e-6) {
+      return { rarity: 'uncommon', feedback: 'Single-step reciprocal equation.' };
+    }
+    return { rarity: 'rare', feedback: 'Multi-step reciprocal equation.' };
+  }
+
+  const simplePower = xSideStr.match(/^x\^\(?(\d+(?:\.\d+)?)\)?$/);
+  if (simplePower) {
+    const power = Number(simplePower[1]);
+    return power <= 3
+      ? { rarity: 'uncommon', feedback: 'Single-step square or cube equation.' }
+      : { rarity: 'rare', feedback: 'Higher power equation.' };
+  }
+
+  if (/^(?:√x|∛x|sqrt\(x\)|cbrt\(x\))$/.test(xSideStr)) {
+    return { rarity: 'uncommon', feedback: 'Single-step root equation.' };
+  }
+
+  return { rarity: 'rare', feedback: 'Multi-step power, root, or reciprocal equation.' };
 }
 
 /* =========================================
-   4. Screen Transitions
+   4. Master Answer Scorer
    ========================================= */
-function showHome() {
-  timer.stop();
-  cancelRevealAnimation();
-  const liveDays = getLiveDays();
-  const todayDay = liveDays[liveDays.length - 1];
-  const previousDaysCount = Math.max(0, liveDays.length - 1);
-  const stats = loadStats();
-  const streak = getDisplayStreak(stats, todayDay.day);
-
-  rootEl.innerHTML = renderHome({
-    stats,
-    streak,
-    todayDay,
-    previousDaysCount
-  });
+function buildResult(
+  rarity,
+  rarityMeta,
+  feedback = '',
+  suggestion = null,
+  mathillionNote = '',
+  matchedDisplay = '',
+  ambiguous = false
+) {
+  const meta = rarityMeta[rarity] || rarityMeta.miss;
+  return {
+    rarity,
+    points: meta.points,
+    label: meta.label,
+    css: meta.css,
+    feedback,
+    suggestion,
+    ambiguous,
+    mathillionNote: rarity === 'mathillion' ? mathillionNote : '',
+    matchedDisplay
+  };
 }
 
-function showArchive() {
-  timer.stop();
-  cancelRevealAnimation();
-  const liveDays = getLiveDays();
-  const todayDay = liveDays[liveDays.length - 1];
-  const previousDays = liveDays.slice(0, -1).reverse();
-  const stats = loadStats();
-  const maxRoundScore =
-    (todayDay?.questions.length || 5) * (state.config.rarityMeta.mathillion?.points || 100);
-
-  rootEl.innerHTML = renderArchive({
-    stats,
-    previousDays,
-    maxRoundScore
-  });
-}
-
-function startDay(dayNumber) {
-  unlockAudio();
-  cancelRevealAnimation();
-  const dayEntry = state.days.find((d) => d.day === dayNumber);
-  if (!dayEntry) return;
-
-  const resolvedQuestions = dayEntry.questions
-    .map((id) => state.questionMap.get(id))
-    .filter(Boolean);
-
-  if (!resolvedQuestions.length) return;
-
-  const { attemptNumber } = recordRunStart({
-    day: dayEntry.day,
-    date: dayEntry.date
-  });
-
-  state.activeDay = dayEntry;
-  state.currentAttempt = attemptNumber;
-  state.roundQuestions = resolvedQuestions;
-  state.currentIndex = 0;
-  state.history = [];
-
-  showQuestion();
-}
-
-function showQuestion() {
-  cancelRevealAnimation();
-  const question = state.roundQuestions[state.currentIndex];
-  state.locked = false;
-  state.selectedTileIndex = null;
-  resetCalculator();
-  state.currentTiles = question.type === 'grid_hunt' ? dealGridHuntTiles(question) : [];
-
-  rootEl.innerHTML = renderQuestion({
-    dayNumber: state.activeDay.day,
-    question,
-    index: state.currentIndex,
-    total: state.roundQuestions.length,
-    tiles: state.currentTiles
-  });
-  renderMath(rootEl);
-
-  const pillEl = document.getElementById('timer-pill');
-  const fillEl = document.getElementById('timer-fill');
-
-  timer.start(question.timeLimit, {
-    onTick(tickState) {
-      updateTimerUI(pillEl, fillEl, tickState);
-    },
-    onExpire() {
-      handleSubmission({ timedOut: true });
-    }
-  });
-
-  const inputEl = document.getElementById('answer-input');
-  if (inputEl) {
-    requestAnimationFrame(() => inputEl.focus());
-  }
-}
-
-/* =========================================
-   5. Answer Handling, Single-Tile Grid Reveal & Buzzer Submit
-   ========================================= */
-function selectGridTile(tileIndex) {
-  if (state.locked) return;
-  state.selectedTileIndex = tileIndex;
-
-  rootEl.querySelectorAll('.grid-tile').forEach((btn, idx) => {
-    btn.classList.toggle('is-selected', idx === tileIndex);
-  });
-
-  const submitBtn = document.getElementById('submit-btn');
-  if (submitBtn) {
-    submitBtn.disabled = false;
-  }
-}
-
-function revealSelectedGridTile(selectedIndex) {
-  const tileEls = rootEl.querySelectorAll('.grid-tile');
-  tileEls.forEach((btn, idx) => {
-    btn.disabled = true;
-    if (idx === selectedIndex) {
-      const tile = state.currentTiles[idx];
-      if (!tile) return;
-      btn.classList.add('is-selected', `reveal-${tile.rarity}`);
-    } else {
-      btn.classList.remove('is-selected');
-      btn.classList.add('is-unpicked');
-    }
-  });
-}
-
-function lockStandardInputs() {
-  const inputEl = document.getElementById('answer-input');
-  const submitBtn = document.getElementById('submit-btn');
-  if (inputEl) inputEl.disabled = true;
-  if (submitBtn) submitBtn.disabled = true;
-  rootEl.querySelectorAll('.key-btn').forEach((btn) => {
-    btn.disabled = true;
-  });
-}
-
-function clearInputsForRetry(question) {
-  if (isMathKeypadQuestion(question)) {
-    resetCalculator();
-    updateEquationDisplay();
-    return;
-  }
-  const inputEl = document.getElementById('answer-input');
-  if (inputEl) {
-    inputEl.value = '';
-    inputEl.focus();
-  }
-}
-
-function handleSubmission({ timedOut = false } = {}) {
-  if (state.locked) return;
-  if (!timedOut) unlockAudio();
-
-  const question = state.roundQuestions[state.currentIndex];
-  const usesMathPad = isMathKeypadQuestion(question);
-  let rawInput = null;
-  let answerDisplay = '';
+export function scoreAnswer(question, rawInput, rarityMeta) {
+  const defaultNote = question.mathillionNote || '';
 
   if (question.type === 'grid_hunt') {
-    if (!timedOut && state.selectedTileIndex === null) return;
-    const pickedTile =
-      state.selectedTileIndex !== null ? state.currentTiles[state.selectedTileIndex] : null;
-    rawInput = pickedTile;
-    answerDisplay = pickedTile ? pickedTile.html : '';
-  } else if (usesMathPad) {
-    const expr = serializeCalcList(state.calcRoot, false).trim();
-    if (!timedOut && !expr) return;
-    rawInput = expr;
-    answerDisplay = serializeCalcList(state.calcRoot, true).trim();
-  } else {
-    const inputEl = document.getElementById('answer-input');
-    const val = (inputEl?.value ?? '').trim();
-    if (!timedOut && !val) {
-      inputEl?.focus();
-      return;
-    }
-    rawInput = val;
-    answerDisplay = val;
+    const tile = rawInput;
+    const rarity = tile?.rarity || 'miss';
+    const tileNote = tile?.mathillionNote || defaultNote;
+    return buildResult(rarity, rarityMeta, '', null, tileNote, tile?.html || '');
   }
 
-  const result = scoreAnswer(question, rawInput, state.config.rarityMeta);
-  const feedbackSlot = document.getElementById('feedback-slot');
-  const spellcheckSlot = document.getElementById('spellcheck-slot');
+  const trimmed = String(rawInput ?? '').trim();
+  if (!trimmed) {
+    return buildResult('miss', rarityMeta, 'No answer submitted.');
+  }
 
-  if (!timedOut && question.type !== 'grid_hunt' && result.points === 0) {
-    clearInputsForRetry(question);
+  if (question.type === 'dynamic_eval') {
+    const evalResult = scoreEquation(question, trimmed);
+    return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback, null, defaultNote);
+  }
 
-    if (result.suggestion) {
-      if (feedbackSlot) feedbackSlot.innerHTML = '';
-      if (spellcheckSlot) {
-        spellcheckSlot.innerHTML = renderSpellcheckSuggestion(result.suggestion);
-      }
-    } else {
-      if (spellcheckSlot) spellcheckSlot.innerHTML = '';
-      if (feedbackSlot) {
-        feedbackSlot.innerHTML = renderRetryPrompt({
-          submittedText: answerDisplay,
-          result
-        });
-        renderMath(feedbackSlot);
+  const norm = normalizeInput(trimmed, question.inputMode);
+
+  for (const tierKey of TIER_ORDER) {
+    const list = question.tiers?.[tierKey] || [];
+    const matched = list.find((ans) => normalizeInput(ans, question.inputMode) === norm);
+    if (matched !== undefined) {
+      return buildResult(tierKey, rarityMeta, '', null, defaultNote, matched);
+    }
+  }
+
+  if (question.aliases) {
+    for (const [alias, tierKey] of Object.entries(question.aliases)) {
+      if (normalizeInput(alias, question.inputMode) === norm) {
+        return buildResult(tierKey, rarityMeta, '', null, defaultNote);
       }
     }
-    return;
   }
 
-  state.locked = true;
-  timer.stop();
-
-  if (spellcheckSlot) spellcheckSlot.innerHTML = '';
-
-  if (question.type === 'grid_hunt') {
-    const submitBtn = document.getElementById('submit-btn');
-    if (submitBtn) submitBtn.disabled = true;
-    revealSelectedGridTile(state.selectedTileIndex);
-  } else {
-    if (usesMathPad) {
-      const displayEl = document.getElementById('math-display');
-      if (displayEl && state.calcRoot.length > 0) {
-        displayEl.innerHTML = renderStaticCalcHtml(state.calcRoot);
-      }
-    }
-    lockStandardInputs();
+  if (question.epicRule && checkEpicRule(question.epicRule, norm)) {
+    return buildResult('epic', rarityMeta);
   }
 
-  const acceptedAtBuzzer = timedOut && result.points > 0;
-  const finalTimedOut = timedOut && !acceptedAtBuzzer;
-
-  const savedDisplay = result.matchedDisplay || answerDisplay;
-  let isNewDiscovery = false;
-  if (result.points > 0 && result.rarity !== 'miss' && savedDisplay) {
-    const discovery = recordFoundAnswer({
-      questionId: question.id,
-      rarity: result.rarity,
-      answerDisplay: savedDisplay
-    });
-    isNewDiscovery = discovery.isNewDiscovery;
+  if (isAmbiguousAnswer(question, norm)) {
+    return buildResult('miss', rarityMeta, 'Be more specific.', null, '', '', true);
   }
 
-  state.history.push({
-    question,
-    answerDisplay: savedDisplay || answerDisplay,
-    result,
-    timedOut: finalTimedOut,
-    isNewDiscovery
-  });
-
-  if (feedbackSlot) {
-    feedbackSlot.innerHTML = renderFeedback({
-      question,
-      result,
-      isLast: state.currentIndex === state.roundQuestions.length - 1,
-      timedOut: finalTimedOut,
-      autoSubmitted: acceptedAtBuzzer
-    });
-    renderMath(feedbackSlot);
-
-    startEscalatorReveal({
-      result,
-      autoSubmitted: acceptedAtBuzzer
-    });
-
-    requestAnimationFrame(() => {
-      feedbackSlot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    });
-  }
-}
-
-function applySpellingSuggestion(suggestion) {
-  if (state.locked) return;
-  const inputEl = document.getElementById('answer-input');
-  if (inputEl) {
-    inputEl.value = suggestion;
-    inputEl.focus();
-    inputEl.setSelectionRange(suggestion.length, suggestion.length);
-  }
-  const spellcheckSlot = document.getElementById('spellcheck-slot');
-  if (spellcheckSlot) spellcheckSlot.innerHTML = '';
-
-  const feedbackSlot = document.getElementById('feedback-slot');
-  if (feedbackSlot) feedbackSlot.innerHTML = '';
-}
-
-function advanceRound() {
-  cancelRevealAnimation();
-
-  if (state.currentIndex + 1 < state.roundQuestions.length) {
-    state.currentIndex += 1;
-    showQuestion();
-    return;
-  }
-
-  const totalScore = state.history.reduce((sum, item) => sum + item.result.points, 0);
-  const mathillionsInRound = state.history.filter((item) => item.result.rarity === 'mathillion').length;
-  const todayDay = getTodayDay();
-  const isToday = Boolean(todayDay && state.activeDay.day === todayDay.day);
-
-  const { stats, dayRecord, isNewBest } = recordRunComplete({
-    day: state.activeDay.day,
-    date: state.activeDay.date,
-    score: totalScore,
-    mathillionsInRound,
-    attemptNumber: state.currentAttempt,
-    isToday
-  });
-
-  rootEl.innerHTML = renderSummary({
-    dayEntry: state.activeDay,
-    isToday,
-    history: state.history,
-    totalScore,
-    dayRecord,
-    isNewBest,
-    foundAnswers: stats.foundAnswers || {},
-    rarityMeta: state.config.rarityMeta
-  });
-  renderMath(rootEl);
+  const suggestion = findSpellingSuggestion(question, norm);
+  return buildResult(
+    'miss',
+    rarityMeta,
+    'Not in the accepted answer bank.',
+    suggestion
+  );
 }
 
 /* =========================================
-   6. Root Event Delegation & Bootstrap
+   5. Per-Day Stats, Streaks & Found Answers
    ========================================= */
-rootEl.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-action]');
-  if (!target) return;
-
-  unlockAudio();
-  const action = target.dataset.action;
-
-  switch (action) {
-    case 'reload':
-      init();
-      break;
-    case 'open-archive':
-      showArchive();
-      break;
-    case 'play-day':
-      startDay(Number(target.dataset.day));
-      break;
-    case 'go-home':
-      showHome();
-      break;
-    case 'select-tile':
-      selectGridTile(Number(target.dataset.index));
-      break;
-    case 'key-press':
-      handleKeypadPress(target.dataset.key);
-      break;
-    case 'apply-suggestion':
-      applySpellingSuggestion(target.dataset.suggestion);
-      break;
-    case 'submit-answer':
-      handleSubmission();
-      break;
-    case 'skip-reveal':
-      if (state.revealContext) {
-        finalizeReveal(state.revealContext);
-      }
-      break;
-    case 'next-question':
-      advanceRound();
-      break;
-  }
-});
-
-rootEl.addEventListener('keydown', (event) => {
-  if (event.key !== 'Enter' && event.key !== ' ') return;
-  const target = event.target.closest('[data-action="skip-reveal"]');
-  if (target && state.revealContext) {
-    event.preventDefault();
-    finalizeReveal(state.revealContext);
-  }
-});
-
-rootEl.addEventListener('submit', (event) => {
-  if (event.target.id === 'answer-form') {
-    event.preventDefault();
-    handleSubmission();
-  }
-});
-
-const homeBtn = document.getElementById('home-btn');
-if (homeBtn) {
-  homeBtn.addEventListener('click', () => {
-    if (state.days.length) {
-      showHome();
-    }
-  });
+export function getTodayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
-window.addEventListener('resize', fitGridTiles);
+function generatePlayerId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
-async function init() {
-  mountSoundToggle();
-  rootEl.innerHTML = renderLoading();
+function createEmptyStats() {
+  return {
+    version: 2,
+    playerId: generatePlayerId(),
+    playerName: null,
+    currentStreak: 0,
+    bestStreak: 0,
+    lastStreakDay: null,
+    mathillionCount: 0,
+    days: {},
+    foundAnswers: {}
+  };
+}
 
+function ensureDayRecord(stats, day, date) {
+  const key = String(day);
+  if (!stats.days[key]) {
+    stats.days[key] = {
+      day,
+      date,
+      attempts: 0,
+      completedRuns: 0,
+      completed: false,
+      firstScore: null,
+      bestScore: 0,
+      bestScoreAttempt: null,
+      hitMathillion: false,
+      lastPlayedAt: null
+    };
+  }
+  return stats.days[key];
+}
+
+function saveStats(stats) {
   try {
-    const configRes = await fetch('data/config.json');
-    if (!configRes.ok) throw new Error('Could not load data/config.json');
-    state.config = await configRes.json();
-
-    const daysPath = state.config.days || 'data/days.json';
-    const [daysRes, ...bankResponses] = await Promise.all([
-      fetch(daysPath),
-      ...state.config.banks.map(async (path) => {
-        const res = await fetch(path);
-        if (!res.ok) throw new Error(`Could not load ${path}`);
-        return res.json();
-      })
-    ]);
-
-    if (!daysRes.ok) throw new Error(`Could not load ${daysPath}`);
-    state.days = await daysRes.json();
-
-    state.questions = bankResponses.flat().map((q) => ({
-      ...q,
-      timeLimit: q.timeLimit === 20 ? 30 : q.timeLimit
-    }));
-
-    if (!state.questions.length) {
-      throw new Error('No questions found in data banks.');
-    }
-    if (!state.days.length) {
-      throw new Error('No daily challenges found in data/days.json.');
-    }
-
-    state.questionMap = new Map(state.questions.map((q) => [q.id, q]));
-    showHome();
-  } catch (err) {
-    rootEl.innerHTML = renderError(err.message || 'Unexpected error loading game data.');
+    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  } catch {
+    // Ignore quota/storage restrictions silently
   }
 }
 
-init();
+export function loadStats() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STATS_KEY));
+    if (saved && typeof saved === 'object' && saved.version === 2) {
+      if (!saved.playerId) saved.playerId = generatePlayerId();
+      if (!saved.days || typeof saved.days !== 'object') saved.days = {};
+      if (!saved.foundAnswers || typeof saved.foundAnswers !== 'object') {
+        saved.foundAnswers = {};
+      }
+      return saved;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  const fresh = createEmptyStats();
+  saveStats(fresh);
+  return fresh;
+}
+
+export function getDayRecord(stats, day) {
+  return stats.days?.[String(day)] || null;
+}
+
+export function getDisplayStreak(stats, latestDayNumber) {
+  if (!stats.lastStreakDay || !latestDayNumber) return 0;
+  if (
+    stats.lastStreakDay === latestDayNumber ||
+    stats.lastStreakDay === latestDayNumber - 1
+  ) {
+    return stats.currentStreak || 0;
+  }
+  return 0;
+}
+
+export function recordFoundAnswer({ questionId, rarity, answerDisplay }) {
+  const stats = loadStats();
+  if (!questionId || !TIER_ORDER.includes(rarity)) {
+    return { stats, isNewDiscovery: false };
+  }
+
+  const cleaned = String(answerDisplay ?? '').trim();
+  if (!cleaned) {
+    return { stats, isNewDiscovery: false };
+  }
+
+  if (!stats.foundAnswers[questionId] || typeof stats.foundAnswers[questionId] !== 'object') {
+    stats.foundAnswers[questionId] = {};
+  }
+  if (!Array.isArray(stats.foundAnswers[questionId][rarity])) {
+    stats.foundAnswers[questionId][rarity] = [];
+  }
+
+  const list = stats.foundAnswers[questionId][rarity];
+  const targetKey = normalizeFoundKey(cleaned);
+  const alreadyFound = list.some((item) => normalizeFoundKey(item) === targetKey);
+
+  if (!alreadyFound) {
+    list.push(cleaned);
+    saveStats(stats);
+    return { stats, isNewDiscovery: true };
+  }
+
+  return { stats, isNewDiscovery: false };
+}
+
+export function recordRunStart({ day, date }) {
+  const stats = loadStats();
+  const record = ensureDayRecord(stats, day, date);
+  record.attempts += 1;
+  record.lastPlayedAt = new Date().toISOString();
+  saveStats(stats);
+  return { stats, attemptNumber: record.attempts };
+}
+
+async function syncLeaderboardEntry(_payload) {
+  // Future implementation:
+  // await fetch('/api/leaderboard', { method: 'POST', body: JSON.stringify(_payload) });
+}
+
+export function recordRunComplete({
+  day,
+  date,
+  score,
+  mathillionsInRound = 0,
+  attemptNumber,
+  isToday = false
+}) {
+  const stats = loadStats();
+  const record = ensureDayRecord(stats, day, date);
+
+  const wasCompleted = record.completed;
+  const prevBest = record.bestScore;
+  const isNewBest = score > 0 && (!wasCompleted || score > prevBest);
+
+  record.completed = true;
+  record.completedRuns += 1;
+  record.lastPlayedAt = new Date().toISOString();
+
+  if (record.firstScore === null) {
+    record.firstScore = score;
+  }
+  if (!wasCompleted || score > prevBest || record.bestScoreAttempt === null) {
+    record.bestScore = Math.max(prevBest, score);
+    record.bestScoreAttempt = attemptNumber ?? record.attempts;
+  }
+  if (mathillionsInRound > 0) {
+    record.hitMathillion = true;
+    stats.mathillionCount += mathillionsInRound;
+  }
+
+  if (isToday) {
+    if (stats.lastStreakDay !== day) {
+      stats.currentStreak =
+        stats.lastStreakDay === day - 1 ? (stats.currentStreak || 0) + 1 : 1;
+      stats.bestStreak = Math.max(stats.bestStreak || 0, stats.currentStreak);
+      stats.lastStreakDay = day;
+    }
+  }
+
+  saveStats(stats);
+
+  syncLeaderboardEntry({
+    playerId: stats.playerId,
+    playerName: stats.playerName,
+    day: record.day,
+    date: record.date,
+    bestScore: record.bestScore,
+    firstScore: record.firstScore,
+    bestScoreAttempt: record.bestScoreAttempt,
+    attempts: record.attempts,
+    hitMathillion: record.hitMathillion,
+    updatedAt: record.lastPlayedAt
+  });
+
+  return { stats, dayRecord: record, isNewBest };
+}
