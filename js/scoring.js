@@ -1,5 +1,5 @@
 /**
- * Math-illion Scoring, Spell-Check, Equation Evaluator, Per-Day Stats & Discovery Tracker
+ * Math-illion Scoring, Spell-Check, Equation & Expression Evaluator, Per-Day Stats & Discovery Tracker
  */
 
 const STATS_KEY = 'mathillion_stats_v2';
@@ -186,7 +186,7 @@ function checkEpicRule(ruleName, normValue) {
 }
 
 /* =========================================
-   3. Safe Scientific Math Parser, Mirror Detector & Q008 Grader
+   3. Safe Scientific Math Parser, Mirror Detector & Dynamic Evaluators
    ========================================= */
 function factorial(n) {
   if (!Number.isInteger(n) || n < 0 || n > 20) return NaN;
@@ -441,6 +441,14 @@ function astMatches(node, predicate) {
   return false;
 }
 
+function countAstOps(node) {
+  if (!node) return 0;
+  if (node.type === 'bin') return 1 + countAstOps(node.left) + countAstOps(node.right);
+  if (node.type === 'func' || node.type === 'postfix') return 1 + countAstOps(node.arg);
+  if (node.type === 'unary') return countAstOps(node.arg);
+  return 0;
+}
+
 function isConstValue(node, expected, tol = 1e-12) {
   if (nodeHasVar(node)) return false;
   const v = evalAst(node, 0);
@@ -604,10 +612,8 @@ function stripNoOpPadding(node) {
       node: stripNoOpPadding(t.node)
     }));
 
-    // Drop constant zero terms (e.g. + 0, + sin(0), + log(1), + 0*sin(x))
     const filtered = terms.filter((t) => !isConstValue(t.node, 0));
 
-    // Cancel opposite pairs (e.g. + sin(9) - sin(9), + sin(x) - sin(x))
     const kept = [];
     for (const t of filtered) {
       const oppIdx = kept.findIndex(
@@ -628,16 +634,13 @@ function stripNoOpPadding(node) {
     const cleanNum = num.map(stripNoOpPadding);
     const cleanDen = den.map(stripNoOpPadding);
 
-    // Anything multiplied by constant 0 becomes 0
     if (cleanNum.some((f) => isConstValue(f, 0))) {
       return { type: 'num', value: 0 };
     }
 
-    // Drop unit factors (* 1, * cos(0), * 1!, / 1)
     const keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
     const keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
 
-    // Cancel matching numerator and denominator factors (e.g. x * sin(x) / sin(x))
     for (let i = keptNum.length - 1; i >= 0; i--) {
       const dIdx = keptDen.findIndex(
         (d) => !isConstValue(d, 0) && sameNodeOrConstVal(keptNum[i], d)
@@ -665,7 +668,6 @@ function cancelSharedSideTerms(lhs, rhs) {
   let a = lhs;
   let b = rhs;
 
-  // Cancel identical/equal additive terms appearing on both sides
   const termsA = flattenAdditive(a);
   const termsB = flattenAdditive(b);
   let changedAdd = false;
@@ -684,13 +686,11 @@ function cancelSharedSideTerms(lhs, rhs) {
     b = buildAdditiveAst(termsB);
   }
 
-  // Peel matching leading minus signs (-A = -B -> A = B)
   if (a.type === 'unary' && a.op === '-' && b.type === 'unary' && b.op === '-') {
     a = a.arg;
     b = b.arg;
   }
 
-  // Cancel identical/equal nonzero multiplicative or divisor factors on both sides
   if (
     (a.type === 'bin' && (a.op === '*' || a.op === '/')) ||
     (b.type === 'bin' && (b.op === '*' || b.op === '/'))
@@ -770,12 +770,10 @@ function subOrMirror(u, v, target) {
 function isTrivialMirrorPair(withX, withoutX, target) {
   if (!nodeHasVar(withX) || nodeHasVar(withoutX)) return false;
 
-  // 1. Direct substitution mirror: replacing x with target produces the other side
   if (astEqual(substituteAst(withX, target), withoutX)) {
     return true;
   }
 
-  // 2. Matching outer function with equal evaluated argument (e.g. sin(2x) = sin(10), √(2x+1) = √11)
   if (withX.type === 'func' && withoutX.type === 'func' && withX.name === withoutX.name) {
     const a = evalAst(withX.arg, target);
     const b = evalAst(withoutX.arg, target);
@@ -784,7 +782,6 @@ function isTrivialMirrorPair(withX, withoutX, target) {
     }
   }
 
-  // 3. Matching outer factorial (e.g. x! = 5!, (x+1)! = 6!)
   if (withX.type === 'postfix' && withoutX.type === 'postfix' && withX.op === withoutX.op) {
     const a = evalAst(withX.arg, target);
     const b = evalAst(withoutX.arg, target);
@@ -793,7 +790,6 @@ function isTrivialMirrorPair(withX, withoutX, target) {
     }
   }
 
-  // 4. Matching outer power with equal base and exponent at x = target (e.g. x^7 = 5^7, (x+1)^7 = 6^7, 2^(x+1) = 2^6)
   if (withX.type === 'bin' && withoutX.type === 'bin' && withX.op === '^' && withoutX.op === '^') {
     const baseA = evalAst(withX.left, target);
     const baseB = evalAst(withoutX.left, target);
@@ -807,7 +803,6 @@ function isTrivialMirrorPair(withX, withoutX, target) {
     }
   }
 
-  // 5. Term-by-term mirror combinations (e.g. sin(2x) + cos(x) = sin(10) + cos(5))
   if (withX.type === 'bin' && withoutX.type === 'bin' && withX.op === withoutX.op) {
     if (withX.op === '-' || withX.op === '/') {
       return (
@@ -830,11 +825,9 @@ function isTrivialMirrorEquation(lhs, rhs, target) {
   const lhsHasX = nodeHasVar(lhs);
   const rhsHasX = nodeHasVar(rhs);
 
-  // Direct mirror: f(x) = f(target) or f(target) = f(x)
   if (lhsHasX && !rhsHasX && isTrivialMirrorPair(lhs, rhs, target)) return true;
   if (rhsHasX && !lhsHasX && isTrivialMirrorPair(rhs, lhs, target)) return true;
 
-  // Zero-difference mirror: f(x) - f(target) = 0 or 0 = f(x) - f(target)
   const checkZeroDiff = (nonZero) => {
     const terms = flattenAdditive(nonZero);
     if (terms.length !== 2 || terms[0].sign === terms[1].sign) return false;
@@ -847,7 +840,6 @@ function isTrivialMirrorEquation(lhs, rhs, target) {
   if (isConstValue(rhs, 0) && checkZeroDiff(lhs)) return true;
   if (isConstValue(lhs, 0) && checkZeroDiff(rhs)) return true;
 
-  // Unit-ratio mirror: f(x) / f(target) = 1 or 1 = f(x) / f(target)
   const checkUnitRatio = (nonOne) => {
     if (nonOne.type !== 'bin' || nonOne.op !== '/') return false;
     return (
@@ -1037,6 +1029,23 @@ function isLinearFunction(fn) {
   return true;
 }
 
+function matchesMathillionPattern(question, normStr, cleanStr = '') {
+  const patterns = (question.mathillionPatterns || []).map(normalizeEquationString);
+  if (!patterns.length) return false;
+
+  const candidates = new Set([
+    normStr,
+    normStr.replace(/\(([^()]+)\)/g, '$1'),
+    cleanStr,
+    cleanStr.replace(/\(([^()]+)\)/g, '$1')
+  ]);
+
+  for (const cand of candidates) {
+    if (cand && patterns.includes(cand)) return true;
+  }
+  return false;
+}
+
 function scoreEquation(question, rawInput) {
   const norm = normalizeEquationString(rawInput);
   if (!norm.includes('=')) {
@@ -1059,18 +1068,23 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
   }
 
-  const target = question.targetValue ?? 5;
-  const lhsTarget = evalAst(lhsAst, target);
-  const rhsTarget = evalAst(rhsAst, target);
+  const targets = Array.isArray(question.targetValues) && question.targetValues.length
+    ? question.targetValues
+    : [question.targetValue ?? 5];
+  const primaryTarget = targets[0];
 
-  if (!Number.isFinite(lhsTarget) || !Number.isFinite(rhsTarget)) {
-    return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
-  }
-  if (Math.abs(lhsTarget - rhsTarget) > 1e-6) {
-    return { rarity: 'miss', feedback: `That equation is not true when x = ${target}.` };
+  for (const t of targets) {
+    const lhsVal = evalAst(lhsAst, t);
+    const rhsVal = evalAst(rhsAst, t);
+    if (!Number.isFinite(lhsVal) || !Number.isFinite(rhsVal)) {
+      return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
+    }
+    if (Math.abs(lhsVal - rhsVal) > 1e-6) {
+      return { rarity: 'miss', feedback: `That equation is not true when x = ${t}.` };
+    }
   }
 
-  const testPoints = [-3.7, -1.3, 0.5, 2.3, 7.1, 11.4].filter((v) => v !== target);
+  const testPoints = [-3.7, -1.3, 0.5, 2.3, 7.1, 11.4].filter((v) => !targets.includes(v));
   let validPts = 0;
   let equalPts = 0;
   for (const pt of testPoints) {
@@ -1085,17 +1099,16 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
   }
 
-  const simplifiedNorm = norm.replace(/\(([^()]+)\)/g, '$1');
-  const patterns = (question.mathillionPatterns || []).map(normalizeEquationString);
-  if (patterns.includes(norm) || patterns.includes(simplifiedNorm)) {
-    return { rarity: 'mathillion', feedback: 'Exact 3–4–5 Pythagorean triple — One in a Math-illion!' };
+  if (matchesMathillionPattern(question, norm)) {
+    return {
+      rarity: 'mathillion',
+      feedback: question.mathillionNote || 'One in a Math-illion!'
+    };
   }
 
-  // Strip padding, cancel shared terms, and unwrap mirrored outer ops
-  // so wrapped equations (e.g. √(2x + 1) = √11) are graded on their inner equation
-  const [cleanLhs, cleanRhs] = normalizeEquationSides(lhsAst, rhsAst, target);
+  const [cleanLhs, cleanRhs] = normalizeEquationSides(lhsAst, rhsAst, primaryTarget);
 
-  if (isTrivialMirrorEquation(cleanLhs, cleanRhs, target)) {
+  if (targets.length === 1 && isTrivialMirrorEquation(cleanLhs, cleanRhs, primaryTarget)) {
     return { rarity: 'common', feedback: 'Direct substitution or mirror equation.' };
   }
 
@@ -1197,6 +1210,199 @@ function scoreEquation(question, rawInput) {
   return { rarity: 'rare', feedback: 'Multi-step power, root, or reciprocal equation.' };
 }
 
+function classifyCleanExpression(cleanExpr, cleanStr) {
+  const isTrigOrLogNode = (n) => n.type === 'func' && TRIG_OR_LOG_FUNCS.has(n.name);
+  const isFactorialNode = (n) => n.type === 'postfix' && n.op === '!';
+  const isExpWithXNode = (n) => n.type === 'bin' && n.op === '^' && nodeHasVar(n.right);
+  const isPowerNode = (n) => n.type === 'bin' && n.op === '^';
+  const isRootNode = (n) => n.type === 'func' && (n.name === 'sqrt' || n.name === 'cbrt');
+
+  const hasTrigOrLog = astMatches(cleanExpr, isTrigOrLogNode);
+  const hasFactorial = astMatches(cleanExpr, isFactorialNode);
+  const hasExpX = astMatches(cleanExpr, isExpWithXNode);
+
+  if (hasTrigOrLog || hasFactorial || hasExpX) {
+    return { rarity: 'epic', feedback: 'Advanced scientific, trig, log, or factorial expression.' };
+  }
+
+  const opCount = countAstOps(cleanExpr);
+  const hasPower = astMatches(cleanExpr, isPowerNode);
+  const hasRoot = astMatches(cleanExpr, isRootNode);
+  const hasBrackets = cleanStr.includes('(');
+  const hasDiv = cleanStr.includes('/');
+  const xCount = (cleanStr.match(/x/g) || []).length;
+  const hasXInDenom = /\/(?:\([^)]*x[^)]*\)|[0-9.]*x)/.test(cleanStr);
+
+  if ((hasXInDenom && xCount >= 2) || (hasPower && hasRoot) || ((hasPower || hasRoot) && hasDiv && opCount >= 3)) {
+    return { rarity: 'epic', feedback: 'Multi-layer algebraic or radical expression.' };
+  }
+
+  const isFactorisedProduct = /\)\s*\*?\s*\(/.test(cleanStr) && !/x\^/.test(cleanStr);
+  if (isFactorisedProduct) {
+    return { rarity: 'rare', feedback: 'Factorised algebraic expression.' };
+  }
+
+  const highPowerMatch = cleanStr.match(/\^\(?(\d+(?:\.\d+)?)\)?/);
+  if (highPowerMatch && Number(highPowerMatch[1]) > 3) {
+    return { rarity: 'rare', feedback: 'Higher-power expression.' };
+  }
+
+  if (((hasPower || hasRoot) && opCount >= 2) || (hasBrackets && opCount >= 2) || hasXInDenom) {
+    return { rarity: 'rare', feedback: 'Multi-step expression with powers, roots, or brackets.' };
+  }
+
+  if (hasPower || hasRoot || opCount >= 2) {
+    return { rarity: 'uncommon', feedback: 'Two-step or power/root expression.' };
+  }
+
+  return { rarity: 'common', feedback: 'Direct single-step expression.' };
+}
+
+function scoreExpression(question, rawInput) {
+  const norm = normalizeEquationString(rawInput);
+  if (norm.includes('=')) {
+    return { rarity: 'miss', feedback: 'Write an expression without an = sign.' };
+  }
+
+  const exprAst = parseAst(norm);
+  if (!exprAst) {
+    return { rarity: 'miss', feedback: 'Could not evaluate that expression — check brackets and operators.' };
+  }
+
+  const cleanExpr = stripNoOpPadding(exprAst);
+  const cleanStr = astToString(cleanExpr);
+  const hasTargetExpr = Boolean(question.targetExpression);
+  const targetAst = hasTargetExpr
+    ? parseAst(normalizeEquationString(question.targetExpression))
+    : null;
+
+  // Mode 1: Equivalent Algebraic Expression (e.g. targetExpression: "x^2 - 9")
+  if (hasTargetExpr && targetAst && nodeHasVar(targetAst)) {
+    if (!nodeHasVar(exprAst)) {
+      return { rarity: 'miss', feedback: 'Your expression must contain the variable x.' };
+    }
+
+    const testPoints = question.testPoints || [-4.3, -1.7, 0.4, 2.1, 4.8, 9.2];
+    let validPts = 0;
+    for (const pt of testPoints) {
+      const ev = evalAst(exprAst, pt);
+      const tv = evalAst(targetAst, pt);
+      if (Number.isFinite(ev) && Number.isFinite(tv)) {
+        validPts++;
+        if (Math.abs(ev - tv) > 1e-6) {
+          return { rarity: 'miss', feedback: 'That expression is not equivalent for all values of x.' };
+        }
+      }
+    }
+    if (validPts < 4) {
+      return { rarity: 'miss', feedback: 'Could not evaluate that expression across values of x.' };
+    }
+
+    const cleanTarget = stripNoOpPadding(targetAst);
+    if (astEqual(cleanExpr, cleanTarget)) {
+      return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
+    }
+
+    if (matchesMathillionPattern(question, norm, cleanStr)) {
+      return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+    }
+
+    return classifyCleanExpression(cleanExpr, cleanStr);
+  }
+
+  // Mode 2: Function Output at a Given x (e.g. evalAt: 3, targetValue: 10)
+  if (question.evalAt !== undefined && question.evalAt !== null) {
+    if (!nodeHasVar(cleanExpr) || !sideDependsOnX(cleanExpr)) {
+      return { rarity: 'miss', feedback: 'Your expression must depend on x (constants are not allowed).' };
+    }
+
+    const valAtX = evalAst(exprAst, question.evalAt);
+    if (!Number.isFinite(valAtX)) {
+      return { rarity: 'miss', feedback: `Could not evaluate that expression at x = ${question.evalAt}.` };
+    }
+    if (Math.abs(valAtX - question.targetValue) > 1e-6) {
+      return {
+        rarity: 'miss',
+        feedback: `When x = ${question.evalAt}, your expression equals ${Number(valAtX.toFixed(4))}, not ${question.targetValue}.`
+      };
+    }
+
+    if (matchesMathillionPattern(question, norm, cleanStr)) {
+      return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+    }
+
+    return classifyCleanExpression(cleanExpr, cleanStr);
+  }
+
+  // Mode 3: Algebraic Identity / Constant Cancellation (e.g. requireVariable: true, targetValue: 1)
+  if (question.requireVariable) {
+    if (!nodeHasVar(exprAst)) {
+      return { rarity: 'miss', feedback: 'Your expression must contain the variable x.' };
+    }
+
+    const testPoints = question.testPoints || [0.5, 1.5, 2.7, 4.2, 8.9];
+    let validPts = 0;
+    for (const pt of testPoints) {
+      const ev = evalAst(exprAst, pt);
+      if (Number.isFinite(ev)) {
+        validPts++;
+        if (Math.abs(ev - question.targetValue) > 1e-6) {
+          return {
+            rarity: 'miss',
+            feedback: `Your expression must always equal ${question.targetValue} (it failed at x = ${pt}).`
+          };
+        }
+      }
+    }
+    if (validPts < 4) {
+      return { rarity: 'miss', feedback: 'Could not evaluate that expression across values of x.' };
+    }
+
+    if (matchesMathillionPattern(question, norm, cleanStr)) {
+      return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+    }
+
+    // Direct self-cancellations like x/x or x + 1 - x collapse to a constant under stripNoOpPadding
+    if (!nodeHasVar(cleanExpr)) {
+      const rawOps = countAstOps(exprAst);
+      if (norm.includes('(') || norm.includes('^') || rawOps >= 3) {
+        return { rarity: 'uncommon', feedback: 'Bracketed or powered self-cancelling identity.' };
+      }
+      return { rarity: 'common', feedback: 'Direct self-cancelling identity.' };
+    }
+
+    return classifyCleanExpression(cleanExpr, cleanStr);
+  }
+
+  // Mode 4: Target Number or Surd Builder (e.g. targetValue: 64 or targetExpression: "√(18)")
+  if (nodeHasVar(exprAst)) {
+    return { rarity: 'miss', feedback: 'Write a numerical expression without x.' };
+  }
+
+  const targetVal = targetAst ? evalAst(targetAst, 0) : question.targetValue;
+  const val = evalAst(exprAst, 0);
+
+  if (!Number.isFinite(val)) {
+    return { rarity: 'miss', feedback: 'Could not evaluate that expression — check brackets and operators.' };
+  }
+  if (Math.abs(val - targetVal) > 1e-6) {
+    return { rarity: 'miss', feedback: 'That expression does not equal the target value.' };
+  }
+
+  if (cleanExpr.type === 'num') {
+    return { rarity: 'miss', feedback: 'Use an operation, power, or root rather than just the number itself.' };
+  }
+  if (targetAst && astEqual(cleanExpr, stripNoOpPadding(targetAst))) {
+    return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
+  }
+
+  if (matchesMathillionPattern(question, norm, cleanStr)) {
+    return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+  }
+
+  return classifyCleanExpression(cleanExpr, cleanStr);
+}
+
 /* =========================================
    4. Master Answer Scorer
    ========================================= */
@@ -1239,7 +1445,10 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
   }
 
   if (question.type === 'dynamic_eval') {
-    const evalResult = scoreEquation(question, trimmed);
+    const evalResult =
+      question.inputMode === 'expression'
+        ? scoreExpression(question, trimmed)
+        : scoreEquation(question, trimmed);
     return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback, null, defaultNote);
   }
 
