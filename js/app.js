@@ -1,7 +1,8 @@
 /**
  * Math-illion Main Application Controller
  * Manages daily schedule, archive page, 16-of-37 Grid Hunt deals, single-tile reveal,
- * math keypad, Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
+ * 5s question lead-in countdown with tap-to-start skip, math keypad,
+ * Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
@@ -39,6 +40,9 @@ const GRID_DEAL_QUOTA = {
   miss: 7
 };
 
+const LEAD_IN_MS = 5000;
+const LEAD_IN_RING_CIRCUMFERENCE = 2 * Math.PI * 34;
+
 const SOUND_MUTE_KEY = 'mathillion_sound_muted';
 const ESCALATOR_ORDER = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
 const ESCALATOR_POINTS = [10, 30, 60, 85, 100];
@@ -63,6 +67,9 @@ const state = {
   calcRoot: [],
   calcCursor: null,
   locked: false,
+  inLeadIn: false,
+  leadInRaf: null,
+  leadInQuestion: null,
   history: [],
   revealTimers: [],
   revealContext: null
@@ -77,7 +84,7 @@ function syncVisualViewport() {
   const mainPill = document.getElementById('timer-pill');
   if (!floatingPill) return;
 
-  if (!mainPill || state.locked) {
+  if (!mainPill || state.locked || state.inLeadIn) {
     floatingPill.classList.remove('is-visible');
     return;
   }
@@ -329,7 +336,172 @@ function mountSoundToggle() {
 }
 
 /* =========================================
-   1. Rarity Escalator Animation Controller
+   1. Question 5s Lead-In Controller
+   ========================================= */
+function cancelLeadIn() {
+  if (state.leadInRaf !== null) {
+    cancelAnimationFrame(state.leadInRaf);
+    state.leadInRaf = null;
+  }
+  state.inLeadIn = false;
+  state.leadInQuestion = null;
+}
+
+function setLeadInControlsDisabled(disabled, question) {
+  if (!question) return;
+
+  if (question.type === 'grid_hunt') {
+    rootEl.querySelectorAll('.grid-tile').forEach((btn) => {
+      btn.disabled = disabled;
+    });
+    const submitBtn = document.getElementById('submit-btn');
+    if (submitBtn) {
+      submitBtn.disabled = disabled || state.selectedTileIndex === null;
+    }
+    return;
+  }
+
+  if (isMathKeypadQuestion(question)) {
+    rootEl.querySelectorAll('.key-btn').forEach((btn) => {
+      btn.disabled = disabled;
+    });
+    const submitBtn = document.getElementById('submit-btn');
+    if (submitBtn) submitBtn.disabled = disabled;
+    return;
+  }
+
+  const inputEl = document.getElementById('answer-input');
+  const submitBtn = document.getElementById('submit-btn');
+  if (inputEl) inputEl.disabled = disabled;
+  if (submitBtn) submitBtn.disabled = disabled;
+}
+
+function startRoundTimer(question) {
+  const pillEl = document.getElementById('timer-pill');
+  const fillEl = document.getElementById('timer-fill');
+  const floatingPillEl = document.getElementById('floating-timer-pill');
+
+  if (pillEl) pillEl.classList.remove('is-primed');
+  if (fillEl) fillEl.classList.remove('is-primed');
+
+  timer.start(question.timeLimit, {
+    onTick(tickState) {
+      updateTimerUI(pillEl, fillEl, tickState);
+      if (floatingPillEl && pillEl) {
+        floatingPillEl.textContent = pillEl.textContent;
+        floatingPillEl.classList.toggle('is-urgent', pillEl.classList.contains('is-urgent'));
+      }
+    },
+    onExpire() {
+      handleSubmission({ timedOut: true });
+    }
+  });
+}
+
+function finishLeadIn({ byUserGesture = false } = {}) {
+  if (!state.inLeadIn) return;
+
+  const question = state.leadInQuestion || state.roundQuestions[state.currentIndex];
+  cancelLeadIn();
+
+  const stageEl = document.getElementById('leadin-stage');
+  const contentEl = document.getElementById('leadin-content');
+  const veilEl = document.getElementById('leadin-veil');
+
+  if (stageEl) {
+    stageEl.classList.remove('is-veiled');
+    stageEl.classList.add('is-unlocked');
+  }
+  if (contentEl) {
+    contentEl.removeAttribute('aria-hidden');
+  }
+  if (veilEl) {
+    veilEl.classList.add('is-dismissing');
+    veilEl.setAttribute('aria-hidden', 'true');
+    veilEl.removeAttribute('data-action');
+    veilEl.removeAttribute('tabindex');
+    setTimeout(() => veilEl.remove(), 220);
+  }
+
+  setLeadInControlsDisabled(false, question);
+  fitGridTiles();
+  startRoundTimer(question);
+  syncVisualViewport();
+
+  const inputEl = document.getElementById('answer-input');
+  if (inputEl) {
+    if (byUserGesture) {
+      // Synchronous focus inside the tap handler lets iOS Safari open the keyboard
+      inputEl.focus({ preventScroll: true });
+    } else {
+      requestAnimationFrame(() => inputEl.focus({ preventScroll: true }));
+    }
+  }
+}
+
+function startLeadIn(question) {
+  cancelLeadIn();
+  timer.stop();
+
+  state.inLeadIn = true;
+  state.leadInQuestion = question;
+  setLeadInControlsDisabled(true, question);
+
+  const pillEl = document.getElementById('timer-pill');
+  const fillEl = document.getElementById('timer-fill');
+  if (pillEl) pillEl.classList.add('is-primed');
+  if (fillEl) {
+    fillEl.classList.add('is-primed');
+    fillEl.style.width = '100%';
+  }
+
+  syncVisualViewport();
+
+  const ringEl = document.getElementById('leadin-ring-progress');
+  const countEl = document.getElementById('leadin-count');
+  const startTime = performance.now();
+  let lastWhole = Math.ceil(LEAD_IN_MS / 1000);
+
+  if (countEl) {
+    countEl.textContent = String(lastWhole);
+  }
+  if (ringEl) {
+    ringEl.style.strokeDashoffset = '0';
+  }
+
+  const tick = (now) => {
+    if (!state.inLeadIn) return;
+
+    const elapsed = now - startTime;
+    const remaining = Math.max(0, LEAD_IN_MS - elapsed);
+    const fraction = remaining / LEAD_IN_MS;
+
+    if (ringEl) {
+      ringEl.style.strokeDashoffset = (LEAD_IN_RING_CIRCUMFERENCE * (1 - fraction)).toFixed(2);
+    }
+
+    const whole = Math.max(1, Math.ceil(remaining / 1000));
+    if (countEl && whole !== lastWhole) {
+      lastWhole = whole;
+      countEl.textContent = String(whole);
+      countEl.classList.remove('is-tick');
+      void countEl.offsetWidth;
+      countEl.classList.add('is-tick');
+    }
+
+    if (remaining <= 0) {
+      finishLeadIn({ byUserGesture: false });
+      return;
+    }
+
+    state.leadInRaf = requestAnimationFrame(tick);
+  };
+
+  state.leadInRaf = requestAnimationFrame(tick);
+}
+
+/* =========================================
+   2. Rarity Escalator Animation Controller
    ========================================= */
 function cancelRevealAnimation() {
   for (const id of state.revealTimers) {
@@ -478,7 +650,7 @@ function startEscalatorReveal({ result, autoSubmitted }) {
 }
 
 /* =========================================
-   2. Daily Schedule & 16-of-37 Grid Dealer
+   3. Daily Schedule & 16-of-37 Grid Dealer
    ========================================= */
 function getLiveDays() {
   const todayKey = getTodayKey();
@@ -529,7 +701,7 @@ function dealGridHuntTiles(question) {
 }
 
 /* =========================================
-   3. Natural-Display Math Keypad Engine
+   4. Natural-Display Math Keypad Engine
    ========================================= */
 function resetCalculator() {
   state.calcRoot = [];
@@ -651,7 +823,7 @@ function handleCalcBackspace() {
 }
 
 function handleKeypadPress(key) {
-  if (state.locked) return;
+  if (state.locked || state.inLeadIn) return;
 
   if (key === 'C') {
     resetCalculator();
@@ -749,13 +921,13 @@ function serializeCalcList(list, forDisplay = false) {
         return isSimpleAtom(b) ? `^${b}` : `^(${b})`;
       }
       if (node.type === 'sqrt') {
-        return `√(${serializeCalcList(node.body, forDisplay)})`;
+        return `√(${serializeCalcList(node.body)})`;
       }
       if (node.type === 'cbrt') {
-        return `∛(${serializeCalcList(node.body, forDisplay)})`;
+        return `∛(${serializeCalcList(node.body)})`;
       }
       if (node.type === 'abs') {
-        return `abs(${serializeCalcList(node.body, forDisplay)})`;
+        return `abs(${serializeCalcList(node.body)})`;
       }
       return '';
     })
@@ -802,10 +974,11 @@ function updateEquationDisplay() {
 }
 
 /* =========================================
-   4. Screen Transitions
+   5. Screen Transitions
    ========================================= */
 function showHome() {
   timer.stop();
+  cancelLeadIn();
   cancelRevealAnimation();
   syncVisualViewport();
   const liveDays = getLiveDays();
@@ -825,6 +998,7 @@ function showHome() {
 
 function showArchive() {
   timer.stop();
+  cancelLeadIn();
   cancelRevealAnimation();
   syncVisualViewport();
   const liveDays = getLiveDays();
@@ -843,6 +1017,7 @@ function showArchive() {
 
 function startDay(dayNumber) {
   unlockAudio();
+  cancelLeadIn();
   cancelRevealAnimation();
   const dayEntry = state.days.find((d) => d.day === dayNumber);
   if (!dayEntry) return;
@@ -870,6 +1045,7 @@ function startDay(dayNumber) {
 
 function startAllQuestionsTest() {
   unlockAudio();
+  cancelLeadIn();
   cancelRevealAnimation();
   if (!state.questions.length) return;
 
@@ -899,7 +1075,7 @@ function mountTestJumpBar() {
 
   const optionsHtml = state.roundQuestions
     .map((q, idx) => {
-      const cleanPrompt = String(q.prompt || '').replace(/\$/g, '').slice(0, 34);
+      const cleanPrompt = String(q.prompt || '').replace(/<[^>]+>/g, ' ').replace(/\$/g, '').slice(0, 34);
       const selected = idx === state.currentIndex ? ' selected' : '';
       return `<option value="${idx}"${selected}>${idx + 1}. ${escapeHtml(q.id)} — ${escapeHtml(cleanPrompt)}</option>`;
     })
@@ -915,6 +1091,7 @@ function mountTestJumpBar() {
     const targetIdx = Number(select.value);
     if (Number.isNaN(targetIdx) || targetIdx < 0 || targetIdx >= state.roundQuestions.length) return;
     timer.stop();
+    cancelLeadIn();
     cancelRevealAnimation();
     state.currentIndex = targetIdx;
     showQuestion();
@@ -924,6 +1101,7 @@ function mountTestJumpBar() {
 }
 
 function showQuestion() {
+  cancelLeadIn();
   cancelRevealAnimation();
   const question = state.roundQuestions[state.currentIndex];
   state.locked = false;
@@ -941,36 +1119,15 @@ function showQuestion() {
   });
   mountTestJumpBar();
   renderMath(rootEl);
-  syncVisualViewport();
 
-  const pillEl = document.getElementById('timer-pill');
-  const fillEl = document.getElementById('timer-fill');
-  const floatingPillEl = document.getElementById('floating-timer-pill');
-
-  timer.start(question.timeLimit, {
-    onTick(tickState) {
-      updateTimerUI(pillEl, fillEl, tickState);
-      if (floatingPillEl && pillEl) {
-        floatingPillEl.textContent = pillEl.textContent;
-        floatingPillEl.classList.toggle('is-urgent', pillEl.classList.contains('is-urgent'));
-      }
-    },
-    onExpire() {
-      handleSubmission({ timedOut: true });
-    }
-  });
-
-  const inputEl = document.getElementById('answer-input');
-  if (inputEl) {
-    requestAnimationFrame(() => inputEl.focus({ preventScroll: true }));
-  }
+  startLeadIn(question);
 }
 
 /* =========================================
-   5. Answer Handling, Single-Tile Grid Reveal & Buzzer Submit
+   6. Answer Handling, Single-Tile Grid Reveal & Buzzer Submit
    ========================================= */
 function selectGridTile(tileIndex) {
-  if (state.locked) return;
+  if (state.locked || state.inLeadIn) return;
   state.selectedTileIndex = tileIndex;
 
   rootEl.querySelectorAll('.grid-tile').forEach((btn, idx) => {
@@ -1022,7 +1179,7 @@ function clearInputsForRetry(question) {
 }
 
 function handleSubmission({ timedOut = false } = {}) {
-  if (state.locked) return;
+  if (state.locked || state.inLeadIn) return;
   if (!timedOut) unlockAudio();
 
   const question = state.roundQuestions[state.currentIndex];
@@ -1083,6 +1240,7 @@ function handleSubmission({ timedOut = false } = {}) {
   }
 
   state.locked = true;
+  cancelLeadIn();
   timer.stop();
   syncVisualViewport();
 
@@ -1154,6 +1312,7 @@ function handleSkipQuestion() {
   unlockAudio();
 
   state.locked = true;
+  cancelLeadIn();
   timer.stop();
   syncVisualViewport();
 
@@ -1178,7 +1337,7 @@ function handleSkipQuestion() {
 }
 
 function applySpellingSuggestion(suggestion) {
-  if (state.locked) return;
+  if (state.locked || state.inLeadIn) return;
   const inputEl = document.getElementById('answer-input');
   if (inputEl) {
     inputEl.value = suggestion;
@@ -1193,7 +1352,7 @@ function applySpellingSuggestion(suggestion) {
 }
 
 function dismissHint() {
-  if (state.locked) return;
+  if (state.locked || state.inLeadIn) return;
   const spellcheckSlot = document.getElementById('spellcheck-slot');
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
@@ -1202,6 +1361,7 @@ function dismissHint() {
 }
 
 function advanceRound() {
+  cancelLeadIn();
   cancelRevealAnimation();
 
   if (state.currentIndex + 1 < state.roundQuestions.length) {
@@ -1257,7 +1417,7 @@ function advanceRound() {
 }
 
 /* =========================================
-   6. Root Event Delegation & Bootstrap
+   7. Root Event Delegation & Bootstrap
    ========================================= */
 rootEl.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
@@ -1281,6 +1441,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'go-home':
       showHome();
+      break;
+    case 'skip-leadin':
+      finishLeadIn({ byUserGesture: true });
       break;
     case 'select-tile':
       selectGridTile(Number(target.dataset.index));
@@ -1313,6 +1476,14 @@ rootEl.addEventListener('click', (event) => {
 
 rootEl.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' && event.key !== ' ') return;
+
+  const leadInTarget = event.target.closest('[data-action="skip-leadin"]');
+  if (leadInTarget && state.inLeadIn) {
+    event.preventDefault();
+    finishLeadIn({ byUserGesture: true });
+    return;
+  }
+
   const target = event.target.closest('[data-action="skip-reveal"]');
   if (target && state.revealContext) {
     event.preventDefault();
