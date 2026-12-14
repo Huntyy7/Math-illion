@@ -230,7 +230,7 @@ function tokenizeMath(expr) {
     }
 
     if (ch === 'π') {
-      tokens.push({ type: 'num', value: Math.PI });
+      tokens.push({ type: 'num', value: Math.PI, isConst: true });
       i++;
       continue;
     }
@@ -241,9 +241,12 @@ function tokenizeMath(expr) {
       if (word === 'x') {
         tokens.push({ type: 'var', value: 'x' });
       } else if (word === 'pi') {
-        tokens.push({ type: 'num', value: Math.PI });
+        tokens.push({ type: 'num', value: Math.PI, isConst: true });
+      } else if (word === 'pix') {
+        tokens.push({ type: 'num', value: Math.PI, isConst: true });
+        tokens.push({ type: 'var', value: 'x' });
       } else if (word === 'e') {
-        tokens.push({ type: 'num', value: Math.E });
+        tokens.push({ type: 'num', value: Math.E, isConst: true });
       } else if (FUNC_NAMES.has(word)) {
         tokens.push({ type: 'func', value: word });
       } else {
@@ -274,7 +277,7 @@ function tokenizeMath(expr) {
         cur.type === 'var' ||
         cur.type === 'func' ||
         (cur.type === 'op' && cur.value === '(') ||
-        (cur.type === 'num' && prev.type !== 'num');
+        (cur.type === 'num' && (prev.type !== 'num' || prev.isConst || cur.isConst));
       if (prevEndsVal && curStartsVal) {
         expanded.push({ type: 'op', value: '*' });
       }
