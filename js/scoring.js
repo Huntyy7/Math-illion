@@ -1059,7 +1059,7 @@ function normalizeEquationString(raw) {
 }
 
 function sideDependsOnX(sideAst) {
-  const vals = [-2.5, 1.2, 3.7, 8.4]
+  const vals = [0, 1, 2, 3, 4, 5, -2.5, 1.2, 3.7, 8.4]
     .map((v) => evalAst(sideAst, v))
     .filter(Number.isFinite);
   if (vals.length < 2) return false;
