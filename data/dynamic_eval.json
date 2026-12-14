@@ -110,5 +110,31 @@
       "(2x^2+8x+6)/(x+1)",
       "4x*sin(30)+3!"
     ]
+  },
+  {
+    "id": "Q035",
+    "type": "dynamic_eval",
+    "typeLabel": "Dynamic Evaluation",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "expression",
+    "placeholder": "Build an expression equal to 10 when x = 3…",
+    "prompt": "Given that $x = 3$, write an expression in $x$ that equals $10$",
+    "evalAt": 3,
+    "targetValue": 10,
+    "tierSummaries": {
+      "common": "Single-step linear expressions (e.g. x + 7, 13 − x)",
+      "uncommon": "Two-step linear expressions (e.g. 3x + 1, 4x − 2, 2x + 4)",
+      "rare": "Multi-step powers, roots, brackets, reciprocals (e.g. x² + 1, 2(x + 2), 30 ÷ x, √(x + 97)), or zero/unit trig/log identities (e.g. x + 7 + sin(0°))",
+      "epic": "Exponentials (e.g. 2^x + 2), factorials (e.g. x! + 4, (x + 1)! − 14), exact trig/logs (e.g. 20 × sin(10x°), 10 × log(3x + 1)), fractional/negative indices, or multi-layer algebraic fractions",
+      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. x! + 2², 2^x + log(100), √(x² + 7) + 2x)"
+    },
+    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion.",
+    "mathillionPatterns": [
+      "x!+2^2",
+      "2^2+x!",
+      "2^x+log(100)"
+    ]
   }
 ]
