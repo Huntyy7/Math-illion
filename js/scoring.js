@@ -1966,6 +1966,39 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     return buildResult('miss', rarityMeta, 'Be more specific.', null, '', '', true);
   }
 
+  if (question.inputMode === 'fraction' && question.properOnly) {
+    const fracMatch = norm.replace(/\s+/g, '').match(/^\(?(-?\d+)\)?\/\(?(-?\d+)\)?$/);
+    if (fracMatch) {
+      const num = Number(fracMatch[1]);
+      const den = Number(fracMatch[2]);
+      if (den === 0) {
+        return buildResult('miss', rarityMeta, 'Denominator cannot be 0.');
+      }
+      if (num <= 0 || den < 0) {
+        return buildResult('miss', rarityMeta, 'Enter a positive proper fraction.');
+      }
+      if (Math.abs(num) >= Math.abs(den)) {
+        return buildResult(
+          'miss',
+          rarityMeta,
+          'Improper fraction — enter a proper fraction (numerator less than denominator).'
+        );
+      }
+      let a = Math.abs(num);
+      let b = Math.abs(den);
+      while (b !== 0) {
+        [a, b] = [b, a % b];
+      }
+      if (a > 1) {
+        return buildResult(
+          'miss',
+          rarityMeta,
+          'Not fully simplified — simplify your fraction first.'
+        );
+      }
+    }
+  }
+
   const suggestion = findSpellingSuggestion(question, norm);
   return buildResult(
     'miss',
