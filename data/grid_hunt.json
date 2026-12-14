@@ -403,7 +403,7 @@
     "tier": "Higher",
     "timeLimit": 30,
     "inputMode": "grid",
-    "prompt": "Tap a point on the circle<br>$x^{2} + y^{2} = 25$",
+    "prompt": "Tap a point on the circle $$x^{2} + y^{2} = 25$$",
     "tiles": [
       { "html": "$(3, 4)$", "rarity": "common" },
       { "html": "$(4, 3)$", "rarity": "common" },
