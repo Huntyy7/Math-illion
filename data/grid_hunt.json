@@ -403,7 +403,7 @@
     "tier": "Higher",
     "timeLimit": 30,
     "inputMode": "grid",
-    "prompt": "Tap a point on the circle $x^{2} + y^{2} = 25$",
+    "prompt": "Tap a point on the circle<br>$x^{2} + y^{2} = 25$",
     "tiles": [
       { "html": "$(3, 4)$", "rarity": "common" },
       { "html": "$(4, 3)$", "rarity": "common" },
@@ -496,9 +496,9 @@
       { "html": "$0, 0, 0, 24$", "rarity": "epic" },
 
       {
-        "html": "$6-x, 6, 6+x$",
+        "html": "$9^{\\frac{1}{2}}, 27^{\\frac{2}{3}}$",
         "rarity": "mathillion",
-        "mathillionNote": "The -x and +x cancel out, so the three values always sum to 18 and have a mean of 18 ÷ 3 = 6."
+        "mathillionNote": "9^(1/2) = √9 = 3 and 27^(2/3) = (∛27)² = 9, giving a mean of (3 + 9) ÷ 2 = 6."
       },
       {
         "html": "$1, 2, \\dots, 11$",
@@ -523,7 +523,7 @@
       { "html": "$1, 2, 3$", "rarity": "miss" },
       { "html": "$-6, 6, 12$", "rarity": "miss" },
       { "html": "$1, 2, \\dots, 12$", "rarity": "miss" },
-      { "html": "$6-x, 6, 6+2x$", "rarity": "miss" },
+      { "html": "$8^{\\frac{2}{3}}, 27^{\\frac{2}{3}}$", "rarity": "miss" },
       { "html": "$1^{2}, 2^{2}, 3^{2}, 4^{2}$", "rarity": "miss" }
     ]
   }
