@@ -887,6 +887,42 @@ function startAllQuestionsTest() {
   showQuestion();
 }
 
+function mountTestJumpBar() {
+  if (!state.isTestMode) return;
+
+  const existing = document.getElementById('test-jump-bar');
+  if (existing) existing.remove();
+
+  const bar = document.createElement('div');
+  bar.id = 'test-jump-bar';
+  bar.className = 'test-jump-bar';
+
+  const optionsHtml = state.roundQuestions
+    .map((q, idx) => {
+      const cleanPrompt = String(q.prompt || '').replace(/\$/g, '').slice(0, 34);
+      const selected = idx === state.currentIndex ? ' selected' : '';
+      return `<option value="${idx}"${selected}>${idx + 1}. ${escapeHtml(q.id)} — ${escapeHtml(cleanPrompt)}</option>`;
+    })
+    .join('');
+
+  bar.innerHTML = `
+    <label for="test-jump-select">Go to page:</label>
+    <select id="test-jump-select" aria-label="Jump to question">${optionsHtml}</select>
+  `;
+
+  const select = bar.querySelector('#test-jump-select');
+  select.addEventListener('change', () => {
+    const targetIdx = Number(select.value);
+    if (Number.isNaN(targetIdx) || targetIdx < 0 || targetIdx >= state.roundQuestions.length) return;
+    timer.stop();
+    cancelRevealAnimation();
+    state.currentIndex = targetIdx;
+    showQuestion();
+  });
+
+  rootEl.appendChild(bar);
+}
+
 function showQuestion() {
   cancelRevealAnimation();
   const question = state.roundQuestions[state.currentIndex];
@@ -903,6 +939,7 @@ function showQuestion() {
     tiles: state.currentTiles,
     isTestMode: state.isTestMode
   });
+  mountTestJumpBar();
   renderMath(rootEl);
   syncVisualViewport();
 
