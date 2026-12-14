@@ -130,7 +130,7 @@
       { "html": "$(\\frac{1}{x^{3}})^{-3}$", "rarity": "miss" },
       { "html": "$(x^{-9})^{\\frac{2}{3}}$", "rarity": "miss" }
     ]
-  }, 
+  },
   {
     "id": "Q031",
     "type": "grid_hunt",
@@ -195,6 +195,336 @@
       { "html": "$\\sqrt{8}:\\sqrt{12}$", "rarity": "miss" },
       { "html": "$8^{\\frac{1}{2}}:27^{\\frac{1}{2}}$", "rarity": "miss" },
       { "html": "$4:8$", "rarity": "miss" }
+    ]
+  },
+  {
+    "id": "Q044",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Algebra",
+    "tier": "Crossover / Higher",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap a line with gradient $2$",
+    "tiles": [
+      { "html": "$y = 2x$", "rarity": "common" },
+      { "html": "$y = 2x + 1$", "rarity": "common" },
+      { "html": "$y = 2x - 5$", "rarity": "common" },
+      { "html": "$y = 2x + 7$", "rarity": "common" },
+      { "html": "$y = 3 + 2x$", "rarity": "common" },
+
+      { "html": "$2y = 4x + 6$", "rarity": "uncommon" },
+      { "html": "$3y = 6x - 9$", "rarity": "uncommon" },
+      { "html": "$y - 2x = 5$", "rarity": "uncommon" },
+      { "html": "$2x - y = 4$", "rarity": "uncommon" },
+      { "html": "$y = 2(x + 4)$", "rarity": "uncommon" },
+
+      { "html": "$4x - 2y = 8$", "rarity": "rare" },
+      { "html": "$\\frac{y}{2} = x + 3$", "rarity": "rare" },
+      { "html": "$y = \\frac{4x + 2}{2}$", "rarity": "rare" },
+      { "html": "$5y = 10x + 1$", "rarity": "rare" },
+      { "html": "$2(x - 1) = y$", "rarity": "rare" },
+
+      { "html": "$6x - 3y = 1$", "rarity": "epic" },
+      { "html": "$x = \\frac{y - 1}{2}$", "rarity": "epic" },
+      { "html": "$\\frac{1}{2}y = x + 4$", "rarity": "epic" },
+      { "html": "$0.5y - x = 2$", "rarity": "epic" },
+      { "html": "$y = \\frac{x}{0.5} + 3$", "rarity": "epic" },
+
+      {
+        "html": "$\\frac{x}{3} - \\frac{y}{6} = 1$",
+        "rarity": "mathillion",
+        "mathillionNote": "Multiplying every term by 6 gives 2x - y = 6, which rearranges to y = 2x - 6 (gradient 2)."
+      },
+      {
+        "html": "$\\frac{x}{4} = \\frac{y}{8} - 1$",
+        "rarity": "mathillion",
+        "mathillionNote": "Multiplying every term by 8 gives 2x = y - 8, which rearranges to y = 2x + 8 (gradient 2)."
+      },
+      {
+        "html": "$2^{-1}y - x = 3$",
+        "rarity": "mathillion",
+        "mathillionNote": "Since 2⁻¹ = 1/2, the equation is (1/2)y = x + 3. Doubling both sides gives y = 2x + 6 (gradient 2)."
+      },
+
+      { "html": "$y = x + 2$", "rarity": "miss" },
+      { "html": "$y = -2x + 4$", "rarity": "miss" },
+      { "html": "$y = \\frac{1}{2}x + 2$", "rarity": "miss" },
+      { "html": "$2x + y = 5$", "rarity": "miss" },
+      { "html": "$2y = x + 4$", "rarity": "miss" },
+      { "html": "$y = 2$", "rarity": "miss" },
+      { "html": "$x = 2$", "rarity": "miss" },
+      { "html": "$y = x^{2}$", "rarity": "miss" },
+      { "html": "$4x + 2y = 6$", "rarity": "miss" },
+      { "html": "$\\frac{y}{2} = 2x + 1$", "rarity": "miss" },
+      { "html": "$x = 2y + 3$", "rarity": "miss" },
+      { "html": "$\\frac{x}{3} + \\frac{y}{6} = 1$", "rarity": "miss" },
+      { "html": "$\\frac{x}{4} = \\frac{y}{2} - 1$", "rarity": "miss" },
+      { "html": "$2^{-1}y + x = 3$", "rarity": "miss" }
+    ]
+  },
+  {
+    "id": "Q045",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap a tile equal to $2.5 \\times 10^{3}$",
+    "tiles": [
+      { "html": "$2500$", "rarity": "common" },
+      { "html": "$25 \\times 100$", "rarity": "common" },
+      { "html": "$250 \\times 10$", "rarity": "common" },
+      { "html": "$5000 \\div 2$", "rarity": "common" },
+      { "html": "$25 \\times 10^{2}$", "rarity": "common" },
+
+      { "html": "$50^{2}$", "rarity": "uncommon" },
+      { "html": "$0.25 \\times 10^{4}$", "rarity": "uncommon" },
+      { "html": "$250 \\times 10^{1}$", "rarity": "uncommon" },
+      { "html": "$10000 \\div 4$", "rarity": "uncommon" },
+      { "html": "$(5 \\times 10)^{2}$", "rarity": "uncommon" },
+
+      { "html": "$5^{2} \\times 10^{2}$", "rarity": "rare" },
+      { "html": "$\\frac{1}{4} \\times 10^{4}$", "rarity": "rare" },
+      { "html": "$2.5 \\div 10^{-3}$", "rarity": "rare" },
+      { "html": "$25 \\div 10^{-2}$", "rarity": "rare" },
+      { "html": "$25 \\div 0.01$", "rarity": "rare" },
+
+      { "html": "$2^{2} \\times 5^{4}$", "rarity": "epic" },
+      { "html": "$\\sqrt{6.25 \\times 10^{6}}$", "rarity": "epic" },
+      { "html": "$\\frac{7.5 \\times 10^{5}}{3 \\times 10^{2}}$", "rarity": "epic" },
+      { "html": "$\\frac{5 \\times 10^{5}}{2 \\times 10^{2}}$", "rarity": "epic" },
+      { "html": "$0.25 \\div 10^{-4}$", "rarity": "epic" },
+
+      {
+        "html": "$\\frac{1}{4 \\times 10^{-4}}$",
+        "rarity": "mathillion",
+        "mathillionNote": "1 ÷ 4 = 0.25 and 1 ÷ 10⁻⁴ = 10⁴, giving 0.25 × 10⁴ = 2.5 × 10³ (2,500)."
+      },
+      {
+        "html": "$(2 \\times 10^{-2})^{-2}$",
+        "rarity": "mathillion",
+        "mathillionNote": "Since 2 × 10⁻² = 1/50, raising it to the power of -2 flips and squares it: 50² = 2,500."
+      },
+      {
+        "html": "$\\frac{5 \\times 10^{-1}}{2 \\times 10^{-4}}$",
+        "rarity": "mathillion",
+        "mathillionNote": "Dividing gives (5 ÷ 2) × 10⁻¹⁻⁽⁻⁴⁾ = 2.5 × 10³ (2,500)."
+      },
+
+      { "html": "$250$", "rarity": "miss" },
+      { "html": "$25000$", "rarity": "miss" },
+      { "html": "$2.5000$", "rarity": "miss" },
+      { "html": "$25 \\times 10^{3}$", "rarity": "miss" },
+      { "html": "$0.25 \\times 10^{3}$", "rarity": "miss" },
+      { "html": "$2.5 \\times 30$", "rarity": "miss" },
+      { "html": "$2.5^{3}$", "rarity": "miss" },
+      { "html": "$500^{2}$", "rarity": "miss" },
+      { "html": "$2.5 \\times 10^{-3}$", "rarity": "miss" },
+      { "html": "$25 \\times 10^{-2}$", "rarity": "miss" },
+      { "html": "$\\sqrt{6.25 \\times 10^{3}}$", "rarity": "miss" },
+      { "html": "$2^{4} \\times 5^{2}$", "rarity": "miss" },
+      { "html": "$\\frac{5 \\times 10^{3}}{20}$", "rarity": "miss" },
+      { "html": "$(2 \\times 10^{-2})^{2}$", "rarity": "miss" }
+    ]
+  },
+  {
+    "id": "Q046",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Geometry & Measures",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap a speed equal to $10\\text{ m/s}$",
+    "tiles": [
+      { "html": "$\\frac{20\\text{ m}}{2\\text{ s}}$", "rarity": "common" },
+      { "html": "$\\frac{30\\text{ m}}{3\\text{ s}}$", "rarity": "common" },
+      { "html": "$\\frac{50\\text{ m}}{5\\text{ s}}$", "rarity": "common" },
+      { "html": "$\\frac{60\\text{ m}}{6\\text{ s}}$", "rarity": "common" },
+      { "html": "$\\frac{100\\text{ m}}{10\\text{ s}}$", "rarity": "common" },
+
+      { "html": "$1000\\text{ cm/s}$", "rarity": "uncommon" },
+      { "html": "$600\\text{ m/min}$", "rarity": "uncommon" },
+      { "html": "$\\frac{5\\text{ m}}{0.5\\text{ s}}$", "rarity": "uncommon" },
+      { "html": "$\\frac{25\\text{ m}}{2.5\\text{ s}}$", "rarity": "uncommon" },
+      { "html": "$\\frac{1\\text{ km}}{100\\text{ s}}$", "rarity": "uncommon" },
+
+      { "html": "$36\\text{ km/h}$", "rarity": "rare" },
+      { "html": "$0.6\\text{ km/min}$", "rarity": "rare" },
+      { "html": "$\\frac{1200\\text{ m}}{2\\text{ min}}$", "rarity": "rare" },
+      { "html": "$\\frac{3\\text{ km}}{5\\text{ min}}$", "rarity": "rare" },
+      { "html": "$\\frac{300\\text{ m}}{0.5\\text{ min}}$", "rarity": "rare" },
+
+      { "html": "$\\frac{72\\text{ km}}{2\\text{ h}}$", "rarity": "epic" },
+      { "html": "$\\frac{18\\text{ km}}{0.5\\text{ h}}$", "rarity": "epic" },
+      { "html": "$\\frac{9\\text{ km}}{15\\text{ min}}$", "rarity": "epic" },
+      { "html": "$\\frac{1.8\\text{ km}}{3\\text{ min}}$", "rarity": "epic" },
+      { "html": "$10^{4}\\text{ mm/s}$", "rarity": "epic" },
+
+      {
+        "html": "$\\frac{360\\text{ m}}{0.01\\text{ h}}$",
+        "rarity": "mathillion",
+        "mathillionNote": "0.01 hours is 0.01 × 3,600 = 36 seconds, and 360 m ÷ 36 s = 10 m/s."
+      },
+      {
+        "html": "$\\frac{864\\text{ km}}{1\\text{ day}}$",
+        "rarity": "mathillion",
+        "mathillionNote": "864 km ÷ 24 hours = 36 km/h, which converts to 36,000 m ÷ 3,600 s = 10 m/s."
+      },
+      {
+        "html": "$\\frac{1\\text{ cm}}{10^{-3}\\text{ s}}$",
+        "rarity": "mathillion",
+        "mathillionNote": "1 cm = 0.01 m, so 0.01 m ÷ 0.001 s = 10 m/s."
+      },
+
+      { "html": "$10\\text{ km/h}$", "rarity": "miss" },
+      { "html": "$60\\text{ km/h}$", "rarity": "miss" },
+      { "html": "$3.6\\text{ km/h}$", "rarity": "miss" },
+      { "html": "$100\\text{ cm/s}$", "rarity": "miss" },
+      { "html": "$60\\text{ m/min}$", "rarity": "miss" },
+      { "html": "$6\\text{ km/min}$", "rarity": "miss" },
+      { "html": "$\\frac{20\\text{ m}}{20\\text{ s}}$", "rarity": "miss" },
+      { "html": "$\\frac{10\\text{ m}}{10\\text{ s}}$", "rarity": "miss" },
+      { "html": "$\\frac{5\\text{ m}}{2\\text{ s}}$", "rarity": "miss" },
+      { "html": "$\\frac{1\\text{ km}}{10\\text{ s}}$", "rarity": "miss" },
+      { "html": "$\\frac{18\\text{ km}}{2\\text{ h}}$", "rarity": "miss" },
+      { "html": "$\\frac{36\\text{ km}}{2\\text{ h}}$", "rarity": "miss" },
+      { "html": "$10^{3}\\text{ mm/s}$", "rarity": "miss" },
+      { "html": "$\\frac{1\\text{ cm}}{10^{-2}\\text{ s}}$", "rarity": "miss" }
+    ]
+  },
+  {
+    "id": "Q047",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Geometry & Measures",
+    "tier": "Higher",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap a point on the circle $x^{2} + y^{2} = 25$",
+    "tiles": [
+      { "html": "$(3, 4)$", "rarity": "common" },
+      { "html": "$(4, 3)$", "rarity": "common" },
+      { "html": "$(0, 5)$", "rarity": "common" },
+      { "html": "$(5, 0)$", "rarity": "common" },
+      { "html": "$(-5, 0)$", "rarity": "common" },
+
+      { "html": "$(0, -5)$", "rarity": "uncommon" },
+      { "html": "$(-3, 4)$", "rarity": "uncommon" },
+      { "html": "$(3, -4)$", "rarity": "uncommon" },
+      { "html": "$(-4, 3)$", "rarity": "uncommon" },
+      { "html": "$(4, -3)$", "rarity": "uncommon" },
+
+      { "html": "$(-3, -4)$", "rarity": "rare" },
+      { "html": "$(-4, -3)$", "rarity": "rare" },
+      { "html": "$(1, \\sqrt{24})$", "rarity": "rare" },
+      { "html": "$(2, \\sqrt{21})$", "rarity": "rare" },
+      { "html": "$(\\sqrt{10}, \\sqrt{15})$", "rarity": "rare" },
+
+      { "html": "$(\\sqrt{5}, 2\\sqrt{5})$", "rarity": "epic" },
+      { "html": "$(3\\sqrt{2}, \\sqrt{7})$", "rarity": "epic" },
+      { "html": "$(2\\sqrt{3}, \\sqrt{13})$", "rarity": "epic" },
+      { "html": "$(-2\\sqrt{2}, \\sqrt{17})$", "rarity": "epic" },
+      { "html": "$(2\\sqrt{6}, -1)$", "rarity": "epic" },
+
+      {
+        "html": "$(1.4, 4.8)$",
+        "rarity": "mathillion",
+        "mathillionNote": "From the 7–24–25 Pythagorean triple scaled by 0.2: 1.4² + 4.8² = 1.96 + 23.04 = 25."
+      },
+      {
+        "html": "$(\\frac{7}{5}, \\frac{24}{5})$",
+        "rarity": "mathillion",
+        "mathillionNote": "Squaring gives 49/25 + 576/25 = 625/25 = 25 (the 7–24–25 triple divided by 5)."
+      },
+      {
+        "html": "$(\\frac{5}{\\sqrt{2}}, \\frac{5}{\\sqrt{2}})$",
+        "rarity": "mathillion",
+        "mathillionNote": "Squaring both coordinates gives 25/2 + 25/2 = 25 — the exact 45° point on a circle of radius 5."
+      },
+
+      { "html": "$(5, 5)$", "rarity": "miss" },
+      { "html": "$(3, 5)$", "rarity": "miss" },
+      { "html": "$(2, 3)$", "rarity": "miss" },
+      { "html": "$(4, 4)$", "rarity": "miss" },
+      { "html": "$(0, 25)$", "rarity": "miss" },
+      { "html": "$(25, 0)$", "rarity": "miss" },
+      { "html": "$(12, 13)$", "rarity": "miss" },
+      { "html": "$(10, 15)$", "rarity": "miss" },
+      { "html": "$(-5, -5)$", "rarity": "miss" },
+      { "html": "$(2, \\sqrt{23})$", "rarity": "miss" },
+      { "html": "$(\\sqrt{5}, \\sqrt{5})$", "rarity": "miss" },
+      { "html": "$(3, 2\\sqrt{2})$", "rarity": "miss" },
+      { "html": "$(\\frac{5}{2}, \\frac{5}{2})$", "rarity": "miss" },
+      { "html": "$(1.5, 3.5)$", "rarity": "miss" }
+    ]
+  },
+  {
+    "id": "Q048",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Statistics",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap a data set with a mean of $6$",
+    "tiles": [
+      { "html": "$6, 6, 6$", "rarity": "common" },
+      { "html": "$5, 6, 7$", "rarity": "common" },
+      { "html": "$4, 6, 8$", "rarity": "common" },
+      { "html": "$2, 6, 10$", "rarity": "common" },
+      { "html": "$0, 6, 12$", "rarity": "common" },
+
+      { "html": "$3, 5, 10$", "rarity": "uncommon" },
+      { "html": "$4, 5, 7, 8$", "rarity": "uncommon" },
+      { "html": "$2, 4, 8, 10$", "rarity": "uncommon" },
+      { "html": "$1, 5, 6, 12$", "rarity": "uncommon" },
+      { "html": "$3, 4, 6, 11$", "rarity": "uncommon" },
+
+      { "html": "$0, 0, 18$", "rarity": "rare" },
+      { "html": "$-2, 6, 14$", "rarity": "rare" },
+      { "html": "$4.5, 5.5, 8$", "rarity": "rare" },
+      { "html": "$1, 2, 15$", "rarity": "rare" },
+      { "html": "$2, 2, 2, 18$", "rarity": "rare" },
+
+      { "html": "$-4, 2, 8, 18$", "rarity": "epic" },
+      { "html": "$-6, 6, 18$", "rarity": "epic" },
+      { "html": "$1.5, 4.5, 12$", "rarity": "epic" },
+      { "html": "$-3, 5, 16$", "rarity": "epic" },
+      { "html": "$0, 0, 0, 24$", "rarity": "epic" },
+
+      {
+        "html": "$6-x, 6, 6+x$",
+        "rarity": "mathillion",
+        "mathillionNote": "The -x and +x cancel out, so the three values always sum to 18 and have a mean of 18 ÷ 3 = 6."
+      },
+      {
+        "html": "$1, 2, \\dots, 11$",
+        "rarity": "mathillion",
+        "mathillionNote": "The whole numbers from 1 to 11 are symmetrical around their middle value (sum = 66), giving a mean of 66 ÷ 11 = 6."
+      },
+      {
+        "html": "$1^{2}, 2^{2}, 3^{2}, 10$",
+        "rarity": "mathillion",
+        "mathillionNote": "Evaluating the squares gives 1, 4, 9, and 10, which sum to 24 — giving a mean of 24 ÷ 4 = 6."
+      },
+
+      { "html": "$1, 6, 8$", "rarity": "miss" },
+      { "html": "$2, 6, 6$", "rarity": "miss" },
+      { "html": "$6, 6, 9$", "rarity": "miss" },
+      { "html": "$3, 6, 12$", "rarity": "miss" },
+      { "html": "$2, 4, 8$", "rarity": "miss" },
+      { "html": "$5, 7, 11$", "rarity": "miss" },
+      { "html": "$1, 5, 7, 9$", "rarity": "miss" },
+      { "html": "$2, 5, 7, 12$", "rarity": "miss" },
+      { "html": "$0, 6, 6, 6$", "rarity": "miss" },
+      { "html": "$1, 2, 3$", "rarity": "miss" },
+      { "html": "$-6, 6, 12$", "rarity": "miss" },
+      { "html": "$1, 2, \\dots, 12$", "rarity": "miss" },
+      { "html": "$6-x, 6, 6+2x$", "rarity": "miss" },
+      { "html": "$1^{2}, 2^{2}, 3^{2}, 4^{2}$", "rarity": "miss" }
     ]
   }
 ]
