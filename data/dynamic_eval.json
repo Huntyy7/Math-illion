@@ -136,5 +136,32 @@
       "2^2+x!",
       "2^x+log(100)"
     ]
+  },
+  {
+    "id": "Q036",
+    "type": "dynamic_eval",
+    "typeLabel": "Dynamic Evaluation",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "expression",
+    "placeholder": "Build an expression in x that always equals 1…",
+    "prompt": "Write an expression containing $x$ that always equals $1$",
+    "requireVariable": true,
+    "targetValue": 1,
+    "tierSummaries": {
+      "common": "Direct self-cancelling identities (e.g. x ÷ x, x − x + 1, 0 × x + 1)",
+      "uncommon": "Bracketed, powered, or multi-step self-cancelling identities (e.g. (x + 1) ÷ (x + 1), x² ÷ x², 2x − 2x + 1) or zero index (x⁰)",
+      "rare": "Bracketed zero-index identities (e.g. (x + 1)⁰), or zero/unit trig/log identities (e.g. x ÷ x + sin(0°))",
+      "epic": "Negative-index reciprocals (e.g. x × x^(-1)), exponential cancellation (e.g. 2^x × 2^(-x)), or non-trivial algebraic fractions (e.g. (2x + 2) ÷ (2(x + 1)))",
+      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. sin(x)² + cos(x)², (x² − 1) ÷ ((x − 1)(x + 1)), tan(x) ÷ (sin(x) ÷ cos(x)))"
+    },
+    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion.",
+    "mathillionPatterns": [
+      "sin(x)^2+cos(x)^2",
+      "cos(x)^2+sin(x)^2",
+      "(x^2-1)/((x-1)*(x+1))",
+      "(x^2-1)/((x+1)*(x-1))"
+    ]
   }
 ]
