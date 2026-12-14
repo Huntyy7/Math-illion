@@ -1,6 +1,7 @@
 /**
  * Math-illion View Renderers
- * Renders Daily Home, Previous Days Archive, Maths-formatted Questions, Grid Hunt, Scientific Calculator, Escalator Reveal & Summary.
+ * Renders Daily Home, Previous Days Archive, Maths-formatted Questions,
+ * 5s Lead-In Veil, Grid Hunt, Scientific Calculator, Escalator Reveal & Summary.
  */
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
@@ -383,7 +384,7 @@ export function formatMathHtml(text) {
 }
 
 function formatPlainMathTokens(escaped) {
-  let out = escaped;
+  let out = escaped.replace(/&lt;br\s*\/?&gt;|\n/gi, '<br>');
 
   out = out.replace(
     /(<[^>]+>)|\b(\d+)\/(\d+)\b/g,
@@ -599,8 +600,46 @@ export function renderArchive({ stats, previousDays, maxRoundScore }) {
 }
 
 /* =========================================
-   3. Question Mechanics & Venn Diagram
+   3. Question Mechanics, Lead-In Veil & Venn Diagram
    ========================================= */
+function renderLeadInStage(innerHtml, { compact = false } = {}) {
+  const radius = 34;
+  const circumference = (2 * Math.PI * radius).toFixed(2);
+
+  return `
+    <div class="leadin-stage is-veiled${compact ? ' leadin-stage--compact' : ''}" id="leadin-stage">
+      <div class="leadin-content" id="leadin-content" aria-hidden="true">
+        ${innerHtml}
+      </div>
+      <div
+        class="leadin-veil"
+        id="leadin-veil"
+        data-action="skip-leadin"
+        role="button"
+        tabindex="0"
+        aria-label="5 second countdown. Tap to start immediately."
+      >
+        <div class="leadin-ring-wrap" aria-hidden="true">
+          <svg class="leadin-ring-svg" viewBox="0 0 80 80">
+            <circle class="leadin-ring-track" cx="40" cy="40" r="${radius}" />
+            <circle
+              class="leadin-ring-progress"
+              id="leadin-ring-progress"
+              cx="40"
+              cy="40"
+              r="${radius}"
+              stroke-dasharray="${circumference}"
+              stroke-dashoffset="0"
+            />
+          </svg>
+          <span class="leadin-count" id="leadin-count">5</span>
+        </div>
+        <span class="leadin-skip-pill">Tap to start</span>
+      </div>
+    </div>
+  `;
+}
+
 function renderVennDiagram(leftLabel, rightLabel) {
   return `
     <div class="venn-headers">
@@ -737,16 +776,17 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
   let mechanicHtml = '';
 
   if (question.type === 'grid_hunt') {
-    mechanicHtml = renderGridHunt(tiles);
+    mechanicHtml = renderLeadInStage(renderGridHunt(tiles));
   } else {
     const vennHtml =
       question.type === 'venn'
         ? renderVennDiagram(question.leftLabel, question.rightLabel)
         : '';
-    const inputHtml = isMathKeypadQuestion(question)
+    const usesMathPad = isMathKeypadQuestion(question);
+    const inputHtml = usesMathPad
       ? renderMathKeypad(question)
       : renderStandardInput(question);
-    mechanicHtml = vennHtml + inputHtml;
+    mechanicHtml = vennHtml + renderLeadInStage(inputHtml, { compact: !usesMathPad });
   }
 
   return `
@@ -754,10 +794,10 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
     <section class="card">
       <div class="hud-row">
         <span class="q-counter">${isTestMode ? 'Test Mode' : `Day ${dayNumber}`} · Q${index + 1} / ${total}</span>
-        <span class="timer-pill" id="timer-pill">⏱ ${question.timeLimit}s</span>
+        <span class="timer-pill is-primed" id="timer-pill">⏱ ${question.timeLimit}s</span>
       </div>
       <div class="timer-track">
-        <div class="timer-fill" id="timer-fill"></div>
+        <div class="timer-fill is-primed" id="timer-fill"></div>
       </div>
 
       <div class="q-type-wrap">
