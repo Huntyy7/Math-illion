@@ -327,8 +327,8 @@ summary,
   text-align: center;
 }
 
-.q-prompt svg,
-.review-prompt svg {
+.q-prompt svg:not(.katex svg),
+.review-prompt svg:not(.katex svg) {
   max-width: 100%;
   height: auto;
   vertical-align: middle;
@@ -1294,7 +1294,7 @@ summary,
   word-break: break-word;
 }
 
-.review-preview svg,
+.review-preview svg:not(.katex svg),
 .review-preview img {
   display: block;
   width: 34px;
@@ -1382,13 +1382,13 @@ summary,
   border: 1px solid var(--border, #dcdce2);
 }
 
-.found-chip:has(svg),
+.found-chip:has(svg:not(.katex svg)),
 .found-chip:has(img) {
   padding: 0.32rem 0.45rem;
   background: var(--surface, #ffffff);
 }
 
-.found-chip svg,
+.found-chip svg:not(.katex svg),
 .found-chip img {
   display: block;
   width: 38px;
@@ -1485,8 +1485,10 @@ summary,
 }
 
 .katex svg {
+  display: block !important;
+  position: absolute !important;
+  width: 100% !important;
+  height: inherit !important;
   max-width: none !important;
-  width: 400em;
-  height: inherit;
-  display: inline-block;
+  max-height: none !important;
 }
