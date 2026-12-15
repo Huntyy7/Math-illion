@@ -7,6 +7,15 @@
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
+const VISUAL_DEAL_QUOTA = {
+  common: 2,
+  uncommon: 2,
+  rare: 2,
+  epic: 2,
+  mathillion: 1,
+  miss: 7
+};
+
 const ESCALATOR_RUNGS = [
   { key: 'mathillion', label: 'One in a Math-illion', points: 100 },
   { key: 'epic',       label: 'Epic',                 points: 85 },
@@ -366,6 +375,13 @@ function convertPlainExprToLatex(raw) {
 export function formatMathHtml(text) {
   const raw = String(text ?? '');
 
+  if (/<svg[\s>]/i.test(raw)) {
+    return raw
+      .split(/(<svg[\s\S]*?<\/svg>)/gi)
+      .map((chunk) => (/^<svg[\s>]/i.test(chunk) ? chunk : formatMathHtml(chunk)))
+      .join('');
+  }
+
   if (raw.includes('$')) {
     return raw
       .split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g)
@@ -660,6 +676,9 @@ function renderVennDiagram(leftLabel, rightLabel) {
 
 function formatGridTileHtml(rawHtml) {
   const str = String(rawHtml ?? '').trim();
+  if (/<svg[\s>]/i.test(str) || /<img[\s>]/i.test(str)) {
+    return str;
+  }
   if (!str.includes('$') && !/[a-zA-Z]{2,}/.test(str)) {
     const katexReady = str.replace(/(^|[^\\])%/g, '$1\\%');
     return formatMathHtml(`$${katexReady}$`);
@@ -1183,8 +1202,11 @@ export function generateSolidTileSvg(spec = {}) {
 }
 
 function renderVisualTileSvg(tile = {}) {
-  if (typeof tile.svg === 'string' && tile.svg.trim().startsWith('<svg')) {
-    return tile.svg;
+  if (typeof tile.svg === 'string' && /<svg[\s>]/i.test(tile.svg)) {
+    return tile.svg.trim();
+  }
+  if (typeof tile.html === 'string' && /<svg[\s>]/i.test(tile.html)) {
+    return tile.html.trim();
   }
 
   const spec = tile.visual || tile.params || tile;
@@ -1215,47 +1237,60 @@ function renderVisualTileSvg(tile = {}) {
   }
 }
 
-export function dealVisualGrid(question, gridSize = 9) {
+export function renderVisualTileSummary(tile = {}) {
+  const svgHtml = renderVisualTileSvg(tile).trim();
+  const labelHtml =
+    tile.label && tile.hideLabel !== true
+      ? `<span>${formatMathHtml(tile.label)}</span>`
+      : '';
+  return `${svgHtml}${labelHtml}`;
+}
+
+export function dealVisualGrid(question, gridSize = 16) {
   if (!question) return [];
+  const targetSize = Number(question.gridSize) || gridSize || 16;
 
   if (Array.isArray(question.tiles) && question.tiles.length > 0) {
-    if (question.tiles.length <= gridSize) {
+    if (question.tiles.length <= targetSize) {
       return shuffle(question.tiles);
     }
 
-    const picked = [];
-    const usedIds = new Set();
+    const byRarity = {
+      common: [],
+      uncommon: [],
+      rare: [],
+      epic: [],
+      mathillion: [],
+      miss: []
+    };
 
-    for (const tierKey of REVIEW_TIERS) {
-      const candidate = question.tiles.find(
-        (t, idx) => t.rarity === tierKey && !usedIds.has(t.id ?? idx)
-      );
-      if (candidate && picked.length < gridSize) {
-        const key = candidate.id ?? question.tiles.indexOf(candidate);
-        usedIds.add(key);
-        picked.push(candidate);
+    for (const tile of question.tiles) {
+      if (byRarity[tile.rarity]) {
+        byRarity[tile.rarity].push(tile);
       }
     }
 
-    const remaining = shuffle(
-      question.tiles.filter((t, idx) => !usedIds.has(t.id ?? idx))
-    );
-    while (picked.length < gridSize && remaining.length > 0) {
-      picked.push(remaining.pop());
+    const picked = [];
+    const used = new Set();
+
+    for (const [rarity, count] of Object.entries(VISUAL_DEAL_QUOTA)) {
+      const chosen = shuffle(byRarity[rarity]).slice(0, count);
+      for (const tile of chosen) {
+        picked.push(tile);
+        used.add(tile);
+      }
     }
 
-    return shuffle(picked);
+    if (picked.length < targetSize) {
+      const remaining = shuffle(question.tiles.filter((t) => !used.has(t)));
+      picked.push(...remaining.slice(0, targetSize - picked.length));
+    }
+
+    return shuffle(picked.slice(0, targetSize));
   }
 
   const pool = question.pool || question.tiers || question.answers;
   if (pool && typeof pool === 'object') {
-    const quotas = {
-      mathillion: 1,
-      epic: 1,
-      rare: 2,
-      uncommon: 2,
-      common: 3
-    };
     const picked = [];
     const leftovers = [];
 
@@ -1266,17 +1301,17 @@ export function dealVisualGrid(question, gridSize = 9) {
           ? { rarity: tierKey, ...item }
           : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey }
       );
-      const take = Math.min(quotas[tierKey] ?? 0, normalized.length);
+      const take = Math.min(VISUAL_DEAL_QUOTA[tierKey] ?? 0, normalized.length);
       picked.push(...normalized.slice(0, take));
       leftovers.push(...normalized.slice(take));
     }
 
     const shuffledLeftovers = shuffle(leftovers);
-    while (picked.length < gridSize && shuffledLeftovers.length > 0) {
+    while (picked.length < targetSize && shuffledLeftovers.length > 0) {
       picked.push(shuffledLeftovers.pop());
     }
 
-    return shuffle(picked.slice(0, gridSize));
+    return shuffle(picked.slice(0, targetSize));
   }
 
   return [];
@@ -1299,7 +1334,7 @@ export function renderVisualGridHunt(tiles) {
           data-action="select-tile"
           data-index="${idx}"
           aria-label="${escapeHtml(ariaText)}"
-        ><span class="grid-tile-inner visual-tile-inner"><span class="visual-tile-graphic" aria-hidden="true">${svgHtml}</span>${labelHtml}</span></button>
+        ><span class="grid-tile-inner visual-tile-inner"><span class="visual-tile-graphic" style="display:flex;align-items:center;justify-content:center;width:100%;" aria-hidden="true">${svgHtml}</span>${labelHtml}</span></button>
       `;
     })
     .join('');
@@ -1585,6 +1620,10 @@ function normalizeCompareKey(value) {
 function formatSummaryAnswer(value, question) {
   const str = String(value ?? '').trim();
   if (!str) return '';
+
+  if (/<svg[\s>]/i.test(str)) {
+    return str;
+  }
 
   if (str.includes('$')) {
     return formatMathHtml(str);
