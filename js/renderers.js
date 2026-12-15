@@ -1,7 +1,8 @@
 /**
  * Math-illion View Renderers
  * Renders Daily Home, Previous Days Archive, Maths-formatted Questions,
- * 5s Lead-In Veil, Grid Hunt, Scientific Calculator, Escalator Reveal & Summary.
+ * 5s Lead-In Veil, Grid Hunt, Visual Grid Hunt, Scientific Calculator,
+ * Escalator Reveal & Summary.
  */
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
@@ -695,6 +696,629 @@ function renderGridHunt(tiles) {
   `;
 }
 
+/* =========================================
+   3b. Visual Grid Hunt: 6 SVG Tile Generators & Dealer
+   ========================================= */
+function roundCoord(n) {
+  return Number(n.toFixed(2));
+}
+
+/**
+ * 1. Polygon SVG Tile Generator
+ * Supports regular/irregular polygons, concave indentations, rotation, and equal-side tick marks.
+ */
+export function generatePolygonTileSvg(spec = {}) {
+  const sides = Math.max(3, Math.min(12, Number(spec.sides) || 4));
+  const regular = spec.regular !== false;
+  const concave = Boolean(spec.concave);
+  const rotationDeg = Number(spec.rotation) || 0;
+  const showTicks = Boolean(spec.showTicks);
+  const cx = 60;
+  const cy = 60;
+  const baseR = 40;
+
+  const pts = [];
+  const tickMarks = [];
+
+  for (let i = 0; i < sides; i++) {
+    const baseAngle = -Math.PI / 2 + (2 * Math.PI * i) / sides + (rotationDeg * Math.PI) / 180;
+    const angleJitter = regular ? 0 : Math.sin(i * 2.3 + sides) * 0.16;
+    const radiusScale = concave && i === 0
+      ? 0.42
+      : regular
+        ? 1
+        : 0.72 + 0.28 * Math.abs(Math.cos(i * 1.9 + 0.7));
+
+    const r = baseR * radiusScale;
+    const theta = baseAngle + angleJitter;
+    pts.push([roundCoord(cx + r * Math.cos(theta)), roundCoord(cy + r * Math.sin(theta))]);
+  }
+
+  if (showTicks && regular && !concave) {
+    for (let i = 0; i < pts.length; i++) {
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[(i + 1) % pts.length];
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = (-dy / len) * 4;
+      const ny = (dx / len) * 4;
+      tickMarks.push(
+        `<line x1="${roundCoord(mx - nx)}" y1="${roundCoord(my - ny)}" x2="${roundCoord(mx + nx)}" y2="${roundCoord(my + ny)}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />`
+      );
+    }
+  }
+
+  const pointsAttr = pts.map(([x, y]) => `${x},${y}`).join(' ');
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <polygon
+        points="${pointsAttr}"
+        fill="rgba(99, 102, 241, 0.16)"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+      />
+      ${tickMarks.join('')}
+    </svg>
+  `;
+}
+
+/**
+ * 2. Angle & Parallel-Lines SVG Tile Generator
+ * Supports basic angles (acute, right, obtuse, reflex), straight-line angles, and parallel-line transversals.
+ */
+export function generateAngleTileSvg(spec = {}) {
+  const variant = spec.variant || 'ray';
+  const degrees = Math.max(10, Math.min(350, Number(spec.degrees) || 60));
+  const showLabel = spec.showLabel !== false;
+
+  if (variant === 'parallel') {
+    const relation = spec.relation || 'alternate';
+    const secondArc =
+      relation === 'corresponding'
+        ? '<path d="M 65 40 A 14 14 0 0 0 58 28" fill="none" stroke="#f59e0b" stroke-width="2.4" />'
+        : relation === 'cointerior'
+          ? '<path d="M 65 40 A 14 14 0 0 1 56 52" fill="none" stroke="#f59e0b" stroke-width="2.4" />'
+          : '<path d="M 41 40 A 14 14 0 0 1 48 52" fill="none" stroke="#f59e0b" stroke-width="2.4" />';
+
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="14" y1="40" x2="106" y2="40" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+        <line x1="14" y1="82" x2="106" y2="82" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+        <polyline points="26,36 33,40 26,44" fill="none" stroke="currentColor" stroke-width="2" />
+        <polyline points="26,78 33,82 26,86" fill="none" stroke="currentColor" stroke-width="2" />
+        <line x1="34" y1="104" x2="84" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M 61 82 A 14 14 0 0 0 54 70" fill="none" stroke="#6366f1" stroke-width="2.4" />
+        ${secondArc}
+      </svg>
+    `;
+  }
+
+  if (variant === 'straight') {
+    const rad = (degrees * Math.PI) / 180;
+    const vx = 60;
+    const vy = 78;
+    const rayX = roundCoord(vx + 44 * Math.cos(rad));
+    const rayY = roundCoord(vy - 44 * Math.sin(rad));
+    const arcX = roundCoord(vx + 16 * Math.cos(rad));
+    const arcY = roundCoord(vy - 16 * Math.sin(rad));
+
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="14" y1="${vy}" x2="106" y2="${vy}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="${vx}" y1="${vy}" x2="${rayX}" y2="${rayY}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M ${vx + 16} ${vy} A 16 16 0 0 0 ${arcX} ${arcY}" fill="none" stroke="#6366f1" stroke-width="2.2" />
+        ${showLabel ? `<text x="60" y="34" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">${degrees}°</text>` : ''}
+      </svg>
+    `;
+  }
+
+  // Default: two rays from vertex
+  const vx = 34;
+  const vy = 84;
+  const armLen = 58;
+  const rad = (degrees * Math.PI) / 180;
+  const x2 = roundCoord(vx + armLen * Math.cos(rad));
+  const y2 = roundCoord(vy - armLen * Math.sin(rad));
+
+  let markerHtml = '';
+  if (Math.abs(degrees - 90) < 0.5) {
+    markerHtml = `<polyline points="${vx + 13},${vy} ${vx + 13},${vy - 13} ${vx},${vy - 13}" fill="none" stroke="#6366f1" stroke-width="2.2" />`;
+  } else {
+    const r = 17;
+    const ax = roundCoord(vx + r * Math.cos(rad));
+    const ay = roundCoord(vy - r * Math.sin(rad));
+    const largeArc = degrees > 180 ? 1 : 0;
+    const sweep = degrees > 180 ? 1 : 0;
+    markerHtml = `<path d="M ${vx + r} ${vy} A ${r} ${r} 0 ${largeArc} ${sweep} ${ax} ${ay}" fill="none" stroke="#6366f1" stroke-width="2.3" />`;
+  }
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <line x1="${vx}" y1="${vy}" x2="${vx + armLen}" y2="${vy}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="${vx}" y1="${vy}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      ${markerHtml}
+      ${showLabel ? `<text x="68" y="30" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">${degrees}°</text>` : ''}
+    </svg>
+  `;
+}
+
+/**
+ * 3. Fraction / Shaded Model SVG Tile Generator
+ * Supports circle sector models and rows x cols rectangular grid models.
+ */
+export function generateFractionTileSvg(spec = {}) {
+  const model = spec.model || 'circle';
+  const denominator = Math.max(1, Math.min(24, Number(spec.denominator) || 4));
+  const numerator = Math.max(0, Math.min(denominator, Number(spec.numerator) ?? 1));
+  const shadedSet = new Set(
+    Array.isArray(spec.shadedIndices)
+      ? spec.shadedIndices
+      : Array.from({ length: numerator }, (_, idx) => idx)
+  );
+
+  if (model === 'grid') {
+    const cols = Math.max(1, Number(spec.cols) || Math.min(5, denominator));
+    const rows = Math.max(1, Number(spec.rows) || Math.ceil(denominator / cols));
+    const totalCells = rows * cols;
+    const padX = 16;
+    const padY = 24;
+    const gridW = 88;
+    const gridH = 72;
+    const cellW = gridW / cols;
+    const cellH = gridH / rows;
+    const rects = [];
+
+    for (let idx = 0; idx < totalCells; idx++) {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const isShaded = shadedSet.has(idx);
+      rects.push(`
+        <rect
+          x="${roundCoord(padX + c * cellW)}"
+          y="${roundCoord(padY + r * cellH)}"
+          width="${roundCoord(cellW)}"
+          height="${roundCoord(cellH)}"
+          fill="${isShaded ? 'rgba(99, 102, 241, 0.55)' : 'transparent'}"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+      `);
+    }
+
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        ${rects.join('')}
+      </svg>
+    `;
+  }
+
+  // Default: circle sector model
+  const cx = 60;
+  const cy = 60;
+  const r = 42;
+
+  if (denominator === 1) {
+    const isShaded = shadedSet.has(0);
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <circle
+          cx="${cx}"
+          cy="${cy}"
+          r="${r}"
+          fill="${isShaded ? 'rgba(99, 102, 241, 0.55)' : 'transparent'}"
+          stroke="currentColor"
+          stroke-width="2.4"
+        />
+      </svg>
+    `;
+  }
+
+  const slices = [];
+  for (let i = 0; i < denominator; i++) {
+    const a1 = -Math.PI / 2 + (2 * Math.PI * i) / denominator;
+    const a2 = -Math.PI / 2 + (2 * Math.PI * (i + 1)) / denominator;
+    const x1 = roundCoord(cx + r * Math.cos(a1));
+    const y1 = roundCoord(cy + r * Math.sin(a1));
+    const x2 = roundCoord(cx + r * Math.cos(a2));
+    const y2 = roundCoord(cy + r * Math.sin(a2));
+    const largeArc = 2 * Math.PI / denominator > Math.PI ? 1 : 0;
+    const isShaded = shadedSet.has(i);
+
+    slices.push(`
+      <path
+        d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z"
+        fill="${isShaded ? 'rgba(99, 102, 241, 0.55)' : 'transparent'}"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round"
+      />
+    `);
+  }
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      ${slices.join('')}
+    </svg>
+  `;
+}
+
+/**
+ * 4. Coordinate Graph SVG Tile Generator
+ * Plots linear, quadratic, cubic, reciprocal, exponential, and circle equations on 4-quadrant axes.
+ */
+export function generateGraphTileSvg(spec = {}) {
+  const fn = (spec.fn || 'linear').toLowerCase();
+  const showGrid = Boolean(spec.showGrid);
+  const cx = 60;
+  const cy = 60;
+  const scale = 9; // 1 math unit = 9px (-5 to +5 range across 15..105)
+
+  const gridLines = showGrid
+    ? [-4, -2, 2, 4]
+        .map((u) => {
+          const pos = cx + u * scale;
+          return `
+            <line x1="${pos}" y1="15" x2="${pos}" y2="105" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />
+            <line x1="15" y1="${pos}" x2="105" y2="${pos}" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />
+          `;
+        })
+        .join('')
+    : '';
+
+  const buildPath = (xMin, xMax, step, evalFn) => {
+    const pts = [];
+    for (let x = xMin; x <= xMax + 1e-6; x += step) {
+      const y = evalFn(x);
+      if (!Number.isFinite(y) || Math.abs(y) > 5.2) continue;
+      const px = roundCoord(cx + x * scale);
+      const py = roundCoord(cy - y * scale);
+      pts.push(`${pts.length === 0 ? 'M' : 'L'} ${px} ${py}`);
+    }
+    return pts.join(' ');
+  };
+
+  let curveHtml = '';
+
+  if (fn === 'circle') {
+    const rPx = Math.min(44, Math.max(8, (Number(spec.r) || 3) * scale));
+    curveHtml = `<circle cx="${cx}" cy="${cy}" r="${roundCoord(rPx)}" fill="none" stroke="#6366f1" stroke-width="2.6" />`;
+  } else if (fn === 'reciprocal') {
+    const k = Number(spec.k ?? 2.5);
+    const negBranch = buildPath(-5, -0.35, 0.15, (x) => k / x);
+    const posBranch = buildPath(0.35, 5, 0.15, (x) => k / x);
+    curveHtml = `
+      <path d="${negBranch}" fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linecap="round" />
+      <path d="${posBranch}" fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linecap="round" />
+    `;
+  } else {
+    const d = buildPath(-5, 5, 0.2, (x) => {
+      if (fn === 'quadratic') {
+        const a = Number(spec.a ?? 0.45);
+        const b = Number(spec.b ?? 0);
+        const c = Number(spec.c ?? -1);
+        return a * x * x + b * x + c;
+      }
+      if (fn === 'cubic') {
+        const a = Number(spec.a ?? 0.18);
+        const c = Number(spec.c ?? 0);
+        return a * x * x * x + c;
+      }
+      if (fn === 'exponential') {
+        const a = Number(spec.a ?? 1);
+        const b = Number(spec.b ?? 1.6);
+        return a * Math.pow(b, x);
+      }
+      // Default: linear y = mx + c
+      const m = Number(spec.m ?? 1);
+      const c = Number(spec.c ?? 0);
+      return m * x + c;
+    });
+    curveHtml = `<path d="${d}" fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linecap="round" />`;
+  }
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      ${gridLines}
+      <line x1="14" y1="${cy}" x2="106" y2="${cy}" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.65" />
+      <line x1="${cx}" y1="14" x2="${cx}" y2="106" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.65" />
+      ${curveHtml}
+    </svg>
+  `;
+}
+
+/**
+ * 5. Transformations & Symmetry SVG Tile Generator
+ * Renders reflection, rotation, translation, and enlargement diagrams.
+ */
+export function generateSymmetryTileSvg(spec = {}) {
+  const mode = (spec.mode || 'reflection').toLowerCase();
+
+  if (mode === 'rotation') {
+    const angle = Number(spec.angle) || 90;
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="16" y1="60" x2="104" y2="60" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.3" />
+        <line x1="60" y1="16" x2="60" y2="104" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.3" />
+        <polygon points="68,24 92,24 68,48" fill="rgba(99, 102, 241, 0.25)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <g transform="rotate(${angle} 60 60)">
+          <polygon points="68,24 92,24 68,48" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round" />
+        </g>
+        <circle cx="60" cy="60" r="3.5" fill="currentColor" />
+      </svg>
+    `;
+  }
+
+  if (mode === 'translation') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <polygon points="22,68 46,68 22,92" fill="rgba(99, 102, 241, 0.25)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="66,28 90,28 66,52" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round" />
+        <line x1="36" y1="74" x2="72" y2="42" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3" />
+        <polyline points="65,42 73,41 71,49" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+    `;
+  }
+
+  if (mode === 'enlargement') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="20" y1="96" x2="96" y2="24" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" stroke-dasharray="3 3" />
+        <line x1="20" y1="96" x2="96" y2="68" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" stroke-dasharray="3 3" />
+        <line x1="20" y1="96" x2="64" y2="24" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" stroke-dasharray="3 3" />
+        <polygon points="42,60 58,60 58,76" fill="rgba(99, 102, 241, 0.28)" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        <polygon points="64,24 96,24 96,56" fill="rgba(245, 158, 11, 0.28)" stroke="#f59e0b" stroke-width="2.2" stroke-linejoin="round" />
+        <circle cx="20" cy="96" r="3.5" fill="currentColor" />
+      </svg>
+    `;
+  }
+
+  // Default: reflection across vertical or diagonal mirror line
+  const axis = (spec.axis || 'y').toLowerCase();
+  if (axis === 'diag') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="20" y1="100" x2="100" y2="20" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" />
+        <polygon points="28,32 54,32 28,58" fill="rgba(99, 102, 241, 0.25)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="88,92 88,66 62,92" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round" />
+      </svg>
+    `;
+  }
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <line x1="60" y1="16" x2="60" y2="104" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" />
+      <polygon points="24,38 48,50 48,82 24,72" fill="rgba(99, 102, 241, 0.25)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="96,38 72,50 72,82 96,72" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round" />
+    </svg>
+  `;
+}
+
+/**
+ * 6. 3D Solids SVG Tile Generator
+ * Renders cube, cuboid, triangular prism, cylinder, cone, square-based pyramid, and sphere.
+ */
+export function generateSolidTileSvg(spec = {}) {
+  const solid = (spec.solid || 'cube').toLowerCase();
+
+  if (solid === 'cylinder') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <ellipse cx="60" cy="30" rx="28" ry="10" fill="rgba(99, 102, 241, 0.22)" stroke="currentColor" stroke-width="2.2" />
+        <line x1="32" y1="30" x2="32" y2="88" stroke="currentColor" stroke-width="2.2" />
+        <line x1="88" y1="30" x2="88" y2="88" stroke="currentColor" stroke-width="2.2" />
+        <path d="M 32 88 A 28 10 0 0 0 88 88" fill="none" stroke="currentColor" stroke-width="2.2" />
+        <path d="M 32 88 A 28 10 0 0 1 88 88" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'cone') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="60" y1="22" x2="30" y2="88" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <line x1="60" y1="22" x2="90" y2="88" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M 30 88 A 30 10 0 0 0 90 88" fill="rgba(99, 102, 241, 0.16)" stroke="currentColor" stroke-width="2.2" />
+        <path d="M 30 88 A 30 10 0 0 1 90 88" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'pyramid') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <polygon points="60,22 26,84 68,96" fill="rgba(99, 102, 241, 0.2)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="60,22 68,96 94,76" fill="rgba(99, 102, 241, 0.1)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <line x1="26" y1="84" x2="54" y2="68" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+        <line x1="54" y1="68" x2="94" y2="76" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+        <line x1="60" y1="22" x2="54" y2="68" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'prism') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <polygon points="24,86 44,44 64,86" fill="rgba(99, 102, 241, 0.22)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polyline points="44,44 82,30 100,72 64,86" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <line x1="24" y1="86" x2="62" y2="72" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+        <line x1="82" y1="30" x2="62" y2="72" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+        <line x1="62" y1="72" x2="100" y2="72" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'sphere') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="38" fill="rgba(99, 102, 241, 0.16)" stroke="currentColor" stroke-width="2.3" />
+        <path d="M 22 60 A 38 12 0 0 0 98 60" fill="none" stroke="currentColor" stroke-width="1.8" />
+        <path d="M 22 60 A 38 12 0 0 1 98 60" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" stroke-opacity="0.55" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'cuboid') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <rect x="20" y="48" width="60" height="44" fill="rgba(99, 102, 241, 0.2)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="20,48 42,30 102,30 80,48" fill="rgba(99, 102, 241, 0.12)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="80,48 102,30 102,74 80,92" fill="rgba(99, 102, 241, 0.08)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      </svg>
+    `;
+  }
+
+  // Default: cube
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <rect x="26" y="44" width="48" height="48" fill="rgba(99, 102, 241, 0.2)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="26,44 46,26 94,26 74,44" fill="rgba(99, 102, 241, 0.12)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="74,44 94,26 94,74 74,92" fill="rgba(99, 102, 241, 0.08)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+    </svg>
+  `;
+}
+
+function renderVisualTileSvg(tile = {}) {
+  if (typeof tile.svg === 'string' && tile.svg.trim().startsWith('<svg')) {
+    return tile.svg;
+  }
+
+  const spec = tile.visual || tile.params || tile;
+  const kind = String(spec.type || spec.svgType || spec.generator || tile.svgType || '').toLowerCase();
+
+  switch (kind) {
+    case 'polygon':
+    case 'shape':
+      return generatePolygonTileSvg(spec);
+    case 'angle':
+    case 'angles':
+      return generateAngleTileSvg(spec);
+    case 'fraction':
+    case 'shaded':
+      return generateFractionTileSvg(spec);
+    case 'graph':
+    case 'function':
+      return generateGraphTileSvg(spec);
+    case 'symmetry':
+    case 'transform':
+    case 'transformation':
+      return generateSymmetryTileSvg(spec);
+    case 'solid':
+    case '3d':
+      return generateSolidTileSvg(spec);
+    default:
+      return generatePolygonTileSvg(spec);
+  }
+}
+
+export function dealVisualGrid(question, gridSize = 9) {
+  if (!question) return [];
+
+  if (Array.isArray(question.tiles) && question.tiles.length > 0) {
+    if (question.tiles.length <= gridSize) {
+      return shuffle(question.tiles);
+    }
+
+    const picked = [];
+    const usedIds = new Set();
+
+    for (const tierKey of REVIEW_TIERS) {
+      const candidate = question.tiles.find(
+        (t, idx) => t.rarity === tierKey && !usedIds.has(t.id ?? idx)
+      );
+      if (candidate && picked.length < gridSize) {
+        const key = candidate.id ?? question.tiles.indexOf(candidate);
+        usedIds.add(key);
+        picked.push(candidate);
+      }
+    }
+
+    const remaining = shuffle(
+      question.tiles.filter((t, idx) => !usedIds.has(t.id ?? idx))
+    );
+    while (picked.length < gridSize && remaining.length > 0) {
+      picked.push(remaining.pop());
+    }
+
+    return shuffle(picked);
+  }
+
+  const pool = question.pool || question.tiers || question.answers;
+  if (pool && typeof pool === 'object') {
+    const quotas = {
+      mathillion: 1,
+      epic: 1,
+      rare: 2,
+      uncommon: 2,
+      common: 3
+    };
+    const picked = [];
+    const leftovers = [];
+
+    for (const tierKey of [...REVIEW_TIERS, 'miss']) {
+      const entries = Array.isArray(pool[tierKey]) ? shuffle(pool[tierKey]) : [];
+      const normalized = entries.map((item, idx) =>
+        typeof item === 'object' && item !== null
+          ? { rarity: tierKey, ...item }
+          : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey }
+      );
+      const take = Math.min(quotas[tierKey] ?? 0, normalized.length);
+      picked.push(...normalized.slice(0, take));
+      leftovers.push(...normalized.slice(take));
+    }
+
+    const shuffledLeftovers = shuffle(leftovers);
+    while (picked.length < gridSize && shuffledLeftovers.length > 0) {
+      picked.push(shuffledLeftovers.pop());
+    }
+
+    return shuffle(picked.slice(0, gridSize));
+  }
+
+  return [];
+}
+
+export function renderVisualGridHunt(tiles) {
+  const buttons = tiles
+    .map((tile, idx) => {
+      const svgHtml = renderVisualTileSvg(tile);
+      const labelHtml =
+        tile.label && tile.hideLabel !== true
+          ? `<span class="visual-tile-label">${formatMathHtml(tile.label)}</span>`
+          : '';
+      const ariaText = tile.ariaLabel || tile.label || `Visual tile ${idx + 1}`;
+
+      return `
+        <button
+          type="button"
+          class="grid-tile visual-grid-tile"
+          data-action="select-tile"
+          data-index="${idx}"
+          aria-label="${escapeHtml(ariaText)}"
+        ><span class="grid-tile-inner visual-tile-inner"><span class="visual-tile-graphic" aria-hidden="true">${svgHtml}</span>${labelHtml}</span></button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="grid-hunt visual-grid-hunt" id="grid-hunt">${buttons}</div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      id="submit-btn"
+      data-action="submit-answer"
+      disabled
+      style="margin-top:0.85rem;"
+    >
+      Lock in answer
+    </button>
+  `;
+}
+
 function getKeypadEmptyPrompt(question) {
   if (question.placeholder) return question.placeholder;
 
@@ -777,6 +1401,9 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
 
   if (question.type === 'grid_hunt') {
     mechanicHtml = renderLeadInStage(renderGridHunt(tiles));
+  } else if (question.type === 'visual_grid_hunt') {
+    const dealtTiles = tiles.length ? tiles : dealVisualGrid(question);
+    mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles));
   } else {
     const vennHtml =
       question.type === 'venn'
@@ -963,7 +1590,7 @@ function formatSummaryAnswer(value, question) {
     return formatMathHtml(str);
   }
 
-  if (question?.type === 'grid_hunt') {
+  if (question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt') {
     return formatGridTileHtml(str);
   }
 
