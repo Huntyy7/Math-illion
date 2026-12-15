@@ -1483,3 +1483,10 @@ summary,
   color: inherit;
   font-size: 0.85rem;
 }
+
+.katex svg {
+  max-width: none !important;
+  width: 400em;
+  height: inherit;
+  display: inline-block;
+}
