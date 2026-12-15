@@ -41,7 +41,15 @@ function normalizeInput(raw, inputMode) {
 }
 
 function normalizeFoundKey(value) {
-  return normalizeText(value)
+  const str = String(value ?? '').trim();
+  if (/<svg[\s>]/i.test(str)) {
+    return str
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .replace(/>\s+</g, '><')
+      .trim();
+  }
+  return normalizeText(str)
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
     .replace(/[−–—]/g, '-')
@@ -1916,13 +1924,13 @@ function buildResult(
 export function scoreAnswer(question, rawInput, rarityMeta) {
   const defaultNote = question.mathillionNote || '';
 
-    if (question.type === 'grid_hunt' || question.type === 'visual_grid_hunt') {
+  if (question.type === 'grid_hunt' || question.type === 'visual_grid_hunt') {
     const tile = rawInput;
     const rarity = tile?.rarity || 'miss';
     const tileNote = tile?.mathillionNote || defaultNote;
     const display =
       question.type === 'visual_grid_hunt'
-        ? (tile?.label || '')
+        ? (tile?.html || tile?.svg || tile?.label || tile?.ariaLabel || tile?.id || '')
         : (tile?.html || '');
     return buildResult(rarity, rarityMeta, '', null, tileNote, display);
   }
