@@ -1533,24 +1533,29 @@ async function init() {
   rootEl.innerHTML = renderLoading();
 
   try {
-    const configRes = await fetch('data/config.json');
+    const configRes = await fetch('data/config.json', { cache: 'no-store' });
     if (!configRes.ok) throw new Error('Could not load data/config.json');
     state.config = await configRes.json();
 
     const daysPath = state.config.days || 'data/days.json';
     const [daysRes, ...bankResponses] = await Promise.all([
-      fetch(daysPath),
+      fetch(daysPath, { cache: 'no-store' }),
       ...state.config.banks.map(async (path) => {
-        const res = await fetch(path);
+        const res = await fetch(path, { cache: 'no-store' });
         if (!res.ok) throw new Error(`Could not load ${path}`);
         return res.json();
       })
     ]);
 
     if (!daysRes.ok) throw new Error(`Could not load ${daysPath}`);
-    state.days = await daysRes.json();
+    const rawDays = await daysRes.json();
+    state.days = Array.isArray(rawDays) ? rawDays : Array.isArray(rawDays?.days) ? rawDays.days : [];
 
-    state.questions = bankResponses.flat().map((q) => ({
+    const rawQuestions = bankResponses.flatMap((bank) =>
+      Array.isArray(bank) ? bank : Array.isArray(bank?.questions) ? bank.questions : []
+    );
+
+    state.questions = rawQuestions.map((q) => ({
       ...q,
       timeLimit: q.timeLimit === 20 ? 30 : q.timeLimit
     }));
