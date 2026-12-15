@@ -7,6 +7,16 @@
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
+const QUESTION_TYPE_LABELS = {
+  category_recall: 'Category Recall',
+  number_gen: 'Number Gen',
+  letter_constraint: 'Letter Constraint',
+  grid_hunt: 'Grid Hunt',
+  visual_grid_hunt: 'Visual Grid Hunt',
+  venn: 'Venn Diagram',
+  dynamic_eval: 'Dynamic Eval'
+};
+
 const VISUAL_DEAL_QUOTA = {
   common: 2,
   uncommon: 2,
@@ -110,6 +120,17 @@ export function shuffle(list) {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+function getQuestionTypeLabel(question) {
+  if (question?.typeLabel) return question.typeLabel;
+  const rawType = String(question?.type || '').trim();
+  if (!rawType) return 'Challenge';
+  if (QUESTION_TYPE_LABELS[rawType]) return QUESTION_TYPE_LABELS[rawType];
+  return rawType
+    .split('_')
+    .map((word) => (word ? word[0].toUpperCase() + word.slice(1) : ''))
+    .join(' ');
 }
 
 /* =========================================
@@ -344,6 +365,8 @@ function convertPlainExprToLatex(raw) {
     .replace(/⁶/g, '^{6}');
 
   // Convert balanced roots, absolute value, and parenthesised exponents recursively
+  s = replaceBalancedPrefix(s, 'sqrt(', (inner) => `\\sqrt{${inner}}`, true);
+  s = replaceBalancedPrefix(s, 'cbrt(', (inner) => `\\sqrt[3]{${inner}}`, true);
   s = replaceBalancedPrefix(s, '√(', (inner) => `\\sqrt{${inner}}`);
   s = replaceBalancedPrefix(s, '∛(', (inner) => `\\sqrt[3]{${inner}}`);
   s = replaceBalancedPrefix(s, 'abs(', (inner) => `\\left|${inner}\\right|`, true);
@@ -390,7 +413,10 @@ export function formatMathHtml(text) {
           (part.startsWith('$$') && part.endsWith('$$') && part.length > 4) ||
           (part.startsWith('$') && part.endsWith('$') && part.length > 2)
         ) {
-          return escapeHtml(part);
+          const normalizedLatex = part
+            .replace(/(^|[^\\a-zA-Z])sqrt\(([^()]+)\)/g, '$1\\sqrt{$2}')
+            .replace(/(^|[^\\a-zA-Z])cbrt\(([^()]+)\)/g, '$1\\sqrt[3]{$2}');
+          return escapeHtml(normalizedLatex);
         }
         return formatPlainMathTokens(escapeHtml(part));
       })
@@ -414,6 +440,24 @@ function formatPlainMathTokens(escaped) {
   out = out.replace(
     /(<[^>]+>)|\^(-?[0-9a-zA-Z]+)/g,
     (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
+  );
+
+  out = out.replace(
+    /(<[^>]+>)|(?:\\cbrt\{([^{}]+)\}|(?<![a-zA-Z])cbrt\(([^()]+)\)|∛\(([^()]+)\)|∛([0-9a-zA-Z.π]+))/g,
+    (match, tag, braceInner, fnInner, parenInner, bareInner) => {
+      if (tag) return tag;
+      const body = braceInner ?? fnInner ?? parenInner ?? bareInner ?? '';
+      return `<span class="math-sqrt"><span class="math-root-idx">3</span><span class="math-rad-sign">√</span><span class="math-radicand">${body}</span></span>`;
+    }
+  );
+
+  out = out.replace(
+    /(<[^>]+>)|(?:\\sqrt\{([^{}]+)\}|(?<![a-zA-Z])sqrt\(([^()]+)\)|√\(([^()]+)\)|√([0-9a-zA-Z.π]+))/g,
+    (match, tag, braceInner, fnInner, parenInner, bareInner) => {
+      if (tag) return tag;
+      const body = braceInner ?? fnInner ?? parenInner ?? bareInner ?? '';
+      return `<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">${body}</span></span>`;
+    }
   );
 
   out = out
@@ -1238,12 +1282,7 @@ function renderVisualTileSvg(tile = {}) {
 }
 
 export function renderVisualTileSummary(tile = {}) {
-  const svgHtml = renderVisualTileSvg(tile).trim();
-  const labelHtml =
-    tile.label && tile.hideLabel !== true
-      ? `<span>${formatMathHtml(tile.label)}</span>`
-      : '';
-  return `${svgHtml}${labelHtml}`;
+  return renderVisualTileSvg(tile).trim();
 }
 
 export function dealVisualGrid(question, gridSize = 16) {
@@ -1321,10 +1360,6 @@ export function renderVisualGridHunt(tiles) {
   const buttons = tiles
     .map((tile, idx) => {
       const svgHtml = renderVisualTileSvg(tile);
-      const labelHtml =
-        tile.label && tile.hideLabel !== true
-          ? `<span class="visual-tile-label">${formatMathHtml(tile.label)}</span>`
-          : '';
       const ariaText = tile.ariaLabel || tile.label || `Visual tile ${idx + 1}`;
 
       return `
@@ -1334,7 +1369,7 @@ export function renderVisualGridHunt(tiles) {
           data-action="select-tile"
           data-index="${idx}"
           aria-label="${escapeHtml(ariaText)}"
-        ><span class="grid-tile-inner visual-tile-inner"><span class="visual-tile-graphic" style="display:flex;align-items:center;justify-content:center;width:100%;" aria-hidden="true">${svgHtml}</span>${labelHtml}</span></button>
+        ><span class="grid-tile-inner visual-tile-inner"><span class="visual-tile-graphic" style="display:flex;align-items:center;justify-content:center;width:100%;" aria-hidden="true">${svgHtml}</span></span></button>
       `;
     })
     .join('');
@@ -1355,7 +1390,11 @@ export function renderVisualGridHunt(tiles) {
 }
 
 function getKeypadEmptyPrompt(question) {
-  if (question.placeholder) return question.placeholder;
+  if (question.placeholder) {
+    return String(question.placeholder)
+      .replace(/(?<![a-zA-Z])sqrt\(/g, '√(')
+      .replace(/(?<![a-zA-Z])cbrt\(/g, '∛(');
+  }
 
   if (question.type === 'dynamic_eval') {
     const isExpressionMode = question.inputMode === 'expression';
@@ -1463,7 +1502,7 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
       </div>
 
       <div class="q-type-wrap">
-        <span class="q-type-tag">${escapeHtml(question.typeLabel)}</span>
+        <span class="q-type-tag">${escapeHtml(getQuestionTypeLabel(question))}</span>
       </div>
       <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
 
