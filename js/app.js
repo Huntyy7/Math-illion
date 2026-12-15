@@ -1,8 +1,8 @@
 /**
  * Math-illion Main Application Controller
- * Manages daily schedule, archive page, 16-of-37 Grid Hunt deals, single-tile reveal,
- * 5s question lead-in countdown with tap-to-start skip, math keypad,
- * Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
+ * Manages daily schedule, archive page, 16-of-37 Grid Hunt & Visual Grid Hunt deals,
+ * single-tile reveal, 5s question lead-in countdown with tap-to-start skip,
+ * math keypad, Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
@@ -19,6 +19,7 @@ import {
   escapeHtml,
   shuffle,
   isMathKeypadQuestion,
+  dealVisualGrid,
   renderLoading,
   renderError,
   renderHome,
@@ -75,6 +76,10 @@ const state = {
   revealContext: null
 };
 
+function isGridQuestion(question) {
+  return question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt';
+}
+
 function syncVisualViewport() {
   const vv = window.visualViewport;
   const offset = vv ? Math.max(0, vv.offsetTop) : 0;
@@ -96,6 +101,7 @@ function syncVisualViewport() {
 
 function fitGridTiles() {
   rootEl.querySelectorAll('.grid-tile').forEach((tile) => {
+    if (tile.classList.contains('visual-grid-tile')) return;
     const inner = tile.querySelector('.grid-tile-inner');
     if (!inner) return;
     inner.style.fontSize = '';
@@ -350,7 +356,7 @@ function cancelLeadIn() {
 function setLeadInControlsDisabled(disabled, question) {
   if (!question) return;
 
-  if (question.type === 'grid_hunt') {
+  if (isGridQuestion(question)) {
     rootEl.querySelectorAll('.grid-tile').forEach((btn) => {
       btn.disabled = disabled;
     });
@@ -1107,7 +1113,12 @@ function showQuestion() {
   state.locked = false;
   state.selectedTileIndex = null;
   resetCalculator();
-  state.currentTiles = question.type === 'grid_hunt' ? dealGridHuntTiles(question) : [];
+  state.currentTiles =
+    question.type === 'visual_grid_hunt'
+      ? dealVisualGrid(question)
+      : question.type === 'grid_hunt'
+        ? dealGridHuntTiles(question)
+        : [];
 
   rootEl.innerHTML = renderQuestion({
     dayNumber: state.activeDay.day,
@@ -1187,12 +1198,14 @@ function handleSubmission({ timedOut = false } = {}) {
   let rawInput = null;
   let answerDisplay = '';
 
-  if (question.type === 'grid_hunt') {
+  if (isGridQuestion(question)) {
     if (!timedOut && state.selectedTileIndex === null) return;
     const pickedTile =
       state.selectedTileIndex !== null ? state.currentTiles[state.selectedTileIndex] : null;
     rawInput = pickedTile;
-    answerDisplay = pickedTile ? pickedTile.html : '';
+    answerDisplay = pickedTile
+      ? (pickedTile.html || pickedTile.label || pickedTile.ariaLabel || 'Selected tile')
+      : '';
   } else if (usesMathPad) {
     const expr = serializeCalcList(state.calcRoot, false).trim();
     if (!timedOut && !expr) return;
@@ -1213,7 +1226,7 @@ function handleSubmission({ timedOut = false } = {}) {
   const feedbackSlot = document.getElementById('feedback-slot');
   const spellcheckSlot = document.getElementById('spellcheck-slot');
 
-  if (!timedOut && question.type !== 'grid_hunt' && result.points === 0) {
+  if (!timedOut && !isGridQuestion(question) && result.points === 0) {
     clearInputsForRetry(question);
 
     if (result.ambiguous) {
@@ -1249,7 +1262,7 @@ function handleSubmission({ timedOut = false } = {}) {
 
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
-  if (question.type === 'grid_hunt') {
+  if (isGridQuestion(question)) {
     const submitBtn = document.getElementById('submit-btn');
     if (submitBtn) submitBtn.disabled = true;
     revealSelectedGridTile(state.selectedTileIndex);
