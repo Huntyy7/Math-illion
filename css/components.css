@@ -553,7 +553,7 @@ summary,
 }
 
 /* =========================================
-   4. Grid Hunt (4x4) & Visual Grid Hunt (3x4) Boards & Single-Tile Reveal
+   4. Grid Hunt (4x4) & Visual Grid Hunt (4x3) Boards & Single-Tile Reveal
    ========================================= */
 .grid-hunt {
   display: grid;
@@ -602,11 +602,11 @@ summary,
   white-space: nowrap;
 }
 
-/* Visual Grid Hunt Tiles (SVGs, diagrams & geometric shapes) */
+/* Visual Grid Hunt Tiles (SVGs, diagrams & geometric shapes — 120x96 / 5:4) */
 .visual-grid-tile {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 5 / 4;
   min-height: 0;
-  padding: 0.15rem;
+  padding: 0.12rem;
   white-space: normal;
   font-family: inherit;
 }
@@ -626,6 +626,7 @@ summary,
 .visual-tile-graphic {
   flex: 1 1 0;
   width: 100%;
+  height: 100%;
   min-height: 0;
   display: flex;
   align-items: center;
@@ -1303,7 +1304,7 @@ summary,
 .review-preview svg:not(.katex svg),
 .review-preview img {
   display: block;
-  width: 40px;
+  width: 50px;
   height: 40px;
   flex-shrink: 0;
   overflow: visible;
@@ -1397,7 +1398,7 @@ summary,
 .found-chip svg:not(.katex svg),
 .found-chip img {
   display: block;
-  width: 46px;
+  width: 58px;
   height: 46px;
   flex-shrink: 0;
   overflow: visible;
