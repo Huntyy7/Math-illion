@@ -45,6 +45,8 @@ function normalizeFoundKey(value) {
   if (/<svg[\s>]/i.test(str)) {
     return str
       .toLowerCase()
+      .replace(/\bid=(["'])([^"']+?)-\d+\1/g, 'id=$1$2$1')
+      .replace(/url\(#([^)]+?)-\d+\)/g, 'url(#$1)')
       .replace(/\s+/g, ' ')
       .replace(/>\s+</g, '><')
       .trim();
@@ -1928,11 +1930,12 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     const tile = rawInput;
     const rarity = tile?.rarity || 'miss';
     const tileNote = tile?.mathillionNote || defaultNote;
+    const tileFeedback = tile?.feedback || '';
     const display =
       question.type === 'visual_grid_hunt'
-        ? (tile?.html || tile?.svg || '')
+        ? (tile?.svg || tile?.html || '')
         : (tile?.html || '');
-    return buildResult(rarity, rarityMeta, '', null, tileNote, display);
+    return buildResult(rarity, rarityMeta, tileFeedback, null, tileNote, display);
   }
 
   const trimmed = String(rawInput ?? '').trim();
