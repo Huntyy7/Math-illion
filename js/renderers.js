@@ -1355,10 +1355,8 @@ export function dealVisualGrid(question, gridSize = 12) {
   };
 
   if (Array.isArray(question.tiles) && question.tiles.length > 0) {
-    const versionedTiles = question.tiles.map(hydrateTile);
-
-    if (versionedTiles.length <= targetSize) {
-      return shuffle(versionedTiles);
+    if (question.tiles.length <= targetSize) {
+      return shuffle(question.tiles).map(hydrateTile);
     }
 
     const byRarity = {
@@ -1370,7 +1368,7 @@ export function dealVisualGrid(question, gridSize = 12) {
       miss: []
     };
 
-    for (const tile of versionedTiles) {
+    for (const tile of question.tiles) {
       if (byRarity[tile.rarity]) {
         byRarity[tile.rarity].push(tile);
       }
@@ -1389,13 +1387,13 @@ export function dealVisualGrid(question, gridSize = 12) {
 
     if (picked.length < targetSize) {
       const remaining = pickStratified(
-        versionedTiles.filter((t) => !used.has(t)),
+        question.tiles.filter((t) => !used.has(t)),
         targetSize - picked.length
       );
       picked.push(...remaining);
     }
 
-    return shuffle(picked.slice(0, targetSize));
+    return shuffle(picked.slice(0, targetSize)).map(hydrateTile);
   }
 
   const pool = question.pool || question.tiers || question.answers;
@@ -1407,8 +1405,8 @@ export function dealVisualGrid(question, gridSize = 12) {
       const entries = Array.isArray(pool[tierKey]) ? pool[tierKey] : [];
       const normalized = entries.map((item, idx) =>
         typeof item === 'object' && item !== null
-          ? hydrateTile({ rarity: tierKey, ...item })
-          : hydrateTile({ id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey })
+          ? { rarity: tierKey, ...item }
+          : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey }
       );
       const take = Math.min(quota[tierKey] ?? 0, normalized.length);
       const chosen = pickStratified(normalized, take);
@@ -1421,7 +1419,7 @@ export function dealVisualGrid(question, gridSize = 12) {
       picked.push(...pickStratified(leftovers, targetSize - picked.length));
     }
 
-    return shuffle(picked.slice(0, targetSize));
+    return shuffle(picked.slice(0, targetSize)).map(hydrateTile);
   }
 
   return [];
@@ -1443,7 +1441,7 @@ export function renderVisualGridHunt(tiles, question = {}) {
           data-action="select-tile"
           data-index="${idx}"
           aria-label="${escapeHtml(ariaText)}"
-        ><span class="grid-tile-inner visual-tile-inner"><span class="visual-tile-graphic" style="display:flex;align-items:center;justify-content:center;width:100%;" aria-hidden="true">${svgHtml}</span></span></button>
+        ><span class="grid-tile-inner visual-tile-inner"><span class="visual-tile-graphic" aria-hidden="true">${svgHtml}</span></span></button>
       `;
     })
     .join('');
@@ -1740,7 +1738,7 @@ function formatSummaryAnswer(value, question) {
   const str = String(value ?? '').trim();
   if (!str) return '';
 
-  if (/<svg[\s>]/i.test(str)) {
+  if (/<svg[\s>]/i.test(str) || /<img[\s>]/i.test(str)) {
     return str;
   }
 
