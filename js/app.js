@@ -20,6 +20,7 @@ import {
   shuffle,
   isMathKeypadQuestion,
   dealVisualGrid,
+  renderVisualTileSummary,
   renderLoading,
   renderError,
   renderHome,
@@ -1203,9 +1204,11 @@ function handleSubmission({ timedOut = false } = {}) {
     const pickedTile =
       state.selectedTileIndex !== null ? state.currentTiles[state.selectedTileIndex] : null;
     rawInput = pickedTile;
-    answerDisplay = pickedTile
-      ? (pickedTile.html || pickedTile.label || pickedTile.ariaLabel || 'Selected tile')
-      : '';
+    answerDisplay = !pickedTile
+      ? ''
+      : question.type === 'visual_grid_hunt'
+        ? renderVisualTileSummary(pickedTile)
+        : (pickedTile.html || pickedTile.label || pickedTile.ariaLabel || 'Selected tile');
   } else if (usesMathPad) {
     const expr = serializeCalcList(state.calcRoot, false).trim();
     if (!timedOut && !expr) return;
@@ -1279,7 +1282,10 @@ function handleSubmission({ timedOut = false } = {}) {
   const acceptedAtBuzzer = timedOut && result.points > 0;
   const finalTimedOut = timedOut && !acceptedAtBuzzer;
 
-  const savedDisplay = result.matchedDisplay || answerDisplay;
+  const savedDisplay =
+    question.type === 'visual_grid_hunt'
+      ? (/<svg[\s>]/i.test(result.matchedDisplay) ? result.matchedDisplay : answerDisplay)
+      : (result.matchedDisplay || answerDisplay);
   let isNewDiscovery = false;
   if (result.points > 0 && result.rarity !== 'miss' && savedDisplay) {
     const discovery = recordFoundAnswer({
