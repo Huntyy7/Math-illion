@@ -1,7 +1,7 @@
 {
   "version": "5.5",
-  "gridCols": 4,
-  "gridRows": 3,
+  "gridCols": 3,
+  "gridRows": 4,
   "questions": [
     {
       "id": "VQ001",
@@ -12,8 +12,8 @@
       "prompt": "Pick a shape whose shaded area is <strong>24 cm²</strong> — rarer methods score higher!",
       "hint": "Check perpendicular heights for triangles and parallelograms, and use Pythagoras or ½ab sin C where needed.",
       "timeLimit": 30,
-      "gridCols": 4,
-      "gridRows": 3,
+      "gridCols": 3,
+      "gridRows": 4,
       "dealQuota": {
         "common": 2,
         "uncommon": 1,
@@ -256,8 +256,8 @@
       "prompt": "Pick a line with gradient <strong>m = 2</strong> — rarer representations score higher!",
       "hint": "Compute Δy ÷ Δx carefully—watch out for downhill slopes, axis scales, and perpendicular lines.",
       "timeLimit": 30,
-      "gridCols": 4,
-      "gridRows": 3,
+      "gridCols": 3,
+      "gridRows": 4,
       "dealQuota": {
         "common": 2,
         "uncommon": 1,
@@ -463,8 +463,8 @@
       "prompt": "Pick a figure with <strong>rotational symmetry of order 2</strong> — rarer patterns score higher!",
       "hint": "An order-2 figure looks identical after a 180° half-turn, but NOT after a 90° or 120° turn.",
       "timeLimit": 30,
-      "gridCols": 4,
-      "gridRows": 3,
+      "gridCols": 3,
+      "gridRows": 4,
       "dealQuota": {
         "common": 2,
         "uncommon": 1,
@@ -657,8 +657,8 @@
       "prompt": "Pick a diagram where <strong>P(Red) = ¼</strong> — rarer models score higher!",
       "hint": "Compare sector angles to 360°, count total counters in the bag, and multiply along tree branches.",
       "timeLimit": 30,
-      "gridCols": 4,
-      "gridRows": 3,
+      "gridCols": 3,
+      "gridRows": 4,
       "dealQuota": {
         "common": 2,
         "uncommon": 1,
