@@ -1207,7 +1207,7 @@ function handleSubmission({ timedOut = false } = {}) {
     answerDisplay = !pickedTile
       ? ''
       : question.type === 'visual_grid_hunt'
-        ? renderVisualTileSummary(pickedTile)
+        ? (pickedTile.id || renderVisualTileSummary(pickedTile))
         : (pickedTile.html || pickedTile.label || pickedTile.ariaLabel || 'Selected tile');
   } else if (usesMathPad) {
     const expr = serializeCalcList(state.calcRoot, false).trim();
@@ -1284,7 +1284,7 @@ function handleSubmission({ timedOut = false } = {}) {
 
   const savedDisplay =
     question.type === 'visual_grid_hunt'
-      ? (/<svg[\s>]/i.test(result.matchedDisplay) ? result.matchedDisplay : answerDisplay)
+      ? answerDisplay
       : (result.matchedDisplay || answerDisplay);
   let isNewDiscovery = false;
   if (result.points > 0 && result.rarity !== 'miss' && savedDisplay) {
