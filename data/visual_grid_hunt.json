@@ -2,7 +2,7 @@
   {
     "id": "VQ001",
     "type": "visual_grid_hunt",
-    "typeLabel": "Geometry · Area",
+    "typeLabel": "Visual Grid Hunt",
     "title": "VQ001 · Area 12",
     "topic": "Geometry · Area",
     "prompt": "Tap a shape with area 12",
@@ -54,7 +54,7 @@
   {
     "id": "VQ002",
     "type": "visual_grid_hunt",
-    "typeLabel": "Algebra · Coordinate Graphs",
+    "typeLabel": "Visual Grid Hunt",
     "title": "VQ002 · Gradient 2",
     "topic": "Algebra · Coordinate Graphs",
     "prompt": "Tap a diagram with gradient 2",
@@ -106,7 +106,7 @@
   {
     "id": "VQ003",
     "type": "visual_grid_hunt",
-    "typeLabel": "Geometry · Symmetry",
+    "typeLabel": "Visual Grid Hunt",
     "title": "VQ003 · Order 2",
     "topic": "Geometry · Symmetry",
     "prompt": "Tap a shape with rotational symmetry order 2",
@@ -158,7 +158,7 @@
   {
     "id": "VQ004",
     "type": "visual_grid_hunt",
-    "typeLabel": "Probability · Diagrams",
+    "typeLabel": "Visual Grid Hunt",
     "title": "VQ004 · P(red) = 1/4",
     "topic": "Probability · Diagrams",
     "prompt": "Tap a diagram where $P(\\text{red}) = \\frac{1}{4}$",
