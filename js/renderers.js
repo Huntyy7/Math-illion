@@ -21,11 +21,11 @@ const QUESTION_TYPE_LABELS = {
 
 const VISUAL_DEAL_QUOTA = {
   common: 2,
-  uncommon: 2,
+  uncommon: 1,
   rare: 1,
   epic: 1,
   mathillion: 1,
-  miss: 5
+  miss: 6
 };
 
 const ESCALATOR_RUNGS = [
@@ -762,7 +762,7 @@ function renderGridHunt(tiles) {
 }
 
 /* =========================================
-   3b. Visual Grid Hunt: 6 SVG Tile Generators & Dealer (3x4 = 12 Tiles)
+   3b. Visual Grid Hunt: SVG Tile Generators & Dealer (3x4 = 12 Tiles)
    ========================================= */
 function roundCoord(n) {
   return Number(n.toFixed(2));
@@ -1255,7 +1255,7 @@ function renderVisualTileSvg(tile = {}) {
     return tile.html.trim();
   }
   if (typeof tile.archetype === 'string' && tile.archetype.trim().length > 0) {
-    return getTileSvg(tile, tile.archetypeVersion ?? 1).trim();
+    return getTileSvg(tile, tile.archetypeVersion ?? 0).trim();
   }
 
   const spec = tile.visual || tile.params || tile;
@@ -1292,13 +1292,21 @@ export function renderVisualTileSummary(tile = {}) {
 
 export function dealVisualGrid(question, gridSize = 12) {
   if (!question) return [];
-  const targetSize = Number(question.gridSize) || gridSize || 12;
-  const version = question.archetypeVersion ?? 1;
-  const withVersion = (tile) =>
-    tile && typeof tile === 'object' ? { archetypeVersion: version, ...tile } : tile;
+  const cols = Number(question.gridCols) || 4;
+  const rows = Number(question.gridRows) || 3;
+  const targetSize = Number(question.gridSize) || cols * rows || gridSize || 12;
+  const quota = question.dealQuota || VISUAL_DEAL_QUOTA;
+  const version = question.archetypeVersion ?? 0;
+
+  const hydrateTile = (tile) => {
+    if (!tile || typeof tile !== 'object') return tile;
+    const versioned = { archetypeVersion: version, ...tile };
+    const svg = renderVisualTileSvg(versioned);
+    return svg ? { ...versioned, svg } : versioned;
+  };
 
   if (Array.isArray(question.tiles) && question.tiles.length > 0) {
-    const versionedTiles = question.tiles.map(withVersion);
+    const versionedTiles = question.tiles.map(hydrateTile);
 
     if (versionedTiles.length <= targetSize) {
       return shuffle(versionedTiles);
@@ -1322,7 +1330,7 @@ export function dealVisualGrid(question, gridSize = 12) {
     const picked = [];
     const used = new Set();
 
-    for (const [rarity, count] of Object.entries(VISUAL_DEAL_QUOTA)) {
+    for (const [rarity, count] of Object.entries(quota)) {
       const chosen = shuffle(byRarity[rarity]).slice(0, count);
       for (const tile of chosen) {
         picked.push(tile);
@@ -1347,10 +1355,10 @@ export function dealVisualGrid(question, gridSize = 12) {
       const entries = Array.isArray(pool[tierKey]) ? shuffle(pool[tierKey]) : [];
       const normalized = entries.map((item, idx) =>
         typeof item === 'object' && item !== null
-          ? withVersion({ rarity: tierKey, ...item })
-          : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey, archetypeVersion: version }
+          ? hydrateTile({ rarity: tierKey, ...item })
+          : hydrateTile({ id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey })
       );
-      const take = Math.min(VISUAL_DEAL_QUOTA[tierKey] ?? 0, normalized.length);
+      const take = Math.min(quota[tierKey] ?? 0, normalized.length);
       picked.push(...normalized.slice(0, take));
       leftovers.push(...normalized.slice(take));
     }
@@ -1366,7 +1374,10 @@ export function dealVisualGrid(question, gridSize = 12) {
   return [];
 }
 
-export function renderVisualGridHunt(tiles) {
+export function renderVisualGridHunt(tiles, question = {}) {
+  const cols = Number(question.gridCols) || 4;
+  const rows = Number(question.gridRows) || 3;
+
   const buttons = tiles
     .map((tile, idx) => {
       const svgHtml = renderVisualTileSvg(tile);
@@ -1385,7 +1396,13 @@ export function renderVisualGridHunt(tiles) {
     .join('');
 
   return `
-    <div class="grid-hunt visual-grid-hunt" id="grid-hunt">${buttons}</div>
+    <div
+      class="grid-hunt visual-grid-hunt"
+      id="grid-hunt"
+      data-cols="${cols}"
+      data-rows="${rows}"
+      style="grid-template-columns:repeat(${cols}, minmax(0, 1fr));"
+    >${buttons}</div>
     <button
       class="btn btn-primary"
       type="button"
@@ -1487,7 +1504,7 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
     mechanicHtml = renderLeadInStage(renderGridHunt(tiles));
   } else if (question.type === 'visual_grid_hunt') {
     const dealtTiles = tiles.length ? tiles : dealVisualGrid(question);
-    mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles));
+    mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles, question));
   } else {
     const vennHtml =
       question.type === 'venn'
