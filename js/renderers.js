@@ -1734,12 +1734,51 @@ function normalizeCompareKey(value) {
     .trim();
 }
 
+function findVisualTileById(question, tileId) {
+  if (!question || !tileId) return null;
+  const target = String(tileId).trim();
+
+  if (Array.isArray(question.tiles)) {
+    const match = question.tiles.find((t) => t && String(t.id ?? '').trim() === target);
+    if (match) return match;
+  }
+
+  const pool = question.pool || question.tiers || question.answers;
+  if (pool && typeof pool === 'object') {
+    for (const tierKey of [...REVIEW_TIERS, 'miss']) {
+      const entries = Array.isArray(pool[tierKey]) ? pool[tierKey] : [];
+      for (let idx = 0; idx < entries.length; idx++) {
+        const item = entries[idx];
+        const normalized =
+          typeof item === 'object' && item !== null
+            ? { id: `${tierKey}-${idx}`, rarity: tierKey, ...item }
+            : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey };
+        if (String(normalized.id).trim() === target) {
+          return normalized;
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
 function formatSummaryAnswer(value, question) {
   const str = String(value ?? '').trim();
   if (!str) return '';
 
   if (/<svg[\s>]/i.test(str) || /<img[\s>]/i.test(str)) {
     return str;
+  }
+
+  if (question?.type === 'visual_grid_hunt') {
+    const matchedTile = findVisualTileById(question, str);
+    if (matchedTile) {
+      return renderVisualTileSummary({
+        archetypeVersion: question.archetypeVersion ?? 0,
+        ...matchedTile
+      });
+    }
   }
 
   if (str.includes('$')) {
