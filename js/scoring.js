@@ -40,18 +40,27 @@ function normalizeInput(raw, inputMode) {
   return normalizeText(str);
 }
 
+function isSvgMarkup(value) {
+  return /<svg[\s>]/i.test(String(value ?? ''));
+}
+
 function normalizeFoundKey(value) {
   const str = String(value ?? '').trim();
-  if (/<svg[\s>]/i.test(str)) {
+  if (isSvgMarkup(str)) {
     return str
       .toLowerCase()
       .replace(/\bid=(["'])([^"']+?)-\d+\1/g, 'id=$1$2$1')
-      .replace(/url\(#([^)]+?)-\d+\)/g, 'url(#$1)')
+      .replace(/url\(\s*(["']?)#([^)"']+?)-\d+\1\s*\)/g, 'url(#$2)')
+      .replace(/\b((?:xlink:)?href)=(["'])#([^"']+?)-\d+\2/g, '$1=$2#$3$2')
       .replace(/\s+/g, ' ')
       .replace(/>\s+</g, '><')
       .trim();
   }
-  return normalizeText(str)
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[’'`"]/g, '')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
     .replace(/[−–—]/g, '-')
@@ -1907,19 +1916,22 @@ function buildResult(
   suggestion = null,
   mathillionNote = '',
   matchedDisplay = '',
-  ambiguous = false
+  ambiguous = false,
+  matchedId = null
 ) {
-  const meta = rarityMeta[rarity] || rarityMeta.miss;
+  const validRarity = rarity && rarityMeta[rarity] ? rarity : 'miss';
+  const meta = rarityMeta[validRarity] || rarityMeta.miss;
   return {
-    rarity,
+    rarity: validRarity,
     points: meta.points,
     label: meta.label,
     css: meta.css,
     feedback,
     suggestion,
     ambiguous,
-    mathillionNote: rarity === 'mathillion' ? mathillionNote : '',
-    matchedDisplay
+    mathillionNote: validRarity === 'mathillion' ? mathillionNote : '',
+    matchedDisplay,
+    matchedId
   };
 }
 
@@ -1928,14 +1940,18 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
 
   if (question.type === 'grid_hunt' || question.type === 'visual_grid_hunt') {
     const tile = rawInput;
-    const rarity = tile?.rarity || 'miss';
-    const tileNote = tile?.mathillionNote || defaultNote;
-    const tileFeedback = tile?.feedback || '';
-    const display =
-      question.type === 'visual_grid_hunt'
-        ? (tile?.svg || tile?.html || '')
-        : (tile?.html || '');
-    return buildResult(rarity, rarityMeta, tileFeedback, null, tileNote, display);
+    if (!tile || typeof tile !== 'object') {
+      return buildResult('miss', rarityMeta, 'No answer submitted.');
+    }
+    const rarity = tile.rarity || 'miss';
+    const tileNote = tile.mathillionNote || defaultNote;
+    const tileFeedback = tile.feedback || '';
+    const isVisual = question.type === 'visual_grid_hunt';
+    const display = isVisual
+      ? (tile.svg || tile.html || tile.label || '')
+      : (tile.html || tile.label || '');
+    const tileId = isVisual && tile.id ? String(tile.id).trim() : null;
+    return buildResult(rarity, rarityMeta, tileFeedback, null, tileNote, display, false, tileId);
   }
 
   const trimmed = String(rawInput ?? '').trim();
@@ -2115,14 +2131,138 @@ export function getDisplayStreak(stats, latestDayNumber) {
   return 0;
 }
 
-export function recordFoundAnswer({ questionId, rarity, answerDisplay }) {
+function collectQuestionVisualTiles(question) {
+  const tiles = [];
+  if (Array.isArray(question?.tiles)) {
+    for (const tile of question.tiles) {
+      if (tile && typeof tile === 'object') tiles.push(tile);
+    }
+  }
+
+  const pool = question?.pool || question?.tiers || question?.answers;
+  if (pool && typeof pool === 'object') {
+    for (const tierKey of [...TIER_ORDER, 'miss']) {
+      const entries = Array.isArray(pool[tierKey]) ? pool[tierKey] : [];
+      for (let idx = 0; idx < entries.length; idx++) {
+        const item = entries[idx];
+        const normalized =
+          typeof item === 'object' && item !== null
+            ? { id: `${tierKey}-${idx}`, rarity: tierKey, ...item }
+            : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey };
+        tiles.push(normalized);
+      }
+    }
+  }
+
+  return tiles;
+}
+
+function buildVisualSvgLookup(question, resolveTileSvg) {
+  const lookup = new Map();
+  if (question?.type !== 'visual_grid_hunt') return lookup;
+
+  const tiles = collectQuestionVisualTiles(question);
+  const currentVersion = Number(question.archetypeVersion ?? 0);
+
+  for (const tile of tiles) {
+    const id = tile?.id ? String(tile.id).trim() : '';
+    if (!id) continue;
+
+    if (tile.svg && isSvgMarkup(tile.svg)) {
+      lookup.set(normalizeFoundKey(tile.svg), id);
+    }
+    if (tile.html && isSvgMarkup(tile.html)) {
+      lookup.set(normalizeFoundKey(tile.html), id);
+    }
+
+    if (typeof resolveTileSvg === 'function') {
+      const maxVer = Number.isInteger(currentVersion) && currentVersion >= 0 ? currentVersion : 0;
+      for (let ver = 0; ver <= maxVer; ver++) {
+        try {
+          const generated = resolveTileSvg({ archetypeVersion: ver, ...tile });
+          if (generated && isSvgMarkup(generated)) {
+            lookup.set(normalizeFoundKey(generated), id);
+          }
+        } catch {
+          // Ignore renderer errors for legacy versions
+        }
+      }
+    }
+  }
+
+  return lookup;
+}
+
+export function cleanupLegacyFoundAnswers(questions = [], resolveTileSvg = null) {
+  const stats = loadStats();
+  const questionMap = new Map(questions.map((q) => [q.id, q]));
+  let dirty = false;
+
+  for (const [qId, tiersObj] of Object.entries(stats.foundAnswers || {})) {
+    if (!tiersObj || typeof tiersObj !== 'object') continue;
+    const question = questionMap.get(qId);
+    let tileLookup = null;
+
+    for (const rarity of TIER_ORDER) {
+      const list = tiersObj[rarity];
+      if (!Array.isArray(list)) continue;
+
+      const seen = new Set();
+      const next = [];
+
+      for (const rawItem of list) {
+        const str = String(rawItem ?? '').trim();
+        if (!str) {
+          dirty = true;
+          continue;
+        }
+
+        let canonical = str;
+        if (isSvgMarkup(str) && question?.type === 'visual_grid_hunt') {
+          if (tileLookup === null) {
+            tileLookup = buildVisualSvgLookup(question, resolveTileSvg);
+          }
+          const mappedId = tileLookup.get(normalizeFoundKey(str));
+          if (mappedId) {
+            canonical = mappedId;
+            dirty = true;
+          } else {
+            // Drop orphaned legacy SVG that no longer matches any tile definition
+            dirty = true;
+            continue;
+          }
+        }
+
+        const key = normalizeFoundKey(canonical);
+        if (seen.has(key)) {
+          dirty = true;
+          continue;
+        }
+        seen.add(key);
+        next.push(canonical);
+      }
+
+      if (next.length !== list.length || next.some((v, i) => v !== list[i])) {
+        tiersObj[rarity] = next;
+        dirty = true;
+      }
+    }
+  }
+
+  if (dirty) saveStats(stats);
+  return stats;
+}
+
+export function recordFoundAnswer({ questionId, rarity, answerDisplay, answerId = null }) {
   const stats = loadStats();
   if (!questionId || !TIER_ORDER.includes(rarity)) {
     return { stats, isNewDiscovery: false };
   }
 
-  const cleaned = String(answerDisplay ?? '').trim();
-  if (!cleaned) {
+  const cleanId = answerId ? String(answerId).trim() : '';
+  const cleanDisplay = String(answerDisplay ?? '').trim();
+  const storedValue = cleanId || cleanDisplay;
+  if (!storedValue) {
     return { stats, isNewDiscovery: false };
   }
 
@@ -2134,16 +2274,24 @@ export function recordFoundAnswer({ questionId, rarity, answerDisplay }) {
   }
 
   const list = stats.foundAnswers[questionId][rarity];
-  const targetKey = normalizeFoundKey(cleaned);
-  const alreadyFound = list.some((item) => normalizeFoundKey(item) === targetKey);
-
-  if (!alreadyFound) {
-    list.push(cleaned);
-    saveStats(stats);
-    return { stats, isNewDiscovery: true };
+  const candidateKeys = new Set([normalizeFoundKey(storedValue)]);
+  if (cleanDisplay) {
+    candidateKeys.add(normalizeFoundKey(cleanDisplay));
   }
 
-  return { stats, isNewDiscovery: false };
+  const existingIdx = list.findIndex((item) => candidateKeys.has(normalizeFoundKey(item)));
+  if (existingIdx !== -1) {
+    // Upgrade any remaining legacy SVG entry in place to its canonical tile ID
+    if (cleanId && isSvgMarkup(list[existingIdx])) {
+      list[existingIdx] = cleanId;
+      saveStats(stats);
+    }
+    return { stats, isNewDiscovery: false };
+  }
+
+  list.push(storedValue);
+  saveStats(stats);
+  return { stats, isNewDiscovery: true };
 }
 
 export function recordRunStart({ day, date }) {
