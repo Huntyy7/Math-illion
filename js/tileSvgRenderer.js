@@ -16,8 +16,6 @@ const RED_FILL = 'rgba(220, 20, 60, 0.84)';
 const GREY_FILL = 'rgba(15, 15, 18, 0.06)';
 const PROB_STROKE = '#3f3f46';
 
-let maskSeq = 0;
-
 function wrapSvg(inner) {
   return `<svg viewBox="0 0 120 96" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
 }
@@ -695,6 +693,9 @@ function vennDiagramSvg({ aOnly, inter, bOnly, outside, redZone, header = '' }) 
   const lensPath = 'M 60 27.98 A 27 27 0 0 1 60 74.02 A 27 27 0 0 1 60 27.98 Z';
   const aOnlyPath = 'M 60 27.98 A 27 27 0 1 0 60 74.02 A 27 27 0 0 1 60 27.98 Z';
   const bOnlyPath = 'M 60 27.98 A 27 27 0 1 1 60 74.02 A 27 27 0 0 0 60 27.98 Z';
+  const outsidePath =
+    'M 15 18 H 105 A 7 7 0 0 1 112 25 V 79 A 7 7 0 0 1 105 86 H 15 A 7 7 0 0 1 8 79 V 25 A 7 7 0 0 1 15 18 Z ' +
+    'M 60 27.98 A 27 27 0 1 1 60 74.02 A 27 27 0 1 1 60 27.98 Z';
 
   let redLayer = '';
   if (redZone === 'inter') {
@@ -704,17 +705,7 @@ function vennDiagramSvg({ aOnly, inter, bOnly, outside, redZone, header = '' }) 
   } else if (redZone === 'bOnly') {
     redLayer = `<path d="${bOnlyPath}" fill="${RED_FILL}"/>`;
   } else if (redZone === 'outside') {
-    const maskId = `venn-out-mask-${++maskSeq}`;
-    redLayer = `
-      <defs>
-        <mask id="${maskId}">
-          <rect x="8" y="18" width="104" height="68" rx="7" fill="#ffffff"/>
-          <circle cx="46" cy="51" r="27" fill="#000000"/>
-          <circle cx="74" cy="51" r="27" fill="#000000"/>
-        </mask>
-      </defs>
-      <rect x="8" y="18" width="104" height="68" rx="7" fill="${RED_FILL}" mask="url(#${maskId})"/>
-    `;
+    redLayer = `<path d="${outsidePath}" fill="${RED_FILL}" fill-rule="evenodd"/>`;
   }
 
   const headerHtml = header
