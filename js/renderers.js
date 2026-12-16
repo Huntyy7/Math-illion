@@ -1,1500 +1,1857 @@
-html,
-body,
-button,
-a,
-input,
-summary,
-.grid-tile,
-.key-btn,
-.btn,
-.leadin-veil {
-  touch-action: manipulation;
+/**
+ * Math-illion View Renderers
+ * Renders Daily Home, Previous Days Archive, Maths-formatted Questions,
+ * 5s Lead-In Veil, Grid Hunt, Visual Grid Hunt, Scientific Calculator,
+ * Escalator Reveal & Summary.
+ */
+
+import { getTileSvg } from './tileSvgRenderer.js';
+
+const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
+
+const QUESTION_TYPE_LABELS = {
+  category_recall: 'Category Recall',
+  number_gen: 'Number Gen',
+  letter_constraint: 'Letter Constraint',
+  grid_hunt: 'Grid Hunt',
+  visual_grid_hunt: 'Visual Grid Hunt',
+  venn: 'Venn Diagram',
+  dynamic_eval: 'Dynamic Eval'
+};
+
+const VISUAL_DEAL_QUOTA = {
+  common: 2,
+  uncommon: 2,
+  rare: 1,
+  epic: 1,
+  mathillion: 1,
+  miss: 5
+};
+
+const ESCALATOR_RUNGS = [
+  { key: 'mathillion', label: 'One in a Math-illion', points: 100 },
+  { key: 'epic',       label: 'Epic',                 points: 85 },
+  { key: 'rare',       label: 'Rare',                 points: 60 },
+  { key: 'uncommon',   label: 'Uncommon',             points: 30 },
+  { key: 'common',     label: 'Common',               points: 10 }
+];
+
+const SCI_KEYS = [
+  { key: 'frac',  label: 'a/b',  cls: 'key-fn' },
+  { key: 'sqrt',  label: '√',    cls: 'key-fn' },
+  { key: 'cbrt',  label: '∛',    cls: 'key-fn' },
+  { key: 'sq',    label: 'x²',   cls: 'key-fn' },
+  { key: 'pow',   label: 'xʸ',   cls: 'key-fn' },
+
+  { key: 'sin',   label: 'sin',  cls: 'key-fn' },
+  { key: 'cos',   label: 'cos',  cls: 'key-fn' },
+  { key: 'tan',   label: 'tan',  cls: 'key-fn' },
+  { key: 'log',   label: 'log',  cls: 'key-fn' },
+  { key: 'ln',    label: 'ln',   cls: 'key-fn' },
+
+  { key: '(',     label: '(',    cls: 'key-op' },
+  { key: ')',     label: ')',    cls: 'key-op' },
+  { key: 'π',     label: 'π',    cls: 'key-fn' },
+  { key: '!',     label: 'x!',   cls: 'key-fn' },
+  { key: '.',     label: '.',    cls: 'key-op' },
+
+  { key: 'x',     label: 'x',    cls: 'key-accent' },
+  { key: '=',     label: '=',    cls: 'key-accent' },
+  { key: 'left',  label: '◀',    cls: 'key-op' },
+  { key: 'right', label: '▶',    cls: 'key-op' },
+  { key: '⌫',     label: '⌫',    cls: 'key-clear' },
+
+  { key: '9',     label: '9',    cls: '' },
+  { key: '8',     label: '8',    cls: '' },
+  { key: '7',     label: '7',    cls: '' },
+  { key: '+',     label: '+',    cls: 'key-op' },
+  { key: '−',     label: '−',    cls: 'key-op' },
+
+  { key: '6',     label: '6',    cls: '' },
+  { key: '5',     label: '5',    cls: '' },
+  { key: '4',     label: '4',    cls: '' },
+  { key: '×',     label: '×',    cls: 'key-op' },
+  { key: '÷',     label: '÷',    cls: 'key-op' },
+
+  { key: '3',     label: '3',    cls: '' },
+  { key: '2',     label: '2',    cls: '' },
+  { key: '1',     label: '1',    cls: '' },
+  { key: '0',     label: '0',    cls: '' },
+  { key: 'C',     label: 'C',    cls: 'key-clear' }
+];
+
+const FRACTION_MATH_KEYS = [
+  { key: 'frac',  label: 'a/b',  cls: 'key-fn' },
+  { key: 'sq',    label: 'x²',   cls: 'key-fn' },
+  { key: 'pow',   label: 'xʸ',   cls: 'key-fn' },
+  { key: 'sqrt',  label: '√',    cls: 'key-fn' },
+  { key: '⌫',     label: '⌫',    cls: 'key-clear' },
+
+  { key: '9',     label: '9',    cls: '' },
+  { key: '8',     label: '8',    cls: '' },
+  { key: '7',     label: '7',    cls: '' },
+  { key: 'left',  label: '◀',    cls: 'key-op' },
+  { key: 'right', label: '▶',    cls: 'key-op' },
+
+  { key: '6',     label: '6',    cls: '' },
+  { key: '5',     label: '5',    cls: '' },
+  { key: '4',     label: '4',    cls: '' },
+  { key: '−',     label: '−',    cls: 'key-op' },
+  { key: '.',     label: '.',    cls: 'key-op' },
+
+  { key: '3',     label: '3',    cls: '' },
+  { key: '2',     label: '2',    cls: '' },
+  { key: '1',     label: '1',    cls: '' },
+  { key: '0',     label: '0',    cls: '' },
+  { key: 'C',     label: 'C',    cls: 'key-clear' }
+];
+
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function getQuestionTypeLabel(question) {
+  if (question?.typeLabel) return question.typeLabel;
+  const rawType = String(question?.type || '').trim();
+  if (!rawType) return 'Challenge';
+  if (QUESTION_TYPE_LABELS[rawType]) return QUESTION_TYPE_LABELS[rawType];
+  return rawType
+    .split('_')
+    .map((word) => (word ? word[0].toUpperCase() + word.slice(1) : ''))
+    .join(' ');
 }
 
 /* =========================================
-   1. Header Alignment, Layout Cards, Home Stats & Archive Page
+   1. Mathematical Typesetting Formatter (KaTeX + Plain-Text Fallback)
    ========================================= */
-.header-single-row {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 0.65rem;
-  position: relative;
+function findMatchingClose(str, openIdx, openCh, closeCh) {
+  let depth = 0;
+  for (let i = openIdx; i < str.length; i++) {
+    if (str[i] === openCh) depth += 1;
+    else if (str[i] === closeCh) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
 }
 
-.header-single-row > :first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0 !important;
-  text-align: left !important;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+function findMatchingOpen(str, closeIdx, openCh, closeCh) {
+  let depth = 0;
+  for (let i = closeIdx; i >= 0; i--) {
+    if (str[i] === closeCh) depth += 1;
+    else if (str[i] === openCh) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
 }
 
-.header-single-row h1 {
-  margin: 0 !important;
-  text-align: left !important;
-  font-size: clamp(1.1rem, 4.5vw, 1.5rem);
-  line-height: 1.1;
-  white-space: nowrap;
+function findMatchingRightBar(str, leftBarIdx) {
+  let depth = 0;
+  let i = leftBarIdx;
+  while (i < str.length) {
+    if (str.startsWith('\\left|', i)) {
+      depth += 1;
+      i += 6;
+    } else if (str.startsWith('\\right|', i)) {
+      depth -= 1;
+      if (depth === 0) return i;
+      i += 7;
+    } else {
+      i += 1;
+    }
+  }
+  return -1;
 }
 
-.header-single-row p,
-.header-single-row .subtitle,
-.header-single-row .tagline {
-  display: none !important;
+function findMatchingLeftBar(str, rightBarIdx) {
+  let depth = 0;
+  let i = rightBarIdx;
+  while (i >= 0) {
+    if (str.startsWith('\\right|', i)) {
+      depth += 1;
+      i -= 1;
+    } else if (str.startsWith('\\left|', i)) {
+      depth -= 1;
+      if (depth === 0) return i;
+      i -= 1;
+    } else {
+      i -= 1;
+    }
+  }
+  return -1;
 }
 
-.header-actions {
-  position: static !important;
-  transform: none !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-  margin-left: auto;
+function stripOuterParens(expr) {
+  let s = expr.trim();
+  while (
+    s.startsWith('(') &&
+    s.endsWith(')') &&
+    findMatchingClose(s, 0, '(', ')') === s.length - 1
+  ) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
 }
 
-.header-actions .header-home-btn,
-.header-actions #home-btn {
-  position: static !important;
-  inset: auto !important;
-  transform: none !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  height: 34px;
-  padding: 0 0.7rem;
-  font-size: 0.84rem;
-  line-height: 1;
-  white-space: nowrap;
-  flex-shrink: 0;
+function replaceBalancedPrefix(str, prefix, buildLatex, requireWordStart = false) {
+  let out = '';
+  let i = 0;
+  while (i < str.length) {
+    const boundaryOk = !requireWordStart || i === 0 || !/[a-zA-Z]/.test(str[i - 1]);
+    if (boundaryOk && str.startsWith(prefix, i)) {
+      const openIdx = i + prefix.length - 1;
+      const closeIdx = findMatchingClose(str, openIdx, '(', ')');
+      if (closeIdx !== -1) {
+        const inner = convertPlainExprToLatex(str.slice(openIdx + 1, closeIdx));
+        out += buildLatex(inner);
+        i = closeIdx + 1;
+        continue;
+      }
+    }
+    out += str[i];
+    i += 1;
+  }
+  return out;
 }
 
-.header-actions .header-sound-btn {
-  min-width: 36px;
-  padding: 0 0.48rem;
-  font-size: 0.92rem;
+function extractLeftOperandStart(str, slashIdx) {
+  let end = slashIdx;
+  while (end > 0 && str[end - 1] === ' ') end -= 1;
+  let pos = end;
+
+  while (pos > 0) {
+    if (pos >= 7 && str.slice(pos - 7, pos) === '\\right|') {
+      const openBar = findMatchingLeftBar(str, pos - 7);
+      if (openBar === -1) break;
+      pos = openBar;
+      continue;
+    }
+    const ch = str[pos - 1];
+    if (ch === ')') {
+      const openIdx = findMatchingOpen(str, pos - 1, '(', ')');
+      if (openIdx === -1) break;
+      pos = openIdx;
+      continue;
+    }
+    if (ch === '}') {
+      const openIdx = findMatchingOpen(str, pos - 1, '{', '}');
+      if (openIdx === -1) break;
+      pos = openIdx;
+      continue;
+    }
+    if (ch === ']') {
+      const openIdx = findMatchingOpen(str, pos - 1, '[', ']');
+      if (openIdx === -1) break;
+      pos = openIdx;
+      continue;
+    }
+    if (/[0-9a-zA-Z.!π\\^]/.test(ch)) {
+      pos -= 1;
+      continue;
+    }
+    break;
+  }
+
+  return pos;
 }
 
-.card {
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--border, #dcdce2);
-  border-radius: 16px;
-  padding: 1.25rem;
-  box-shadow: 0 8px 24px rgba(15, 15, 18, 0.06);
-  overflow: visible;
+function extractRightOperandEnd(str, slashIdx) {
+  let start = slashIdx + 1;
+  while (start < str.length && str[start] === ' ') start += 1;
+  let pos = start;
+
+  if (pos < str.length && str[pos] === '-') {
+    pos += 1;
+  }
+
+  while (pos < str.length) {
+    if (str.startsWith('\\left|', pos)) {
+      const closeBar = findMatchingRightBar(str, pos);
+      if (closeBar === -1) break;
+      pos = closeBar + 7;
+      continue;
+    }
+    const ch = str[pos];
+    if (ch === '(') {
+      const closeIdx = findMatchingClose(str, pos, '(', ')');
+      if (closeIdx === -1) break;
+      pos = closeIdx + 1;
+      continue;
+    }
+    if (ch === '{') {
+      const closeIdx = findMatchingClose(str, pos, '{', '}');
+      if (closeIdx === -1) break;
+      pos = closeIdx + 1;
+      continue;
+    }
+    if (ch === '[') {
+      const closeIdx = findMatchingClose(str, pos, '[', ']');
+      if (closeIdx === -1) break;
+      pos = closeIdx + 1;
+      continue;
+    }
+    if (/[0-9a-zA-Z.!π\\^]/.test(ch)) {
+      pos += 1;
+      continue;
+    }
+    break;
+  }
+
+  return pos;
 }
 
-.today-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+function convertFractionsToLatex(input) {
+  let str = input;
+  let i = 0;
+
+  while (i < str.length) {
+    if (str[i] === '{') {
+      const closeIdx = findMatchingClose(str, i, '{', '}');
+      i = closeIdx !== -1 ? closeIdx + 1 : i + 1;
+      continue;
+    }
+
+    if (str[i] === '/') {
+      const leftStart = extractLeftOperandStart(str, i);
+      const rightEnd = extractRightOperandEnd(str, i);
+      const rawLeft = str.slice(leftStart, i).trim();
+      const rawRight = str.slice(i + 1, rightEnd).trim();
+
+      if (rawLeft && rawRight) {
+        const num = convertFractionsToLatex(stripOuterParens(rawLeft));
+        const den = convertFractionsToLatex(stripOuterParens(rawRight));
+        const frac = `\\frac{${num}}{${den}}`;
+        str = str.slice(0, leftStart) + frac + str.slice(rightEnd);
+        i = leftStart + frac.length;
+        continue;
+      }
+    }
+
+    i += 1;
+  }
+
+  return str;
 }
 
-.stats-strip {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  text-align: center;
+function convertPlainExprToLatex(raw) {
+  let s = String(raw ?? '').trim();
+  if (!s) return '';
+
+  // Normalize dashes, unicode fractions, and superscripts
+  s = s
+    .replace(/[−–—]/g, '-')
+    .replace(/½/g, '\\frac{1}{2}')
+    .replace(/⅓/g, '\\frac{1}{3}')
+    .replace(/⅔/g, '\\frac{2}{3}')
+    .replace(/¾/g, '\\frac{3}{4}')
+    .replace(/²/g, '^{2}')
+    .replace(/³/g, '^{3}')
+    .replace(/⁴/g, '^{4}')
+    .replace(/⁶/g, '^{6}');
+
+  // Convert balanced roots, absolute value, and parenthesised exponents recursively
+  s = replaceBalancedPrefix(s, 'sqrt(', (inner) => `\\sqrt{${inner}}`, true);
+  s = replaceBalancedPrefix(s, 'cbrt(', (inner) => `\\sqrt[3]{${inner}}`, true);
+  s = replaceBalancedPrefix(s, '√(', (inner) => `\\sqrt{${inner}}`);
+  s = replaceBalancedPrefix(s, '∛(', (inner) => `\\sqrt[3]{${inner}}`);
+  s = replaceBalancedPrefix(s, 'abs(', (inner) => `\\left|${inner}\\right|`, true);
+  s = replaceBalancedPrefix(s, '^(', (inner) => `^{${inner}}`);
+
+  // Convert unparenthesised roots and simple exponents
+  s = s
+    .replace(/√([0-9a-zA-Z.π]+)/g, '\\sqrt{$1}')
+    .replace(/∛([0-9a-zA-Z.π]+)/g, '\\sqrt[3]{$1}')
+    .replace(/\^(-?[0-9a-zA-Z.π]+)/g, '^{$1}');
+
+  // Convert inline division slashes into proper LaTeX fractions
+  s = convertFractionsToLatex(s);
+
+  // Convert operators, functions, constants, and percentages
+  s = s
+    .replace(/(^|[^\\a-zA-Z])(sin|cos|tan|log|ln)\b/g, '$1\\$2')
+    .replace(/×|\*/g, ' \\times ')
+    .replace(/÷/g, ' \\div ')
+    .replace(/<=|≤/g, ' \\le ')
+    .replace(/>=|≥/g, ' \\ge ')
+    .replace(/≠/g, ' \\ne ')
+    .replace(/π/g, '\\pi ')
+    .replace(/(^|[^\\])%/g, '$1\\%');
+
+  return s;
 }
 
-.stat-box {
-  background: var(--surface-alt, #f7f7fa);
-  border: 1px solid var(--border, #dcdce2);
-  border-radius: 10px;
-  padding: 0.65rem 0.4rem;
+export function formatMathHtml(text) {
+  const raw = String(text ?? '');
+
+  if (/<svg[\s>]/i.test(raw)) {
+    return raw
+      .split(/(<svg[\s\S]*?<\/svg>)/gi)
+      .map((chunk) => (/^<svg[\s>]/i.test(chunk) ? chunk : formatMathHtml(chunk)))
+      .join('');
+  }
+
+  if (raw.includes('$')) {
+    return raw
+      .split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g)
+      .map((part) => {
+        if (
+          (part.startsWith('$$') && part.endsWith('$$') && part.length > 4) ||
+          (part.startsWith('$') && part.endsWith('$') && part.length > 2)
+        ) {
+          const normalizedLatex = part
+            .replace(/(^|[^\\a-zA-Z])sqrt\(([^()]+)\)/g, '$1\\sqrt{$2}')
+            .replace(/(^|[^\\a-zA-Z])cbrt\(([^()]+)\)/g, '$1\\sqrt[3]{$2}');
+          return escapeHtml(normalizedLatex);
+        }
+        return formatPlainMathTokens(escapeHtml(part));
+      })
+      .join('');
+  }
+
+  return formatPlainMathTokens(escapeHtml(raw));
 }
 
-.stat-val {
-  font-size: 1.3rem;
-  font-weight: 800;
-}
+function formatPlainMathTokens(escaped) {
+  let out = escaped.replace(/&lt;br\s*\/?&gt;|\n/gi, '<br>');
 
-.stat-lbl {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  color: var(--text-muted, #52525b);
-}
+  out = out.replace(
+    /(<[^>]+>)|\b(\d+)\/(\d+)\b/g,
+    (match, tag, num, den) =>
+      tag
+        ? tag
+        : `<span class="math-frac"><span class="math-num">${num}</span><span class="math-den">${den}</span></span>`
+  );
 
-.archive-page-header {
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid var(--border, #dcdce2);
-}
+  out = out.replace(
+    /(<[^>]+>)|\^(-?[0-9a-zA-Z]+)/g,
+    (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
+  );
 
-.archive-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
+  out = out.replace(
+    /(<[^>]+>)|(?:\\cbrt\{([^{}]+)\}|(?<![a-zA-Z])cbrt\(([^()]+)\)|∛\(([^()]+)\)|∛([0-9a-zA-Z.π]+))/g,
+    (match, tag, braceInner, fnInner, parenInner, bareInner) => {
+      if (tag) return tag;
+      const body = braceInner ?? fnInner ?? parenInner ?? bareInner ?? '';
+      return `<span class="math-sqrt"><span class="math-root-idx">3</span><span class="math-rad-sign">√</span><span class="math-radicand">${body}</span></span>`;
+    }
+  );
 
-.day-accordion {
-  background: var(--surface-alt, #f7f7fa);
-  border: 1px solid var(--border, #dcdce2);
-  border-radius: 12px;
-  overflow: hidden;
-}
+  out = out.replace(
+    /(<[^>]+>)|(?:\\sqrt\{([^{}]+)\}|(?<![a-zA-Z])sqrt\(([^()]+)\)|√\(([^()]+)\)|√([0-9a-zA-Z.π]+))/g,
+    (match, tag, braceInner, fnInner, parenInner, bareInner) => {
+      if (tag) return tag;
+      const body = braceInner ?? fnInner ?? parenInner ?? bareInner ?? '';
+      return `<span class="math-sqrt"><span class="math-rad-sign">√</span><span class="math-radicand">${body}</span></span>`;
+    }
+  );
 
-.day-accordion-summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 0.95rem;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
+  out = out
+    .replace(/½/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">2</span></span>')
+    .replace(/¾/g, '<span class="math-frac"><span class="math-num">3</span><span class="math-den">4</span></span>')
+    .replace(/⅓/g, '<span class="math-frac"><span class="math-num">1</span><span class="math-den">3</span></span>')
+    .replace(/⅔/g, '<span class="math-frac"><span class="math-num">2</span><span class="math-den">3</span></span>');
 
-.day-accordion-summary::-webkit-details-marker {
-  display: none;
-}
+  out = out
+    .replace(/²/g, '<sup>2</sup>')
+    .replace(/³/g, '<sup>3</sup>')
+    .replace(/⁴/g, '<sup>4</sup>')
+    .replace(/⁶/g, '<sup>6</sup>');
 
-.day-accordion-title {
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--text, #111116);
-}
+  out = out.replace(
+    /(<[^>]+>)|((?<![a-zA-Z])x(?![a-zA-Z]))/g,
+    (match, tag) => (tag ? tag : '<var class="math-var">x</var>')
+  );
 
-.day-accordion-right {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.day-accordion-chevron {
-  font-size: 0.72rem;
-  color: var(--text-muted, #52525b);
-  transition: transform 0.18s ease;
-}
-
-.day-accordion[open] .day-accordion-chevron {
-  transform: rotate(180deg);
-}
-
-.day-accordion-body {
-  padding: 0.85rem 0.95rem 0.95rem;
-  border-top: 1px solid var(--border, #dcdce2);
-  background: var(--surface, #ffffff);
-}
-
-.status-pill {
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  background: rgba(107, 114, 128, 0.14);
-  color: #374151;
-}
-
-.status-pill.status-done {
-  background: rgba(22, 163, 74, 0.14);
-  color: #15803d;
+  return out;
 }
 
 /* =========================================
-   2. Question HUD & Timers
+   2. Home, Archive Page, Loading & Error Views
    ========================================= */
-.hud-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.55rem;
+function countDayMathillions(stats, dayEntry) {
+  const questionIds = Array.isArray(dayEntry?.questions)
+    ? [...new Set(dayEntry.questions)]
+    : [];
+  const foundAnswers = stats?.foundAnswers || {};
+
+  return questionIds.reduce((total, qId) => {
+    const found = foundAnswers[qId]?.mathillion;
+    return total + (Array.isArray(found) ? found.length : 0);
+  }, 0);
 }
 
-.q-counter {
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted, #52525b);
+export function renderLoading() {
+  return `
+    <section class="card" style="text-align:center;">
+      <p class="muted" style="margin:0.5rem 0;">Loading daily challenges…</p>
+    </section>
+  `;
 }
 
-.timer-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  background: var(--surface-alt, #f7f7fa);
-  border: 1px solid var(--border, #dcdce2);
-  color: var(--text, #111116);
-  transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+export function renderError(message) {
+  return `
+    <section class="card">
+      <h2 style="margin-top:0;">Unable to Load</h2>
+      <p class="muted">${escapeHtml(message)}</p>
+      <button class="btn btn-primary" type="button" data-action="reload">Try Again</button>
+    </section>
+  `;
 }
 
-.timer-pill.is-primed {
-  opacity: 0.62;
-  color: var(--text-muted, #52525b);
+export function renderHome({ stats, streak, todayDay, previousDaysCount, totalQuestionsCount = 0 }) {
+  const todayRec = stats.days?.[String(todayDay.day)] || null;
+  const todayBestDisplay = todayRec?.completed ? todayRec.bestScore : '—';
+  const todayMathillions = countDayMathillions(stats, todayDay);
+
+  const archiveBtnHtml = previousDaysCount > 0
+    ? `
+      <button
+        class="btn btn-secondary"
+        type="button"
+        data-action="open-archive"
+      >
+        Previous Days (${previousDaysCount})
+      </button>
+    `
+    : '';
+
+  return `
+    <section class="card today-card">
+      <div class="today-header">
+        <span class="q-type-tag" style="margin-bottom:0;">Day ${todayDay.day} · Today’s Game</span>
+        ${todayRec?.hitMathillion ? '<span class="rarity-badge badge-mathillion">★ Mathillion</span>' : ''}
+      </div>
+
+      <h2 style="margin:0.65rem 0 0.4rem;">Think Beyond the Obvious</h2>
+      <p class="muted" style="margin:0 0 1rem; font-size:0.93rem;">
+        5 rapid-fire GCSE maths prompts. Obscure answers score higher—hunt down the
+        <strong>One in a Math-illion</strong> for 100 pts.
+      </p>
+
+      <div class="stats-strip">
+        <div class="stat-box">
+          <div class="stat-val">${streak}</div>
+          <div class="stat-lbl">Streak</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${todayBestDisplay}</div>
+          <div class="stat-lbl">Today’s Best</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val">${todayMathillions}</div>
+          <div class="stat-lbl">Mathillions</div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:0.65rem;">
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-action="play-day"
+          data-day="${todayDay.day}"
+        >
+          ${todayRec?.attempts ? 'Replay Today’s Game' : 'Play Today’s Game'}
+        </button>
+        ${archiveBtnHtml}
+        <button
+          class="btn btn-secondary"
+          type="button"
+          data-action="play-all-test"
+          style="border-style:dashed;"
+        >
+          Test Mode: All Questions (${totalQuestionsCount})
+        </button>
+      </div>
+    </section>
+  `;
 }
 
-.timer-pill.is-urgent {
-  background: rgba(220, 20, 60, 0.12);
-  border-color: var(--crimson, #dc143c);
-  color: #be123c;
-  animation: pulseUrgent 0.6s ease-in-out infinite alternate;
-}
+export function renderArchive({ stats, previousDays, maxRoundScore }) {
+  const rowsHtml = previousDays.length
+    ? previousDays
+        .map((entry) => {
+          const rec = stats.days?.[String(entry.day)] || null;
+          const hasCompleted = Boolean(rec?.completed);
+          const firstScoreDisplay =
+            rec && rec.firstScore !== null && rec.firstScore !== undefined
+              ? `${rec.firstScore}`
+              : '—';
+          const bestScoreDisplay = hasCompleted ? `${rec.bestScore}` : '—';
+          const mathillionsDisplay = countDayMathillions(stats, entry);
 
-.floating-timer-pill {
-  position: fixed;
-  top: calc(var(--vv-offset, 0px) + 8px);
-  right: 12px;
-  z-index: 50;
-  display: none;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.28rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #dcdce2);
-  color: var(--text, #111116);
-  box-shadow: 0 4px 14px rgba(15, 15, 18, 0.14);
-  pointer-events: none;
-}
+          const headerScorePill = hasCompleted
+            ? `<span class="status-pill status-done">Best: ${rec.bestScore} / ${maxRoundScore}</span>`
+            : `<span class="status-pill">Best: —</span>`;
 
-.floating-timer-pill.is-visible {
-  display: inline-flex;
-}
+          return `
+            <details class="day-accordion">
+              <summary class="day-accordion-summary">
+                <span class="day-accordion-title">Day ${entry.day}</span>
+                <div class="day-accordion-right">
+                  ${headerScorePill}
+                  <span class="day-accordion-chevron" aria-hidden="true">▼</span>
+                </div>
+              </summary>
 
-.floating-timer-pill.is-urgent {
-  background: #fff1f2;
-  border-color: var(--crimson, #dc143c);
-  color: #be123c;
-}
+              <div class="day-accordion-body">
+                <div class="stats-strip" style="margin-bottom:0.85rem;">
+                  <div class="stat-box">
+                    <div class="stat-val">${firstScoreDisplay}</div>
+                    <div class="stat-lbl">First Score</div>
+                  </div>
+                  <div class="stat-box">
+                    <div class="stat-val">${bestScoreDisplay}</div>
+                    <div class="stat-lbl">Best Score</div>
+                  </div>
+                  <div class="stat-box">
+                    <div class="stat-val">${mathillionsDisplay}</div>
+                    <div class="stat-lbl">Mathillions</div>
+                  </div>
+                </div>
 
-@keyframes pulseUrgent {
-  from { transform: scale(1); }
-  to { transform: scale(1.06); }
-}
+                <button
+                  class="btn btn-primary"
+                  type="button"
+                  data-action="play-day"
+                  data-day="${entry.day}"
+                >
+                  Play Day ${entry.day}
+                </button>
+              </div>
+            </details>
+          `;
+        })
+        .join('')
+    : `<p class="muted" style="margin:0 0 1rem;">No previous days available yet.</p>`;
 
-.timer-track {
-  width: 100%;
-  height: 6px;
-  background: rgba(15, 15, 18, 0.09);
-  border-radius: 999px;
-  overflow: hidden;
-  margin-bottom: 1rem;
-}
+  return `
+    <section class="card">
+      <div class="archive-page-header">
+        <span class="q-type-tag" style="margin-bottom:0.4rem;">Archive</span>
+        <h2 style="margin:0 0 0.25rem;">Previous Days</h2>
+        <p class="muted" style="margin:0; font-size:0.9rem;">
+          Tap any day to view your scores and play.
+        </p>
+      </div>
 
-.timer-fill {
-  height: 100%;
-  width: 100%;
-  background: var(--crimson, #dc143c);
-  transition: width 0.2s linear, opacity 0.2s ease;
-}
+      <div class="archive-list" style="margin:1rem 0 1.15rem;">
+        ${rowsHtml}
+      </div>
 
-.timer-fill.is-primed {
-  opacity: 0.3;
-}
-
-.timer-fill.is-urgent {
-  background: #be123c;
-}
-
-.q-type-tag {
-  display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #be123c;
-  background: rgba(220, 20, 60, 0.1);
-  border: 1px solid rgba(220, 20, 60, 0.25);
-  padding: 0.22rem 0.6rem;
-  border-radius: 999px;
-  margin-bottom: 0.65rem;
-}
-
-.q-prompt {
-  font-size: 1.2rem;
-  line-height: 1.38;
-  margin: 0 0 1rem;
-  color: var(--text, #111116);
-  text-align: center;
-}
-
-.q-prompt svg:not(.katex svg),
-.review-prompt svg:not(.katex svg) {
-  max-width: 100%;
-  height: auto;
-  vertical-align: middle;
-}
-
-.muted {
-  color: var(--text-muted, #52525b);
+      <button class="btn btn-secondary" type="button" data-action="go-home">
+        Return Home
+      </button>
+    </section>
+  `;
 }
 
 /* =========================================
-   2b. 5s Question Lead-In Veil & Countdown Ring
+   3. Question Mechanics, Lead-In Veil & Venn Diagram
    ========================================= */
-.leadin-stage {
-  position: relative;
+function renderLeadInStage(innerHtml, { compact = false } = {}) {
+  const radius = 34;
+  const circumference = (2 * Math.PI * radius).toFixed(2);
+
+  return `
+    <div class="leadin-stage is-veiled${compact ? ' leadin-stage--compact' : ''}" id="leadin-stage">
+      <div class="leadin-content" id="leadin-content" aria-hidden="true">
+        ${innerHtml}
+      </div>
+      <div
+        class="leadin-veil"
+        id="leadin-veil"
+        data-action="skip-leadin"
+        role="button"
+        tabindex="0"
+        aria-label="5 second countdown. Tap to start immediately."
+      >
+        <div class="leadin-ring-wrap" aria-hidden="true">
+          <svg class="leadin-ring-svg" viewBox="0 0 80 80">
+            <circle class="leadin-ring-track" cx="40" cy="40" r="${radius}" />
+            <circle
+              class="leadin-ring-progress"
+              id="leadin-ring-progress"
+              cx="40"
+              cy="40"
+              r="${radius}"
+              stroke-dasharray="${circumference}"
+              stroke-dashoffset="0"
+            />
+          </svg>
+          <span class="leadin-count" id="leadin-count">5</span>
+        </div>
+        <span class="leadin-skip-pill">Tap to start</span>
+      </div>
+    </div>
+  `;
 }
 
-.leadin-content {
-  transition: opacity 0.22s ease, transform 0.22s ease;
+function renderVennDiagram(leftLabel, rightLabel) {
+  return `
+    <div class="venn-headers">
+      <div class="venn-header-col">${formatMathHtml(leftLabel)}</div>
+      <div class="venn-header-col">${formatMathHtml(rightLabel)}</div>
+    </div>
+    <div class="venn-wrap">
+      <svg class="venn-svg" viewBox="0 0 320 148" role="img" aria-label="Venn diagram intersection">
+        <circle class="venn-circle" cx="116" cy="74" r="64" />
+        <circle class="venn-circle" cx="204" cy="74" r="64" />
+        <path class="venn-lens" d="M 160 27.52 A 64 64 0 0 1 160 120.48 A 64 64 0 0 1 160 27.52 Z" />
+        <text x="160" y="80" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">?</text>
+      </svg>
+    </div>
+  `;
 }
 
-.leadin-stage.is-veiled .leadin-content {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: scale(0.99);
+function formatGridTileHtml(rawHtml) {
+  const str = String(rawHtml ?? '').trim();
+  if (/<svg[\s>]/i.test(str) || /<img[\s>]/i.test(str)) {
+    return str;
+  }
+  if (!str.includes('$') && !/[a-zA-Z]{2,}/.test(str)) {
+    const katexReady = str.replace(/(^|[^\\])%/g, '$1\\%');
+    return formatMathHtml(`$${katexReady}$`);
+  }
+  return formatMathHtml(str);
 }
 
-.leadin-stage.is-unlocked .leadin-content {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: none;
-}
+function renderGridHunt(tiles) {
+  const buttons = tiles
+    .map(
+      (tile, idx) => `
+        <button
+          type="button"
+          class="grid-tile"
+          data-action="select-tile"
+          data-index="${idx}"
+        ><span class="grid-tile-inner">${formatGridTileHtml(tile.html)}</span></button>
+      `
+    )
+    .join('');
 
-.leadin-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 12;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.85rem;
-  padding: 1rem;
-  border-radius: 14px;
-  background: rgba(247, 247, 250, 0.94);
-  border: 1.5px solid var(--border, #dcdce2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.15s ease;
-}
-
-.leadin-veil:hover {
-  border-color: rgba(220, 20, 60, 0.35);
-}
-
-.leadin-veil:active {
-  transform: scale(0.992);
-}
-
-.leadin-veil.is-dismissing {
-  opacity: 0;
-  transform: scale(0.985);
-  pointer-events: none;
-}
-
-.leadin-ring-wrap {
-  position: relative;
-  width: 82px;
-  height: 82px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.leadin-ring-svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.leadin-ring-track {
-  fill: none;
-  stroke: rgba(15, 15, 18, 0.09);
-  stroke-width: 5.5;
-}
-
-.leadin-ring-progress {
-  fill: none;
-  stroke: var(--crimson, #dc143c);
-  stroke-width: 5.5;
-  stroke-linecap: round;
-}
-
-.leadin-count {
-  position: absolute;
-  font-size: 1.95rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--text, #111116);
-}
-
-.leadin-count.is-tick {
-  animation: leadinTickPop 0.24s cubic-bezier(0.22, 1.4, 0.36, 1);
-}
-
-@keyframes leadinTickPop {
-  0% { transform: scale(1.18); }
-  100% { transform: scale(1); }
-}
-
-.leadin-skip-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.44rem 1.05rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: var(--crimson, #dc143c);
-  background: var(--surface, #ffffff);
-  border: 1.5px solid rgba(220, 20, 60, 0.32);
-  box-shadow: 0 2px 8px rgba(15, 15, 18, 0.06);
-}
-
-/* Compact horizontal layout for standard single-field inputs (e.g. Venn) */
-.leadin-stage--compact .leadin-veil {
-  flex-direction: row;
-  gap: 0.9rem;
-  padding: 0.75rem 1rem;
-}
-
-.leadin-stage--compact .leadin-ring-wrap {
-  width: 56px;
-  height: 56px;
-}
-
-.leadin-stage--compact .leadin-count {
-  font-size: 1.35rem;
-}
-
-.leadin-stage--compact .leadin-skip-pill {
-  padding: 0.4rem 0.9rem;
-  font-size: 0.82rem;
+  return `
+    <div class="grid-hunt" id="grid-hunt">${buttons}</div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      id="submit-btn"
+      data-action="submit-answer"
+      disabled
+      style="margin-top:0.85rem;"
+    >
+      Lock in answer
+    </button>
+  `;
 }
 
 /* =========================================
-   3. Text Inputs & Buttons
+   3b. Visual Grid Hunt: 6 SVG Tile Generators & Dealer (3x4 = 12 Tiles)
    ========================================= */
-.text-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.85rem 1rem;
-  margin-bottom: 0.75rem;
-  font-size: max(16px, 1.05rem);
-  font-family: inherit;
-  color: var(--text, #111116);
-  background: var(--surface-alt, #f7f7fa);
-  border: 1.5px solid var(--border, #dcdce2);
-  border-radius: 12px;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+function roundCoord(n) {
+  return Number(n.toFixed(2));
 }
 
-.text-input:focus {
-  background: #ffffff;
-  border-color: var(--crimson, #dc143c);
-  box-shadow: 0 0 0 3px rgba(220, 20, 60, 0.16);
+/**
+ * 1. Polygon SVG Tile Generator
+ * Supports regular/irregular polygons, concave indentations, rotation, and equal-side tick marks.
+ */
+export function generatePolygonTileSvg(spec = {}) {
+  const sides = Math.max(3, Math.min(12, Number(spec.sides) || 4));
+  const regular = spec.regular !== false;
+  const concave = Boolean(spec.concave);
+  const rotationDeg = Number(spec.rotation) || 0;
+  const showTicks = Boolean(spec.showTicks);
+  const cx = 60;
+  const cy = 60;
+  const baseR = 40;
+
+  const pts = [];
+  const tickMarks = [];
+
+  for (let i = 0; i < sides; i++) {
+    const baseAngle = -Math.PI / 2 + (2 * Math.PI * i) / sides + (rotationDeg * Math.PI) / 180;
+    const angleJitter = regular ? 0 : Math.sin(i * 2.3 + sides) * 0.16;
+    const radiusScale = concave && i === 0
+      ? 0.42
+      : regular
+        ? 1
+        : 0.72 + 0.28 * Math.abs(Math.cos(i * 1.9 + 0.7));
+
+    const r = baseR * radiusScale;
+    const theta = baseAngle + angleJitter;
+    pts.push([roundCoord(cx + r * Math.cos(theta)), roundCoord(cy + r * Math.sin(theta))]);
+  }
+
+  if (showTicks && regular && !concave) {
+    for (let i = 0; i < pts.length; i++) {
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[(i + 1) % pts.length];
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = (-dy / len) * 4;
+      const ny = (dx / len) * 4;
+      tickMarks.push(
+        `<line x1="${roundCoord(mx - nx)}" y1="${roundCoord(my - ny)}" x2="${roundCoord(mx + nx)}" y2="${roundCoord(my + ny)}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />`
+      );
+    }
+  }
+
+  const pointsAttr = pts.map(([x, y]) => `${x},${y}`).join(' ');
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <polygon
+        points="${pointsAttr}"
+        fill="rgba(99, 102, 241, 0.16)"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+      />
+      ${tickMarks.join('')}
+    </svg>
+  `;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.85rem 1.1rem;
-  font-size: 0.98rem;
-  font-weight: 700;
-  font-family: inherit;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition: transform 0.08s ease, opacity 0.15s ease, background-color 0.15s ease;
-  -webkit-tap-highlight-color: transparent;
+/**
+ * 2. Angle & Parallel-Lines SVG Tile Generator
+ * Supports basic angles (acute, right, obtuse, reflex), straight-line angles, and parallel-line transversals.
+ */
+export function generateAngleTileSvg(spec = {}) {
+  const variant = spec.variant || 'ray';
+  const degrees = Math.max(10, Math.min(350, Number(spec.degrees) || 60));
+  const showLabel = spec.showLabel !== false;
+
+  if (variant === 'parallel') {
+    const relation = spec.relation || 'alternate';
+    const secondArc =
+      relation === 'corresponding'
+        ? '<path d="M 65 40 A 14 14 0 0 0 58 28" fill="none" stroke="#f59e0b" stroke-width="2.4" />'
+        : relation === 'cointerior'
+          ? '<path d="M 65 40 A 14 14 0 0 1 56 52" fill="none" stroke="#f59e0b" stroke-width="2.4" />'
+          : '<path d="M 41 40 A 14 14 0 0 1 48 52" fill="none" stroke="#f59e0b" stroke-width="2.4" />';
+
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="14" y1="40" x2="106" y2="40" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+        <line x1="14" y1="82" x2="106" y2="82" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+        <polyline points="26,36 33,40 26,44" fill="none" stroke="currentColor" stroke-width="2" />
+        <polyline points="26,78 33,82 26,86" fill="none" stroke="currentColor" stroke-width="2" />
+        <line x1="34" y1="104" x2="84" y2="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M 61 82 A 14 14 0 0 0 54 70" fill="none" stroke="#6366f1" stroke-width="2.4" />
+        ${secondArc}
+      </svg>
+    `;
+  }
+
+  if (variant === 'straight') {
+    const rad = (degrees * Math.PI) / 180;
+    const vx = 60;
+    const vy = 78;
+    const rayX = roundCoord(vx + 44 * Math.cos(rad));
+    const rayY = roundCoord(vy - 44 * Math.sin(rad));
+    const arcX = roundCoord(vx + 16 * Math.cos(rad));
+    const arcY = roundCoord(vy - 16 * Math.sin(rad));
+
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="14" y1="${vy}" x2="106" y2="${vy}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        <line x1="${vx}" y1="${vy}" x2="${rayX}" y2="${rayY}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        <path d="M ${vx + 16} ${vy} A 16 16 0 0 0 ${arcX} ${arcY}" fill="none" stroke="#6366f1" stroke-width="2.2" />
+        ${showLabel ? `<text x="60" y="34" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">${degrees}°</text>` : ''}
+      </svg>
+    `;
+  }
+
+  // Default: two rays from vertex
+  const vx = 34;
+  const vy = 84;
+  const armLen = 58;
+  const rad = (degrees * Math.PI) / 180;
+  const x2 = roundCoord(vx + armLen * Math.cos(rad));
+  const y2 = roundCoord(vy - armLen * Math.sin(rad));
+
+  let markerHtml = '';
+  if (Math.abs(degrees - 90) < 0.5) {
+    markerHtml = `<polyline points="${vx + 13},${vy} ${vx + 13},${vy - 13} ${vx},${vy - 13}" fill="none" stroke="#6366f1" stroke-width="2.2" />`;
+  } else {
+    const r = 17;
+    const ax = roundCoord(vx + r * Math.cos(rad));
+    const ay = roundCoord(vy - r * Math.sin(rad));
+    const largeArc = degrees > 180 ? 1 : 0;
+    const sweep = degrees > 180 ? 1 : 0;
+    markerHtml = `<path d="M ${vx + r} ${vy} A ${r} ${r} 0 ${largeArc} ${sweep} ${ax} ${ay}" fill="none" stroke="#6366f1" stroke-width="2.3" />`;
+  }
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <line x1="${vx}" y1="${vy}" x2="${vx + armLen}" y2="${vy}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="${vx}" y1="${vy}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      ${markerHtml}
+      ${showLabel ? `<text x="68" y="30" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">${degrees}°</text>` : ''}
+    </svg>
+  `;
 }
 
-.btn:active:not(:disabled) {
-  transform: scale(0.985);
+/**
+ * 3. Fraction / Shaded Model SVG Tile Generator
+ * Supports circle sector models and rows x cols rectangular grid models.
+ */
+export function generateFractionTileSvg(spec = {}) {
+  const model = spec.model || 'circle';
+  const denominator = Math.max(1, Math.min(24, Number(spec.denominator) || 4));
+  const numerator = Math.max(0, Math.min(denominator, Number(spec.numerator) ?? 1));
+  const shadedSet = new Set(
+    Array.isArray(spec.shadedIndices)
+      ? spec.shadedIndices
+      : Array.from({ length: numerator }, (_, idx) => idx)
+  );
+
+  if (model === 'grid') {
+    const cols = Math.max(1, Number(spec.cols) || Math.min(5, denominator));
+    const rows = Math.max(1, Number(spec.rows) || Math.ceil(denominator / cols));
+    const totalCells = rows * cols;
+    const padX = 16;
+    const padY = 24;
+    const gridW = 88;
+    const gridH = 72;
+    const cellW = gridW / cols;
+    const cellH = gridH / rows;
+    const rects = [];
+
+    for (let idx = 0; idx < totalCells; idx++) {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const isShaded = shadedSet.has(idx);
+      rects.push(`
+        <rect
+          x="${roundCoord(padX + c * cellW)}"
+          y="${roundCoord(padY + r * cellH)}"
+          width="${roundCoord(cellW)}"
+          height="${roundCoord(cellH)}"
+          fill="${isShaded ? 'rgba(99, 102, 241, 0.55)' : 'transparent'}"
+          stroke="currentColor"
+          stroke-width="2"
+        />
+      `);
+    }
+
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        ${rects.join('')}
+      </svg>
+    `;
+  }
+
+  // Default: circle sector model
+  const cx = 60;
+  const cy = 60;
+  const r = 42;
+
+  if (denominator === 1) {
+    const isShaded = shadedSet.has(0);
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <circle
+          cx="${cx}"
+          cy="${cy}"
+          r="${r}"
+          fill="${isShaded ? 'rgba(99, 102, 241, 0.55)' : 'transparent'}"
+          stroke="currentColor"
+          stroke-width="2.4"
+        />
+      </svg>
+    `;
+  }
+
+  const slices = [];
+  for (let i = 0; i < denominator; i++) {
+    const a1 = -Math.PI / 2 + (2 * Math.PI * i) / denominator;
+    const a2 = -Math.PI / 2 + (2 * Math.PI * (i + 1)) / denominator;
+    const x1 = roundCoord(cx + r * Math.cos(a1));
+    const y1 = roundCoord(cy + r * Math.sin(a1));
+    const x2 = roundCoord(cx + r * Math.cos(a2));
+    const y2 = roundCoord(cy + r * Math.sin(a2));
+    const largeArc = 2 * Math.PI / denominator > Math.PI ? 1 : 0;
+    const isShaded = shadedSet.has(i);
+
+    slices.push(`
+      <path
+        d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z"
+        fill="${isShaded ? 'rgba(99, 102, 241, 0.55)' : 'transparent'}"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round"
+      />
+    `);
+  }
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      ${slices.join('')}
+    </svg>
+  `;
 }
 
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+/**
+ * 4. Coordinate Graph SVG Tile Generator
+ * Plots linear, quadratic, cubic, reciprocal, exponential, and circle equations on 4-quadrant axes.
+ */
+export function generateGraphTileSvg(spec = {}) {
+  const fn = (spec.fn || 'linear').toLowerCase();
+  const showGrid = Boolean(spec.showGrid);
+  const cx = 60;
+  const cy = 60;
+  const scale = 9; // 1 math unit = 9px (-5 to +5 range across 15..105)
+
+  const gridLines = showGrid
+    ? [-4, -2, 2, 4]
+        .map((u) => {
+          const pos = cx + u * scale;
+          return `
+            <line x1="${pos}" y1="15" x2="${pos}" y2="105" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />
+            <line x1="15" y1="${pos}" x2="105" y2="${pos}" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />
+          `;
+        })
+        .join('')
+    : '';
+
+  const buildPath = (xMin, xMax, step, evalFn) => {
+    const pts = [];
+    for (let x = xMin; x <= xMax + 1e-6; x += step) {
+      const y = evalFn(x);
+      if (!Number.isFinite(y) || Math.abs(y) > 5.2) continue;
+      const px = roundCoord(cx + x * scale);
+      const py = roundCoord(cy - y * scale);
+      pts.push(`${pts.length === 0 ? 'M' : 'L'} ${px} ${py}`);
+    }
+    return pts.join(' ');
+  };
+
+  let curveHtml = '';
+
+  if (fn === 'circle') {
+    const rPx = Math.min(44, Math.max(8, (Number(spec.r) || 3) * scale));
+    curveHtml = `<circle cx="${cx}" cy="${cy}" r="${roundCoord(rPx)}" fill="none" stroke="#6366f1" stroke-width="2.6" />`;
+  } else if (fn === 'reciprocal') {
+    const k = Number(spec.k ?? 2.5);
+    const negBranch = buildPath(-5, -0.35, 0.15, (x) => k / x);
+    const posBranch = buildPath(0.35, 5, 0.15, (x) => k / x);
+    curveHtml = `
+      <path d="${negBranch}" fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linecap="round" />
+      <path d="${posBranch}" fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linecap="round" />
+    `;
+  } else {
+    const d = buildPath(-5, 5, 0.2, (x) => {
+      if (fn === 'quadratic') {
+        const a = Number(spec.a ?? 0.45);
+        const b = Number(spec.b ?? 0);
+        const c = Number(spec.c ?? -1);
+        return a * x * x + b * x + c;
+      }
+      if (fn === 'cubic') {
+        const a = Number(spec.a ?? 0.18);
+        const c = Number(spec.c ?? 0);
+        return a * x * x * x + c;
+      }
+      if (fn === 'exponential') {
+        const a = Number(spec.a ?? 1);
+        const b = Number(spec.b ?? 1.6);
+        return a * Math.pow(b, x);
+      }
+      // Default: linear y = mx + c
+      const m = Number(spec.m ?? 1);
+      const c = Number(spec.c ?? 0);
+      return m * x + c;
+    });
+    curveHtml = `<path d="${d}" fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linecap="round" />`;
+  }
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      ${gridLines}
+      <line x1="14" y1="${cy}" x2="106" y2="${cy}" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.65" />
+      <line x1="${cx}" y1="14" x2="${cx}" y2="106" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.65" />
+      ${curveHtml}
+    </svg>
+  `;
 }
 
-.btn-primary {
-  background: var(--crimson, #dc143c);
-  color: #ffffff;
-  border-color: var(--crimson, #dc143c);
+/**
+ * 5. Transformations & Symmetry SVG Tile Generator
+ * Renders reflection, rotation, translation, and enlargement diagrams.
+ */
+export function generateSymmetryTileSvg(spec = {}) {
+  const mode = (spec.mode || 'reflection').toLowerCase();
+
+  if (mode === 'rotation') {
+    const angle = Number(spec.angle) || 90;
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="16" y1="60" x2="104" y2="60" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.3" />
+        <line x1="60" y1="16" x2="60" y2="104" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.3" />
+        <polygon points="68,24 92,24 68,48" fill="rgba(99, 102, 241, 0.25)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <g transform="rotate(${angle} 60 60)">
+          <polygon points="68,24 92,24 68,48" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round" />
+        </g>
+        <circle cx="60" cy="60" r="3.5" fill="currentColor" />
+      </svg>
+    `;
+  }
+
+  if (mode === 'translation') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <polygon points="22,68 46,68 22,92" fill="rgba(99, 102, 241, 0.25)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="66,28 90,28 66,52" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round" />
+        <line x1="36" y1="74" x2="72" y2="42" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3" />
+        <polyline points="65,42 73,41 71,49" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+    `;
+  }
+
+  if (mode === 'enlargement') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="20" y1="96" x2="96" y2="24" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" stroke-dasharray="3 3" />
+        <line x1="20" y1="96" x2="96" y2="68" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" stroke-dasharray="3 3" />
+        <line x1="20" y1="96" x2="64" y2="24" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4" stroke-dasharray="3 3" />
+        <polygon points="42,60 58,60 58,76" fill="rgba(99, 102, 241, 0.28)" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        <polygon points="64,24 96,24 96,56" fill="rgba(245, 158, 11, 0.28)" stroke="#f59e0b" stroke-width="2.2" stroke-linejoin="round" />
+        <circle cx="20" cy="96" r="3.5" fill="currentColor" />
+      </svg>
+    `;
+  }
+
+  // Default: reflection across vertical or diagonal mirror line
+  const axis = (spec.axis || 'y').toLowerCase();
+  if (axis === 'diag') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="20" y1="100" x2="100" y2="20" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" />
+        <polygon points="28,32 54,32 28,58" fill="rgba(99, 102, 241, 0.25)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="88,92 88,66 62,92" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round" />
+      </svg>
+    `;
+  }
+
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <line x1="60" y1="16" x2="60" y2="104" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" />
+      <polygon points="24,38 48,50 48,82 24,72" fill="rgba(99, 102, 241, 0.25)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="96,38 72,50 72,82 96,72" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" stroke-linejoin="round" />
+    </svg>
+  `;
 }
 
-.btn-secondary {
-  background: var(--surface-alt, #f7f7fa);
-  color: var(--text, #111116);
-  border-color: var(--border, #dcdce2);
+/**
+ * 6. 3D Solids SVG Tile Generator
+ * Renders cube, cuboid, triangular prism, cylinder, cone, square-based pyramid, and sphere.
+ */
+export function generateSolidTileSvg(spec = {}) {
+  const solid = (spec.solid || 'cube').toLowerCase();
+
+  if (solid === 'cylinder') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <ellipse cx="60" cy="30" rx="28" ry="10" fill="rgba(99, 102, 241, 0.22)" stroke="currentColor" stroke-width="2.2" />
+        <line x1="32" y1="30" x2="32" y2="88" stroke="currentColor" stroke-width="2.2" />
+        <line x1="88" y1="30" x2="88" y2="88" stroke="currentColor" stroke-width="2.2" />
+        <path d="M 32 88 A 28 10 0 0 0 88 88" fill="none" stroke="currentColor" stroke-width="2.2" />
+        <path d="M 32 88 A 28 10 0 0 1 88 88" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'cone') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <line x1="60" y1="22" x2="30" y2="88" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <line x1="60" y1="22" x2="90" y2="88" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M 30 88 A 30 10 0 0 0 90 88" fill="rgba(99, 102, 241, 0.16)" stroke="currentColor" stroke-width="2.2" />
+        <path d="M 30 88 A 30 10 0 0 1 90 88" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'pyramid') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <polygon points="60,22 26,84 68,96" fill="rgba(99, 102, 241, 0.2)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="60,22 68,96 94,76" fill="rgba(99, 102, 241, 0.1)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <line x1="26" y1="84" x2="54" y2="68" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+        <line x1="54" y1="68" x2="94" y2="76" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+        <line x1="60" y1="22" x2="54" y2="68" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'prism') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <polygon points="24,86 44,44 64,86" fill="rgba(99, 102, 241, 0.22)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polyline points="44,44 82,30 100,72 64,86" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <line x1="24" y1="86" x2="62" y2="72" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+        <line x1="82" y1="30" x2="62" y2="72" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+        <line x1="62" y1="72" x2="100" y2="72" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity="0.6" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'sphere') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="38" fill="rgba(99, 102, 241, 0.16)" stroke="currentColor" stroke-width="2.3" />
+        <path d="M 22 60 A 38 12 0 0 0 98 60" fill="none" stroke="currentColor" stroke-width="1.8" />
+        <path d="M 22 60 A 38 12 0 0 1 98 60" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" stroke-opacity="0.55" />
+      </svg>
+    `;
+  }
+
+  if (solid === 'cuboid') {
+    return `
+      <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <rect x="20" y="48" width="60" height="44" fill="rgba(99, 102, 241, 0.2)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="20,48 42,30 102,30 80,48" fill="rgba(99, 102, 241, 0.12)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+        <polygon points="80,48 102,30 102,74 80,92" fill="rgba(99, 102, 241, 0.08)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      </svg>
+    `;
+  }
+
+  // Default: cube
+  return `
+    <svg class="visual-tile-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <rect x="26" y="44" width="48" height="48" fill="rgba(99, 102, 241, 0.2)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="26,44 46,26 94,26 74,44" fill="rgba(99, 102, 241, 0.12)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="74,44 94,26 94,74 74,92" fill="rgba(99, 102, 241, 0.08)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" />
+    </svg>
+  `;
 }
 
-.btn-spellcheck {
-  background: #facc15;
-  border-color: #eab308;
-  color: #111116;
-  font-weight: 700;
-}
+function renderVisualTileSvg(tile = {}) {
+  if (typeof tile.svg === 'string' && /<svg[\s>]/i.test(tile.svg)) {
+    return tile.svg.trim();
+  }
+  if (typeof tile.html === 'string' && /<svg[\s>]/i.test(tile.html)) {
+    return tile.html.trim();
+  }
+  if (typeof tile.archetype === 'string' && tile.archetype.trim().length > 0) {
+    return getTileSvg(tile, tile.archetypeVersion ?? 1).trim();
+  }
 
-/* =========================================
-   4. Grid Hunt (4x4) & Visual Grid Hunt (3x4) Boards & Single-Tile Reveal
-   ========================================= */
-.grid-hunt {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.4rem;
-}
+  const spec = tile.visual || tile.params || tile;
+  const kind = String(spec.type || spec.svgType || spec.generator || tile.svgType || '').toLowerCase();
 
-.visual-grid-hunt {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.grid-tile {
-  min-height: 68px;
-  padding: 0.45rem 0.15rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  font-family: KaTeX_Main, "Times New Roman", Times, serif;
-  font-size: clamp(0.96rem, 4.2vw, 1.14rem);
-  font-weight: 400;
-  line-height: 1.2;
-  color: var(--text, #111116);
-  background: var(--surface-alt, #f7f7fa);
-  border: 2px solid var(--border, #dcdce2);
-  border-radius: 11px;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
-}
-
-.grid-tile-inner {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  line-height: 1.25;
-}
-
-.grid-tile .katex {
-  font-size: 1.05em;
-  white-space: nowrap;
-}
-
-/* Visual Grid Hunt Tiles (SVGs, diagrams & geometric shapes) */
-.visual-grid-tile {
-  aspect-ratio: 1 / 1;
-  min-height: 0;
-  padding: 0.15rem;
-  white-space: normal;
-  font-family: inherit;
-}
-
-.visual-grid-tile .grid-tile-inner {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  white-space: normal;
-}
-
-.visual-tile-graphic {
-  flex: 1 1 0;
-  width: 100%;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.visual-grid-tile svg:not(.katex svg),
-.visual-grid-tile img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  overflow: visible;
-  flex-shrink: 1;
-}
-
-.visual-tile-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--text, #111116);
-}
-
-@media (hover: hover) {
-  .grid-tile:not(:disabled):not(.is-selected):hover {
-    border-color: rgba(220, 20, 60, 0.45);
-    background: #ffffff;
+  switch (kind) {
+    case 'polygon':
+    case 'shape':
+      return generatePolygonTileSvg(spec);
+    case 'angle':
+    case 'angles':
+      return generateAngleTileSvg(spec);
+    case 'fraction':
+    case 'shaded':
+      return generateFractionTileSvg(spec);
+    case 'graph':
+    case 'function':
+      return generateGraphTileSvg(spec);
+    case 'symmetry':
+    case 'transform':
+    case 'transformation':
+      return generateSymmetryTileSvg(spec);
+    case 'solid':
+    case '3d':
+      return generateSolidTileSvg(spec);
+    default:
+      return generatePolygonTileSvg(spec);
   }
 }
 
-.grid-tile.is-selected {
-  border-color: var(--crimson, #dc143c);
-  background: rgba(220, 20, 60, 0.16);
-  box-shadow: 0 0 0 2.5px var(--crimson, #dc143c), 0 4px 12px rgba(220, 20, 60, 0.2);
-  transform: translateY(-1px);
-}
-
-.grid-tile.is-unpicked {
-  opacity: 0.5;
-}
-
-.grid-tile.is-selected.reveal-common,
-.grid-tile.reveal-common {
-  border-color: #6b7280;
-  background: rgba(107, 114, 128, 0.14);
-  box-shadow: none;
-}
-
-.grid-tile.is-selected.reveal-uncommon,
-.grid-tile.reveal-uncommon {
-  border-color: #16a34a;
-  background: rgba(22, 163, 74, 0.14);
-  box-shadow: none;
-}
-
-.grid-tile.is-selected.reveal-rare,
-.grid-tile.reveal-rare {
-  border-color: #2563eb;
-  background: rgba(37, 99, 235, 0.14);
-  box-shadow: none;
-}
-
-.grid-tile.is-selected.reveal-epic,
-.grid-tile.reveal-epic {
-  border-color: #9333ea;
-  background: rgba(147, 51, 234, 0.15);
-  box-shadow: none;
-}
-
-.grid-tile.is-selected.reveal-mathillion,
-.grid-tile.reveal-mathillion {
-  border-color: #d97706;
-  background: rgba(217, 119, 6, 0.18);
-  box-shadow: none;
-}
-
-.grid-tile.is-selected.reveal-miss,
-.grid-tile.reveal-miss {
-  border-color: #dc143c;
-  background: rgba(220, 20, 60, 0.14);
-  box-shadow: none;
-}
-
-/* =========================================
-   5. Venn Diagram & Responsive Headers
-   ========================================= */
-.venn-headers {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-bottom: 0.35rem;
-  text-align: center;
-  align-items: end;
-}
-
-.venn-header-col {
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--text, #111116);
-  word-wrap: break-word;
-}
-
-.venn-wrap {
-  margin: 0.25rem 0 1rem;
-  display: flex;
-  justify-content: center;
-}
-
-.venn-svg {
-  width: 100%;
-  max-width: 330px;
-  height: auto;
-}
-
-.venn-circle {
-  fill: rgba(15, 15, 18, 0.03);
-  stroke: rgba(15, 15, 18, 0.35);
-  stroke-width: 1.75;
-}
-
-.venn-lens {
-  fill: rgba(220, 20, 60, 0.65);
-  stroke: var(--crimson, #dc143c);
-  stroke-width: 1.75;
-}
-
-/* =========================================
-   6. Proper Maths Typesetting & Scientific Calc
-   ========================================= */
-.math-var {
-  font-style: italic;
-  font-family: Georgia, "Times New Roman", serif;
-  padding: 0 1px;
-}
-
-.math-frac {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  vertical-align: middle;
-  margin: 0 0.16em;
-  line-height: 1.08;
-  font-size: 0.86em;
-}
-
-.math-num {
-  padding: 0 0.22em 0.08em;
-  border-bottom: 1.5px solid currentColor;
-  text-align: center;
-}
-
-.math-den {
-  padding: 0.08em 0.22em 0;
-  text-align: center;
-}
-
-.math-sqrt {
-  display: inline-flex;
-  align-items: stretch;
-  vertical-align: middle;
-  margin: 0 0.1em;
-}
-
-.math-root-idx {
-  font-size: 0.65em;
-  align-self: flex-start;
-  margin-right: -0.15em;
-  margin-top: 0.05em;
-}
-
-.math-rad-sign {
-  font-size: 1.08em;
-  line-height: 1;
-  padding-right: 1px;
-}
-
-.math-radicand {
-  border-top: 1.5px solid currentColor;
-  padding: 0.04em 0.2em 0 0.14em;
-  line-height: 1.15;
-}
-
-.grid-tile sup,
-.q-prompt sup,
-.math-display sup,
-.venn-header-col sup,
-.found-chip sup,
-.review-preview sup,
-.review-prompt sup {
-  font-size: 0.72em;
-  line-height: 0;
-  position: relative;
-  vertical-align: baseline;
-  top: -0.45em;
-}
-
-.math-display {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 68px;
-  margin-bottom: 0.65rem;
-  padding: 0.75rem 0.9rem;
-  background: var(--surface-alt, #f7f7fa);
-  border: 1.5px solid var(--border, #dcdce2);
-  border-radius: 12px;
-  color: var(--text, #111116);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 1px;
-  font-size: 1.35rem;
-  font-weight: 600;
-  overflow-x: auto;
-}
-
-.math-display.is-empty {
-  justify-content: center;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--text-muted, #52525b);
-}
-
-.math-slot {
-  display: inline-block;
-  min-width: 0.72em;
-  min-height: 1.05em;
-  border: 1px dashed rgba(15, 15, 18, 0.35);
-  border-radius: 3px;
-  vertical-align: middle;
-}
-
-.math-cursor {
-  display: inline-block;
-  width: 2px;
-  height: 1.15em;
-  background: var(--crimson, #dc143c);
-  vertical-align: middle;
-  margin: 0 1px;
-  animation: cursorBlink 1s steps(1) infinite;
-}
-
-@keyframes cursorBlink {
-  50% { opacity: 0; }
-}
-
-.sci-keypad {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.38rem;
-  margin-bottom: 0.75rem;
-}
-
-.key-btn {
-  padding: 0.58rem 0.2rem;
-  min-height: 42px;
-  font-size: 0.92rem;
-  font-weight: 700;
-  font-family: inherit;
-  color: var(--text, #111116);
-  background: var(--surface-alt, #f7f7fa);
-  border: 1px solid var(--border, #dcdce2);
-  border-radius: 10px;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.key-btn:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.key-btn.key-fn {
-  font-size: 0.8rem;
-  background: #ececf1;
-}
-
-.key-btn.key-op {
-  background: #e4e4ec;
-}
-
-.key-btn.key-clear {
-  color: #be123c;
-  background: rgba(220, 20, 60, 0.1);
-  border-color: rgba(220, 20, 60, 0.28);
-}
-
-.key-btn.key-accent {
-  background: var(--crimson, #dc143c);
-  border-color: var(--crimson, #dc143c);
-  color: #ffffff;
-  font-weight: 800;
-}
-
-/* =========================================
-   7. Rarity Escalator Reveal & Badges
-   ========================================= */
-.feedback-box {
-  margin-top: 0.9rem;
-  padding: 0.95rem 1rem;
-  background: var(--surface-alt, #f7f7fa);
-  border: 1.5px solid var(--border, #dcdce2);
-  border-radius: 14px;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.reveal-box.landed-common {
-  border-color: #9ca3af;
-}
-
-.reveal-box.landed-uncommon {
-  border-color: #16a34a;
-  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.12);
-}
-
-.reveal-box.landed-rare {
-  border-color: #2563eb;
-  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.16);
-}
-
-.reveal-box.landed-epic {
-  border-color: #9333ea;
-  box-shadow: 0 10px 26px rgba(147, 51, 234, 0.2);
-}
-
-.reveal-box.landed-mathillion {
-  border-color: #d97706;
-  box-shadow: 0 10px 30px rgba(217, 119, 6, 0.28);
-}
-
-.reveal-box.landed-miss {
-  border-color: rgba(220, 20, 60, 0.35);
-}
-
-.reveal-pts-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.7rem;
-  text-align: center;
-}
-
-.reveal-pts-value {
-  font-size: 1.55rem;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  color: var(--text, #111116);
-}
-
-.reveal-pts-value.is-pop {
-  animation: ptsPop 0.38s cubic-bezier(0.22, 1.4, 0.36, 1);
-}
-
-@keyframes ptsPop {
-  0% { transform: scale(0.85); }
-  55% { transform: scale(1.16); }
-  100% { transform: scale(1); }
-}
-
-.reveal-buzzer-note {
-  font-size: 0.78rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--crimson, #dc143c);
-}
-
-.escalator-wrap {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.34rem;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.escalator-wrap.is-done {
-  cursor: default;
-}
-
-.escalator-rung {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.48rem 0.75rem;
-  border-radius: 10px;
-  background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #dcdce2);
-  color: var(--text-muted, #52525b);
-  opacity: 0.48;
-  transform: scale(0.985);
-  transition: transform 0.2s cubic-bezier(0.22, 1.35, 0.36, 1),
-              opacity 0.18s ease,
-              background-color 0.18s ease,
-              border-color 0.18s ease,
-              box-shadow 0.2s ease,
-              color 0.18s ease;
-}
-
-.rung-indicator {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: currentColor;
-  opacity: 0.45;
-  flex-shrink: 0;
-}
-
-.rung-label {
-  flex: 1;
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.rung-pts {
-  font-size: 0.82rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.escalator-rung.is-passed {
-  opacity: 0.78;
-  transform: scale(0.995);
-}
-
-.escalator-rung.is-climbing {
-  opacity: 1;
-  transform: scale(1.02);
-}
-
-.escalator-rung.is-landed {
-  opacity: 1;
-  transform: scale(1.035);
-  z-index: 2;
-  animation: rungLandPop 0.38s cubic-bezier(0.22, 1.45, 0.36, 1);
-}
-
-.escalator-rung.is-climbing .rung-indicator,
-.escalator-rung.is-landed .rung-indicator {
-  opacity: 1;
-}
-
-@keyframes rungLandPop {
-  0% { transform: scale(0.98); }
-  55% { transform: scale(1.06); }
-  100% { transform: scale(1.035); }
-}
-
-.rung-common.is-passed,
-.rung-common.is-climbing {
-  border-color: #6b7280;
-  background: rgba(107, 114, 128, 0.14);
-  color: #374151;
-}
-.rung-common.is-landed {
-  border-color: #4b5563;
-  background: #4b5563;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(75, 85, 99, 0.25);
-}
-
-.rung-uncommon.is-passed,
-.rung-uncommon.is-climbing {
-  border-color: #16a34a;
-  background: rgba(22, 163, 74, 0.15);
-  color: #15803d;
-}
-.rung-uncommon.is-landed {
-  border-color: #16a34a;
-  background: #16a34a;
-  color: #ffffff;
-  box-shadow: 0 5px 14px rgba(22, 163, 74, 0.3);
-}
-
-.rung-rare.is-passed,
-.rung-rare.is-climbing {
-  border-color: #2563eb;
-  background: rgba(37, 99, 235, 0.15);
-  color: #1d4ed8;
-}
-.rung-rare.is-landed {
-  border-color: #2563eb;
-  background: #2563eb;
-  color: #ffffff;
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.34);
-}
-
-.rung-epic.is-passed,
-.rung-epic.is-climbing {
-  border-color: #9333ea;
-  background: rgba(147, 51, 234, 0.16);
-  color: #7e22ce;
-}
-.rung-epic.is-landed {
-  border-color: #9333ea;
-  background: linear-gradient(135deg, #9333ea, #7c3aed);
-  color: #ffffff;
-  box-shadow: 0 8px 22px rgba(147, 51, 234, 0.38);
-}
-
-.rung-mathillion.is-climbing,
-.rung-mathillion.is-landed {
-  border-color: #b45309;
-  background: linear-gradient(110deg, #d97706 0%, #f59e0b 45%, #fde047 50%, #f59e0b 55%, #d97706 100%);
-  background-size: 220% 100%;
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(120, 53, 15, 0.35);
-  box-shadow: 0 8px 26px rgba(217, 119, 6, 0.45);
-  animation: rungLandPop 0.42s cubic-bezier(0.22, 1.45, 0.36, 1), goldShimmer 1.8s ease-in-out infinite;
-}
-
-@keyframes goldShimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
-
-.escalator-hint {
-  text-align: center;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-muted, #52525b);
-  margin-top: 0.2rem;
-  opacity: 0.75;
-}
-
-.reveal-sparkles {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: visible;
-  z-index: 4;
-}
-
-.reveal-spark {
-  position: absolute;
-  top: 24%;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--c, #f59e0b);
-  opacity: 0;
-  animation: sparkBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes sparkBurst {
-  0% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(0.5);
+export function renderVisualTileSummary(tile = {}) {
+  return renderVisualTileSvg(tile).trim();
+}
+
+export function dealVisualGrid(question, gridSize = 12) {
+  if (!question) return [];
+  const targetSize = Number(question.gridSize) || gridSize || 12;
+  const version = question.archetypeVersion ?? 1;
+  const withVersion = (tile) =>
+    tile && typeof tile === 'object' ? { archetypeVersion: version, ...tile } : tile;
+
+  if (Array.isArray(question.tiles) && question.tiles.length > 0) {
+    const versionedTiles = question.tiles.map(withVersion);
+
+    if (versionedTiles.length <= targetSize) {
+      return shuffle(versionedTiles);
+    }
+
+    const byRarity = {
+      common: [],
+      uncommon: [],
+      rare: [],
+      epic: [],
+      mathillion: [],
+      miss: []
+    };
+
+    for (const tile of versionedTiles) {
+      if (byRarity[tile.rarity]) {
+        byRarity[tile.rarity].push(tile);
+      }
+    }
+
+    const picked = [];
+    const used = new Set();
+
+    for (const [rarity, count] of Object.entries(VISUAL_DEAL_QUOTA)) {
+      const chosen = shuffle(byRarity[rarity]).slice(0, count);
+      for (const tile of chosen) {
+        picked.push(tile);
+        used.add(tile);
+      }
+    }
+
+    if (picked.length < targetSize) {
+      const remaining = shuffle(versionedTiles.filter((t) => !used.has(t)));
+      picked.push(...remaining.slice(0, targetSize - picked.length));
+    }
+
+    return shuffle(picked.slice(0, targetSize));
   }
-  70% {
-    opacity: 1;
+
+  const pool = question.pool || question.tiers || question.answers;
+  if (pool && typeof pool === 'object') {
+    const picked = [];
+    const leftovers = [];
+
+    for (const tierKey of [...REVIEW_TIERS, 'miss']) {
+      const entries = Array.isArray(pool[tierKey]) ? shuffle(pool[tierKey]) : [];
+      const normalized = entries.map((item, idx) =>
+        typeof item === 'object' && item !== null
+          ? withVersion({ rarity: tierKey, ...item })
+          : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey, archetypeVersion: version }
+      );
+      const take = Math.min(VISUAL_DEAL_QUOTA[tierKey] ?? 0, normalized.length);
+      picked.push(...normalized.slice(0, take));
+      leftovers.push(...normalized.slice(take));
+    }
+
+    const shuffledLeftovers = shuffle(leftovers);
+    while (picked.length < targetSize && shuffledLeftovers.length > 0) {
+      picked.push(shuffledLeftovers.pop());
+    }
+
+    return shuffle(picked.slice(0, targetSize));
   }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.1);
+
+  return [];
+}
+
+export function renderVisualGridHunt(tiles) {
+  const buttons = tiles
+    .map((tile, idx) => {
+      const svgHtml = renderVisualTileSvg(tile);
+      const ariaText = tile.ariaLabel || tile.label || `Visual tile ${idx + 1}`;
+
+      return `
+        <button
+          type="button"
+          class="grid-tile visual-grid-tile"
+          data-action="select-tile"
+          data-index="${idx}"
+          aria-label="${escapeHtml(ariaText)}"
+        ><span class="grid-tile-inner visual-tile-inner"><span class="visual-tile-graphic" style="display:flex;align-items:center;justify-content:center;width:100%;" aria-hidden="true">${svgHtml}</span></span></button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="grid-hunt visual-grid-hunt" id="grid-hunt">${buttons}</div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      id="submit-btn"
+      data-action="submit-answer"
+      disabled
+      style="margin-top:0.85rem;"
+    >
+      Lock in answer
+    </button>
+  `;
+}
+
+function getKeypadEmptyPrompt(question) {
+  if (question.placeholder) {
+    return String(question.placeholder)
+      .replace(/(?<![a-zA-Z])sqrt\(/g, '√(')
+      .replace(/(?<![a-zA-Z])cbrt\(/g, '∛(');
   }
+
+  if (question.type === 'dynamic_eval') {
+    const isExpressionMode = question.inputMode === 'expression';
+    const variable = question.targetVariable;
+    if (isExpressionMode) {
+      return variable
+        ? `Build an expression with ${variable}…`
+        : 'Build an expression…';
+    }
+    return `Build an equation with ${variable || 'x'}…`;
+  }
+
+  return 'Enter your answer…';
 }
 
-.reveal-note {
-  margin: 0.7rem 0 0;
-  font-size: 0.9rem;
-  text-align: center;
+function renderMathKeypad(question) {
+  const isFullSci = question.type === 'dynamic_eval' || question.inputMode === 'math';
+  const keySet = isFullSci ? SCI_KEYS : FRACTION_MATH_KEYS;
+  const emptyPrompt = getKeypadEmptyPrompt(question);
+  const submitLabel = question.type === 'dynamic_eval'
+    ? 'Lock in answer'
+    : 'Submit Answer';
+
+  const buttons = keySet.map(
+    (item) => `
+      <button
+        type="button"
+        class="key-btn ${item.cls}"
+        data-action="key-press"
+        data-key="${escapeHtml(item.key)}"
+      >${escapeHtml(item.label)}</button>
+    `
+  ).join('');
+
+  return `
+    <div id="spellcheck-slot" aria-live="polite"></div>
+    <div id="math-display" class="math-display is-empty" data-empty-label="${escapeHtml(emptyPrompt)}" aria-live="polite">
+      ${escapeHtml(emptyPrompt)}
+    </div>
+    <div class="sci-keypad">${buttons}</div>
+    <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer">
+      ${submitLabel}
+    </button>
+  `;
 }
 
-.reveal-footer {
-  transition: opacity 0.25s ease, transform 0.25s ease;
+function renderStandardInput(question) {
+  const inputModeAttr = question.inputMode === 'numeric' ? 'numeric' : 'text';
+
+  return `
+    <form id="answer-form" autocomplete="off">
+      <div id="spellcheck-slot" aria-live="polite"></div>
+      <input
+        id="answer-input"
+        class="text-input"
+        type="text"
+        inputmode="${inputModeAttr}"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Your answer"
+      />
+      <button class="btn btn-primary" type="submit" id="submit-btn">
+        Submit Answer
+      </button>
+    </form>
+  `;
 }
 
-.reveal-footer.is-pending {
-  opacity: 0;
-  transform: translateY(4px);
-  pointer-events: none;
+export function isMathKeypadQuestion(question) {
+  return (
+    question.type === 'dynamic_eval' ||
+    ['fraction', 'math', 'exponent', 'expression', 'equation'].includes(question.inputMode)
+  );
 }
 
-.rarity-badge {
-  display: inline-block;
-  padding: 0.24rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
+export function renderQuestion({ dayNumber, question, index, total, tiles = [], isTestMode = false }) {
+  let mechanicHtml = '';
 
-.badge-common { background: rgba(107, 114, 128, 0.15); color: #374151; }
-.badge-uncommon { background: rgba(22, 163, 74, 0.14); color: #15803d; }
-.badge-rare { background: rgba(37, 99, 235, 0.14); color: #1d4ed8; }
-.badge-epic { background: rgba(147, 51, 234, 0.14); color: #7e22ce; }
-.badge-mathillion { background: rgba(217, 119, 6, 0.16); color: #b45309; }
-.badge-miss { background: rgba(220, 20, 60, 0.14); color: #be123c; }
+  if (question.type === 'grid_hunt') {
+    mechanicHtml = renderLeadInStage(renderGridHunt(tiles));
+  } else if (question.type === 'visual_grid_hunt') {
+    const dealtTiles = tiles.length ? tiles : dealVisualGrid(question);
+    mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles));
+  } else {
+    const vennHtml =
+      question.type === 'venn'
+        ? renderVennDiagram(question.leftLabel, question.rightLabel)
+        : '';
+    const usesMathPad = isMathKeypadQuestion(question);
+    const inputHtml = usesMathPad
+      ? renderMathKeypad(question)
+      : renderStandardInput(question);
+    mechanicHtml = vennHtml + renderLeadInStage(inputHtml, { compact: !usesMathPad });
+  }
 
-/* =========================================
-   8. Summary Hero & Collapsible Discovery Review
-   ========================================= */
-.score-hero {
-  text-align: center;
-  padding-bottom: 1rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid var(--border, #dcdce2);
-}
+  return `
+    <div class="floating-timer-pill" id="floating-timer-pill" aria-hidden="true">⏱ ${question.timeLimit}s</div>
+    <section class="card">
+      <div class="hud-row">
+        <span class="q-counter">${isTestMode ? 'Test Mode' : `Day ${dayNumber}`} · Q${index + 1} / ${total}</span>
+        <span class="timer-pill is-primed" id="timer-pill">⏱ ${question.timeLimit}s</span>
+      </div>
+      <div class="timer-track">
+        <div class="timer-fill is-primed" id="timer-fill"></div>
+      </div>
 
-.score-big {
-  font-size: 2.4rem;
-  font-weight: 900;
-  margin: 0.25rem 0;
-}
+      <div class="q-type-wrap">
+        <span class="q-type-tag">${escapeHtml(getQuestionTypeLabel(question))}</span>
+      </div>
+      <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
 
-.review-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  margin-bottom: 1.1rem;
-}
-
-.review-item {
-  background: var(--surface-alt, #f7f7fa);
-  border: 1px solid var(--border, #dcdce2);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.review-summary {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.75rem 0.9rem;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.review-summary::-webkit-details-marker {
-  display: none;
-}
-
-.review-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  min-width: 0;
-}
-
-.review-meta-top {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-}
-
-.review-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-wrap: wrap;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text, #111116);
-  word-break: break-word;
-}
-
-.review-preview svg:not(.katex svg),
-.review-preview img {
-  display: block;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  overflow: visible;
-}
-
-.review-chevron {
-  font-size: 0.72rem;
-  color: var(--text-muted, #52525b);
-  flex-shrink: 0;
-  transition: transform 0.18s ease;
-}
-
-.review-item[open] .review-chevron {
-  transform: rotate(180deg);
-}
-
-.review-body {
-  padding: 0.8rem 0.9rem 0.9rem;
-  border-top: 1px solid var(--border, #dcdce2);
-  background: var(--surface, #ffffff);
-}
-
-.review-prompt {
-  margin: 0 0 0.75rem;
-  font-size: 0.94rem;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--text, #111116);
-  text-align: center;
-}
-
-.found-section {
-  padding-top: 0.6rem;
-  border-top: 1px dashed var(--border, #dcdce2);
-}
-
-.found-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.found-title {
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted, #52525b);
-}
-
-.found-tier-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.found-tier-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-}
-
-.found-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.found-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  padding: 0.28rem 0.6rem;
-  border-radius: 8px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text, #111116);
-  background: var(--surface-alt, #f7f7fa);
-  border: 1px solid var(--border, #dcdce2);
-}
-
-.found-chip:has(svg:not(.katex svg)),
-.found-chip:has(img) {
-  padding: 0.32rem 0.45rem;
-  background: var(--surface, #ffffff);
-}
-
-.found-chip svg:not(.katex svg),
-.found-chip img {
-  display: block;
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  overflow: visible;
-}
-
-.found-chip .katex,
-.review-preview .katex {
-  font-weight: 400;
-  font-size: 1.06em;
-  line-height: 1.15;
-}
-
-.found-chip.is-current {
-  border-color: var(--crimson, #dc143c);
-  background: rgba(220, 20, 60, 0.07);
-}
-
-.found-new-pill {
-  display: inline-block;
-  padding: 0.1rem 0.38rem;
-  border-radius: 999px;
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  background: var(--crimson, #dc143c);
-  color: #ffffff;
-}
-
-.q-type-wrap {
-  text-align: center;
+      ${mechanicHtml}
+      <div id="feedback-slot"></div>
+      <div class="skip-row" id="skip-row">
+        <button
+          type="button"
+          class="btn-skip"
+          id="skip-question-btn"
+          data-action="skip-question"
+        >
+          Skip Question
+        </button>
+      </div>
+    </section>
+  `;
 }
 
 /* =========================================
-   9. Skip Question Action
+   4. Spell-Check, Ambiguity Prompt, Retry Prompt & Rarity Escalator Reveal
    ========================================= */
-.skip-row {
-  display: flex;
-  justify-content: center;
-  margin-top: 0.9rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border, #dcdce2);
+export function renderSpellcheckSuggestion(suggestion) {
+  if (!suggestion) return '';
+  return `
+    <button
+      type="button"
+      class="btn btn-spellcheck"
+      data-action="apply-suggestion"
+      data-suggestion="${escapeHtml(suggestion)}"
+      style="margin-bottom:0.65rem; padding:0.6rem 0.9rem; font-size:0.95rem;"
+    >
+      <span>Did you mean <strong>${escapeHtml(suggestion)}</strong>?</span>
+    </button>
+  `;
 }
 
-.btn-skip {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-muted, #52525b);
-  font-family: inherit;
-  font-size: 0.88rem;
-  font-weight: 700;
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+export function renderAmbiguousPrompt(message = 'Be more specific') {
+  return `
+    <button
+      type="button"
+      class="btn btn-spellcheck"
+      data-action="dismiss-hint"
+      style="margin-bottom:0.65rem; padding:0.6rem 0.9rem; font-size:0.95rem;"
+    >
+      <span><strong>${escapeHtml(message)}</strong></span>
+    </button>
+  `;
 }
 
-.btn-skip:hover:not(:disabled) {
-  color: var(--text, #111116);
-  background: var(--surface-alt, #f7f7fa);
-  border-color: var(--border, #dcdce2);
+export function renderRetryPrompt({ submittedText, result }) {
+  const hint =
+    result.feedback && result.feedback !== 'Not in the accepted answer bank.'
+      ? result.feedback
+      : 'Not quite — try again before time runs out!';
+
+  return `
+    <div class="feedback-box" role="status" aria-live="polite">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+        <span class="rarity-badge badge-miss">Try Again</span>
+        <span class="muted" style="font-size:0.85rem;">“${formatMathHtml(submittedText)}”</span>
+      </div>
+      <p style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(hint)}</p>
+    </div>
+  `;
 }
 
-.btn-skip:active:not(:disabled) {
-  transform: scale(0.97);
+export function renderFeedback({ question, result, isLast, timedOut, autoSubmitted = false }) {
+  const isScored = result.points > 0 && result.rarity !== 'miss';
+  const initialHeadline = isScored
+    ? '+0 pts'
+    : timedOut
+      ? 'Time’s up! · 0 pts'
+      : '0 pts';
+
+  const noteText =
+    result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
+  let noteHtml = '';
+
+  if (question.type !== 'dynamic_eval') {
+    if (result.rarity === 'mathillion' && noteText) {
+      noteHtml = `<p class="reveal-note">${formatMathHtml(noteText)}</p>`;
+    } else if (timedOut && result.suggestion) {
+      noteHtml = `<p class="reveal-note muted">Did you mean <strong>${escapeHtml(result.suggestion)}</strong>?</p>`;
+    } else if (result.feedback) {
+      noteHtml = `<p class="reveal-note muted">${formatMathHtml(result.feedback)}</p>`;
+    } else if (!isScored && !timedOut) {
+      noteHtml = `<p class="reveal-note muted">Not a match on this board.</p>`;
+    }
+  }
+
+  const escalatorHtml = isScored
+    ? `
+      <div
+        class="escalator-wrap"
+        id="escalator-wrap"
+        data-action="skip-reveal"
+        role="button"
+        tabindex="0"
+        aria-label="Rarity reveal ladder. Tap to skip animation."
+      >
+        <div class="reveal-sparkles" id="reveal-sparkles" aria-hidden="true"></div>
+        ${ESCALATOR_RUNGS.map(
+          (rung) => `
+            <div class="escalator-rung rung-${rung.key}" data-rung="${rung.key}">
+              <span class="rung-indicator" aria-hidden="true"></span>
+              <span class="rung-label">${escapeHtml(rung.label)}</span>
+              <span class="rung-pts">+${rung.points}</span>
+            </div>
+          `
+        ).join('')}
+        <div class="escalator-hint" id="escalator-hint">Tap to skip</div>
+      </div>
+    `
+    : '';
+
+  return `
+    <div class="feedback-box reveal-box ${isScored ? 'is-climbing' : 'landed-miss'}" id="reveal-box">
+      <div class="reveal-pts-header">
+        <strong class="reveal-pts-value" id="reveal-pts">${initialHeadline}</strong>
+        ${autoSubmitted ? '<span class="reveal-buzzer-note" id="reveal-buzzer" style="display:none;">at the buzzer!</span>' : ''}
+      </div>
+
+      ${escalatorHtml}
+
+      <div class="reveal-footer ${isScored ? 'is-pending' : ''}" id="reveal-footer">
+        ${noteHtml}
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-action="next-question"
+          style="margin-top:0.85rem;"
+        >
+          ${isLast ? 'View Summary →' : 'Next Question →'}
+        </button>
+      </div>
+    </div>
+  `;
 }
 
-.test-jump-bar {
-  margin-top: 1rem;
-  padding: 0.65rem 0.85rem;
-  border-top: 1px dashed rgba(148, 163, 184, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  font-size: 0.85rem;
-  color: #64748b;
+/* =========================================
+   5. Post-Round Summary with Personal Discovery Tracker
+   ========================================= */
+function normalizeCompareKey(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/\s+/g, '')
+    .trim();
 }
 
-.test-jump-bar select {
-  flex: 1;
-  max-width: 240px;
-  padding: 0.45rem 0.6rem;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
-  background: transparent;
-  color: inherit;
-  font-size: 0.85rem;
+function formatSummaryAnswer(value, question) {
+  const str = String(value ?? '').trim();
+  if (!str) return '';
+
+  if (/<svg[\s>]/i.test(str)) {
+    return str;
+  }
+
+  if (str.includes('$')) {
+    return formatMathHtml(str);
+  }
+
+  if (question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt') {
+    return formatGridTileHtml(str);
+  }
+
+  if (question && isMathKeypadQuestion(question)) {
+    const isPlainWords = /^[a-zA-Z]{2,}(?:[\s'-][a-zA-Z]+)*$/.test(str);
+    if (!isPlainWords) {
+      return formatMathHtml(`$${convertPlainExprToLatex(str)}$`);
+    }
+  }
+
+  return formatMathHtml(str.charAt(0).toUpperCase() + str.slice(1));
 }
 
-.katex svg {
-  display: block !important;
-  position: absolute !important;
-  width: 100% !important;
-  height: inherit !important;
-  max-width: none !important;
-  max-height: none !important;
+function renderFoundSoFar({
+  question,
+  foundByRarity,
+  currentAnswer,
+  currentRarity,
+  isNewDiscovery,
+  rarityMeta
+}) {
+  const currentKey = currentAnswer ? normalizeCompareKey(currentAnswer) : '';
+
+  const tierGroupsHtml = REVIEW_TIERS.map((tierKey) => {
+    const items = Array.isArray(foundByRarity?.[tierKey]) ? foundByRarity[tierKey] : [];
+    if (!items.length) return '';
+
+    const meta = rarityMeta[tierKey];
+    const chipsHtml = items
+      .map((ans) => {
+        const isCurrent =
+          tierKey === currentRarity &&
+          currentKey &&
+          normalizeCompareKey(ans) === currentKey;
+        const showNew = isCurrent && isNewDiscovery;
+        return `
+          <span class="found-chip ${isCurrent ? 'is-current' : ''}">
+            ${formatSummaryAnswer(ans, question)}${showNew ? '<span class="found-new-pill">New</span>' : ''}
+          </span>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="found-tier-row">
+        <span class="rarity-badge badge-${meta.css}">${escapeHtml(meta.label)}</span>
+        <div class="found-chips">${chipsHtml}</div>
+      </div>
+    `;
+  })
+    .filter(Boolean)
+    .join('');
+
+  const totalFound = REVIEW_TIERS.reduce(
+    (sum, tierKey) => sum + (Array.isArray(foundByRarity?.[tierKey]) ? foundByRarity[tierKey].length : 0),
+    0
+  );
+
+  if (!totalFound) {
+    return `
+      <div class="found-section">
+        <div class="found-header">
+          <span class="found-title">What you’ve found so far</span>
+          <span class="muted" style="font-size:0.78rem;">0 found</span>
+        </div>
+        <p class="muted" style="margin:0.35rem 0 0; font-size:0.86rem;">
+          No answers discovered yet — replay to start building your list.
+        </p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="found-section">
+      <div class="found-header">
+        <span class="found-title">What you’ve found so far</span>
+        <span class="muted" style="font-size:0.78rem;">${totalFound} found</span>
+      </div>
+      <div class="found-tier-list">${tierGroupsHtml}</div>
+    </div>
+  `;
+}
+
+export function renderSummary({
+  dayEntry,
+  isToday,
+  isTestMode = false,
+  history,
+  totalScore,
+  dayRecord,
+  isNewBest,
+  foundAnswers = {},
+  rarityMeta
+}) {
+  const maxScore = history.length * (rarityMeta.mathillion?.points || 100);
+  const replayLabel = isTestMode
+    ? 'Replay All Questions'
+    : isToday
+      ? 'Replay Today’s Game'
+      : `Replay Day ${dayEntry.day}`;
+
+  const personalBestHtml = isTestMode
+    ? `<p class="muted" style="margin:0.35rem 0 0; font-size:0.9rem;">Temporary test run — daily stats &amp; streaks not affected.</p>`
+    : isNewBest
+      ? `<div style="margin-top:0.4rem;"><span class="rarity-badge badge-mathillion">★ New Personal Best</span></div>`
+      : `<p class="muted" style="margin:0.35rem 0 0; font-size:0.9rem;">Personal Best for ${isToday ? 'Today' : `Day ${dayEntry.day}`}: <strong>${dayRecord.bestScore} / ${maxScore}</strong></p>`;
+
+  const reviewItemsHtml = history
+    .map((entry, idx) => {
+      const { question, answerDisplay, result, timedOut, skipped, isNewDiscovery } = entry;
+      const shownAnswerHtml = skipped
+        ? 'Skipped'
+        : timedOut
+          ? 'Timed out'
+          : answerDisplay
+            ? formatSummaryAnswer(answerDisplay, question)
+            : 'No answer';
+
+      const foundByRarity = foundAnswers[question.id] || {};
+
+      return `
+        <details class="review-item">
+          <summary class="review-summary">
+            <div class="review-meta">
+              <div class="review-meta-top">
+                <span class="rarity-badge badge-${result.css}">${escapeHtml(result.label)}</span>
+                <strong style="font-size:0.85rem;">+${result.points} pts</strong>
+                ${isNewDiscovery ? '<span class="found-new-pill">New</span>' : ''}
+              </div>
+              <span class="review-preview">Q${idx + 1}: ${shownAnswerHtml}</span>
+            </div>
+            <span class="review-chevron" aria-hidden="true">▼</span>
+          </summary>
+
+          <div class="review-body">
+            <p class="review-prompt">${formatMathHtml(question.prompt)}</p>
+            ${renderFoundSoFar({
+              question,
+              foundByRarity,
+              currentAnswer: timedOut || skipped ? '' : answerDisplay,
+              currentRarity: result.rarity,
+              isNewDiscovery,
+              rarityMeta
+            })}
+          </div>
+        </details>
+      `;
+    })
+    .join('');
+
+  return `
+    <section class="card">
+      <div class="score-hero">
+        <span class="q-type-tag">${isTestMode ? 'Test Mode · All Questions' : `Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}`}</span>
+        <div class="score-big">${totalScore} <span class="muted" style="font-size:1rem; font-weight:700;">/ ${maxScore}</span></div>
+        ${personalBestHtml}
+      </div>
+
+      <div class="review-list">${reviewItemsHtml}</div>
+
+      <div style="display:flex; flex-direction:column; gap:0.65rem;">
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-action="${isTestMode ? 'play-all-test' : 'play-day'}"
+          ${isTestMode ? '' : `data-day="${dayEntry.day}"`}
+        >
+          ${replayLabel}
+        </button>
+        <button class="btn btn-secondary" type="button" data-action="go-home">
+          Return Home
+        </button>
+      </div>
+    </section>
+  `;
 }
