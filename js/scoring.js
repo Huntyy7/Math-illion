@@ -1930,7 +1930,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     const tileNote = tile?.mathillionNote || defaultNote;
     const display =
       question.type === 'visual_grid_hunt'
-        ? (tile?.html || tile?.svg || tile?.label || tile?.ariaLabel || tile?.id || '')
+        ? (tile?.html || tile?.svg || '')
         : (tile?.html || '');
     return buildResult(rarity, rarityMeta, '', null, tileNote, display);
   }
