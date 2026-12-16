@@ -11,6 +11,7 @@ import {
   getTodayKey,
   loadStats,
   getDisplayStreak,
+  cleanupLegacyFoundAnswers,
   recordFoundAnswer,
   recordRunStart,
   recordRunComplete
@@ -1282,16 +1283,21 @@ function handleSubmission({ timedOut = false } = {}) {
   const acceptedAtBuzzer = timedOut && result.points > 0;
   const finalTimedOut = timedOut && !acceptedAtBuzzer;
 
-  const savedDisplay =
-    question.type === 'visual_grid_hunt'
-      ? answerDisplay
-      : (result.matchedDisplay || answerDisplay);
+  const isVisualGrid = question.type === 'visual_grid_hunt';
+  const savedDisplay = isVisualGrid
+    ? (result.matchedId || answerDisplay)
+    : (result.matchedDisplay || answerDisplay);
+  const discoveryDisplay = isVisualGrid
+    ? (result.matchedDisplay || (rawInput ? renderVisualTileSummary(rawInput) : ''))
+    : savedDisplay;
+
   let isNewDiscovery = false;
-  if (result.points > 0 && result.rarity !== 'miss' && savedDisplay) {
+  if (result.points > 0 && result.rarity !== 'miss' && (result.matchedId || discoveryDisplay)) {
     const discovery = recordFoundAnswer({
       questionId: question.id,
       rarity: result.rarity,
-      answerDisplay: savedDisplay
+      answerDisplay: discoveryDisplay,
+      answerId: isVisualGrid ? result.matchedId : null
     });
     isNewDiscovery = discovery.isNewDiscovery;
   }
@@ -1574,6 +1580,7 @@ async function init() {
     }
 
     state.questionMap = new Map(state.questions.map((q) => [q.id, q]));
+    cleanupLegacyFoundAnswers(state.questions, renderVisualTileSummary);
     showHome();
   } catch (err) {
     rootEl.innerHTML = renderError(err.message || 'Unexpected error loading game data.');
