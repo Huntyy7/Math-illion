@@ -1,153 +1,685 @@
 {
-  "schemaVersion": 2,
-  "questions": [
+  "version": "5.5",
+  "gridCols": 4,
+  "gridRows": 3,
+  "puzzles": [
     {
       "id": "VQ001",
-      "type": "visual_grid_hunt",
-      "archetypeVersion": 1,
-      "topic": "Geometry",
-      "tier": "crossover",
-      "timeLimit": 45,
-      "prompt": "Tap a shape with an area of $12\\text{ cm}^2$",
+      "topic": "Geometry · Area",
+      "badge": "Area Hunt",
+      "title": "Target Area: 24 cm²",
+      "prompt": "Select all 6 shapes whose shaded area is exactly 24 cm².",
+      "hint": "Check perpendicular heights for triangles and parallelograms, and use Pythagoras or ½ab sin C where needed.",
+      "targetCount": 6,
       "tiles": [
-        { "id": "vq1_c1", "rarity": "common", "archetype": "rect", "label": "Rectangle 4 cm × 3 cm", "params": { "w": 68, "h": 50, "topLabel": "4 cm", "rightLabel": "3 cm", "tint": "crimson" } },
-        { "id": "vq1_c2", "rarity": "common", "archetype": "rect", "label": "Rectangle 6 cm × 2 cm", "params": { "w": 88, "h": 32, "topLabel": "6 cm", "rightLabel": "2", "tint": "crimson" } },
-        { "id": "vq1_c3", "rarity": "common", "archetype": "right-tri", "label": "Right triangle base 6 cm, height 4 cm", "params": { "baseLabel": "6 cm", "heightLabel": "4", "tint": "crimson" } },
-        { "id": "vq1_u1", "rarity": "uncommon", "archetype": "parallelogram", "label": "Parallelogram base 4 cm, perpendicular height 3 cm", "params": { "topY": 26, "baseLabel": "4 cm", "heightLabel": "3", "slantLabel": "3.5", "rightAngle": true, "tint": "crimson" } },
-        { "id": "vq1_u2", "rarity": "uncommon", "archetype": "scalene-tri", "label": "Triangle base 8 cm, perpendicular height 3 cm", "params": { "baseLabel": "8 cm", "heightLabel": "3", "tint": "crimson" } },
-        { "id": "vq1_u3", "rarity": "uncommon", "archetype": "trapezium-basic", "label": "Trapezium a = 3, b = 5, h = 3", "params": { "topLabel": "3", "bottomLabel": "5", "heightLabel": "3", "tint": "crimson" } },
-        { "id": "vq1_r1", "rarity": "rare", "archetype": "l-shape", "label": "Compound L-shape (6 + 6 = 12)", "params": { "stepX": 54, "stepY": 48, "topLabel": "2", "leftLabel": "3", "bottomLabel": "5", "rightLabel": "2", "tint": "crimson" } },
-        { "id": "vq1_r2", "rarity": "rare", "archetype": "isosceles-pythag", "label": "Isosceles triangle sides 5, 5, base 6 (h = 4)", "params": { "baseLeft": 24, "baseRight": 96, "apexY": 20, "sideLabel": "5", "baseLabel": "6", "tint": "crimson" } },
-        { "id": "vq1_r3", "rarity": "rare", "archetype": "para-trig", "label": "Parallelogram sides 4 & 6, angle 30°", "params": { "sideLabel": "4", "baseLabel": "6", "angleLabel": "30°", "tint": "crimson" } },
-        { "id": "vq1_e1", "rarity": "epic", "archetype": "acute-trig", "label": "Triangle sides 6 & 8, angle 30°", "params": { "pts": [[18, 74], [102, 74], [72, 24]], "arc": "M 34 74 A 16 16 0 0 0 26.2 60.3", "anglePos": [47, 63], "angleLabel": "30°", "sidePos": [40, 44], "sideLabel": "6", "basePos": [60, 84], "baseLabel": "8", "tint": "crimson" } },
-        { "id": "vq1_e2", "rarity": "epic", "archetype": "obtuse-trig", "label": "Obtuse triangle sides 6 & 8, angle 150°", "params": { "pts": [[12, 42], [46, 66], [108, 66]], "arc": "M 34.5 57.9 A 14 14 0 0 1 60 66", "anglePos": [52, 52], "angleLabel": "150°", "sidePos": [24, 61], "sideLabel": "6", "basePos": [77, 77], "baseLabel": "8", "tint": "crimson" } },
-        { "id": "vq1_e3", "rarity": "epic", "archetype": "isosceles-pythag", "label": "Isosceles triangle sides 5, 5, base 8 (h = 3)", "params": { "baseLeft": 16, "baseRight": 104, "apexY": 34, "sideLabel": "5", "baseLabel": "8", "tint": "crimson" } },
-        { "id": "vq1_m1", "rarity": "mathillion", "archetype": "trapezium-pythag", "label": "Right trapezium: top 2, bottom 6, slant 5 (h = 3)", "mathillionNote": "Horizontal step $= 6 - 2 = 4$, so Pythagoras gives height $h = \\sqrt{5^2 - 4^2} = 3\\text{ cm}$, and Area $= \\frac{2 + 6}{2} \\times 3 = 12\\text{ cm}^2$.", "params": { "topY": 26, "topRightX": 52, "topLabel": "2", "bottomLabel": "6", "slantLabel": "5", "slantX": 79, "tint": "crimsonStrong" } },
-        { "id": "vq1_m2", "rarity": "mathillion", "archetype": "trapezium-trig", "label": "Trapezium: parallel 3 & 5, slant 6 at 30°", "mathillionNote": "Vertical height $h = 6 \\sin 30^\\circ = 3\\text{ cm}$, so Area $= \\frac{3 + 5}{2} \\times 3 = 12\\text{ cm}^2$.", "params": { "topY": 26, "topLeftX": 42, "topRightX": 84, "topLabel": "3", "bottomLabel": "5", "slantLabel": "6", "angleLabel": "30°", "tint": "crimsonStrong" } },
-        { "id": "vq1_m3", "rarity": "mathillion", "archetype": "trapezium-trig-obtuse", "label": "Trapezium: parallel 3 & 5, slant 6, interior 150°", "mathillionNote": "Co-interior base angle $= 180^\\circ - 150^\\circ = 30^\\circ$, giving $h = 6\\sin 30^\\circ = 3\\text{ cm}$ and Area $= \\frac{3+5}{2} \\times 3 = 12\\text{ cm}^2$.", "params": { "topLeftX": 46, "topRightX": 88, "bottomRightX": 102, "topLabel": "3", "bottomLabel": "5", "slantLabel": "6", "angleLabel": "150°", "tint": "crimsonStrong" } },
-        { "id": "vq1_x1", "rarity": "miss", "archetype": "right-tri", "label": "Right triangle 4 × 3 = 6 (forgot ½ trap)", "params": { "baseLabel": "4 cm", "heightLabel": "3", "tint": "neutral" } },
-        { "id": "vq1_x2", "rarity": "miss", "archetype": "parallelogram", "label": "Parallelogram 4 × 3 slant = 12 trap (area 10)", "params": { "topY": 30, "baseLabel": "4", "heightLabel": "2.5", "slantLabel": "3", "rightAngle": false, "tint": "neutral" } },
-        { "id": "vq1_x3", "rarity": "miss", "archetype": "l-shape", "label": "Compound L-shape (area 14)", "params": { "stepX": 56, "stepY": 46, "topLabel": "2", "leftLabel": "4", "bottomLabel": "5", "rightLabel": "2", "tint": "neutral" } },
-        { "id": "vq1_x4", "rarity": "miss", "archetype": "isosceles-pythag", "label": "Isosceles triangle 5, 5, base 4 (area 2√21)", "params": { "baseLeft": 32, "baseRight": 88, "apexY": 20, "sideLabel": "5", "baseLabel": "4", "tint": "neutral" } },
-        { "id": "vq1_x5", "rarity": "miss", "archetype": "acute-trig", "label": "Triangle sides 4 & 6, angle 30° (area 6)", "params": { "pts": [[22, 74], [98, 74], [70, 28]], "arc": "M 38 74 A 16 16 0 0 0 30.2 60.4", "anglePos": [50, 63], "angleLabel": "30°", "sidePos": [41, 46], "sideLabel": "4", "basePos": [60, 84], "baseLabel": "6", "tint": "neutral" } },
-        { "id": "vq1_x6", "rarity": "miss", "archetype": "obtuse-trig", "label": "Obtuse triangle sides 4 & 6, angle 150° (area 6)", "params": { "pts": [[14, 44], [46, 66], [106, 66]], "arc": "M 34.5 58.1 A 14 14 0 0 1 60 66", "anglePos": [52, 52], "angleLabel": "150°", "sidePos": [25, 62], "sideLabel": "4", "basePos": [76, 77], "baseLabel": "6", "tint": "neutral" } },
-        { "id": "vq1_x7", "rarity": "miss", "archetype": "trapezium-pythag", "label": "Right trapezium: top 2, bottom 6, slant 3 trap (h = √5)", "params": { "topY": 36, "topRightX": 52, "topLabel": "2", "bottomLabel": "6", "slantLabel": "3", "slantX": 78, "tint": "neutral" } },
-        { "id": "vq1_x8", "rarity": "miss", "archetype": "trapezium-pythag", "label": "Right trapezium: top 3, bottom 6, slant 5 (area 18)", "params": { "topY": 24, "topRightX": 62, "topLabel": "3", "bottomLabel": "6", "slantLabel": "5", "slantX": 83, "tint": "neutral" } },
-        { "id": "vq1_x9", "rarity": "miss", "archetype": "trapezium-trig", "label": "Trapezium: parallel 3 & 5, slant 3 at 30° (area 6)", "params": { "topY": 38, "topLeftX": 38, "topRightX": 80, "topLabel": "3", "bottomLabel": "5", "slantLabel": "3", "angleLabel": "30°", "tint": "neutral" } },
-        { "id": "vq1_x10", "rarity": "miss", "archetype": "trapezium-trig-obtuse", "label": "Trapezium: parallel 2 & 4, slant 6, interior 150° (area 9)", "params": { "topLeftX": 46, "topRightX": 76, "bottomRightX": 96, "topLabel": "2", "bottomLabel": "4", "slantLabel": "6", "angleLabel": "150°", "tint": "neutral" } }
+        {
+          "id": "VQ001-T01",
+          "archetype": "rect",
+          "isMatch": true,
+          "value": "24 cm²",
+          "explanation": "Rectangle: 8 × 3 = 24 cm².",
+          "params": {
+            "x": 24,
+            "y": 28,
+            "w": 72,
+            "h": 38,
+            "bottomLabel": "8 cm",
+            "bottomX": 60,
+            "bottomY": 81,
+            "leftLabel": "3 cm",
+            "leftX": 13,
+            "leftY": 51
+          }
+        },
+        {
+          "id": "VQ001-T02",
+          "archetype": "right-tri",
+          "isMatch": true,
+          "value": "24 cm²",
+          "explanation": "Right triangle: ½ × 8 × 6 = 24 cm².",
+          "params": {
+            "pts": "28,74 96,74 28,22",
+            "cornerX": 28,
+            "cornerY": 74,
+            "bottomLabel": "8 cm",
+            "bottomX": 62,
+            "bottomY": 90,
+            "leftLabel": "6 cm",
+            "leftX": 14,
+            "leftY": 52
+          }
+        },
+        {
+          "id": "VQ001-T03",
+          "archetype": "tri-height",
+          "isMatch": false,
+          "value": "48 cm²",
+          "explanation": "Triangle: ½ × 12 × 8 = 48 cm² (do not forget to halve base × height).",
+          "params": {
+            "pts": "16,74 104,74 68,20",
+            "apexX": 68,
+            "apexY": 20,
+            "baseY": 74,
+            "baseLabel": "12 cm",
+            "heightLabel": "8 cm",
+            "heightX": 64,
+            "heightY": 50
+          }
+        },
+        {
+          "id": "VQ001-T04",
+          "archetype": "parallelogram",
+          "isMatch": true,
+          "value": "24 cm²",
+          "explanation": "Parallelogram: base × perpendicular height = 6 × 4 = 24 cm² (ignore the 5 cm slant side).",
+          "params": {
+            "pts": "30,74 84,74 100,26 46,26",
+            "hx": 46,
+            "topY": 26,
+            "baseY": 74,
+            "baseLabel": "6 cm",
+            "baseX": 57,
+            "baseYPos": 90,
+            "heightLabel": "4 cm",
+            "heightX": 50,
+            "heightY": 54,
+            "slantLabel": "5 cm",
+            "slantX": 33,
+            "slantY": 48
+          }
+        },
+        {
+          "id": "VQ001-T05",
+          "archetype": "trapezium-basic",
+          "isMatch": true,
+          "value": "24 cm²",
+          "explanation": "Trapezium: ½(5 + 7) × 4 = 6 × 4 = 24 cm².",
+          "params": {
+            "pts": "38,26 82,26 98,74 22,74",
+            "hx": 38,
+            "topY": 26,
+            "baseY": 74,
+            "topLabel": "5 cm",
+            "topYPos": 19,
+            "bottomLabel": "7 cm",
+            "heightLabel": "4 cm",
+            "heightX": 42,
+            "heightY": 54
+          }
+        },
+        {
+          "id": "VQ001-T06",
+          "archetype": "l-shape",
+          "isMatch": false,
+          "value": "30 cm²",
+          "explanation": "L-shape: (7 × 6) − (4 × 3) = 42 − 12 = 30 cm².",
+          "params": {
+            "pts": "28,16 58,16 58,48 92,48 92,76 28,76",
+            "bottomLabel": "7 cm",
+            "leftLabel": "6 cm",
+            "leftY": 48,
+            "topLabel": "3 cm",
+            "topY": 12,
+            "rightLabel": "3 cm",
+            "rightY": 64
+          }
+        },
+        {
+          "id": "VQ001-T07",
+          "archetype": "isosceles-pythag",
+          "isMatch": true,
+          "value": "24 cm²",
+          "explanation": "Half-base is 3 cm; height = √(5² − 3²) = 4 cm, so area = ½ × 6 × 4 = 24 cm².",
+          "params": {
+            "pts": "26,74 94,74 60,22",
+            "tickL": [39, 46, 47, 50],
+            "tickR": [81, 46, 73, 50],
+            "baseLabel": "6 cm",
+            "sideLabel": "5 cm",
+            "sideY": 45
+          }
+        },
+        {
+          "id": "VQ001-T08",
+          "archetype": "trig-tri-acute",
+          "isMatch": true,
+          "value": "24 cm²",
+          "explanation": "½ab sin C = ½ × 12 × 8 × sin 30° = 48 × 0.5 = 24 cm².",
+          "params": {
+            "baseLabel": "12 cm",
+            "sideLabel": "8 cm",
+            "angleLabel": "30°"
+          }
+        },
+        {
+          "id": "VQ001-T09",
+          "archetype": "house-compound",
+          "isMatch": false,
+          "value": "36 cm²",
+          "explanation": "Rectangle (6 × 4 = 24) + roof triangle (½ × 6 × 4 = 12) = 36 cm².",
+          "params": {
+            "baseLabel": "6 cm",
+            "wallLabel": "4 cm",
+            "roofLabel": "4 cm"
+          }
+        },
+        {
+          "id": "VQ001-T10",
+          "archetype": "trapezium-pythag",
+          "isMatch": false,
+          "value": "21 cm²",
+          "explanation": "Base offset is 9 − 5 = 4 cm; height = √(5² − 4²) = 3 cm, so area = ½(5 + 9) × 3 = 21 cm².",
+          "params": {
+            "topLabel": "5 cm",
+            "bottomLabel": "9 cm",
+            "slantLabel": "5 cm"
+          }
+        },
+        {
+          "id": "VQ001-T11",
+          "archetype": "compound-t",
+          "isMatch": false,
+          "value": "32 cm²",
+          "explanation": "Top bar (8 × 2 = 16) + vertical stem (2 × 8 = 16) = 32 cm².",
+          "params": {
+            "W": "8 cm",
+            "t": "2 cm",
+            "L": "3 cm",
+            "R": "3 cm",
+            "H": "10 cm"
+          }
+        },
+        {
+          "id": "VQ001-T12",
+          "archetype": "trig-tri-obtuse",
+          "isMatch": false,
+          "value": "18 cm²",
+          "explanation": "½ × 9 × 8 × sin 150° = 36 × 0.5 = 18 cm².",
+          "params": {
+            "leftLabel": "9 cm",
+            "rightLabel": "8 cm",
+            "angleLabel": "150°"
+          }
+        }
       ]
     },
     {
       "id": "VQ002",
-      "type": "visual_grid_hunt",
-      "archetypeVersion": 1,
-      "topic": "Algebra & Graphs",
-      "tier": "crossover",
-      "timeLimit": 45,
-      "prompt": "Tap a line with a gradient of $2$",
+      "topic": "Algebra · Coordinate Graphs",
+      "badge": "Gradient Hunt",
+      "title": "Target Gradient: m = 2",
+      "prompt": "Select all 6 representations where the highlighted line has a gradient of 2.",
+      "hint": "Compute Δy ÷ Δx carefully—watch out for downhill slopes, axis scales, and perpendicular lines.",
+      "targetCount": 6,
       "tiles": [
-        { "id": "vq2_c1", "rarity": "common", "archetype": "grid-line", "label": "Grid line through (0, 0) and (2, 4)", "params": { "variant": "origin-2-4" } },
-        { "id": "vq2_c2", "rarity": "common", "archetype": "grid-line", "label": "Grid line through (0, 1) and (2, 5)", "params": { "variant": "0-1-to-2-5" } },
-        { "id": "vq2_c3", "rarity": "common", "archetype": "rise-run", "label": "Right triangle rise 4, run 2", "params": { "x1": 34, "y1": 76, "x2": 86, "y2": 20, "runLabel": "2", "riseLabel": "4" } },
-        { "id": "vq2_u1", "rarity": "uncommon", "archetype": "two-point", "label": "Line through (1, 1) and (3, 5)", "params": { "p1": "(1, 1)", "p2": "(3, 5)", "slope": "steep" } },
-        { "id": "vq2_u2", "rarity": "uncommon", "archetype": "two-point", "label": "Line through (-2, -1) and (1, 5)", "params": { "p1": "(-2, -1)", "p2": "(1, 5)", "slope": "steep-wide" } },
-        { "id": "vq2_u3", "rarity": "uncommon", "archetype": "rise-run", "label": "Right triangle rise 6, run 3", "params": { "x1": 32, "y1": 76, "x2": 88, "y2": 18, "runLabel": "3", "riseLabel": "6" } },
-        { "id": "vq2_r1", "rarity": "rare", "archetype": "intercepts", "label": "Axis intercepts (-2, 0) and (0, 4)", "params": { "dir": "up", "xLabel": "(-2, 0)", "yLabel": "(0, 4)" } },
-        { "id": "vq2_r2", "rarity": "rare", "archetype": "two-point", "label": "Decimal points (0.5, 2) and (2.5, 6)", "params": { "p1": "(0.5, 2)", "p2": "(2.5, 6)", "slope": "steep" } },
-        { "id": "vq2_r3", "rarity": "rare", "archetype": "parallel", "label": "Parallel to y = 2x − 1", "params": { "eq": "y = 2x − 1" } },
-        { "id": "vq2_e1", "rarity": "epic", "archetype": "perp", "label": "Perpendicular to m = −1/2", "params": { "mode": "perp-to-neg-half", "eq": "m = −½" } },
-        { "id": "vq2_e2", "rarity": "epic", "archetype": "func-table", "label": "Table: (1, 3), (2, 5), (4, 9)", "params": { "xs": ["1", "2", "4"], "ys": ["3", "5", "9"] } },
-        { "id": "vq2_e3", "rarity": "epic", "archetype": "two-point", "label": "Line through (-3, -4) and (2, 6)", "params": { "p1": "(-3, -4)", "p2": "(2, 6)", "slope": "steep" } },
-        { "id": "vq2_m1", "rarity": "mathillion", "archetype": "algebraic-coord", "label": "Line through (1, a) and (3, a + 4)", "mathillionNote": "The unknown $a$ cancels: $\\frac{(a + 4) - a}{3 - 1} = \\frac{4}{2} = 2$.", "params": { "p1": "(1, a)", "p2": "(3, a + 4)", "shallow": false } },
-        { "id": "vq2_m2", "rarity": "mathillion", "archetype": "perp-two-point", "label": "Perpendicular to line through (0, 2) & (6, -1)", "mathillionNote": "Dashed gradient $= \\frac{-1 - 2}{6 - 0} = -\\frac{1}{2}$, so the negative reciprocal is $2$.", "params": { "mode": "steep-red", "p1": "(0, 2)", "p2": "(6, -1)" } },
-        { "id": "vq2_m3", "rarity": "mathillion", "archetype": "midpoint-grad", "label": "Through (0, 1) and midpoint of (1, 2) & (3, 8)", "mathillionNote": "Midpoint $M = \\left(\\frac{1+3}{2}, \\frac{2+8}{2}\\right) = (2, 5)$, giving gradient $\\frac{5 - 1}{2 - 0} = 2$.", "params": { "startLabel": "(0, 1)", "m1": "(1, 2)", "m2": "(3, 8)", "shallow": false } },
-        { "id": "vq2_x1", "rarity": "miss", "archetype": "grid-line", "label": "Grid line gradient 1/2 (run/rise swap trap)", "params": { "variant": "origin-4-2" } },
-        { "id": "vq2_x2", "rarity": "miss", "archetype": "rise-run", "label": "Right triangle rise 2, run 4 (gradient 1/2)", "params": { "x1": 24, "y1": 72, "x2": 96, "y2": 36, "runLabel": "4", "riseLabel": "2" } },
-        { "id": "vq2_x3", "rarity": "miss", "archetype": "intercepts", "label": "Axis intercepts (2, 0) and (0, 4) (gradient −2)", "params": { "dir": "down", "xLabel": "(2, 0)", "yLabel": "(0, 4)" } },
-        { "id": "vq2_x4", "rarity": "miss", "archetype": "parallel", "label": "Parallel to y = 3x + 1 (gradient 3)", "params": { "eq": "y = 3x + 1" } },
-        { "id": "vq2_x5", "rarity": "miss", "archetype": "perp", "label": "Perpendicular to m = 2 (gradient −1/2)", "params": { "mode": "perp-to-two", "eq": "m = 2" } },
-        { "id": "vq2_x6", "rarity": "miss", "archetype": "func-table", "label": "Table: (1, 2), (2, 5), (4, 11) (gradient 3)", "params": { "xs": ["1", "2", "4"], "ys": ["2", "5", "11"] } },
-        { "id": "vq2_x7", "rarity": "miss", "archetype": "algebraic-coord", "label": "Line through (1, a) and (5, a + 2) (gradient 1/2)", "params": { "p1": "(1, a)", "p2": "(5, a + 2)", "shallow": true } },
-        { "id": "vq2_x8", "rarity": "miss", "archetype": "algebraic-coord", "label": "Line through (2, a) and (4, a + 6) (gradient 3)", "params": { "p1": "(2, a)", "p2": "(4, a + 6)", "shallow": false } },
-        { "id": "vq2_x9", "rarity": "miss", "archetype": "perp-two-point", "label": "Perpendicular to line through (0, 1) & (2, 5) (gradient −1/2)", "params": { "mode": "shallow-red", "p1": "(0, 1)", "p2": "(2, 5)" } },
-        { "id": "vq2_x10", "rarity": "miss", "archetype": "midpoint-grad", "label": "Through (0, 2) and midpoint of (1, 1) & (3, 7) (gradient 1)", "params": { "startLabel": "(0, 2)", "m1": "(1, 1)", "m2": "(3, 7)", "shallow": true } }
+        {
+          "id": "VQ002-T01",
+          "archetype": "unit-grid-line",
+          "isMatch": true,
+          "value": "m = 2",
+          "explanation": "Passes through (−1, −2) and (2, 4): m = (4 − (−2)) ÷ (2 − (−1)) = 6 ÷ 3 = 2.",
+          "params": {
+            "ox": 52,
+            "oy": 64,
+            "step": 11,
+            "x1": -1.5,
+            "y1": -3,
+            "x2": 2.2,
+            "y2": 4.4,
+            "xTicks": [-2, 2],
+            "yTicks": [2, 4]
+          }
+        },
+        {
+          "id": "VQ002-T02",
+          "archetype": "ramp-tri",
+          "isMatch": true,
+          "value": "m = 2",
+          "explanation": "Uphill slope: rise ÷ run = 6 ÷ 3 = 2.",
+          "params": {
+            "rise": "6",
+            "run": "3",
+            "uphill": true
+          }
+        },
+        {
+          "id": "VQ002-T03",
+          "archetype": "ramp-tri",
+          "isMatch": false,
+          "value": "m = −2",
+          "explanation": "Downhill slope from left to right: m = −6 ÷ 3 = −2.",
+          "params": {
+            "rise": "6",
+            "run": "3",
+            "uphill": false
+          }
+        },
+        {
+          "id": "VQ002-T04",
+          "archetype": "compound-ramp",
+          "isMatch": true,
+          "value": "m = 2",
+          "explanation": "Horizontal run = 10 − 4 = 6; gradient = 12 ÷ 6 = 2.",
+          "params": {
+            "base": "10",
+            "ledge": "4",
+            "rise": "12"
+          }
+        },
+        {
+          "id": "VQ002-T05",
+          "archetype": "intercepts",
+          "isMatch": true,
+          "value": "m = 2",
+          "explanation": "Connects (−3, 0) to (0, 6): m = (6 − 0) ÷ (0 − (−3)) = 6 ÷ 3 = 2.",
+          "params": {
+            "xInt": -3,
+            "yInt": 6
+          }
+        },
+        {
+          "id": "VQ002-T06",
+          "archetype": "xy-table",
+          "isMatch": false,
+          "value": "m = 3",
+          "explanation": "Each +2 step in x produces +6 in y: m = 6 ÷ 2 = 3.",
+          "params": {
+            "xs": [0, 2, 4, 6],
+            "ys": [1, 7, 13, 19]
+          }
+        },
+        {
+          "id": "VQ002-T07",
+          "archetype": "two-pts",
+          "isMatch": true,
+          "value": "m = 2",
+          "explanation": "Between (1, 3) and (4, 9): m = (9 − 3) ÷ (4 − 1) = 6 ÷ 3 = 2.",
+          "params": {
+            "ox": 30,
+            "oy": 74,
+            "p1": [44, 58],
+            "p2": [80, 26],
+            "lbl1": "(1, 3)",
+            "lbl2": "(4, 9)",
+            "off1": [16, 8],
+            "off2": [-16, -8]
+          }
+        },
+        {
+          "id": "VQ002-T08",
+          "archetype": "scaled-axes",
+          "isMatch": false,
+          "value": "m = 0.5",
+          "explanation": "Mind the axis scales: (0, 0) to (8, 4) gives m = 4 ÷ 8 = 0.5.",
+          "params": {
+            "xTicks": [4, 8],
+            "yTicks": [2, 4],
+            "startGrid": [0, 0],
+            "endGrid": [2, 2],
+            "step": 20
+          }
+        },
+        {
+          "id": "VQ002-T09",
+          "archetype": "dist-time",
+          "isMatch": false,
+          "value": "m = 4",
+          "explanation": "Rate of change: (17 − 5) ÷ (5 − 2) = 12 ÷ 3 = 4.",
+          "params": {
+            "p1": [2, 5],
+            "p2": [5, 17]
+          }
+        },
+        {
+          "id": "VQ002-T10",
+          "archetype": "parallel-line",
+          "isMatch": true,
+          "value": "m = 2",
+          "explanation": "Parallel to the dashed line through (−2, 0) and (0, 4), so m = 4 ÷ 2 = 2.",
+          "params": {
+            "xInt": -2,
+            "yInt": 4
+          }
+        },
+        {
+          "id": "VQ002-T11",
+          "archetype": "circle-tangent",
+          "isMatch": false,
+          "value": "m = −¾",
+          "explanation": "Radius to (3, 4) has gradient 4/3, so the perpendicular tangent has m = −3/4.",
+          "params": {
+            "px": 3,
+            "py": 4,
+            "ptLabel": "(3, 4)"
+          }
+        },
+        {
+          "id": "VQ002-T12",
+          "archetype": "perp-intercepts",
+          "isMatch": false,
+          "value": "m = ½",
+          "explanation": "Dashed line through (2, 0) and (0, 4) has m = −2, so its perpendicular has m = ½.",
+          "params": {
+            "xInt": 2,
+            "yInt": 4
+          }
+        }
       ]
     },
     {
       "id": "VQ003",
-      "type": "visual_grid_hunt",
-      "archetypeVersion": 1,
-      "topic": "Geometry",
-      "tier": "foundation",
-      "timeLimit": 45,
-      "prompt": "Tap a shape with rotational symmetry of order $2$",
+      "topic": "Geometry · Transformations",
+      "badge": "Symmetry Hunt",
+      "title": "Rotational Symmetry: Order 2",
+      "prompt": "Select all 6 figures that have rotational symmetry of order 2.",
+      "hint": "An order-2 figure looks identical after a 180° half-turn, but NOT after a 90° or 120° turn.",
+      "targetCount": 6,
       "tiles": [
-        { "id": "vq3_c1", "rarity": "common", "archetype": "rect-sym", "label": "Non-square rectangle (order 2)", "params": { "square": false, "tint": "crimsonStrong" } },
-        { "id": "vq3_c2", "rarity": "common", "archetype": "para-sym", "label": "Parallelogram (order 2)", "params": { "trapezium": false, "tint": "crimsonStrong" } },
-        { "id": "vq3_c3", "rarity": "common", "archetype": "propeller", "label": "2-blade rotor (order 2)", "params": { "blades": 2 } },
-        { "id": "vq3_u1", "rarity": "uncommon", "archetype": "z-poly", "label": "Z-tetromino (order 2)", "params": { "tint": "crimsonStrong" } },
-        { "id": "vq3_u2", "rarity": "uncommon", "archetype": "hex-sym", "label": "Regular hexagon with 2 opposite triangles shaded (order 2)", "params": { "shaded": [0, 3] } },
-        { "id": "vq3_u3", "rarity": "uncommon", "archetype": "grid3", "label": "3×3 grid with opposite corners shaded (order 2)", "params": { "shaded": [0, 8] } },
-        { "id": "vq3_r1", "rarity": "rare", "archetype": "circle-sym", "label": "Circle with 2 opposite 60° sectors (order 2)", "params": { "variant": "two-sectors" } },
-        { "id": "vq3_r2", "rarity": "rare", "archetype": "rhombus-sym", "label": "Non-square rhombus (order 2)", "params": { "kite": false, "tint": "crimsonStrong" } },
-        { "id": "vq3_r3", "rarity": "rare", "archetype": "grid3", "label": "3×3 grid with 4 point-symmetric cells (order 2)", "params": { "shaded": [0, 1, 7, 8] } },
-        { "id": "vq3_e1", "rarity": "epic", "archetype": "hex-sym", "label": "Hexagon with 4 shaded triangles (order 2)", "params": { "shaded": [0, 1, 3, 4] } },
-        { "id": "vq3_e2", "rarity": "epic", "archetype": "circle-sym", "label": "Circle with S-curve split & 2 opposite dots (order 2)", "params": { "variant": "yin-yang" } },
-        { "id": "vq3_e3", "rarity": "epic", "archetype": "grid4", "label": "4×4 grid with 4 point-symmetric inner cells (order 2)", "params": { "shaded": [[43, 14], [26, 31], [77, 48], [60, 65]] } },
-        { "id": "vq3_m1", "rarity": "mathillion", "archetype": "grid4", "label": "4×4 grid with 6 point-symmetric cells (order 2, not 4)", "mathillionNote": "Rotating $180^\\circ$ maps every shaded square onto itself, whereas a $90^\\circ$ turn moves the horizontal pair onto a vertical pair (order 2).", "params": { "shaded": [[26, 14], [43, 31], [60, 31], [43, 48], [60, 48], [77, 65]] } },
-        { "id": "vq3_m2", "rarity": "mathillion", "archetype": "crossed-ellipses", "label": "Two identical ellipses crossed at 60° (order 2)", "mathillionNote": "Because the angle between the two ellipses is $60^\\circ$ rather than $90^\\circ$, only a $180^\\circ$ half-turn maps the figure onto itself (order 2).", "params": { "angle": 30, "tint": "crimsonStrong" } },
-        { "id": "vq3_m3", "rarity": "mathillion", "archetype": "hex-sym", "label": "Hexagon with asymmetric-looking 180° pair (order 2)", "mathillionNote": "Each shaded triangle maps to the opposite triangle under a $180^\\circ$ rotation around the centre (order 2).", "params": { "shaded": [0, 2, 3, 5] } },
-        { "id": "vq3_x1", "rarity": "miss", "archetype": "rect-sym", "label": "Square (order 4)", "params": { "square": true, "tint": "neutral" } },
-        { "id": "vq3_x2", "rarity": "miss", "archetype": "para-sym", "label": "Isosceles trapezium (order 1)", "params": { "trapezium": true, "tint": "neutral" } },
-        { "id": "vq3_x3", "rarity": "miss", "archetype": "propeller", "label": "3-blade rotor (order 3)", "params": { "blades": 3 } },
-        { "id": "vq3_x4", "rarity": "miss", "archetype": "hex-sym", "label": "Hexagon with 3 alternating triangles (order 3)", "params": { "shaded": [0, 2, 4] } },
-        { "id": "vq3_x5", "rarity": "miss", "archetype": "circle-sym", "label": "Circle with 4 equal 45° sectors (order 4)", "params": { "variant": "four-sectors" } },
-        { "id": "vq3_x6", "rarity": "miss", "archetype": "grid3", "label": "3×3 grid with 4 corners shaded (order 4)", "params": { "shaded": [0, 2, 6, 8] } },
-        { "id": "vq3_x7", "rarity": "miss", "archetype": "grid4", "label": "4×4 grid with 4-fold pinwheel (order 4)", "params": { "shaded": [[43, 14], [77, 31], [26, 48], [60, 65]] } },
-        { "id": "vq3_x8", "rarity": "miss", "archetype": "grid4", "label": "4×4 grid with broken symmetry (order 1)", "params": { "shaded": [[26, 14], [43, 31], [60, 31], [43, 48], [60, 48], [60, 65]] } },
-        { "id": "vq3_x9", "rarity": "miss", "archetype": "crossed-ellipses", "label": "Two ellipses crossed at 90° (order 4)", "params": { "angle": 90, "tint": "neutral" } },
-        { "id": "vq3_x10", "rarity": "miss", "archetype": "rhombus-sym", "label": "Kite (line symmetry only, order 1)", "params": { "kite": true, "tint": "neutral" } }
+        {
+          "id": "VQ003-T01",
+          "archetype": "sym-polygon",
+          "isMatch": true,
+          "value": "Order 2",
+          "explanation": "A non-rectangular parallelogram maps onto itself only at 180° and 360° (order 2).",
+          "params": {
+            "shape": "polygon",
+            "pts": "34,26 98,26 86,70 22,70"
+          }
+        },
+        {
+          "id": "VQ003-T02",
+          "archetype": "sym-polygon",
+          "isMatch": false,
+          "value": "Order 6",
+          "explanation": "A regular hexagon maps onto itself every 60° (order 6).",
+          "params": {
+            "shape": "polygon",
+            "pts": "94,48 77,77.4 43,77.4 26,48 43,18.6 77,18.6"
+          }
+        },
+        {
+          "id": "VQ003-T03",
+          "archetype": "domino-pips",
+          "isMatch": true,
+          "value": "Order 2",
+          "explanation": "Two diagonally opposite pips swap positions under a 180° turn (order 2).",
+          "params": {
+            "pips": [[36, 36], [84, 60]]
+          }
+        },
+        {
+          "id": "VQ003-T04",
+          "archetype": "card-pips",
+          "isMatch": true,
+          "value": "Order 2",
+          "explanation": "A rectangular 5-pip card matches itself at 180° and 360° (order 2).",
+          "params": {
+            "pips": [[32, 30], [88, 30], [60, 48], [32, 66], [88, 66]]
+          }
+        },
+        {
+          "id": "VQ003-T05",
+          "archetype": "hex-highlight-sides",
+          "isMatch": true,
+          "value": "Order 2",
+          "explanation": "Two opposite highlighted edges swap under a 180° rotation (order 2).",
+          "params": {
+            "sides": [
+              [43, 18.6, 77, 18.6],
+              [43, 77.4, 77, 77.4]
+            ]
+          }
+        },
+        {
+          "id": "VQ003-T06",
+          "archetype": "hex-highlight-sides",
+          "isMatch": false,
+          "value": "Order 3",
+          "explanation": "Three alternating highlighted edges repeat every 120° (order 3).",
+          "params": {
+            "sides": [
+              [43, 18.6, 77, 18.6],
+              [94, 48, 77, 77.4],
+              [43, 77.4, 26, 48]
+            ]
+          }
+        },
+        {
+          "id": "VQ003-T07",
+          "archetype": "grid-nxn",
+          "isMatch": true,
+          "value": "Order 2",
+          "explanation": "The S-tromino pattern on the 3×3 grid is invariant under 180°, not 90° (order 2).",
+          "params": {
+            "n": 3,
+            "shaded": [
+              [0, 0],
+              [0, 1],
+              [1, 1],
+              [2, 1],
+              [2, 2]
+            ]
+          }
+        },
+        {
+          "id": "VQ003-T08",
+          "archetype": "grid-nxn",
+          "isMatch": false,
+          "value": "Order 4",
+          "explanation": "The diagonal X-cross on a square 3×3 grid repeats every 90° (order 4).",
+          "params": {
+            "n": 3,
+            "shaded": [
+              [0, 0],
+              [0, 2],
+              [1, 1],
+              [2, 0],
+              [2, 2]
+            ]
+          }
+        },
+        {
+          "id": "VQ003-T09",
+          "archetype": "interlock-l",
+          "isMatch": true,
+          "value": "Order 2",
+          "explanation": "Two interlocking L-shapes map onto each other after a 180° half-turn (order 2).",
+          "params": {}
+        },
+        {
+          "id": "VQ003-T10",
+          "archetype": "hex-tri12",
+          "isMatch": false,
+          "value": "Order 3",
+          "explanation": "Three shaded wedges spaced 4 units apart repeat every 120° (order 3).",
+          "params": {
+            "shaded": [0, 4, 8]
+          }
+        },
+        {
+          "id": "VQ003-T11",
+          "archetype": "hex-mosaic7",
+          "isMatch": false,
+          "value": "Order 1",
+          "explanation": "Two adjacent shaded petals have no rotational symmetry (order 1).",
+          "params": {
+            "shaded": [0, 1]
+          }
+        },
+        {
+          "id": "VQ003-T12",
+          "archetype": "chiral-clasp3",
+          "isMatch": false,
+          "value": "Order 3",
+          "explanation": "Three identical hooked arms spaced by 120° give rotational order 3.",
+          "params": {}
+        }
       ]
     },
     {
       "id": "VQ004",
-      "type": "visual_grid_hunt",
-      "archetypeVersion": 1,
-      "topic": "Probability",
-      "tier": "crossover",
-      "timeLimit": 45,
-      "prompt": "Tap a diagram where $P(\\text{red}) = \\frac{1}{4}$",
+      "topic": "Probability · Visual Models",
+      "badge": "Probability Hunt",
+      "title": "Target Probability: P(Red) = ¼",
+      "prompt": "Select all 6 diagrams where the red-shaded event has a probability of ¼ (0.25).",
+      "hint": "Compare sector angles to 360°, count total counters in the bag, and multiply along tree branches.",
+      "targetCount": 6,
       "tiles": [
-        { "id": "vq4_c1", "rarity": "common", "archetype": "equal-spinner", "label": "4-sector spinner (1/4)", "params": { "sectors": 4, "red": [0] } },
-        { "id": "vq4_c2", "rarity": "common", "archetype": "bag", "label": "Bag: 1 red, 3 grey (1/4)", "params": { "total": 4, "redCount": 1 } },
-        { "id": "vq4_c3", "rarity": "common", "archetype": "angle-spinner-single", "label": "90° red sector rotated (90/360)", "params": { "angle": 90 } },
-        { "id": "vq4_u1", "rarity": "uncommon", "archetype": "bag", "label": "Bag: 2 red, 6 grey (2/8)", "params": { "total": 8, "redCount": 2 } },
-        { "id": "vq4_u2", "rarity": "uncommon", "archetype": "equal-spinner", "label": "8-sector spinner (2/8)", "params": { "sectors": 8, "red": [0, 4] } },
-        { "id": "vq4_u3", "rarity": "uncommon", "archetype": "midpoint-tri", "label": "4 congruent triangles (1/4)", "params": { "redCount": 1 } },
-        { "id": "vq4_r1", "rarity": "rare", "archetype": "angle-spinner-split", "label": "Two 45° red sectors (90°/360°)", "params": { "angle": 45 } },
-        { "id": "vq4_r2", "rarity": "rare", "archetype": "venn-basic", "label": "Venn intersection: 4/16", "params": { "vals": [3, 4, 5, 4] } },
-        { "id": "vq4_r3", "rarity": "rare", "archetype": "tree-single", "label": "Tree: 1/2 × 1/2 = 1/4", "params": { "p1": ["1/2", "1/2"], "p2Top": ["1/2", "1/2"], "p2Bot": ["1/2", "1/2"] } },
-        { "id": "vq4_e1", "rarity": "epic", "archetype": "venn-outside", "label": "Venn outside: 4/16", "params": { "maskId": "vq4-e1-mask", "vals": [3, 4, 5, 4] } },
-        { "id": "vq4_e2", "rarity": "epic", "archetype": "tree-single", "label": "Tree: 1/3 × 3/4 = 1/4", "params": { "p1": ["1/3", "2/3"], "p2Top": ["3/4", "1/4"], "p2Bot": ["1/2", "1/2"] } },
-        { "id": "vq4_e3", "rarity": "epic", "archetype": "spinner-all", "label": "Angles: 360° − 145° − 125° = 90°", "params": { "redAngle": 90, "a1": 145, "a2": 125 } },
-        { "id": "vq4_m1", "rarity": "mathillion", "archetype": "venn-given-b", "label": "Given in B: 3 / (3 + 9) = 1/4", "mathillionNote": "Restricting the sample space to circle $B$ gives $3 + 9 = 12$ outcomes, so $P(\\text{red given in } B) = \\frac{3}{12} = \\frac{1}{4}$.", "params": { "given": "Given in B", "vals": [4, 3, 9, 4] } },
-        { "id": "vq4_m2", "rarity": "mathillion", "archetype": "tree-two-paths", "label": "Tree OR: 1/6 + 1/12 = 1/4", "mathillionNote": "Adding the two red branches gives $(\\frac{1}{2} \\times \\frac{1}{3}) + (\\frac{1}{2} \\times \\frac{1}{6}) = \\frac{1}{6} + \\frac{1}{12} = \\frac{1}{4}$.", "params": { "p1": ["1/2", "1/2"], "p2Top": ["1/3", "2/3"], "p2Bot": ["1/6", "5/6"] } },
-        { "id": "vq4_m3", "rarity": "mathillion", "archetype": "geo-prob-tri", "label": "Triangle 12 in 8×6 rect = 1/4", "mathillionNote": "Triangle area $= \\frac{1}{2} \\times 6 \\times 4 = 12$ inside rectangle area $8 \\times 6 = 48$, giving $\\frac{12}{48} = \\frac{1}{4}$.", "params": { "base": 6, "height": 4 } },
-        { "id": "vq4_x1", "rarity": "miss", "archetype": "equal-spinner", "label": "5-sector spinner (1/5)", "params": { "sectors": 5, "red": [0] } },
-        { "id": "vq4_x2", "rarity": "miss", "archetype": "bag", "label": "Bag: 1 red, 4 grey (1/5 ratio trap)", "params": { "total": 5, "redCount": 1 } },
-        { "id": "vq4_x3", "rarity": "miss", "archetype": "angle-spinner-single", "label": "100° red sector rotated (5/18)", "params": { "angle": 100 } },
-        { "id": "vq4_x4", "rarity": "miss", "archetype": "angle-spinner-split", "label": "Two 40° red sectors (80°/360°)", "params": { "angle": 40 } },
-        { "id": "vq4_x5", "rarity": "miss", "archetype": "midpoint-tri", "label": "4 congruent triangles (2/4)", "params": { "redCount": 2 } },
-        { "id": "vq4_x6", "rarity": "miss", "archetype": "venn-basic", "label": "Venn intersection: 4/12 (1/3)", "params": { "vals": [2, 4, 3, 3] } },
-        { "id": "vq4_x7", "rarity": "miss", "archetype": "venn-outside", "label": "Venn outside: 4/20 (1/5)", "params": { "maskId": "vq4-x7-mask", "vals": [5, 4, 7, 4] } },
-        { "id": "vq4_x8", "rarity": "miss", "archetype": "tree-single", "label": "Tree: 1/2 × 1/3 = 1/6", "params": { "p1": ["1/2", "1/2"], "p2Top": ["1/3", "2/3"], "p2Bot": ["1/2", "1/2"] } },
-        { "id": "vq4_x9", "rarity": "miss", "archetype": "spinner-all", "label": "Angles: 360° − 150° − 130° = 80°", "params": { "redAngle": 80, "a1": 150, "a2": 130 } },
-        { "id": "vq4_x10", "rarity": "miss", "archetype": "spinner-all", "label": "Angles: 360° − 135° − 125° = 100°", "params": { "redAngle": 100, "a1": 135, "a2": 125 } },
-        { "id": "vq4_x11", "rarity": "miss", "archetype": "venn-given-b", "label": "Given in B: 4/10 = 2/5 (4/16 total trap)", "params": { "given": "Given in B", "vals": [3, 4, 6, 3] } },
-        { "id": "vq4_x12", "rarity": "miss", "archetype": "venn-given-b", "label": "Given in A: 4 / (8 + 4) = 1/3", "params": { "given": "Given in A", "vals": [8, 4, 5, 3] } },
-        { "id": "vq4_x13", "rarity": "miss", "archetype": "tree-two-paths", "label": "Tree OR: 1/6 + 1/8 = 7/24", "params": { "p1": ["1/2", "1/2"], "p2Top": ["1/3", "2/3"], "p2Bot": ["1/4", "3/4"] } },
-        { "id": "vq4_x14", "rarity": "miss", "archetype": "geo-prob-tri", "label": "Triangle 6 in 8×6 rect = 1/8 (forgot ½ trap)", "params": { "base": 6, "height": 2 } },
-        { "id": "vq4_x15", "rarity": "miss", "archetype": "geo-prob-tri", "label": "Triangle 16 in 8×6 rect = 1/3", "params": { "base": 8, "height": 4 } }
+        {
+          "id": "VQ004-T01",
+          "archetype": "equal-spinner",
+          "isMatch": false,
+          "value": "⅓",
+          "explanation": "2 red sectors out of 6 equal sectors = 2/6 = 1/3.",
+          "params": {
+            "total": 6,
+            "red": [0, 3]
+          }
+        },
+        {
+          "id": "VQ004-T02",
+          "archetype": "equal-spinner",
+          "isMatch": false,
+          "value": "⅜",
+          "explanation": "3 red sectors out of 8 equal sectors = 3/8.",
+          "params": {
+            "total": 8,
+            "red": [0, 3, 6]
+          }
+        },
+        {
+          "id": "VQ004-T03",
+          "archetype": "angle-spinner",
+          "isMatch": true,
+          "value": "¼",
+          "explanation": "Red sector angle is 90° out of 360°: 90 ÷ 360 = 1/4.",
+          "params": {
+            "sectors": [
+              { "deg": 90, "isRed": true, "label": "90°", "startDeg": -90 },
+              { "deg": 150, "isRed": false, "label": "150°" },
+              { "deg": 120, "isRed": false, "label": "" }
+            ]
+          }
+        },
+        {
+          "id": "VQ004-T04",
+          "archetype": "angle-spinner",
+          "isMatch": false,
+          "value": "⅓",
+          "explanation": "Red sector angle is 120° out of 360°: 120 ÷ 360 = 1/3.",
+          "params": {
+            "sectors": [
+              { "deg": 120, "isRed": true, "label": "120°", "startDeg": -90 },
+              { "deg": 150, "isRed": false, "label": "150°" },
+              { "deg": 90, "isRed": false, "label": "90°" }
+            ]
+          }
+        },
+        {
+          "id": "VQ004-T05",
+          "archetype": "counter-bag",
+          "isMatch": true,
+          "value": "¼",
+          "explanation": "2 red counters out of 8 total counters = 2/8 = 1/4.",
+          "params": {
+            "redCount": 2,
+            "greyCount": 6
+          }
+        },
+        {
+          "id": "VQ004-T06",
+          "archetype": "counter-bag",
+          "isMatch": false,
+          "value": "⅕",
+          "explanation": "1 red and 4 grey makes 5 counters in total: P(Red) = 1/5 (not 1/4).",
+          "params": {
+            "redCount": 1,
+            "greyCount": 4
+          }
+        },
+        {
+          "id": "VQ004-T07",
+          "archetype": "midpoint-tri",
+          "isMatch": true,
+          "value": "¼",
+          "explanation": "Midpoints divide the triangle into 4 congruent regions; 1 shaded = 1/4.",
+          "params": {
+            "redCount": 1
+          }
+        },
+        {
+          "id": "VQ004-T08",
+          "archetype": "venn-diagram",
+          "isMatch": true,
+          "value": "¼",
+          "explanation": "Total outcomes = 7 + 5 + 6 + 2 = 20; shaded intersection = 5/20 = 1/4.",
+          "params": {
+            "aOnly": 7,
+            "inter": 5,
+            "bOnly": 6,
+            "outside": 2,
+            "redZone": "inter"
+          }
+        },
+        {
+          "id": "VQ004-T09",
+          "archetype": "venn-diagram",
+          "isMatch": false,
+          "value": "⅕",
+          "explanation": "Total outcomes = 6 + 3 + 7 + 4 = 20; shaded outside region = 4/20 = 1/5.",
+          "params": {
+            "aOnly": 6,
+            "inter": 3,
+            "bOnly": 7,
+            "outside": 4,
+            "redZone": "outside"
+          }
+        },
+        {
+          "id": "VQ004-T10",
+          "archetype": "prob-tree",
+          "isMatch": true,
+          "value": "¼",
+          "explanation": "Following the highlighted top path: ½ × ½ = ¼.",
+          "params": {
+            "top1": "1/2",
+            "bot1": "1/2",
+            "tt": "1/2",
+            "tb": "1/2",
+            "bt": "1/2",
+            "bb": "1/2",
+            "redPaths": ["tt"]
+          }
+        },
+        {
+          "id": "VQ004-T11",
+          "archetype": "prob-tree",
+          "isMatch": false,
+          "value": "⅕",
+          "explanation": "Following the highlighted branch: 0.4 × 0.5 = 0.20 = 1/5.",
+          "params": {
+            "top1": "0.4",
+            "bot1": "0.6",
+            "tt": "0.5",
+            "tb": "0.5",
+            "bt": "0.5",
+            "bb": "0.5",
+            "redPaths": ["tb"]
+          }
+        },
+        {
+          "id": "VQ004-T12",
+          "archetype": "geo-prob-tri",
+          "isMatch": true,
+          "value": "¼",
+          "explanation": "Triangle area (½ × 6 × 4 = 12) ÷ Rectangle area (8 × 6 = 48) = 12/48 = 1/4.",
+          "params": {
+            "rectW": 8,
+            "rectH": 6,
+            "triBase": 6,
+            "triHeight": 4
+          }
+        }
       ]
     }
   ]
