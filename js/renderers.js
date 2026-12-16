@@ -5,6 +5,8 @@
  * Escalator Reveal & Summary.
  */
 
+import { getTileSvg } from './tileSvgRenderer.js';
+
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 const QUESTION_TYPE_LABELS = {
@@ -1252,6 +1254,9 @@ function renderVisualTileSvg(tile = {}) {
   if (typeof tile.html === 'string' && /<svg[\s>]/i.test(tile.html)) {
     return tile.html.trim();
   }
+  if (typeof tile.archetype === 'string' && tile.archetype.trim().length > 0) {
+    return getTileSvg(tile, tile.archetypeVersion ?? 1).trim();
+  }
 
   const spec = tile.visual || tile.params || tile;
   const kind = String(spec.type || spec.svgType || spec.generator || tile.svgType || '').toLowerCase();
@@ -1288,10 +1293,15 @@ export function renderVisualTileSummary(tile = {}) {
 export function dealVisualGrid(question, gridSize = 16) {
   if (!question) return [];
   const targetSize = Number(question.gridSize) || gridSize || 16;
+  const version = question.archetypeVersion ?? 1;
+  const withVersion = (tile) =>
+    tile && typeof tile === 'object' ? { archetypeVersion: version, ...tile } : tile;
 
   if (Array.isArray(question.tiles) && question.tiles.length > 0) {
-    if (question.tiles.length <= targetSize) {
-      return shuffle(question.tiles);
+    const versionedTiles = question.tiles.map(withVersion);
+
+    if (versionedTiles.length <= targetSize) {
+      return shuffle(versionedTiles);
     }
 
     const byRarity = {
@@ -1303,7 +1313,7 @@ export function dealVisualGrid(question, gridSize = 16) {
       miss: []
     };
 
-    for (const tile of question.tiles) {
+    for (const tile of versionedTiles) {
       if (byRarity[tile.rarity]) {
         byRarity[tile.rarity].push(tile);
       }
@@ -1321,7 +1331,7 @@ export function dealVisualGrid(question, gridSize = 16) {
     }
 
     if (picked.length < targetSize) {
-      const remaining = shuffle(question.tiles.filter((t) => !used.has(t)));
+      const remaining = shuffle(versionedTiles.filter((t) => !used.has(t)));
       picked.push(...remaining.slice(0, targetSize - picked.length));
     }
 
@@ -1337,8 +1347,8 @@ export function dealVisualGrid(question, gridSize = 16) {
       const entries = Array.isArray(pool[tierKey]) ? shuffle(pool[tierKey]) : [];
       const normalized = entries.map((item, idx) =>
         typeof item === 'object' && item !== null
-          ? { rarity: tierKey, ...item }
-          : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey }
+          ? withVersion({ rarity: tierKey, ...item })
+          : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey, archetypeVersion: version }
       );
       const take = Math.min(VISUAL_DEAL_QUOTA[tierKey] ?? 0, normalized.length);
       picked.push(...normalized.slice(0, take));
