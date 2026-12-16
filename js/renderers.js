@@ -762,7 +762,7 @@ function renderGridHunt(tiles) {
 }
 
 /* =========================================
-   3b. Visual Grid Hunt: SVG Tile Generators & Dealer (3x4 = 12 Tiles)
+   3b. Visual Grid Hunt: SVG Tile Generators & Dealer (4x3 = 12 Tiles)
    ========================================= */
 function roundCoord(n) {
   return Number(n.toFixed(2));
@@ -1292,8 +1292,8 @@ export function renderVisualTileSummary(tile = {}) {
 
 export function dealVisualGrid(question, gridSize = 12) {
   if (!question) return [];
-  const cols = Number(question.gridCols) || 4;
-  const rows = Number(question.gridRows) || 3;
+  const cols = Number(question.gridCols) || 3;
+  const rows = Number(question.gridRows) || 4;
   const targetSize = Number(question.gridSize) || cols * rows || gridSize || 12;
   const quota = question.dealQuota || VISUAL_DEAL_QUOTA;
   const version = question.archetypeVersion ?? 0;
@@ -1375,8 +1375,8 @@ export function dealVisualGrid(question, gridSize = 12) {
 }
 
 export function renderVisualGridHunt(tiles, question = {}) {
-  const cols = Number(question.gridCols) || 4;
-  const rows = Number(question.gridRows) || 3;
+  const cols = Number(question.gridCols) || 3;
+  const rows = Number(question.gridRows) || 4;
 
   const buttons = tiles
     .map((tile, idx) => {
