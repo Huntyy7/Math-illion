@@ -1,641 +1,902 @@
-const TINTS = {
-  crimson: "rgba(220,20,60,0.14)",
-  crimsonStrong: "rgba(220,20,60,0.16)",
-  crimsonSolid: "rgba(220,20,60,0.84)",
-  neutral: "rgba(15,15,18,0.06)",
-};
+/**
+ * Math-illion Visual Grid Hunt SVG Archetype Renderer (v5.5)
+ * Renders parametric tile definitions into crisp inline SVGs (viewBox 0 0 120 96).
+ */
 
-const wrap = (body) => `<svg viewBox="0 0 120 96">${body}</svg>`;
+const FILL = 'rgba(220, 20, 60, 0.075)';
+const FILL_BLUE = 'rgba(37, 99, 235, 0.08)';
+const FILL_NEUTRAL = '#eef2f6';
+const FILL_STRONG = 'rgba(220, 20, 60, 0.78)';
+const STROKE = '#1e293b';
+const CRIMSON = '#dc143c';
+const HELPER = '#64748b';
+const TXT = 'font-family="Inter,sans-serif" font-weight="700" fill="#111116"';
 
-const haloText = (x, y, text, opts = {}) => {
-  const {
-    size = 11.5,
-    weight = 800,
-    fill = "#111116",
-    anchor = "middle",
-    baseline = "central",
-    strokeW = 3,
-  } = opts;
-  const baseAttr = baseline ? ` dominant-baseline="${baseline}"` : "";
-  return `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${baseAttr} stroke="#ffffff" stroke-width="${strokeW}" paint-order="stroke">${text}</text>`;
-};
+const RED_FILL = 'rgba(220, 20, 60, 0.84)';
+const GREY_FILL = 'rgba(15, 15, 18, 0.06)';
+const PROB_STROKE = '#3f3f46';
 
-const poly = (pts, fill = TINTS.crimson, sw = 1.7) =>
-  `<polygon points="${pts}" fill="${fill}" stroke="#3f3f46" stroke-width="${sw}" stroke-linejoin="round"/>`;
+let maskSeq = 0;
 
-const rightAngle = (pts, stroke = "#111116", sw = 1.2) =>
-  `<polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="${sw}"/>`;
+function wrapSvg(inner) {
+  return `<svg viewBox="0 0 120 96" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+}
 
-const polar = (cx, cy, r, deg) => {
-  const rad = ((deg - 90) * Math.PI) / 180;
-  return [+(cx + r * Math.cos(rad)).toFixed(2), +(cy + r * Math.sin(rad)).toFixed(2)];
-};
+function haloText(
+  x,
+  y,
+  text,
+  { size = 11, weight = 800, fill = '#111116', anchor = 'middle', baseline = 'central', extra = '' } = {}
+) {
+  return `<text x="${x}" y="${y}" font-family="Inter,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="${baseline}" stroke="#ffffff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round" ${extra}>${text}</text>`;
+}
 
-const vennShell = (inner, labels = ["A", "B"], labelPos = [[35, 11, 10.5], [85, 11, 10.5]], header = "") =>
-  `${inner}<circle cx="46" cy="51" r="27" fill="none" stroke="#3f3f46" stroke-width="1.6"/><circle cx="74" cy="51" r="27" fill="none" stroke="#3f3f46" stroke-width="1.6"/>` +
-  header +
-  haloText(labelPos[0][0], labelPos[0][1], labels[0], { size: labelPos[0][2], fill: "#3f3f46", strokeW: 3.2 }) +
-  haloText(labelPos[1][0], labelPos[1][1], labels[1], { size: labelPos[1][2], fill: "#3f3f46", strokeW: 3.2 });
+function degToRad(deg) {
+  return (deg * Math.PI) / 180;
+}
 
-const treeShell = (p1, p2Top, p2Bot, highlightBot = false) => {
-  const botStroke = highlightBot ? `stroke="#dc143c" stroke-width="2.6"` : `stroke="#3f3f46" stroke-width="1.5"`;
-  const botTopStroke = highlightBot ? `stroke="#dc143c" stroke-width="2.6"` : `stroke="#3f3f46" stroke-width="1.5"`;
-  return (
-    `<line x1="12" y1="48" x2="54" y2="25" stroke="#dc143c" stroke-width="2.6" stroke-linecap="round"/>` +
-    `<line x1="12" y1="48" x2="54" y2="71" ${botStroke} stroke-linecap="round"/>` +
-    `<line x1="54" y1="25" x2="106" y2="13" stroke="#dc143c" stroke-width="2.6" stroke-linecap="round"/>` +
-    `<line x1="54" y1="25" x2="106" y2="37" stroke="#3f3f46" stroke-width="1.5" stroke-linecap="round"/>` +
-    `<line x1="54" y1="71" x2="106" y2="59" ${botTopStroke} stroke-linecap="round"/>` +
-    `<line x1="54" y1="71" x2="106" y2="83" stroke="#3f3f46" stroke-width="1.5" stroke-linecap="round"/>` +
-    `<circle cx="12" cy="48" r="2.8" fill="#3f3f46"/>` +
-    `<circle cx="54" cy="25" r="2.5" fill="#dc143c"/>` +
-    `<circle cx="54" cy="71" r="2.5" fill="${highlightBot ? "#dc143c" : "#3f3f46"}"/>` +
-    `<circle cx="106" cy="13" r="3.4" fill="#dc143c" stroke="#991b1b" stroke-width="1.5"/>` +
-    `<circle cx="106" cy="37" r="3.4" fill="#ffffff" stroke="#3f3f46" stroke-width="1.5"/>` +
-    `<circle cx="106" cy="59" r="3.4" fill="${highlightBot ? "#dc143c" : "#ffffff"}" stroke="${highlightBot ? "#991b1b" : "#3f3f46"}" stroke-width="1.5"/>` +
-    `<circle cx="106" cy="83" r="3.4" fill="#ffffff" stroke="#3f3f46" stroke-width="1.5"/>` +
-    haloText(31, 30, p1[0], { size: 10.2, fill: "#b91c1c", strokeW: 3.2 }) +
-    haloText(31, 67, p1[1], { size: 10.2, fill: highlightBot ? "#b91c1c" : "#111116", strokeW: 3.2 }) +
-    haloText(81, 13, p2Top[0], { size: 10.2, fill: "#b91c1c", strokeW: 3.2 }) +
-    haloText(81, 36, p2Top[1], { size: 10.2, strokeW: 3.2 }) +
-    haloText(81, 60, p2Bot[0], { size: 10.2, fill: highlightBot ? "#b91c1c" : "#111116", strokeW: 3.2 }) +
-    haloText(81, 83, p2Bot[1], { size: 10.2, strokeW: 3.2 })
-  );
-};
+function parallelArrow(x, y) {
+  return `<polyline points="${x - 3.5},${y - 3} ${x + 1.5},${y} ${x - 3.5},${y + 3}" fill="none" stroke="${STROKE}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
 
-// FROZEN V1 ARCHETYPES — NEVER MODIFY EXISTING ENTRIES
-const ARCHETYPES_V1 = Object.freeze({
-  rect: ({ w, h, topLabel, rightLabel, tint = "crimson" }) => {
-    const x = (120 - w) / 2;
-    const y = (96 - h) / 2;
-    return wrap(
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${TINTS[tint]}" stroke="#3f3f46" stroke-width="1.7"/>` +
-      haloText(60, y - 9, topLabel) +
-      haloText(x + w + 8, 49, rightLabel, { size: rightLabel.length > 1 ? 11.5 : 11, anchor: "start" })
-    );
-  },
-
-  "right-tri": ({ baseLabel, heightLabel, tint = "crimson" }) =>
-    wrap(
-      poly("24,74 96,74 24,24", TINTS[tint]) +
-      rightAngle("24,67 31,67 31,74", "#3f3f46", 1.3) +
-      haloText(60, 84, baseLabel) +
-      haloText(14, 50, heightLabel)
-    ),
-
-  parallelogram: ({ topY, baseLabel, heightLabel, slantLabel, rightAngle: ra, tint = "crimson" }) => {
-    const midY = (topY + 74) / 2;
-    return wrap(
-      poly(`22,74 78,74 98,${topY} 42,${topY}`, TINTS[tint]) +
-      `<line x1="42" y1="${topY}" x2="42" y2="74" stroke="#111116" stroke-width="1.3" stroke-dasharray="3,2"/>` +
-      (ra ? rightAngle("42,68 48,68 48,74") : "") +
-      haloText(50, 84, baseLabel) +
-      haloText(51, midY, heightLabel, { size: 11, anchor: "start" }) +
-      haloText(95, midY, slantLabel, { size: 10.5, weight: 700, fill: "#52525b", anchor: "start" })
-    );
-  },
-
-  "scalene-tri": ({ baseLabel, heightLabel, tint = "crimson" }) =>
-    wrap(
-      poly("16,74 104,74 68,26", TINTS[tint]) +
-      `<line x1="68" y1="26" x2="68" y2="74" stroke="#111116" stroke-width="1.3" stroke-dasharray="3,2"/>` +
-      rightAngle("68,68 74,68 74,74") +
-      haloText(60, 84, baseLabel) +
-      haloText(60, 52, heightLabel, { size: 11, anchor: "end" })
-    ),
-
-  "trapezium-basic": ({ topLabel, bottomLabel, heightLabel, tint = "crimson" }) =>
-    wrap(
-      poly("38,24 82,24 98,74 22,74", TINTS[tint]) +
-      `<line x1="38" y1="24" x2="38" y2="74" stroke="#111116" stroke-width="1.3" stroke-dasharray="3,2"/>` +
-      rightAngle("38,68 44,68 44,74") +
-      haloText(60, 15, topLabel) +
-      haloText(60, 84, bottomLabel) +
-      haloText(46, 50, heightLabel, { size: 11, anchor: "start" })
-    ),
-
-  "l-shape": ({ stepX, stepY, topLabel, leftLabel, bottomLabel, rightLabel, tint = "crimson" }) =>
-    wrap(
-      poly(`24,20 ${stepX},20 ${stepX},${stepY} 96,${stepY} 96,76 24,76`, TINTS[tint]) +
-      haloText((24 + stepX) / 2, 12, topLabel, { size: 11 }) +
-      haloText(15, 48, leftLabel, { size: 11 }) +
-      haloText(60, 85, bottomLabel, { size: 11 }) +
-      haloText(104, (stepY + 76) / 2, rightLabel, { size: 11, anchor: "start" })
-    ),
-
-  "isosceles-pythag": ({ baseLeft, baseRight, apexY, sideLabel, baseLabel, tint = "crimson" }) => {
-    const lx = (baseLeft + 60) / 2;
-    const rx = (baseRight + 60) / 2;
-    const my = (74 + apexY) / 2;
-    return wrap(
-      poly(`${baseLeft},74 ${baseRight},74 60,${apexY}`, TINTS[tint]) +
-      `<line x1="${lx - 4}" y1="${my - 2}" x2="${lx + 3}" y2="${my + 2}" stroke="#3f3f46" stroke-width="1.5"/>` +
-      `<line x1="${rx + 4}" y1="${my - 2}" x2="${rx - 3}" y2="${my + 2}" stroke="#3f3f46" stroke-width="1.5"/>` +
-      haloText(lx - 8, my - 5, sideLabel, { anchor: "end" }) +
-      haloText(rx + 8, my - 5, sideLabel, { anchor: "start" }) +
-      haloText(60, 84, baseLabel)
-    );
-  },
-
-  "para-trig": ({ sideLabel, baseLabel, angleLabel, tint = "crimson" }) =>
-    wrap(
-      poly("18,74 86,74 106,30 38,30", TINTS[tint]) +
-      `<path d="M 33 74 A 15 15 0 0 0 24.2 60.4" fill="none" stroke="#dc143c" stroke-width="1.5"/>` +
-      haloText(46, 63, angleLabel, { size: 10.5, fill: "#b91c1c" }) +
-      haloText(21, 48, sideLabel, { anchor: "end" }) +
-      haloText(54, 84, baseLabel)
-    ),
-
-  "acute-trig": ({ pts, arc, anglePos, angleLabel, sidePos, sideLabel, basePos, baseLabel, tint = "crimson" }) =>
-    wrap(
-      poly(pts.map((p) => p.join(",")).join(" "), TINTS[tint]) +
-      `<path d="${arc}" fill="none" stroke="#dc143c" stroke-width="1.5"/>` +
-      haloText(anglePos[0], anglePos[1], angleLabel, { size: 10.5, fill: "#b91c1c" }) +
-      haloText(sidePos[0], sidePos[1], sideLabel, { anchor: "end" }) +
-      haloText(basePos[0], basePos[1], baseLabel)
-    ),
-
-  "obtuse-trig": ({ pts, arc, anglePos, angleLabel, sidePos, sideLabel, basePos, baseLabel, tint = "crimson" }) =>
-    wrap(
-      poly(pts.map((p) => p.join(",")).join(" "), TINTS[tint]) +
-      `<path d="${arc}" fill="none" stroke="#dc143c" stroke-width="1.5"/>` +
-      haloText(anglePos[0], anglePos[1], angleLabel, { size: 10.5, fill: "#b91c1c" }) +
-      haloText(sidePos[0], sidePos[1], sideLabel, { anchor: "end" }) +
-      haloText(basePos[0], basePos[1], baseLabel)
-    ),
-
-  "trapezium-pythag": ({ topY, topRightX, topLabel, bottomLabel, slantLabel, slantX, tint = "crimsonStrong" }) =>
-    wrap(
-      poly(`28,${topY} ${topRightX},${topY} 94,74 28,74`, TINTS[tint]) +
-      rightAngle(`28,${topY + 7} 35,${topY + 7} 35,${topY}`, "#3f3f46", 1.2) +
-      rightAngle("28,67 35,67 35,74", "#3f3f46", 1.2) +
-      haloText((28 + topRightX) / 2, topY - 10, topLabel) +
-      haloText(61, 84, bottomLabel) +
-      haloText(slantX, (topY + 74) / 2, slantLabel, { anchor: "start" })
-    ),
-
-  "trapezium-trig": ({ topY, topLeftX, topRightX, topLabel, bottomLabel, slantLabel, angleLabel, tint = "crimsonStrong" }) =>
-    wrap(
-      poly(`${topLeftX},${topY} ${topRightX},${topY} 98,74 16,74`, TINTS[tint]) +
-      `<path d="M 32 74 A 16 16 0 0 0 23.6 59.9" fill="none" stroke="#dc143c" stroke-width="1.5"/>` +
-      haloText(44, 63, angleLabel, { size: 10.5, fill: "#b91c1c" }) +
-      haloText((topLeftX + topRightX) / 2, topY - 10, topLabel) +
-      haloText(57, 84, bottomLabel) +
-      haloText(22, (topY + 74) / 2, slantLabel, { anchor: "end" })
-    ),
-
-  "trapezium-trig-obtuse": ({ topLeftX, topRightX, bottomRightX, topLabel, bottomLabel, slantLabel, angleLabel, tint = "crimsonStrong" }) =>
-    wrap(
-      poly(`${topLeftX},28 ${topRightX},28 ${bottomRightX},74 14,74`, TINTS[tint]) +
-      `<path d="M 36.2 42.1 A 16 16 0 0 0 62 28" fill="none" stroke="#dc143c" stroke-width="1.5"/>` +
-      haloText(54, 43, angleLabel, { size: 10.2, fill: "#b91c1c" }) +
-      haloText((topLeftX + topRightX) / 2, 17, topLabel) +
-      haloText((14 + bottomRightX) / 2, 84, bottomLabel) +
-      haloText(24, 48, slantLabel, { anchor: "end" })
-    ),
-
-  "grid-line": ({ variant }) => {
-    if (variant === "0-1-to-2-5") {
-      const xs = [24, 42, 60, 78].map((x) => `<line x1="${x}" y1="12" x2="${x}" y2="82"/>`).join("");
-      const ys = [12, 26, 40, 54, 68, 82].map((y) => `<line x1="24" y1="${y}" x2="90" y2="${y}"/>`).join("");
-      return wrap(
-        `<g stroke="#e4e4e7" stroke-width="1">${xs}${ys}</g>` +
-        `<line x1="24" y1="82" x2="90" y2="82" stroke="#3f3f46" stroke-width="1.6"/>` +
-        `<line x1="24" y1="12" x2="24" y2="82" stroke="#3f3f46" stroke-width="1.6"/>` +
-        `<line x1="24" y1="68" x2="60" y2="12" stroke="#dc143c" stroke-width="2.4" stroke-linecap="round"/>` +
-        `<circle cx="24" cy="68" r="3" fill="#dc143c"/><circle cx="60" cy="12" r="3" fill="#dc143c"/>` +
-        `<text x="15" y="68" font-size="9.5" font-weight="800" fill="#52525b" text-anchor="middle" dominant-baseline="central">1</text>` +
-        `<text x="15" y="14" font-size="9.5" font-weight="800" fill="#52525b" text-anchor="middle" dominant-baseline="central">5</text>` +
-        `<text x="60" y="90" font-size="9.5" font-weight="800" fill="#52525b" text-anchor="middle">2</text>`
-      );
-    }
-    const xs = [24, 42, 60, 78, 96].map((x) => `<line x1="${x}" y1="14" x2="${x}" y2="82"/>`).join("");
-    const ys = [14, 31, 48, 65, 82].map((y) => `<line x1="24" y1="${y}" x2="96" y2="${y}"/>`).join("");
-    const isSteep = variant === "origin-2-4";
-    const [x2, y2, xLbl, yLbl] = isSteep ? [60, 14, "2", "4"] : [96, 48, "4", "2"];
-    return wrap(
-      `<g stroke="#e4e4e7" stroke-width="1">${xs}${ys}</g>` +
-      `<line x1="24" y1="82" x2="96" y2="82" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<line x1="24" y1="14" x2="24" y2="82" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<line x1="24" y1="82" x2="${x2}" y2="${y2}" stroke="#dc143c" stroke-width="2.4" stroke-linecap="round"/>` +
-      `<circle cx="24" cy="82" r="3" fill="#dc143c"/><circle cx="${x2}" cy="${y2}" r="3" fill="#dc143c"/>` +
-      `<text x="${x2}" y="90" font-size="9.5" font-weight="800" fill="#52525b" text-anchor="middle">${xLbl}</text>` +
-      `<text x="15" y="${isSteep ? 16 : 48}" font-size="9.5" font-weight="800" fill="#52525b" text-anchor="middle" dominant-baseline="central">${yLbl}</text>`
-    );
-  },
-
-  "rise-run": ({ x1, y1, x2, y2, runLabel, riseLabel }) =>
-    wrap(
-      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#dc143c" stroke-width="2.6" stroke-linecap="round"/>` +
-      `<polyline points="${x1},${y1} ${x2},${y1} ${x2},${y2}" fill="none" stroke="#3f3f46" stroke-width="1.4" stroke-dasharray="3,2"/>` +
-      rightAngle(`${x2 - 6},${y1} ${x2 - 6},${y1 - 6} ${x2},${y1 - 6}`, "#3f3f46", 1.2) +
-      haloText((x1 + x2) / 2, y1 + 9, runLabel) +
-      haloText(x2 + 7, (y1 + y2) / 2, riseLabel, { anchor: "start" })
-    ),
-
-  "two-point": ({ p1, p2, slope }) => {
-    const wide = slope === "steep-wide";
-    const [lx1, ly1, lx2, ly2, cx1, cy1, cx2, cy2] = wide
-      ? [22, 78, 98, 18, 34, 68, 86, 28]
-      : [24, 76, 96, 20, 36, 67, 84, 29];
-    return wrap(
-      `<line x1="${lx1}" y1="${ly1}" x2="${lx2}" y2="${ly2}" stroke="#dc143c" stroke-width="2.4" stroke-linecap="round"/>` +
-      `<circle cx="${cx1}" cy="${cy1}" r="3.4" fill="#111116"/><circle cx="${cx2}" cy="${cy2}" r="3.4" fill="#111116"/>` +
-      haloText(cx1 + 6, cy1 + 9, p1, { size: 10.5, anchor: "start" }) +
-      haloText(cx2 - 6, cy2 - 10, p2, { size: 10.8, anchor: "end" })
-    );
-  },
-
-  intercepts: ({ dir, xLabel, yLabel }) => {
-    const up = dir === "up";
-    return wrap(
-      `<line x1="14" y1="72" x2="106" y2="72" stroke="#3f3f46" stroke-width="1.5"/>` +
-      `<line x1="${up ? 74 : 46}" y1="12" x2="${up ? 74 : 46}" y2="86" stroke="#3f3f46" stroke-width="1.5"/>` +
-      `<line x1="${up ? 24 : 34}" y1="${up ? 84 : 16}" x2="${up ? 86 : 96}" y2="${up ? 16 : 84}" stroke="#dc143c" stroke-width="2.4" stroke-linecap="round"/>` +
-      `<circle cx="${up ? 35 : 85}" cy="72" r="3.3" fill="#111116"/><circle cx="${up ? 74 : 46}" cy="29" r="3.3" fill="#111116"/>` +
-      haloText(up ? 33 : 86, 83, xLabel, { size: 10.2, baseline: "" }) +
-      haloText(up ? 95 : 25, 29, yLabel, { size: 10.2 })
-    );
-  },
-
-  parallel: ({ eq }) =>
-    wrap(
-      `<line x1="24" y1="76" x2="66" y2="16" stroke="#dc143c" stroke-width="2.5" stroke-linecap="round"/>` +
-      `<line x1="50" y1="80" x2="92" y2="20" stroke="#52525b" stroke-width="1.6" stroke-dasharray="4,3"/>` +
-      `<polyline points="41,45 48,43 50,50" fill="none" stroke="#dc143c" stroke-width="1.5"/>` +
-      `<polyline points="67,49 74,47 76,54" fill="none" stroke="#52525b" stroke-width="1.5"/>` +
-      haloText(76, 76, eq, { size: 10.2, fill: "#3f3f46", baseline: "" })
-    ),
-
-  perp: ({ mode, eq }) => {
-    const steepRed = mode === "perp-to-neg-half";
-    return wrap(
-      `<line x1="${steepRed ? 32 : 16}" y1="${steepRed ? 82 : 28}" x2="${steepRed ? 76 : 104}" y2="${steepRed ? 14 : 68}" stroke="#dc143c" stroke-width="2.5" stroke-linecap="round"/>` +
-      `<line x1="${steepRed ? 16 : 32}" y1="${steepRed ? 28 : 82}" x2="${steepRed ? 104 : 76}" y2="${steepRed ? 68 : 14}" stroke="#52525b" stroke-width="1.6" stroke-dasharray="4,3"/>` +
-      `<polyline points="53,40 59,44 55,50" fill="none" stroke="#111116" stroke-width="1.3"/>` +
-      haloText(82, steepRed ? 32 : 24, eq, { size: 10.5, fill: "#3f3f46" })
-    );
-  },
-
-  "func-table": ({ xs, ys }) =>
-    wrap(
-      `<rect x="14" y="22" width="92" height="52" rx="6" fill="rgba(15,15,18,0.04)" stroke="#3f3f46" stroke-width="1.5"/>` +
-      `<line x1="14" y1="48" x2="106" y2="48" stroke="#3f3f46" stroke-width="1.4"/>` +
-      `<line x1="38" y1="22" x2="38" y2="74" stroke="#3f3f46" stroke-width="1.4"/>` +
-      `<line x1="61" y1="22" x2="61" y2="74" stroke="#d4d4d8" stroke-width="1.2"/>` +
-      `<line x1="84" y1="22" x2="84" y2="74" stroke="#d4d4d8" stroke-width="1.2"/>` +
-      `<text x="26" y="35" font-size="11" font-weight="900" fill="#dc143c" text-anchor="middle" dominant-baseline="central">x</text>` +
-      `<text x="26" y="61" font-size="11" font-weight="900" fill="#dc143c" text-anchor="middle" dominant-baseline="central">y</text>` +
-      [49.5, 72.5, 95]
-        .map(
-          (cx, i) =>
-            `<text x="${cx}" y="35" font-size="11" font-weight="800" fill="#111116" text-anchor="middle" dominant-baseline="central">${xs[i]}</text>` +
-            `<text x="${cx}" y="61" font-size="11" font-weight="800" fill="#111116" text-anchor="middle" dominant-baseline="central">${ys[i]}</text>`
-        )
-        .join("")
-    ),
-
-  "algebraic-coord": ({ p1, p2, shallow }) => {
-    const [ly1, ly2, cy1, cy2, ty1, ty2] = shallow ? [66, 30, 60, 36, 72, 23] : [76, 20, 67, 29, 78, 18];
-    return wrap(
-      `<line x1="22" y1="${ly1}" x2="98" y2="${ly2}" stroke="#dc143c" stroke-width="2.4" stroke-linecap="round"/>` +
-      `<circle cx="34" cy="${cy1}" r="3.4" fill="#111116"/><circle cx="86" cy="${cy2}" r="3.4" fill="#111116"/>` +
-      haloText(38, ty1, p1, { size: 10.5, anchor: "start" }) +
-      haloText(84, ty2, p2, { size: 10.2, anchor: "end" })
-    );
-  },
-
-  "perp-two-point": ({ mode, p1, p2 }) => {
-    const steepRed = mode === "steep-red";
-    const dots = steepRed
-      ? `<circle cx="26" cy="32.5" r="2.8" fill="#52525b"/><circle cx="94" cy="63.5" r="2.8" fill="#52525b"/>` +
-        haloText(28, 21, p1, { size: 9.8, fill: "#3f3f46", baseline: "" }) +
-        haloText(92, 76, p2, { size: 9.8, fill: "#3f3f46", baseline: "" })
-      : `<circle cx="40" cy="70" r="2.8" fill="#52525b"/><circle cx="70" cy="24" r="2.8" fill="#52525b"/>` +
-        haloText(24, 74, p1, { size: 9.8, fill: "#3f3f46", baseline: "" }) +
-        haloText(87, 21, p2, { size: 9.8, fill: "#3f3f46", baseline: "" });
-    return wrap(
-      `<line x1="${steepRed ? 32 : 16}" y1="${steepRed ? 82 : 28}" x2="${steepRed ? 76 : 104}" y2="${steepRed ? 14 : 68}" stroke="#dc143c" stroke-width="2.5" stroke-linecap="round"/>` +
-      `<line x1="${steepRed ? 16 : 32}" y1="${steepRed ? 28 : 82}" x2="${steepRed ? 104 : 76}" y2="${steepRed ? 68 : 14}" stroke="#52525b" stroke-width="1.6" stroke-dasharray="4,3"/>` +
-      `<polyline points="53,40 59,44 55,50" fill="none" stroke="#111116" stroke-width="1.3"/>` +
-      dots
-    );
-  },
-
-  "midpoint-grad": ({ startLabel, m1, m2, shallow }) =>
-    wrap(
-      `<line x1="46" y1="22" x2="98" y2="70" stroke="#52525b" stroke-width="1.4" stroke-dasharray="3,2"/>` +
-      `<line x1="20" y1="${shallow ? 76 : 80}" x2="92" y2="${shallow ? 32 : 24}" stroke="#dc143c" stroke-width="2.4" stroke-linecap="round"/>` +
-      `<circle cx="28" cy="${shallow ? 71 : 74}" r="3.2" fill="#111116"/>` +
-      `<circle cx="72" cy="46" r="3.3" fill="#dc143c"/>` +
-      `<circle cx="46" cy="22" r="2.7" fill="#52525b"/><circle cx="98" cy="70" r="2.7" fill="#52525b"/>` +
-      haloText(32, shallow ? 83 : 84, startLabel, { size: 9.8, anchor: "start", baseline: "" }) +
-      haloText(67, 14, m1, { size: 9.5, fill: "#3f3f46", anchor: "start", baseline: "" }) +
-      haloText(96, 82, m2, { size: 9.5, fill: "#3f3f46", anchor: "end", baseline: "" })
-    ),
-
-  "rect-sym": ({ square, tint }) =>
-    wrap(
-      square
-        ? `<rect x="28" y="16" width="64" height="64" fill="${TINTS[tint]}" stroke="#3f3f46" stroke-width="1.8"/>`
-        : `<rect x="22" y="28" width="76" height="40" fill="${TINTS[tint]}" stroke="#3f3f46" stroke-width="1.8"/>`
-    ),
-
-  "para-sym": ({ trapezium, tint }) =>
-    wrap(
-      poly(trapezium ? "36,26 84,26 100,70 20,70" : "22,70 80,70 98,26 40,26", TINTS[tint], 1.8)
-    ),
-
-  propeller: ({ blades }) => {
-    if (blades === 2) {
-      return wrap(
-        `<path d="M 60 48 C 44 22 68 12 72 34 C 74 42 66 46 60 48 Z M 60 48 C 76 74 52 84 48 62 C 46 54 54 50 60 48 Z" fill="rgba(220,20,60,0.78)" stroke="#3f3f46" stroke-width="1.6"/>` +
-        `<circle cx="60" cy="48" r="3" fill="#111116"/>`
-      );
-    }
-    const blade = `d="M 60 48 C 46 22 68 12 72 34 C 73 42 66 46 60 48 Z" fill="rgba(220,20,60,0.78)" stroke="#3f3f46" stroke-width="1.5"`;
-    return wrap(
-      `<path ${blade}/><path ${blade} transform="rotate(120 60 48)"/><path ${blade} transform="rotate(240 60 48)"/>` +
-      `<circle cx="60" cy="48" r="3" fill="#111116"/>`
-    );
-  },
-
-  "z-poly": ({ tint = "crimsonStrong" }) =>
-    wrap(poly("24,24 68,24 68,48 96,48 96,72 52,72 52,48 24,48", TINTS[tint], 1.8)),
-
-  "hex-sym": ({ shaded }) => {
-    const sectors = [
-      "60,12 91,30 60,48",
-      "91,30 91,66 60,48",
-      "91,66 60,84 60,48",
-      "60,84 29,66 60,48",
-      "29,66 29,30 60,48",
-      "29,30 60,12 60,48",
-    ];
-    return wrap(
-      sectors
-        .map((pts, i) => `<polygon points="${pts}" fill="${shaded.includes(i) ? "rgba(220,20,60,0.8)" : TINTS.neutral}" stroke="#3f3f46" stroke-width="1.4"/>`)
-        .join("")
-    );
-  },
-
-  grid3: ({ shaded }) => {
-    const cells = [];
-    for (let idx = 0; idx < 9; idx++) {
-      const x = 27 + (idx % 3) * 22;
-      const y = 15 + Math.floor(idx / 3) * 22;
-      const fill = shaded.includes(idx) ? "rgba(220,20,60,0.8)" : "rgba(15,15,18,0.05)";
-      cells.push(`<rect x="${x}" y="${y}" width="22" height="22" fill="${fill}" stroke="#3f3f46" stroke-width="1.4"/>`);
-    }
-    return wrap(cells.join(""));
-  },
-
-  "circle-sym": ({ variant }) => {
-    const base = `<circle cx="60" cy="48" r="36" fill="rgba(15,15,18,0.05)" stroke="#3f3f46" stroke-width="1.7"/>`;
-    if (variant === "two-sectors") {
-      return wrap(
-        base +
-        `<path d="M 60 48 L 42 16.8 A 36 36 0 0 1 78 16.8 Z" fill="rgba(220,20,60,0.8)" stroke="#3f3f46" stroke-width="1.5"/>` +
-        `<path d="M 60 48 L 78 79.2 A 36 36 0 0 1 42 79.2 Z" fill="rgba(220,20,60,0.8)" stroke="#3f3f46" stroke-width="1.5"/>`
-      );
-    }
-    if (variant === "yin-yang") {
-      return wrap(
-        base +
-        `<path d="M 60 12 A 18 18 0 0 1 60 48 A 18 18 0 0 0 60 84 A 36 36 0 0 1 60 12 Z" fill="rgba(220,20,60,0.78)" stroke="#3f3f46" stroke-width="1.5"/>` +
-        `<circle cx="60" cy="30" r="4" fill="#ffffff" stroke="#3f3f46" stroke-width="1.3"/>` +
-        `<circle cx="60" cy="66" r="4" fill="#dc143c" stroke="#3f3f46" stroke-width="1.3"/>`
-      );
-    }
-    return wrap(
-      base +
-      `<path d="M 60 48 L 46.2 14.7 A 36 36 0 0 1 73.8 14.7 Z" fill="rgba(220,20,60,0.8)" stroke="#3f3f46" stroke-width="1.4"/>` +
-      `<path d="M 60 48 L 93.3 34.2 A 36 36 0 0 1 93.3 61.8 Z" fill="rgba(220,20,60,0.8)" stroke="#3f3f46" stroke-width="1.4"/>` +
-      `<path d="M 60 48 L 73.8 81.3 A 36 36 0 0 1 46.2 81.3 Z" fill="rgba(220,20,60,0.8)" stroke="#3f3f46" stroke-width="1.4"/>` +
-      `<path d="M 60 48 L 26.7 61.8 A 36 36 0 0 1 26.7 34.2 Z" fill="rgba(220,20,60,0.8)" stroke="#3f3f46" stroke-width="1.4"/>`
-    );
-  },
-
-  "rhombus-sym": ({ kite, tint }) =>
-    wrap(poly(kite ? "60,12 92,38 60,84 28,38" : "60,14 98,48 60,82 22,48", TINTS[tint], 1.8)),
-
-  grid4: ({ shaded }) => {
-    const all = [];
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        all.push(`<rect x="${26 + c * 17}" y="${14 + r * 17}" width="17" height="17"/>`);
+function graphAxes(ox, oy, { grid = true, step = 12, xLbl = 'x', yLbl = 'y' } = {}) {
+  let g = '';
+  if (grid) {
+    g += '<g stroke="#e6e7ee" stroke-width="0.8">';
+    for (let x = ox % step; x <= 114; x += step) {
+      if (Math.abs(x - ox) > 1) {
+        g += `<line x1="${x.toFixed(1)}" y1="6" x2="${x.toFixed(1)}" y2="90"/>`;
       }
     }
-    const red = shaded.map(([x, y]) => `<rect x="${x}" y="${y}" width="17" height="17"/>`).join("");
-    return wrap(
-      `<g stroke="#3f3f46" stroke-width="1.2" fill="rgba(15,15,18,0.05)">${all.join("")}</g>` +
-      `<g fill="rgba(220,20,60,0.82)" stroke="#3f3f46" stroke-width="1.2">${red}</g>`
-    );
-  },
-
-  "crossed-ellipses": ({ angle, tint }) =>
-    wrap(
-      angle === 90
-        ? `<ellipse cx="60" cy="48" rx="42" ry="14" fill="${TINTS[tint]}" stroke="#3f3f46" stroke-width="1.7"/>` +
-          `<ellipse cx="60" cy="48" rx="14" ry="42" fill="${TINTS[tint]}" stroke="#3f3f46" stroke-width="1.7"/>`
-        : `<ellipse cx="60" cy="48" rx="42" ry="15" transform="rotate(-30 60 48)" fill="${TINTS[tint]}" stroke="#3f3f46" stroke-width="1.7"/>` +
-          `<ellipse cx="60" cy="48" rx="42" ry="15" transform="rotate(30 60 48)" fill="${TINTS[tint]}" stroke="#3f3f46" stroke-width="1.7"/>`
-    ),
-
-  "equal-spinner": ({ sectors, red }) => {
-    const step = 360 / sectors;
-    const paths = Array.from({ length: sectors }, (_, i) => {
-      const [x1, y1] = polar(60, 48, 38, i * step);
-      const [x2, y2] = polar(60, 48, 38, (i + 1) * step);
-      const fill = red.includes(i) ? TINTS.crimsonSolid : TINTS.neutral;
-      return `<path d="M 60 48 L ${x1} ${y1} A 38 38 0 0 1 ${x2} ${y2} Z" fill="${fill}" stroke="#3f3f46" stroke-width="1.6"/>`;
-    }).join("");
-    return wrap(`${paths}<circle cx="60" cy="48" r="2.6" fill="#111116"/>`);
-  },
-
-  bag: ({ total, redCount }) => {
-    const layouts = {
-      4: { r: 7.2, pts: [[47, 42], [73, 42], [47, 66], [73, 66]] },
-      5: { r: 6.4, pts: [[45, 40], [75, 40], [60, 53], [45, 67], [75, 67]] },
-      8: { r: 5.6, pts: [[44, 38], [60, 38], [76, 38], [48, 53], [72, 53], [44, 68], [60, 68], [76, 68]] },
-    };
-    const { r, pts } = layouts[total];
-    const balls = pts
-      .map(([cx, cy], i) =>
-        i < redCount
-          ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${TINTS.crimsonSolid}" stroke="#991b1b" stroke-width="1.4"/>`
-          : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#d4d4d8" stroke="#52525b" stroke-width="1.4"/>`
-      )
-      .join("");
-    return wrap(
-      `<path d="M 46 14 L 74 14 L 68 24 L 84 31 C 90 34 91 42 91 54 C 91 73 84 82 60 82 C 36 82 29 73 29 54 C 29 42 30 34 36 31 L 52 24 Z" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.7" stroke-linejoin="round"/>` +
-      `<line x1="48" y1="24" x2="72" y2="24" stroke="#3f3f46" stroke-width="1.5"/>` +
-      balls
-    );
-  },
-
-  "angle-spinner-single": ({ angle }) => {
-    const startDeg = angle === 90 ? 32 : 26;
-    const endDeg = startDeg + angle;
-    const [x1, y1] = polar(60, 48, 39, startDeg);
-    const [x2, y2] = polar(60, 48, 39, endDeg);
-    const [ax1, ay1] = polar(60, 48, 13, startDeg);
-    const [ax2, ay2] = polar(60, 48, 13, endDeg);
-    const [tx, ty] = polar(60, 48, 23.4, startDeg + angle / 2);
-    return wrap(
-      `<path d="M 60 48 L ${x1} ${y1} A 39 39 0 0 1 ${x2} ${y2} Z" fill="${TINTS.crimsonSolid}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M 60 48 L ${x2} ${y2} A 39 39 0 1 1 ${x1} ${y1} Z" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M ${ax1} ${ay1} A 13 13 0 0 1 ${ax2} ${ay2}" fill="none" stroke="#ffffff" stroke-width="1.3"/>` +
-      haloText(tx, ty, `${angle}°`, { size: 11.2, fill: "#b91c1c", strokeW: 3.2 }) +
-      `<circle cx="60" cy="48" r="2.5" fill="#111116"/>`
-    );
-  },
-
-  "midpoint-tri": ({ redCount }) => {
-    const tris = ["40,47 80,47 60,82", "60,12 40,47 80,47", "40,47 20,82 60,82", "80,47 60,82 100,82"];
-    return wrap(
-      tris.map((pts, i) => poly(pts, i < redCount ? TINTS.crimsonSolid : TINTS.neutral, 1.6)).join("")
-    );
-  },
-
-  "angle-spinner-split": ({ angle }) => {
-    const half = angle / 2;
-    const [t1x, t1y] = polar(60, 48, 39, -half);
-    const [t2x, t2y] = polar(60, 48, 39, half);
-    const [b1x, b1y] = polar(60, 48, 39, 180 - half);
-    const [b2x, b2y] = polar(60, 48, 39, 180 + half);
-    const [at1x, at1y] = polar(60, 48, 15, -half);
-    const [at2x, at2y] = polar(60, 48, 15, half);
-    const [ab1x, ab1y] = polar(60, 48, 15, 180 - half);
-    const [ab2x, ab2y] = polar(60, 48, 15, 180 + half);
-    return wrap(
-      `<path d="M 60 48 L ${t1x} ${t1y} A 39 39 0 0 1 ${t2x} ${t2y} Z" fill="${TINTS.crimsonSolid}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M 60 48 L ${t2x} ${t2y} A 39 39 0 0 1 ${b1x} ${b1y} Z" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M 60 48 L ${b1x} ${b1y} A 39 39 0 0 1 ${b2x} ${b2y} Z" fill="${TINTS.crimsonSolid}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M 60 48 L ${b2x} ${b2y} A 39 39 0 0 1 ${t1x} ${t1y} Z" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M ${at1x} ${at1y} A 15 15 0 0 1 ${at2x} ${at2y}" fill="none" stroke="#ffffff" stroke-width="1.3"/>` +
-      `<path d="M ${ab1x} ${ab1y} A 15 15 0 0 1 ${ab2x} ${ab2y}" fill="none" stroke="#ffffff" stroke-width="1.3"/>` +
-      haloText(60, 21.5, `${angle}°`, { size: 10.5, fill: "#b91c1c", strokeW: 3.2 }) +
-      haloText(60, 74.5, `${angle}°`, { size: 10.5, fill: "#b91c1c", strokeW: 3.2 }) +
-      `<circle cx="60" cy="48" r="2.5" fill="#111116"/>`
-    );
-  },
-
-  "venn-basic": ({ vals }) =>
-    wrap(
-      vennShell(
-        `<rect x="8" y="18" width="104" height="68" rx="7" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.5"/>` +
-        `<path d="M 60 27.98 A 27 27 0 0 1 60 74.02 A 27 27 0 0 1 60 27.98 Z" fill="${TINTS.crimsonSolid}"/>`
-      ) +
-      haloText(36, 51, vals[0], { size: 12, strokeW: 3.2 }) +
-      haloText(60, 51, vals[1], { size: 12, fill: "#991b1b", strokeW: 3.2 }) +
-      haloText(84, 51, vals[2], { size: 12, strokeW: 3.2 }) +
-      haloText(102, 77, vals[3], { size: 11, fill: "#3f3f46", strokeW: 3.2 })
-    ),
-
-  "venn-outside": ({ maskId, vals }) =>
-    wrap(
-      `<defs><mask id="${maskId}"><rect x="8" y="18" width="104" height="68" rx="7" fill="#ffffff"/><circle cx="46" cy="51" r="27" fill="#000000"/><circle cx="74" cy="51" r="27" fill="#000000"/></mask></defs>` +
-      vennShell(
-        `<rect x="8" y="18" width="104" height="68" rx="7" fill="${TINTS.crimsonSolid}" stroke="#3f3f46" stroke-width="1.5" mask="url(#${maskId})"/>` +
-        `<rect x="8" y="18" width="104" height="68" rx="7" fill="none" stroke="#3f3f46" stroke-width="1.5"/>`
-      ) +
-      haloText(36, 51, vals[0], { size: 12, strokeW: 3.2 }) +
-      haloText(60, 51, vals[1], { size: 12, strokeW: 3.2 }) +
-      haloText(84, 51, vals[2], { size: 12, strokeW: 3.2 }) +
-      haloText(102, 77, vals[3], { size: 11, fill: "#991b1b", strokeW: 3.2 })
-    ),
-
-  "venn-given-b": ({ given, vals }) =>
-    wrap(
-      vennShell(
-        `<rect x="8" y="18" width="104" height="68" rx="7" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.5"/>` +
-        `<path d="M 60 27.98 A 27 27 0 0 1 60 74.02 A 27 27 0 0 1 60 27.98 Z" fill="${TINTS.crimsonSolid}"/>`,
-        ["A", "B"],
-        [[24, 26, 9.5], [96, 26, 9.5]],
-        haloText(60, 9.5, given, { size: 10.5, weight: 900, strokeW: 3.2 })
-      ) +
-      haloText(36, 51, vals[0], { size: 12, strokeW: 3.2 }) +
-      haloText(60, 51, vals[1], { size: 12, fill: "#991b1b", strokeW: 3.2 }) +
-      haloText(84, 51, vals[2], { size: 12, strokeW: 3.2 }) +
-      haloText(102, 77, vals[3], { size: 11, fill: "#3f3f46", strokeW: 3.2 })
-    ),
-
-  "tree-single": ({ p1, p2Top, p2Bot }) => wrap(treeShell(p1, p2Top, p2Bot, false)),
-
-  "tree-two-paths": ({ p1, p2Top, p2Bot }) => wrap(treeShell(p1, p2Top, p2Bot, true)),
-
-  "spinner-all": ({ redAngle, a1, a2 }) => {
-    const start = 68;
-    const endRed = start + redAngle;
-    const endA1 = endRed + a1;
-    const [r1x, r1y] = polar(60, 48, 39, start);
-    const [r2x, r2y] = polar(60, 48, 39, endRed);
-    const [r3x, r3y] = polar(60, 48, 39, endA1);
-    const [ar1x, ar1y] = polar(60, 48, 13, start);
-    const [ar2x, ar2y] = polar(60, 48, 13, endRed);
-    const [ar3x, ar3y] = polar(60, 48, 13, endA1);
-    const [trX, trY] = polar(60, 48, 23.4, start + redAngle / 2);
-    const [t1X, t1Y] = polar(60, 48, 23.4, endRed + a1 / 2);
-    const [t2X, t2Y] = polar(60, 48, 23.4, endA1 + a2 / 2);
-    return wrap(
-      `<path d="M 60 48 L ${r1x} ${r1y} A 39 39 0 0 1 ${r2x} ${r2y} Z" fill="${TINTS.crimsonSolid}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M 60 48 L ${r2x} ${r2y} A 39 39 0 0 1 ${r3x} ${r3y} Z" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M 60 48 L ${r3x} ${r3y} A 39 39 0 0 1 ${r1x} ${r1y} Z" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<path d="M ${ar1x} ${ar1y} A 13 13 0 0 1 ${ar2x} ${ar2y}" fill="none" stroke="#ffffff" stroke-width="1.3"/>` +
-      `<path d="M ${ar2x} ${ar2y} A 13 13 0 0 1 ${ar3x} ${ar3y}" fill="none" stroke="#3f3f46" stroke-width="1.3"/>` +
-      `<path d="M ${ar3x} ${ar3y} A 13 13 0 0 1 ${ar1x} ${ar1y}" fill="none" stroke="#3f3f46" stroke-width="1.3"/>` +
-      haloText(trX, trY, "?", { size: 11.2, fill: "#b91c1c", strokeW: 3.2 }) +
-      haloText(t1X, t1Y, `${a1}°`, { size: 11.2, strokeW: 3.2 }) +
-      haloText(t2X, t2Y, `${a2}°`, { size: 11.2, strokeW: 3.2 }) +
-      `<circle cx="60" cy="48" r="2.5" fill="#111116"/>`
-    );
-  },
-
-  "geo-prob-tri": ({ base, height }) => {
-    const triPts = base === 8 ? "22,74 108,74 65,32" : height === 2 ? "34,74 96,74 65,48" : "34,74 96,74 65,32";
-    const apexY = height === 2 ? 48 : 32;
-    const labelY = height === 2 ? 61 : 55;
-    return wrap(
-      `<rect x="22" y="16" width="86" height="58" fill="${TINTS.neutral}" stroke="#3f3f46" stroke-width="1.6"/>` +
-      `<polygon points="${triPts}" fill="${TINTS.crimsonSolid}" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/>` +
-      `<line x1="65" y1="${apexY}" x2="65" y2="74" stroke="#111116" stroke-width="1.3" stroke-dasharray="2.5,2"/>` +
-      rightAngle("65,69 70,69 70,74", "#111116", 1.1) +
-      haloText(65, 8.5, "8", { size: 11.2, strokeW: 3.2 }) +
-      haloText(11, 45, "6", { size: 11.2, strokeW: 3.2 }) +
-      haloText(65, labelY, `height = ${height}`, { size: 9.8, fill: "#991b1b", strokeW: 3.2 }) +
-      haloText(65, 85.5, `base = ${base}`, { size: 10.2, fill: "#991b1b", strokeW: 3.2 })
-    );
-  },
-});
-
-// When you need new/updated visuals for VQ005+, add them to ARCHETYPES_V2 without touching V1
-const ARCHETYPES_V2 = Object.freeze({
-  ...ARCHETYPES_V1,
-});
-
-const REGISTRY_BY_VERSION = Object.freeze({
-  1: ARCHETYPES_V1,
-  2: ARCHETYPES_V2,
-});
-
-/**
- * Resolves the SVG string for a tile.
- * - Uses `tile.svg` directly if explicitly provided (one-off override).
- * - Otherwise renders deterministically using the question's pinned `archetypeVersion`.
- */
-export function getTileSvg(tile, archetypeVersion = 1) {
-  if (typeof tile?.svg === "string" && tile.svg.trim().length > 0) {
-    return tile.svg;
+    for (let y = oy % step; y <= 90; y += step) {
+      if (Math.abs(y - oy) > 1) {
+        g += `<line x1="8" y1="${y.toFixed(1)}" x2="114" y2="${y.toFixed(1)}"/>`;
+      }
+    }
+    g += '</g>';
   }
-  const version = tile.archetypeVersion ?? archetypeVersion;
-  const registry = REGISTRY_BY_VERSION[version];
-  if (!registry) {
-    throw new Error(`Unsupported archetypeVersion "${version}" on tile "${tile.id}"`);
+  g += `<g stroke="#94a3b8" stroke-width="1.35" stroke-linecap="round">
+    <line x1="8" y1="${oy}" x2="114" y2="${oy}"/>
+    <polyline points="110,${oy - 2.8} 114,${oy} 110,${oy + 2.8}" fill="none"/>
+    <line x1="${ox}" y1="90" x2="${ox}" y2="6"/>
+    <polyline points="${ox - 2.8},10 ${ox},6 ${ox + 2.8},10" fill="none"/>
+  </g>`;
+  if (xLbl) {
+    g += `<text x="114" y="${oy - 4}" font-size="8.5" font-style="italic" font-weight="700" fill="#64748b" text-anchor="end">${xLbl}</text>`;
   }
-  const renderer = registry[tile.archetype];
-  if (!renderer) {
-    throw new Error(`Unknown archetype "${tile.archetype}" (v${version}) on tile "${tile.id}"`);
+  if (yLbl) {
+    g += `<text x="${ox + 5}" y="12" font-size="8.5" font-style="italic" font-weight="700" fill="#64748b">${yLbl}</text>`;
   }
-  return renderer(tile.params ?? {});
+  return g;
 }
+
+function sectorPath(cx, cy, r, startDeg, endDeg) {
+  const s = degToRad(startDeg);
+  const e = degToRad(endDeg);
+  const x1 = (cx + r * Math.cos(s)).toFixed(2);
+  const y1 = (cy + r * Math.sin(s)).toFixed(2);
+  const x2 = (cx + r * Math.cos(e)).toFixed(2);
+  const y2 = (cy + r * Math.sin(e)).toFixed(2);
+  const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+  return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+}
+
+function arcPath(cx, cy, r, startDeg, endDeg) {
+  const s = degToRad(startDeg);
+  const e = degToRad(endDeg);
+  const x1 = (cx + r * Math.cos(s)).toFixed(2);
+  const y1 = (cy + r * Math.sin(s)).toFixed(2);
+  const x2 = (cx + r * Math.cos(e)).toFixed(2);
+  const y2 = (cy + r * Math.sin(e)).toFixed(2);
+  const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2}`;
+}
+
+const ARCHETYPES = {
+  /* =========================================
+     VQ001: Geometry · Area Archetypes
+     ========================================= */
+  rect({ x, y, w, h, bottomLabel, bottomX = 60, bottomY, leftLabel, leftX, leftY, fontSize = 13 }) {
+    return wrapSvg(`
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${FILL}" stroke="${STROKE}" stroke-width="2.1"/>
+      <text x="${bottomX}" y="${bottomY}" font-size="${fontSize}" text-anchor="middle" ${TXT}>${bottomLabel}</text>
+      <text x="${leftX}" y="${leftY}" font-size="${fontSize}" text-anchor="middle" ${TXT}>${leftLabel}</text>
+    `);
+  },
+
+  'right-tri'({ pts, cornerX, cornerY, bottomLabel, bottomX = 60, bottomY = 90, leftLabel, leftX, leftY }) {
+    return wrapSvg(`
+      <polygon points="${pts}" fill="${FILL}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <polyline points="${cornerX},${cornerY - 9} ${cornerX + 9},${cornerY - 9} ${cornerX + 9},${cornerY}" fill="none" stroke="${STROKE}" stroke-width="1.4"/>
+      <text x="${bottomX}" y="${bottomY}" font-size="13" text-anchor="middle" ${TXT}>${bottomLabel}</text>
+      <text x="${leftX}" y="${leftY}" font-size="13" text-anchor="middle" ${TXT}>${leftLabel}</text>
+    `);
+  },
+
+  'tri-height'({ pts, apexX, apexY, baseY = 74, baseLabel, heightLabel, heightX, heightY }) {
+    return wrapSvg(`
+      <polygon points="${pts}" fill="${FILL}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <line x1="${apexX}" y1="${apexY}" x2="${apexX}" y2="${baseY}" stroke="${CRIMSON}" stroke-width="1.7" stroke-dasharray="3.5 2.5"/>
+      <polyline points="${apexX - 8},${baseY} ${apexX - 8},${baseY - 8} ${apexX},${baseY - 8}" fill="none" stroke="${CRIMSON}" stroke-width="1.3"/>
+      <text x="60" y="90" font-size="13" text-anchor="middle" ${TXT}>${baseLabel}</text>
+      <text x="${heightX}" y="${heightY}" font-size="12.5" text-anchor="end" fill="#be123c" font-family="Inter,sans-serif" font-weight="800">${heightLabel}</text>
+    `);
+  },
+
+  parallelogram({
+    pts,
+    hx,
+    topY,
+    baseY,
+    baseLabel,
+    baseX = 51,
+    baseYPos,
+    heightLabel,
+    heightX,
+    heightY,
+    slantLabel = '',
+    slantX = 23,
+    slantY = 48
+  }) {
+    const fontSize = slantLabel ? 12.5 : 13;
+    const slantHtml = slantLabel
+      ? `<text x="${slantX}" y="${slantY}" font-size="12.5" text-anchor="end" ${TXT}>${slantLabel}</text>`
+      : '';
+    return wrapSvg(`
+      <polygon points="${pts}" fill="${FILL_BLUE}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <line x1="${hx}" y1="${topY}" x2="${hx}" y2="${baseY}" stroke="${CRIMSON}" stroke-width="1.7" stroke-dasharray="3.5 2.5"/>
+      <polyline points="${hx},${baseY - 8} ${hx + 8},${baseY - 8} ${hx + 8},${baseY}" fill="none" stroke="${CRIMSON}" stroke-width="1.3"/>
+      <text x="${baseX}" y="${baseYPos}" font-size="${fontSize}" text-anchor="middle" ${TXT}>${baseLabel}</text>
+      <text x="${heightX}" y="${heightY}" font-size="12.5" fill="#be123c" font-family="Inter,sans-serif" font-weight="800">${heightLabel}</text>
+      ${slantHtml}
+    `);
+  },
+
+  'trapezium-basic'({ pts, hx, topY, baseY = 74, topLabel, topYPos = 21, bottomLabel, heightLabel, heightX, heightY }) {
+    return wrapSvg(`
+      <polygon points="${pts}" fill="${FILL_BLUE}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <line x1="${hx}" y1="${topY}" x2="${hx}" y2="${baseY}" stroke="${CRIMSON}" stroke-width="1.7" stroke-dasharray="3.5 2.5"/>
+      <polyline points="${hx},${baseY - 8} ${hx + 8},${baseY - 8} ${hx + 8},${baseY}" fill="none" stroke="${CRIMSON}" stroke-width="1.3"/>
+      <text x="60" y="${topYPos}" font-size="12.5" text-anchor="middle" ${TXT}>${topLabel}</text>
+      <text x="60" y="90" font-size="12.5" text-anchor="middle" ${TXT}>${bottomLabel}</text>
+      <text x="${heightX}" y="${heightY}" font-size="12.5" fill="#be123c" font-family="Inter,sans-serif" font-weight="800">${heightLabel}</text>
+    `);
+  },
+
+  'l-shape'({ pts, bottomLabel, leftLabel, leftY, topLabel, topY, rightLabel, rightY }) {
+    return wrapSvg(`
+      <polygon points="${pts}" fill="${FILL}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <text x="60" y="92" font-size="12" text-anchor="middle" ${TXT}>${bottomLabel}</text>
+      <text x="19" y="${leftY}" font-size="12" text-anchor="middle" ${TXT}>${leftLabel}</text>
+      <text x="44" y="${topY}" font-size="11.5" text-anchor="middle" ${TXT}>${topLabel}</text>
+      <text x="100" y="${rightY}" font-size="11.5" text-anchor="middle" ${TXT}>${rightLabel}</text>
+    `);
+  },
+
+  'isosceles-pythag'({ pts, tickL, tickR, baseLabel, sideLabel, sideY }) {
+    return wrapSvg(`
+      <polygon points="${pts}" fill="${FILL}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <line x1="${tickL[0]}" y1="${tickL[1]}" x2="${tickL[2]}" y2="${tickL[3]}" stroke="${STROKE}" stroke-width="1.7"/>
+      <line x1="${tickR[0]}" y1="${tickR[1]}" x2="${tickR[2]}" y2="${tickR[3]}" stroke="${STROKE}" stroke-width="1.7"/>
+      <text x="60" y="91" font-size="13" text-anchor="middle" ${TXT}>${baseLabel}</text>
+      <text x="33" y="${sideY}" font-size="13" text-anchor="end" ${TXT}>${sideLabel}</text>
+      <text x="87" y="${sideY}" font-size="13" text-anchor="start" ${TXT}>${sideLabel}</text>
+    `);
+  },
+
+  'trig-tri-acute'({ baseLabel, sideLabel, angleLabel = '30°' }) {
+    return wrapSvg(`
+      <polygon points="16,74 104,74 74,36" fill="${FILL}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M 33 74 A 17 17 0 0 0 30 64" fill="none" stroke="${CRIMSON}" stroke-width="1.7"/>
+      <text x="60" y="90" font-size="13" text-anchor="middle" ${TXT}>${baseLabel}</text>
+      <text x="41" y="50" font-size="13" text-anchor="end" ${TXT}>${sideLabel}</text>
+      <text x="38" y="70" font-size="10" fill="#be123c" font-family="Inter,sans-serif" font-weight="800">${angleLabel}</text>
+    `);
+  },
+
+  'house-compound'({ baseLabel, wallLabel, roofLabel }) {
+    return wrapSvg(`
+      <polygon points="28,76 92,76 92,46 60,18 28,46" fill="${FILL_BLUE}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <line x1="28" y1="46" x2="92" y2="46" stroke="${STROKE}" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+      <line x1="60" y1="18" x2="60" y2="46" stroke="${CRIMSON}" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+      <polyline points="60,39 67,39 67,46" fill="none" stroke="${CRIMSON}" stroke-width="1.2"/>
+      <text x="60" y="91" font-size="12.5" text-anchor="middle" ${TXT}>${baseLabel}</text>
+      <text x="19" y="65" font-size="12.5" text-anchor="middle" ${TXT}>${wallLabel}</text>
+      <text x="67" y="35" font-size="12" fill="#be123c" font-family="Inter,sans-serif" font-weight="800">${roofLabel}</text>
+    `);
+  },
+
+  'trapezium-pythag'({ topLabel, bottomLabel, slantLabel }) {
+    return wrapSvg(`
+      <polygon points="24,22 60,22 96,72 24,72" fill="${FILL}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <polyline points="24,31 33,31 33,22" fill="none" stroke="${STROKE}" stroke-width="1.4"/>
+      <polyline points="24,63 33,63 33,72" fill="none" stroke="${STROKE}" stroke-width="1.4"/>
+      ${parallelArrow(44, 22)}
+      ${parallelArrow(60, 72)}
+      <text x="42" y="15" font-size="12.5" text-anchor="middle" ${TXT}>${topLabel}</text>
+      <text x="60" y="88" font-size="12.5" text-anchor="middle" ${TXT}>${bottomLabel}</text>
+      <text x="86" y="45" font-size="12.5" text-anchor="start" ${TXT}>${slantLabel}</text>
+    `);
+  },
+
+  'compound-t'({ W, t, L, R, H }) {
+    return wrapSvg(`
+      <polygon points="18,22 90,22 90,38 58,38 58,82 34,82 34,38 18,38" fill="rgba(37, 99, 235, 0.14)" stroke="${STROKE}" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="90" y1="22" x2="97" y2="22" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2.2 2"/>
+      <line x1="58" y1="82" x2="97" y2="82" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2.2 2"/>
+      <line x1="100" y1="22" x2="100" y2="82" stroke="${STROKE}" stroke-width="1.4"/>
+      <line x1="97" y1="22" x2="103" y2="22" stroke="${STROKE}" stroke-width="1.4"/>
+      <line x1="97" y1="82" x2="103" y2="82" stroke="${STROKE}" stroke-width="1.4"/>
+      <text x="54" y="15" font-size="12" text-anchor="middle" ${TXT}>${W}</text>
+      <text x="10" y="34" font-size="12" text-anchor="middle" ${TXT}>${t}</text>
+      <text x="25" y="51" font-size="12" text-anchor="middle" ${TXT}>${L}</text>
+      <text x="74" y="51" font-size="12" text-anchor="middle" ${TXT}>${R}</text>
+      <text x="110" y="55" font-size="12" text-anchor="middle" ${TXT}>${H}</text>
+    `);
+  },
+
+  'trig-tri-obtuse'({ leftLabel, rightLabel, angleLabel = '150°' }) {
+    return wrapSvg(`
+      <polygon points="13.4,44.9 54,34 106.2,48.0" fill="${FILL}" stroke="${STROKE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M 62.7 36.3 A 9 9 0 0 1 45.3 36.3" fill="none" stroke="${CRIMSON}" stroke-width="1.7"/>
+      <text x="54" y="64" font-size="10.5" text-anchor="middle" fill="#be123c" font-family="Inter,sans-serif" font-weight="800">${angleLabel}</text>
+      <text x="31" y="31" font-size="12.5" text-anchor="middle" ${TXT}>${leftLabel}</text>
+      <text x="82" y="33" font-size="12.5" text-anchor="middle" ${TXT}>${rightLabel}</text>
+    `);
+  },
+
+  /* =========================================
+     VQ002: Algebra · Coordinate Graphs Archetypes
+     ========================================= */
+  'unit-grid-line'({ ox, oy, step = 13, x1, y1, x2, y2, xTicks = [], yTicks = [] }) {
+    const px = (x) => (ox + x * step).toFixed(1);
+    const py = (y) => (oy - y * step).toFixed(1);
+    let ticks = '';
+    for (const tx of xTicks) {
+      ticks += `<text x="${px(tx)}" y="${(oy + 9.5).toFixed(1)}" font-size="8.2" text-anchor="middle" ${TXT}>${tx < 0 ? '−' + Math.abs(tx) : tx}</text>`;
+    }
+    for (const ty of yTicks) {
+      ticks += `<text x="${(ox - 4).toFixed(1)}" y="${(oy - ty * step + 3).toFixed(1)}" font-size="8.2" text-anchor="end" ${TXT}>${ty < 0 ? '−' + Math.abs(ty) : ty}</text>`;
+    }
+    return wrapSvg(`
+      ${graphAxes(ox, oy, { grid: true, step })}
+      ${ticks}
+      <line x1="${px(x1)}" y1="${py(y1)}" x2="${px(x2)}" y2="${py(y2)}" stroke="${CRIMSON}" stroke-width="2.5" stroke-linecap="round"/>
+    `);
+  },
+
+  'ramp-tri'({ rise, run, uphill = true }) {
+    if (uphill) {
+      return wrapSvg(`
+        <polygon points="22,74 94,74 94,24" fill="${FILL_BLUE}" stroke="${STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+        <polyline points="85,74 85,65 94,65" fill="none" stroke="${STROKE}" stroke-width="1.35"/>
+        <line x1="22" y1="74" x2="94" y2="24" stroke="${CRIMSON}" stroke-width="2.8" stroke-linecap="round"/>
+        <text x="58" y="89" font-size="12.5" text-anchor="middle" ${TXT}>${run}</text>
+        <text x="103" y="53" font-size="12.5" text-anchor="start" ${TXT}>${rise}</text>
+      `);
+    }
+    return wrapSvg(`
+      <polygon points="26,24 26,74 98,74" fill="${FILL_BLUE}" stroke="${STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <polyline points="26,65 35,65 35,74" fill="none" stroke="${STROKE}" stroke-width="1.35"/>
+      <line x1="26" y1="24" x2="98" y2="74" stroke="${CRIMSON}" stroke-width="2.8" stroke-linecap="round"/>
+      <text x="62" y="89" font-size="12.5" text-anchor="middle" ${TXT}>${run}</text>
+      <text x="18" y="53" font-size="12.5" text-anchor="end" ${TXT}>${rise}</text>
+    `);
+  },
+
+  'compound-ramp'({ base, ledge, rise }) {
+    return wrapSvg(`
+      <polygon points="18,76 96,76 96,22 48,76" fill="${FILL_BLUE}" stroke="${STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <line x1="18" y1="76" x2="48" y2="76" stroke="${STROKE}" stroke-width="2.3" stroke-linecap="round"/>
+      <line x1="18" y1="72" x2="18" y2="80" stroke="${STROKE}" stroke-width="1.4"/>
+      <line x1="48" y1="72" x2="48" y2="80" stroke="${STROKE}" stroke-width="1.4"/>
+      <polyline points="87,76 87,67 96,67" fill="none" stroke="${STROKE}" stroke-width="1.35"/>
+      <line x1="48" y1="76" x2="96" y2="22" stroke="${CRIMSON}" stroke-width="2.8" stroke-linecap="round"/>
+      <text x="33" y="68" font-size="11.5" text-anchor="middle" ${TXT}>${ledge}</text>
+      <line x1="18" y1="84" x2="96" y2="84" stroke="#64748b" stroke-width="1.15"/>
+      <line x1="18" y1="81" x2="18" y2="87" stroke="#64748b" stroke-width="1.15"/>
+      <line x1="96" y1="81" x2="96" y2="87" stroke="#64748b" stroke-width="1.15"/>
+      ${haloText(57, 84, String(base), { size: 11.5 })}
+      <text x="104" y="52" font-size="12.5" text-anchor="start" ${TXT}>${rise}</text>
+    `);
+  },
+
+  intercepts({ xInt, yInt }) {
+    const ox = 60;
+    const oy = 48;
+    const sx = 11;
+    const sy = 7.5;
+    const ix = ox + xInt * sx;
+    const iy = oy - yInt * sy;
+    const dx = ix - ox;
+    const dy = oy - iy;
+    const lx1 = (ox - dx * 0.45).toFixed(1);
+    const ly1 = (iy - dy * 0.45).toFixed(1);
+    const lx2 = (ix + dx * 0.45).toFixed(1);
+    const ly2 = (oy + dy * 0.45).toFixed(1);
+    const xLbl = xInt < 0 ? `−${Math.abs(xInt)}` : `${xInt}`;
+    const yLbl = yInt < 0 ? `−${Math.abs(yInt)}` : `${yInt}`;
+    const xLblY = yInt > 0 ? oy + 12 : oy - 7;
+    const yLblX = xInt < 0 ? ox + 10 : ox - 10;
+    return wrapSvg(`
+      ${graphAxes(ox, oy, { grid: false })}
+      <line x1="${lx1}" y1="${ly1}" x2="${lx2}" y2="${ly2}" stroke="${CRIMSON}" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="${ix.toFixed(1)}" cy="${oy}" r="3.1" fill="${CRIMSON}"/>
+      <circle cx="${ox}" cy="${iy.toFixed(1)}" r="3.1" fill="${CRIMSON}"/>
+      ${haloText(ix.toFixed(1), xLblY, xLbl, { size: 10.5 })}
+      ${haloText(yLblX, iy.toFixed(1), yLbl, { size: 10.5 })}
+    `);
+  },
+
+  'xy-table'({ xs, ys }) {
+    const n = xs.length;
+    const x0 = 10;
+    const y0 = 24;
+    const w = 100;
+    const h = 48;
+    const labelW = 22;
+    const colW = (w - labelW) / n;
+    let lines = '';
+    let texts = '';
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + labelW + i * colW;
+      lines += `<line x1="${cx.toFixed(1)}" y1="${y0}" x2="${cx.toFixed(1)}" y2="${y0 + h}" stroke="${STROKE}" stroke-width="1.3"/>`;
+      const mid = (cx + colW / 2).toFixed(1);
+      texts += `<text x="${mid}" y="${y0 + 16}" font-size="11" text-anchor="middle" ${TXT}>${xs[i]}</text>`;
+      texts += `<text x="${mid}" y="${y0 + 40}" font-size="11" text-anchor="middle" ${TXT}>${ys[i]}</text>`;
+    }
+    return wrapSvg(`
+      <rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="7" fill="#ffffff" stroke="${STROKE}" stroke-width="1.9"/>
+      <path d="M ${x0 + 7} ${y0} L ${x0 + labelW} ${y0} L ${x0 + labelW} ${y0 + h} L ${x0 + 7} ${y0 + h} Q ${x0} ${y0 + h} ${x0} ${y0 + h - 7} L ${x0} ${y0 + 7} Q ${x0} ${y0} ${x0 + 7} ${y0} Z" fill="rgba(220, 20, 60, 0.14)"/>
+      <line x1="${x0}" y1="${y0 + 24}" x2="${x0 + w}" y2="${y0 + 24}" stroke="${STROKE}" stroke-width="1.5"/>
+      ${lines}
+      <text x="${x0 + labelW / 2}" y="${y0 + 16}" font-size="11.5" font-style="italic" font-weight="800" fill="#be123c" text-anchor="middle">x</text>
+      <text x="${x0 + labelW / 2}" y="${y0 + 40}" font-size="11.5" font-style="italic" font-weight="800" fill="#be123c" text-anchor="middle">y</text>
+      ${texts}
+    `);
+  },
+
+  'two-pts'({ ox, oy, p1, p2, lbl1, lbl2, off1 = [0, 12], off2 = [0, -10] }) {
+    const dx = p2[0] - p1[0];
+    const dy = p2[1] - p1[1];
+    const x1 = (p1[0] - dx * 0.28).toFixed(1);
+    const y1 = (p1[1] - dy * 0.28).toFixed(1);
+    const x2 = (p2[0] + dx * 0.28).toFixed(1);
+    const y2 = (p2[1] + dy * 0.28).toFixed(1);
+    return wrapSvg(`
+      ${graphAxes(ox, oy, { grid: false })}
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${CRIMSON}" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="${p1[0]}" cy="${p1[1]}" r="3.1" fill="${CRIMSON}"/>
+      <circle cx="${p2[0]}" cy="${p2[1]}" r="3.1" fill="${CRIMSON}"/>
+      ${haloText(p1[0] + off1[0], p1[1] + off1[1], lbl1, { size: 9.4 })}
+      ${haloText(p2[0] + off2[0], p2[1] + off2[1], lbl2, { size: 9.4 })}
+    `);
+  },
+
+  'scaled-axes'({ xTicks, yTicks, startGrid = [0, 0], endGrid = [2, 2], step = 20 }) {
+    const ox = 28;
+    const oy = 76;
+    const sx = (gx) => (ox + gx * step).toFixed(1);
+    const sy = (gy) => (oy - gy * step).toFixed(1);
+    let lbls = '';
+    xTicks.forEach((v, i) => {
+      lbls += `<text x="${sx(i + 1)}" y="89" font-size="9" text-anchor="middle" ${TXT}>${v}</text>`;
+    });
+    yTicks.forEach((v, i) => {
+      lbls += `<text x="23" y="${(oy - (i + 1) * step + 3.2).toFixed(1)}" font-size="9" text-anchor="end" ${TXT}>${v}</text>`;
+    });
+    return wrapSvg(`
+      ${graphAxes(ox, oy, { grid: true, step })}
+      <line x1="${sx(startGrid[0])}" y1="${sy(startGrid[1])}" x2="${sx(endGrid[0])}" y2="${sy(endGrid[1])}" stroke="${CRIMSON}" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="${sx(startGrid[0])}" cy="${sy(startGrid[1])}" r="2.8" fill="${CRIMSON}"/>
+      <circle cx="${sx(endGrid[0])}" cy="${sy(endGrid[1])}" r="3" fill="${CRIMSON}"/>
+      ${lbls}
+    `);
+  },
+
+  'dist-time'({ p1, p2 }) {
+    const ox = 24;
+    const oy = 78;
+    const x1 = 42;
+    const y1 = 62;
+    const x2 = 90;
+    const y2 = 24;
+    return wrapSvg(`
+      ${graphAxes(ox, oy, { grid: false, xLbl: 't', yLbl: 'd' })}
+      <g stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="2.5 2">
+        <line x1="${x1}" y1="${y1}" x2="${x1}" y2="${oy}"/>
+        <line x1="${x1}" y1="${y1}" x2="${ox}" y2="${y1}"/>
+        <line x1="${x2}" y1="${y2}" x2="${x2}" y2="${oy}"/>
+        <line x1="${x2}" y1="${y2}" x2="${ox}" y2="${y2}"/>
+      </g>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${CRIMSON}" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="${x1}" cy="${y1}" r="3" fill="${CRIMSON}"/>
+      <circle cx="${x2}" cy="${y2}" r="3" fill="${CRIMSON}"/>
+      <text x="${x1}" y="90" font-size="9.5" text-anchor="middle" ${TXT}>${p1[0]}</text>
+      <text x="${x2}" y="90" font-size="9.5" text-anchor="middle" ${TXT}>${p2[0]}</text>
+      <text x="19" y="${y1 + 3.5}" font-size="9.5" text-anchor="end" ${TXT}>${p1[1]}</text>
+      <text x="19" y="${y2 + 3.5}" font-size="9.5" text-anchor="end" ${TXT}>${p2[1]}</text>
+    `);
+  },
+
+  'parallel-line'({ xInt, yInt }) {
+    const ox = 58;
+    const oy = 52;
+    const sx = 9.5;
+    const sy = 5.5;
+    const ax = ox + xInt * sx;
+    const ay = oy;
+    const bx = ox;
+    const by = oy - yInt * sy;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len;
+    const uy = dy / len;
+    let nx = -uy;
+    let ny = ux;
+    if (ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const off = 26;
+    const d1x = ax - 12 * ux;
+    const d1y = ay - 12 * uy;
+    const d2x = bx + 12 * ux;
+    const d2y = by + 12 * uy;
+    const r1x = d1x + off * nx;
+    const r1y = d1y + off * ny;
+    const r2x = d2x + off * nx;
+    const r2y = d2y + off * ny;
+
+    const chevrons = (mx, my, color) => {
+      const ang = (Math.atan2(uy, ux) * 180) / Math.PI;
+      return `<g transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${ang.toFixed(1)})" fill="none" stroke="${color}" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="-4.5,-3 -1.5,0 -4.5,3"/>
+        <polyline points="-0.5,-3 2.5,0 -0.5,3"/>
+      </g>`;
+    };
+
+    const dmx = (ax + bx) / 2;
+    const dmy = (ay + by) / 2;
+    const rmx = dmx + off * nx;
+    const rmy = dmy + off * ny;
+    const fmt = (v) => (v < 0 ? `−${Math.abs(v)}` : `${v}`);
+    const xLblY = oy + 12;
+    const yLblX = xInt < 0 ? ox + 10 : ox - 10;
+
+    return wrapSvg(`
+      ${graphAxes(ox, oy, { grid: false })}
+      <line x1="${d1x.toFixed(1)}" y1="${d1y.toFixed(1)}" x2="${d2x.toFixed(1)}" y2="${d2y.toFixed(1)}" stroke="${HELPER}" stroke-width="1.8" stroke-dasharray="4 2.5"/>
+      <line x1="${r1x.toFixed(1)}" y1="${r1y.toFixed(1)}" x2="${r2x.toFixed(1)}" y2="${r2y.toFixed(1)}" stroke="${CRIMSON}" stroke-width="2.5" stroke-linecap="round"/>
+      ${chevrons(dmx, dmy, HELPER)}
+      ${chevrons(rmx, rmy, CRIMSON)}
+      <circle cx="${ax.toFixed(1)}" cy="${ay}" r="2.7" fill="${HELPER}"/>
+      <circle cx="${bx}" cy="${by.toFixed(1)}" r="2.7" fill="${HELPER}"/>
+      ${haloText(ax.toFixed(1), xLblY, fmt(xInt), { size: 9.8, fill: '#334155' })}
+      ${haloText(yLblX, by.toFixed(1), fmt(yInt), { size: 9.8, fill: '#334155' })}
+    `);
+  },
+
+  'circle-tangent'({ px, py, ptLabel }) {
+    const ox = 56;
+    const oy = 48;
+    const R = 25;
+    const len = Math.hypot(px, py);
+    const ux = px / len;
+    const uy = -py / len;
+    const tx = ox + R * ux;
+    const ty = oy + R * uy;
+    const vx = -uy;
+    const vy = ux;
+    const t1x = (tx - 30 * vx).toFixed(1);
+    const t1y = (ty - 30 * vy).toFixed(1);
+    const t2x = (tx + 30 * vx).toFixed(1);
+    const t2y = (ty + 30 * vy).toFixed(1);
+    const b = 5.5;
+    const pA = `${(tx - b * ux).toFixed(1)},${(ty - b * uy).toFixed(1)}`;
+    const pB = `${(tx - b * ux + b * vx).toFixed(1)},${(ty - b * uy + b * vy).toFixed(1)}`;
+    const pC = `${(tx + b * vx).toFixed(1)},${(ty + b * vy).toFixed(1)}`;
+    const lx = (ox + (R + 17) * ux).toFixed(1);
+    const ly = (oy + (R + 14) * uy).toFixed(1);
+
+    return wrapSvg(`
+      ${graphAxes(ox, oy, { grid: false })}
+      <circle cx="${ox}" cy="${oy}" r="${R}" fill="rgba(37, 99, 235, 0.05)" stroke="${STROKE}" stroke-width="1.8"/>
+      <line x1="${ox}" y1="${oy}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${HELPER}" stroke-width="1.5" stroke-dasharray="3.2 2.2"/>
+      <polyline points="${pA} ${pB} ${pC}" fill="none" stroke="${STROKE}" stroke-width="1.25"/>
+      <line x1="${t1x}" y1="${t1y}" x2="${t2x}" y2="${t2y}" stroke="${CRIMSON}" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="3.1" fill="${CRIMSON}"/>
+      ${haloText(lx, ly, ptLabel, { size: 9.4 })}
+    `);
+  },
+
+  'perp-intercepts'({ xInt, yInt }) {
+    const ox = 54;
+    const oy = 56;
+    const s = 10;
+    const ax = ox + xInt * s;
+    const ay = oy;
+    const bx = ox;
+    const by = oy - yInt * s;
+    const mx = (ax + bx) / 2;
+    const my = (ay + by) / 2;
+    const dx = ax - bx;
+    const dy = ay - by;
+    const len = Math.hypot(dx, dy);
+    const ux = dx / len;
+    const uy = dy / len;
+    const vx = -uy;
+    const vy = ux;
+    const d1x = (bx - 12 * ux).toFixed(1);
+    const d1y = (by - 12 * uy).toFixed(1);
+    const d2x = (ax + 12 * ux).toFixed(1);
+    const d2y = (ay + 12 * uy).toFixed(1);
+    const r1x = (mx - 32 * vx).toFixed(1);
+    const r1y = (my - 32 * vy).toFixed(1);
+    const r2x = (mx + 32 * vx).toFixed(1);
+    const r2y = (my + 32 * vy).toFixed(1);
+    const b = 6.5;
+    const pA = `${(mx + b * ux).toFixed(1)},${(my + b * uy).toFixed(1)}`;
+    const pB = `${(mx + b * ux + b * vx).toFixed(1)},${(my + b * uy + b * vy).toFixed(1)}`;
+    const pC = `${(mx + b * vx).toFixed(1)},${(my + b * vy).toFixed(1)}`;
+    const fmt = (v) => (v < 0 ? `−${Math.abs(v)}` : `${v}`);
+    return wrapSvg(`
+      ${graphAxes(ox, oy, { grid: false })}
+      <line x1="${d1x}" y1="${d1y}" x2="${d2x}" y2="${d2y}" stroke="${HELPER}" stroke-width="1.8" stroke-dasharray="4 2.5"/>
+      <polyline points="${pA} ${pB} ${pC}" fill="none" stroke="${STROKE}" stroke-width="1.3"/>
+      <line x1="${r1x}" y1="${r1y}" x2="${r2x}" y2="${r2y}" stroke="${CRIMSON}" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="${ax.toFixed(1)}" cy="${ay}" r="2.6" fill="${HELPER}"/>
+      <circle cx="${bx}" cy="${by.toFixed(1)}" r="2.6" fill="${HELPER}"/>
+      ${haloText(ax.toFixed(1), oy + 11.5, fmt(xInt), { size: 9.8, fill: '#334155' })}
+      ${haloText(xInt > 0 ? ox - 10 : ox + 10, by.toFixed(1), fmt(yInt), { size: 9.8, fill: '#334155' })}
+    `);
+  },
+
+  /* =========================================
+     VQ003: Geometry · Rotational Symmetry Archetypes
+     ========================================= */
+  'sym-polygon'({ shape = 'polygon', pts, x, y, w, h, rx, ry, strokeWidth = 2.2 }) {
+    if (shape === 'rect') {
+      return wrapSvg(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${FILL_NEUTRAL}" stroke="${STROKE}" stroke-width="${strokeWidth}"/>`);
+    }
+    if (shape === 'ellipse') {
+      return wrapSvg(`<ellipse cx="60" cy="48" rx="${rx}" ry="${ry}" fill="${FILL_NEUTRAL}" stroke="${STROKE}" stroke-width="${strokeWidth}"/>`);
+    }
+    return wrapSvg(`<polygon points="${pts}" fill="${FILL_NEUTRAL}" stroke="${STROKE}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`);
+  },
+
+  'domino-pips'({ pips }) {
+    const circles = pips
+      .map(([cx, cy, r = 5.2]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${CRIMSON}"/>`)
+      .join('');
+    return wrapSvg(`
+      <rect x="20" y="24" width="80" height="48" rx="9" fill="#ffffff" stroke="${STROKE}" stroke-width="2.1"/>
+      ${circles}
+    `);
+  },
+
+  'card-pips'({ pips }) {
+    const circles = pips
+      .map(([cx, cy, r = 4.6]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${CRIMSON}"/>`)
+      .join('');
+    return wrapSvg(`
+      <rect x="18" y="18" width="84" height="60" rx="9" fill="#ffffff" stroke="${STROKE}" stroke-width="2.1"/>
+      ${circles}
+    `);
+  },
+
+  'hex-highlight-sides'({ sides }) {
+    const lines = sides
+      .map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${CRIMSON}" stroke-width="5" stroke-linecap="round"/>`)
+      .join('');
+    return wrapSvg(`
+      <polygon points="94,48 77,77.4 43,77.4 26,48 43,18.6 77,18.6" fill="${FILL_NEUTRAL}" stroke="${STROKE}" stroke-width="1.8" stroke-linejoin="round"/>
+      ${lines}
+    `);
+  },
+
+  'grid-nxn'({ n, shaded, color = 'crimson' }) {
+    const fillCol = color === 'red' ? RED_FILL : FILL_STRONG;
+    const size = 66;
+    const cell = size / n;
+    const x0 = 27;
+    const y0 = 15;
+    const set = new Set(shaded.map(([r, c]) => `${r},${c}`));
+    let out = `<rect x="${x0}" y="${y0}" width="${size}" height="${size}" fill="#ffffff" stroke="${STROKE}" stroke-width="2"/>`;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (set.has(`${r},${c}`)) {
+          out += `<rect x="${(x0 + c * cell).toFixed(2)}" y="${(y0 + r * cell).toFixed(2)}" width="${cell.toFixed(2)}" height="${cell.toFixed(2)}" fill="${fillCol}"/>`;
+        }
+      }
+    }
+    for (let i = 1; i < n; i++) {
+      const p = i * cell;
+      out += `<line x1="${(x0 + p).toFixed(2)}" y1="${y0}" x2="${(x0 + p).toFixed(2)}" y2="${y0 + size}" stroke="${STROKE}" stroke-width="1.25"/>`;
+      out += `<line x1="${x0}" y1="${(y0 + p).toFixed(2)}" x2="${x0 + size}" y2="${(y0 + p).toFixed(2)}" stroke="${STROKE}" stroke-width="1.25"/>`;
+    }
+    out += `<rect x="${x0}" y="${y0}" width="${size}" height="${size}" fill="none" stroke="${STROKE}" stroke-width="2"/>`;
+    return wrapSvg(out);
+  },
+
+  'interlock-l'() {
+    return wrapSvg(`
+      <path d="M 24,20 H 78 V 34 H 38 V 62 H 24 Z" fill="${FILL_STRONG}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
+      <path d="M 96,76 H 42 V 62 H 82 V 34 H 96 Z" fill="${FILL_STRONG}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
+    `);
+  },
+
+  'hex-tri12'({ shaded }) {
+    const cx = 60;
+    const cy = 48;
+    const R = 36;
+    const set = new Set(shaded);
+    let out = '';
+    for (let i = 0; i < 6; i++) {
+      const a0 = degToRad(-90 + i * 60);
+      const a1 = degToRad(-90 + (i + 1) * 60);
+      const v0 = [cx + R * Math.cos(a0), cy + R * Math.sin(a0)];
+      const v1 = [cx + R * Math.cos(a1), cy + R * Math.sin(a1)];
+      const mid = [(v0[0] + v1[0]) / 2, (v0[1] + v1[1]) / 2];
+      const tA = `${cx},${cy} ${v0[0].toFixed(1)},${v0[1].toFixed(1)} ${mid[0].toFixed(1)},${mid[1].toFixed(1)}`;
+      const tB = `${cx},${cy} ${mid[0].toFixed(1)},${mid[1].toFixed(1)} ${v1[0].toFixed(1)},${v1[1].toFixed(1)}`;
+      out += `<polygon points="${tA}" fill="${set.has(2 * i) ? FILL_STRONG : '#ffffff'}" stroke="${STROKE}" stroke-width="1.4" stroke-linejoin="round"/>`;
+      out += `<polygon points="${tB}" fill="${set.has(2 * i + 1) ? FILL_STRONG : '#ffffff'}" stroke="${STROKE}" stroke-width="1.4" stroke-linejoin="round"/>`;
+    }
+    return wrapSvg(out);
+  },
+
+  'hex-mosaic7'({ shaded }) {
+    const cx = 60;
+    const cy = 48;
+    const R = 14.5;
+    const dist = R * Math.sqrt(3);
+    const set = new Set(shaded);
+
+    const hexPts = (hx, hy) => {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = degToRad(i * 60);
+        pts.push(`${(hx + R * Math.cos(a)).toFixed(1)},${(hy + R * Math.sin(a)).toFixed(1)}`);
+      }
+      return pts.join(' ');
+    };
+
+    let out = `<polygon points="${hexPts(cx, cy)}" fill="#ffffff" stroke="${STROKE}" stroke-width="1.65" stroke-linejoin="round"/>`;
+    for (let i = 0; i < 6; i++) {
+      const a = degToRad(-90 + i * 60);
+      const hx = cx + dist * Math.cos(a);
+      const hy = cy + dist * Math.sin(a);
+      out += `<polygon points="${hexPts(hx, hy)}" fill="${set.has(i) ? FILL_STRONG : '#ffffff'}" stroke="${STROKE}" stroke-width="1.65" stroke-linejoin="round"/>`;
+    }
+    return wrapSvg(out);
+  },
+
+  'chiral-clasp3'() {
+    const arm = `<path d="M 60,48 L 60,18 L 78,18 L 78,28 L 68,28 L 68,48 Z" fill="${FILL_NEUTRAL}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>`;
+    return wrapSvg(`
+      <g>${arm}</g>
+      <g transform="rotate(120 60 48)">${arm}</g>
+      <g transform="rotate(240 60 48)">${arm}</g>
+      <circle cx="60" cy="48" r="6" fill="${FILL_NEUTRAL}" stroke="${STROKE}" stroke-width="1.9"/>
+    `);
+  },
+
+  /* =========================================
+     VQ004: Probability · Diagrams Archetypes
+     ========================================= */
+  'equal-spinner'({ total, red }) {
+    const cx = 60;
+    const cy = 48;
+    const r = 38;
+    const step = 360 / total;
+    const redSet = new Set(red);
+    let paths = '';
+    for (let i = 0; i < total; i++) {
+      const a0 = -90 + i * step;
+      const a1 = a0 + step;
+      const fill = redSet.has(i) ? RED_FILL : GREY_FILL;
+      paths += `<path d="${sectorPath(cx, cy, r, a0, a1)}" fill="${fill}" stroke="${PROB_STROKE}" stroke-width="${total >= 12 ? 1.3 : 1.6}"/>`;
+    }
+    return wrapSvg(`${paths}<circle cx="${cx}" cy="${cy}" r="2.6" fill="#111116"/>`);
+  },
+
+  'angle-spinner'({ sectors }) {
+    const cx = 60;
+    const cy = 48;
+    const r = 39;
+    let cur = sectors[0]?.startDeg ?? -90;
+    let slices = '';
+    let arcs = '';
+    let labels = '';
+
+    for (const sec of sectors) {
+      const next = cur + sec.deg;
+      const mid = (cur + next) / 2;
+      const fill = sec.isRed ? RED_FILL : GREY_FILL;
+      slices += `<path d="${sectorPath(cx, cy, r, cur, next)}" fill="${fill}" stroke="${PROB_STROKE}" stroke-width="1.6"/>`;
+
+      if (sec.label) {
+        const arcR = sec.deg <= 55 ? 15 : 13;
+        arcs += `<path d="${arcPath(cx, cy, arcR, cur + 3, next - 3)}" fill="none" stroke="${sec.isRed ? '#ffffff' : '#3f3f46'}" stroke-width="1.3"/>`;
+        const lblR = sec.deg <= 55 ? 26.5 : 23.5;
+        const lx = (cx + lblR * Math.cos(degToRad(mid))).toFixed(1);
+        const ly = (cy + lblR * Math.sin(degToRad(mid))).toFixed(1);
+        labels += haloText(lx, ly, sec.label, {
+          size: sec.deg <= 55 ? 10.5 : 11.2,
+          fill: sec.isRed ? '#b91c1c' : '#111116'
+        });
+      }
+      cur = next;
+    }
+
+    return wrapSvg(`${slices}${arcs}${labels}<circle cx="${cx}" cy="${cy}" r="2.5" fill="#111116"/>`);
+  },
+
+  'counter-bag'({ redCount, greyCount }) {
+    const total = redCount + greyCount;
+    const coords = {
+      4: [[47, 42], [73, 42], [47, 66], [73, 66]],
+      5: [[45, 40], [75, 40], [60, 53], [45, 67], [75, 67]],
+      8: [[44, 38], [60, 38], [76, 38], [48, 53], [72, 53], [44, 68], [60, 68], [76, 68]],
+      9: [[44, 38], [60, 38], [76, 38], [44, 53], [60, 53], [76, 53], [44, 68], [60, 68], [76, 68]]
+    }[total] || [];
+
+    const r = total >= 8 ? 5.6 : 7.2;
+    let dots = '';
+    coords.forEach(([x, y], idx) => {
+      const isRed = idx < redCount;
+      dots += `<circle cx="${x}" cy="${y}" r="${r}" fill="${isRed ? RED_FILL : '#d4d4d8'}" stroke="${isRed ? '#991b1b' : '#52525b'}" stroke-width="1.4"/>`;
+    });
+
+    return wrapSvg(`
+      <path d="M 46 14 L 74 14 L 68 24 L 84 31 C 90 34 91 42 91 54 C 91 73 84 82 60 82 C 36 82 29 73 29 54 C 29 42 30 34 36 31 L 52 24 Z"
+            fill="${GREY_FILL}" stroke="${PROB_STROKE}" stroke-width="1.7" stroke-linejoin="round"/>
+      <line x1="48" y1="24" x2="72" y2="24" stroke="${PROB_STROKE}" stroke-width="1.5"/>
+      ${dots}
+    `);
+  },
+
+  'midpoint-tri'({ redCount }) {
+    const tris = [
+      { pts: '40,47 80,47 60,82', isRed: redCount >= 1 },
+      { pts: '60,12 40,47 80,47', isRed: redCount >= 2 },
+      { pts: '40,47 20,82 60,82', isRed: redCount >= 3 },
+      { pts: '80,47 60,82 100,82', isRed: false }
+    ];
+    const polyHtml = tris
+      .map((t) => `<polygon points="${t.pts}" fill="${t.isRed ? RED_FILL : GREY_FILL}" stroke="${PROB_STROKE}" stroke-width="1.6" stroke-linejoin="round"/>`)
+      .join('');
+    return wrapSvg(polyHtml);
+  },
+
+  'venn-diagram'({ aOnly, inter, bOnly, outside, redZone, header = '' }) {
+    const lensPath = 'M 60 27.98 A 27 27 0 0 1 60 74.02 A 27 27 0 0 1 60 27.98 Z';
+    const aOnlyPath = 'M 60 27.98 A 27 27 0 1 0 60 74.02 A 27 27 0 0 1 60 27.98 Z';
+    const bOnlyPath = 'M 60 27.98 A 27 27 0 1 1 60 74.02 A 27 27 0 0 0 60 27.98 Z';
+
+    let redLayer = '';
+    if (redZone === 'inter') {
+      redLayer = `<path d="${lensPath}" fill="${RED_FILL}"/>`;
+    } else if (redZone === 'aOnly') {
+      redLayer = `<path d="${aOnlyPath}" fill="${RED_FILL}"/>`;
+    } else if (redZone === 'bOnly') {
+      redLayer = `<path d="${bOnlyPath}" fill="${RED_FILL}"/>`;
+    } else if (redZone === 'outside') {
+      const maskId = `venn-out-mask-${++maskSeq}`;
+      redLayer = `
+        <defs>
+          <mask id="${maskId}">
+            <rect x="8" y="18" width="104" height="68" rx="7" fill="#ffffff"/>
+            <circle cx="46" cy="51" r="27" fill="#000000"/>
+            <circle cx="74" cy="51" r="27" fill="#000000"/>
+          </mask>
+        </defs>
+        <rect x="8" y="18" width="104" height="68" rx="7" fill="${RED_FILL}" mask="url(#${maskId})"/>
+      `;
+    }
+
+    const headerHtml = header
+      ? haloText(60, 9.5, header, { size: 10.5, weight: 900, fill: '#111116' })
+      : `${haloText(35, 11, 'A', { size: 10.5, fill: '#3f3f46' })}${haloText(85, 11, 'B', { size: 10.5, fill: '#3f3f46' })}`;
+
+    const subLabels = header
+      ? `${haloText(24, 26, 'A', { size: 9.5, fill: '#52525b' })}${haloText(96, 26, 'B', { size: 9.5, fill: '#52525b' })}`
+      : '';
+
+    return wrapSvg(`
+      <rect x="8" y="18" width="104" height="68" rx="7" fill="${GREY_FILL}" stroke="${PROB_STROKE}" stroke-width="1.5"/>
+      ${redLayer}
+      <circle cx="46" cy="51" r="27" fill="none" stroke="${PROB_STROKE}" stroke-width="1.6"/>
+      <circle cx="74" cy="51" r="27" fill="none" stroke="${PROB_STROKE}" stroke-width="1.6"/>
+      ${headerHtml}
+      ${subLabels}
+      ${haloText(36, 51, aOnly, { size: 12, fill: redZone === 'aOnly' ? '#991b1b' : '#111116' })}
+      ${haloText(60, 51, inter, { size: 12, fill: redZone === 'inter' ? '#991b1b' : '#111116' })}
+      ${haloText(84, 51, bOnly, { size: 12, fill: redZone === 'bOnly' ? '#991b1b' : '#111116' })}
+      ${haloText(102, 77, outside, { size: 11, fill: redZone === 'outside' ? '#991b1b' : '#3f3f46' })}
+    `);
+  },
+
+  'prob-tree'({ top1, bot1, tt, tb, bt, bb, redPaths }) {
+    const active = new Set(redPaths);
+    const top1Red = active.has('tt') || active.has('tb');
+    const bot1Red = active.has('bt') || active.has('bb');
+
+    const branch = (x1, y1, x2, y2, isRed) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isRed ? CRIMSON : PROB_STROKE}" stroke-width="${isRed ? 2.6 : 1.5}" stroke-linecap="round"/>`;
+
+    const dot = (x, y, isRed) =>
+      `<circle cx="${x}" cy="${y}" r="3.4" fill="${isRed ? CRIMSON : '#ffffff'}" stroke="${isRed ? '#991b1b' : PROB_STROKE}" stroke-width="1.5"/>`;
+
+    return wrapSvg(`
+      ${branch(12, 48, 54, 25, top1Red)}
+      ${branch(12, 48, 54, 71, bot1Red)}
+      ${branch(54, 25, 106, 13, active.has('tt'))}
+      ${branch(54, 25, 106, 37, active.has('tb'))}
+      ${branch(54, 71, 106, 59, active.has('bt'))}
+      ${branch(54, 71, 106, 83, active.has('bb'))}
+
+      <circle cx="12" cy="48" r="2.8" fill="${PROB_STROKE}"/>
+      <circle cx="54" cy="25" r="2.5" fill="${top1Red ? CRIMSON : PROB_STROKE}"/>
+      <circle cx="54" cy="71" r="2.5" fill="${bot1Red ? CRIMSON : PROB_STROKE}"/>
+
+      ${dot(106, 13, active.has('tt'))}
+      ${dot(106, 37, active.has('tb'))}
+      ${dot(106, 59, active.has('bt'))}
+      ${dot(106, 83, active.has('bb'))}
+
+      ${haloText(31, 30, top1, { size: 10.2, fill: top1Red ? '#b91c1c' : '#111116' })}
+      ${haloText(31, 67, bot1, { size: 10.2, fill: bot1Red ? '#b91c1c' : '#111116' })}
+
+      ${haloText(81, 13, tt, { size: 10.2, fill: active.has('tt') ? '#b91c1c' : '#111116' })}
+      ${haloText(81, 36, tb, { size: 10.2, fill: active.has('tb') ? '#b91c1c' : '#111116' })}
+      ${haloText(81, 60, bt, { size: 10.2, fill: active.has('bt') ? '#b91c1c' : '#111116' })}
+      ${haloText(81, 83, bb, { size: 10.2, fill: active.has('bb') ? '#b91c1c' : '#111116' })}
+    `);
+  },
+
+  'geo-prob-tri'({ rectW, rectH, triBase, triHeight }) {
+    const rx = 18;
+    const ry = 20;
+    const rw = 64;
+    const rh = 46;
+    const cx = rx + rw / 2;
+    const by = ry + rh;
+    const triW = (triBase / rectW) * rw;
+    const triH = (triHeight / rectH) * rh;
+    const bx1 = (cx - triW / 2).toFixed(1);
+    const bx2 = (cx + triW / 2).toFixed(1);
+    const ay = +(by - triH).toFixed(1);
+    const midY = ((ay + by) / 2).toFixed(1);
+
+    return wrapSvg(`
+      <rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="${GREY_FILL}" stroke="${PROB_STROKE}" stroke-width="1.6"/>
+      <polygon points="${bx1},${by} ${bx2},${by} ${cx},${ay}" fill="${RED_FILL}" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/>
+      <line x1="${cx}" y1="${ay}" x2="${cx}" y2="${by}" stroke="#111116" stroke-width="1.15" stroke-dasharray="2.4 2"/>
+      <polyline points="${cx},${by - 4} ${cx + 4},${by - 4} ${cx + 4},${by}" fill="none" stroke="#111116" stroke-width="1"/>
+      <line x1="${cx}" y1="${ay}" x2="88" y2="${ay}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2.2 2"/>
+      <line x1="${rx + rw}" y1="${by}" x2="88" y2="${by}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2.2 2"/>
+      <line x1="87" y1="${ay}" x2="87" y2="${by}" stroke="#991b1b" stroke-width="1.35"/>
+      <line x1="84.5" y1="${ay}" x2="89.5" y2="${ay}" stroke="#991b1b" stroke-width="1.35"/>
+      <line x1="84.5" y1="${by}" x2="89.5" y2="${by}" stroke="#991b1b" stroke-width="1.35"/>
+      ${haloText(50, 11, rectW, { size: 11, fill: '#111116' })}
+      ${haloText(9.5, 43, rectH, { size: 11, fill: '#111116' })}
+      ${haloText(91.5, midY, `h = ${triHeight}`, { size: 10.5, fill: '#991b1b', anchor: 'start' })}
+      ${haloText(50, 81, `base = ${triBase}`, { size: 9.8, fill: '#991b1b' })}
+    `);
+  }
+};
+
+export function renderTileSvg(tile) {
+  if (!tile) return '';
+  if (tile.svg) return tile.svg;
+  const renderer = ARCHETYPES[tile.archetype];
+  if (!renderer) {
+    return wrapSvg('');
+  }
+  return renderer(tile.params || {});
+}
+
+export const renderVisualTileSvg = renderTileSvg;
