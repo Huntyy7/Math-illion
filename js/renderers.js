@@ -20,12 +20,12 @@ const QUESTION_TYPE_LABELS = {
 };
 
 const VISUAL_DEAL_QUOTA = {
-  common: 2,
-  uncommon: 1,
-  rare: 1,
+  common: 1,
+  uncommon: 2,
+  rare: 2,
   epic: 1,
   mathillion: 1,
-  miss: 6
+  miss: 5
 };
 
 const ESCALATOR_RUNGS = [
@@ -762,7 +762,7 @@ function renderGridHunt(tiles) {
 }
 
 /* =========================================
-   3b. Visual Grid Hunt: SVG Tile Generators & Dealer (4x3 = 12 Tiles)
+   3b. Visual Grid Hunt: SVG Tile Generators & Dealer (3x4 = 12 Tiles)
    ========================================= */
 function roundCoord(n) {
   return Number(n.toFixed(2));
@@ -1255,7 +1255,10 @@ function renderVisualTileSvg(tile = {}) {
     return tile.html.trim();
   }
   if (typeof tile.archetype === 'string' && tile.archetype.trim().length > 0) {
-    return getTileSvg(tile, tile.archetypeVersion ?? 0).trim();
+    const generated = getTileSvg(tile, tile.archetypeVersion ?? 0);
+    if (typeof generated === 'string' && generated.trim()) {
+      return generated.trim();
+    }
   }
 
   const spec = tile.visual || tile.params || tile;
@@ -1288,6 +1291,52 @@ function renderVisualTileSvg(tile = {}) {
 
 export function renderVisualTileSummary(tile = {}) {
   return renderVisualTileSvg(tile).trim();
+}
+
+function getTileStratum(tile) {
+  return (
+    tile?.missGroup ||
+    tile?.stratum ||
+    tile?.missType ||
+    tile?.group ||
+    tile?.category ||
+    tile?.family ||
+    tile?.archetype ||
+    ''
+  );
+}
+
+function pickStratified(tiles, count) {
+  if (!Array.isArray(tiles) || count <= 0) return [];
+  if (tiles.length <= count) return shuffle(tiles);
+
+  const buckets = new Map();
+  let ungroupedIdx = 0;
+
+  for (const tile of shuffle(tiles)) {
+    const rawKey = String(getTileStratum(tile)).trim();
+    const key = rawKey || `__ungrouped_${ungroupedIdx++}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(tile);
+  }
+
+  const picked = [];
+  const bucketLists = shuffle([...buckets.values()]);
+
+  // Round-robin across strata so distinct archetypes / miss groups are spread evenly
+  let progressed = true;
+  while (picked.length < count && progressed) {
+    progressed = false;
+    for (const bucket of bucketLists) {
+      if (picked.length >= count) break;
+      if (bucket.length > 0) {
+        picked.push(bucket.pop());
+        progressed = true;
+      }
+    }
+  }
+
+  return picked;
 }
 
 export function dealVisualGrid(question, gridSize = 12) {
@@ -1331,7 +1380,7 @@ export function dealVisualGrid(question, gridSize = 12) {
     const used = new Set();
 
     for (const [rarity, count] of Object.entries(quota)) {
-      const chosen = shuffle(byRarity[rarity]).slice(0, count);
+      const chosen = pickStratified(byRarity[rarity], count);
       for (const tile of chosen) {
         picked.push(tile);
         used.add(tile);
@@ -1339,8 +1388,11 @@ export function dealVisualGrid(question, gridSize = 12) {
     }
 
     if (picked.length < targetSize) {
-      const remaining = shuffle(versionedTiles.filter((t) => !used.has(t)));
-      picked.push(...remaining.slice(0, targetSize - picked.length));
+      const remaining = pickStratified(
+        versionedTiles.filter((t) => !used.has(t)),
+        targetSize - picked.length
+      );
+      picked.push(...remaining);
     }
 
     return shuffle(picked.slice(0, targetSize));
@@ -1352,20 +1404,21 @@ export function dealVisualGrid(question, gridSize = 12) {
     const leftovers = [];
 
     for (const tierKey of [...REVIEW_TIERS, 'miss']) {
-      const entries = Array.isArray(pool[tierKey]) ? shuffle(pool[tierKey]) : [];
+      const entries = Array.isArray(pool[tierKey]) ? pool[tierKey] : [];
       const normalized = entries.map((item, idx) =>
         typeof item === 'object' && item !== null
           ? hydrateTile({ rarity: tierKey, ...item })
           : hydrateTile({ id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey })
       );
       const take = Math.min(quota[tierKey] ?? 0, normalized.length);
-      picked.push(...normalized.slice(0, take));
-      leftovers.push(...normalized.slice(take));
+      const chosen = pickStratified(normalized, take);
+      const chosenSet = new Set(chosen);
+      picked.push(...chosen);
+      leftovers.push(...normalized.filter((t) => !chosenSet.has(t)));
     }
 
-    const shuffledLeftovers = shuffle(leftovers);
-    while (picked.length < targetSize && shuffledLeftovers.length > 0) {
-      picked.push(shuffledLeftovers.pop());
+    if (picked.length < targetSize && leftovers.length > 0) {
+      picked.push(...pickStratified(leftovers, targetSize - picked.length));
     }
 
     return shuffle(picked.slice(0, targetSize));
