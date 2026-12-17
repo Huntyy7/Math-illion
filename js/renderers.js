@@ -13,6 +13,7 @@ const QUESTION_TYPE_LABELS = {
   category_recall: 'Category Recall',
   number_gen: 'Number Gen',
   letter_constraint: 'Letter Constraint',
+  counterexample: 'Counterexample',
   grid_hunt: 'Grid Hunt',
   visual_grid_hunt: 'Visual Grid Hunt',
   venn: 'Venn Diagram',
@@ -429,7 +430,9 @@ export function formatMathHtml(text) {
 }
 
 function formatPlainMathTokens(escaped) {
-  let out = escaped.replace(/&lt;br\s*\/?&gt;|\n/gi, '<br>');
+  let out = escaped
+    .replace(/&lt;br\s*\/?&gt;|\n/gi, '<br>')
+    .replace(/&lt;(\/?em)&gt;/gi, '<$1>');
 
   out = out.replace(
     /(<[^>]+>)|\b(\d+)\/(\d+)\b/g,
