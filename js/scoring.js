@@ -2,7 +2,7 @@
  * Math-illion Scoring, Spell-Check, Equation & Expression Evaluator, Per-Day Stats & Discovery Tracker
  */
 
-const STATS_KEY = 'mathillion_stats_v2';
+const STATS_KEY = 'mathillion_stats_v3';
 const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 /* =========================================
