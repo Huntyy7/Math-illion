@@ -151,6 +151,21 @@ function isPrime(n) {
   return true;
 }
 
+function digitSum(n) {
+  return String(n)
+    .split('')
+    .reduce((sum, ch) => sum + Number(ch), 0);
+}
+
+function reverseNumber(n) {
+  return Number(String(n).split('').reverse().join(''));
+}
+
+function isPalindrome(n) {
+  const s = String(n);
+  return s === s.split('').reverse().join('');
+}
+
 const NO_E_THOUSANDS = new Set([0, 2, 4, 6]);
 const NO_E_REMAINDERS = new Set([
   0, 2, 4, 6,
@@ -198,6 +213,26 @@ function checkEpicRule(ruleName, normValue) {
       const named = normValue.match(/^regular ([a-z]+)$/);
       return Boolean(named && NAMED_EVEN_POLYGONS_GTE_14.has(named[1]));
     }
+
+    case 'composite_ends_3_lt_1000':
+      return Number.isInteger(num) && num > 1 && num < 1000 && num % 10 === 3 && !isPrime(num);
+
+    case 'mult9_digitsum_gt_9_lt_1000':
+      return Number.isInteger(num) && num >= 1 && num < 1000 && num % 9 === 0 && digitSum(num) > 9;
+
+    case 'square_lt_1000':
+      return Number.isInteger(num) && num >= 1 && num < 1000 && Number.isInteger(Math.sqrt(num));
+
+    case 'prime_reverse_composite_lt_1000': {
+      if (!Number.isInteger(num) || num < 2 || num >= 1000 || !isPrime(num)) {
+        return false;
+      }
+      const rev = reverseNumber(num);
+      return rev > 1 && !isPrime(rev);
+    }
+
+    case 'mult11_not_palindrome_lt_1000':
+      return Number.isInteger(num) && num >= 1 && num < 1000 && num % 11 === 0 && !isPalindrome(num);
 
     default:
       return false;
