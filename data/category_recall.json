@@ -329,13 +329,13 @@
       "common": ["Probability", "Likely", "Unlikely", "Certain", "Impossible"],
       "uncommon": [
         "Mean", "Median", "Mode", "Range", "Average", "Chance", "Random",
-        "Bar chart", "Pie chart", "Tally chart", "Pictogram"
+        "Bar chart", "Pie chart", "Tally chart", "Pictogram", "Counter", "Dice", "Spinner", "Coin"
       ],
       "rare": [
         "Even chance", "Outcome", "Event", "Bias", "Fair", "Frequency",
         "Sample", "Correlation", "Outlier", "Quartile", "Interquartile range",
         "Line of best fit", "Scatter graph", "Tree diagram", "Venn diagram",
-        "Two-way table", "Frequency table", "Line graph"
+        "Two-way table", "Frequency table", "Line graph", "Deck of cards"
       ],
       "epic": [
         "Representative", "Distribution", "Relative frequency",
@@ -355,6 +355,7 @@
       "Pie graph": "uncommon", "Circle graph": "uncommon",
       "Tally table": "uncommon",
       "Pictograph": "uncommon", "Picture graph": "uncommon", "Picture chart": "uncommon",
+      "Counters": "uncommon", "Spinners": "uncommon", "Coins": "uncommon",
       "Evens": "rare", "Outcomes": "rare", "Events": "rare",
       "Biased": "rare", "Unbiased": "rare", "Samples": "rare",
       "Positive correlation": "rare", "Negative correlation": "rare",
@@ -364,6 +365,7 @@
       "Probability tree": "rare", "Probability tree diagram": "rare",
       "Venn chart": "rare", "Two way table": "rare", "Contingency table": "rare",
       "Frequency chart": "rare", "Line chart": "rare",
+      "Cards": "rare",
       "Representative sample": "epic", "Independent": "epic",
       "Mutually exclusive events": "epic",
       "Discrete": "epic", "Continuous": "epic",
@@ -470,7 +472,7 @@
         "Charles Babbage", "Thales", "George Boole", "Gottfried Wilhelm Leibniz",
         "Mary Somerville", "John Napier", "Brahmagupta", "Roger Penrose",
         "Lewis Carroll", "Thomas Bayes", "Daniel Bernoulli", "John Conway",
-        "G. H. Hardy"
+        "G. H. Hardy", "Abraham de Moivre"
       ],
       "mathillion": ["Carl Friedrich Gauss"]
     },
@@ -491,6 +493,7 @@
       "Bayes": "epic", "Bernoulli": "epic", "Conway": "epic",
       "John Horton Conway": "epic", "Hardy": "epic", "GH Hardy": "epic",
       "Godfrey Harold Hardy": "epic",
+      "De Moivre": "epic",
       "Gauss": "mathillion", "Carl Gauss": "mathillion"
     }
   }
