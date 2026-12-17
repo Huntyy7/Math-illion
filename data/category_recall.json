@@ -1,6 +1,6 @@
 [
   {
-    "id": "Q001",
+    "id": "CR001",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Geometry & Measures",
@@ -50,7 +50,7 @@
     }
   },
   {
-    "id": "Q003",
+    "id": "CR002",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Statistics",
@@ -101,7 +101,7 @@
     }
   },
   {
-    "id": "Q004",
+    "id": "CR003",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Number",
@@ -161,7 +161,7 @@
     }
   },
   {
-    "id": "Q005",
+    "id": "CR004",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Number",
@@ -228,7 +228,7 @@
     }
   },
   {
-    "id": "Q006",
+    "id": "CR005",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Geometry & Measures",
@@ -268,7 +268,7 @@
     }
   },
   {
-    "id": "Q020",
+    "id": "CR006",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Algebra",
@@ -313,7 +313,7 @@
     }
   },
   {
-    "id": "Q021",
+    "id": "CR007",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Probability & Statistics",
@@ -377,7 +377,7 @@
     }
   },
   {
-    "id": "Q022",
+    "id": "CR008",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Ratio & Proportion",
@@ -409,7 +409,7 @@
     }
   },
   {
-    "id": "Q023",
+    "id": "CR009",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Geometry & Measures",
@@ -445,7 +445,7 @@
     }
   },
   {
-    "id": "Q024",
+    "id": "CR010",
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Cross-Strand",
