@@ -1,6 +1,6 @@
 [
   {
-    "id": "Q008",
+    "id": "DE001",
     "type": "dynamic_eval",
     "typeLabel": "Dynamic Evaluation",
     "strand": "Algebra",
@@ -36,7 +36,7 @@
     ]
   },
   {
-    "id": "Q032",
+    "id": "DE002",
     "type": "dynamic_eval",
     "typeLabel": "Dynamic Evaluation",
     "strand": "Number",
@@ -62,7 +62,7 @@
     ]
   },
   {
-    "id": "Q033",
+    "id": "DE003",
     "type": "dynamic_eval",
     "typeLabel": "Dynamic Evaluation",
     "strand": "Number",
@@ -87,7 +87,7 @@
     ]
   },
   {
-    "id": "Q034",
+    "id": "DE004",
     "type": "dynamic_eval",
     "typeLabel": "Dynamic Evaluation",
     "strand": "Algebra",
@@ -112,7 +112,7 @@
     ]
   },
   {
-    "id": "Q035",
+    "id": "DE005",
     "type": "dynamic_eval",
     "typeLabel": "Dynamic Evaluation",
     "strand": "Algebra",
@@ -138,7 +138,7 @@
     ]
   },
   {
-    "id": "Q036",
+    "id": "DE006",
     "type": "dynamic_eval",
     "typeLabel": "Dynamic Evaluation",
     "strand": "Algebra",
