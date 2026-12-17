@@ -120,7 +120,7 @@
       ],
       "epic": [
         "Triangular number", "Rational number", "Irrational number", "Natural number",
-        "Real number", "Terminating decimal", "Composite number", "Unit fraction",
+        "Real number", "Terminating decimal", "Complex number", "Composite number", "Unit fraction",
         "Equivalent fraction", "Algebraic fraction", "Directed number", "Fibonacci number",
         "Binary number", "Imaginary number", "Perfect number", "Palindromic number"
       ],
@@ -155,6 +155,7 @@
       "Fibonacci": "epic",
       "Binary": "epic", "Base 2 number": "epic", "Base-2 number": "epic",
       "Imaginary": "epic", "Imaginary numbers": "epic",
+      "Complex": "epic", "Complex numbers"; "epic",
       "Perfect numbers": "epic",
       "Palindrome number": "epic", "Palindrome": "epic",
       "Roman numerals": "mathillion"
@@ -249,7 +250,7 @@
       ],
       "epic": [
         "Tetrahedron", "Polyhedron", "Octahedron", "Dodecahedron",
-        "Icosahedron", "Torus", "Ellipsoid", "Mobius strip", "Platonic solid"
+        "Icosahedron", "Torus", "Ellipsoid", "Mobius strip", "Platonic solid", Parallelepiped"
       ],
       "mathillion": ["Frustum"]
     },
@@ -279,7 +280,7 @@
     "placeholder": "Type an algebra term...",
     "mathillionNote": "An algebraic expression made of variables and coefficients using only addition, subtraction, multiplication, and whole-number powers — like a quadratic or cubic.",
     "tiers": {
-      "common": ["Equation", "Formula", "Expression"],
+      "common": ["Equation", "Formula", "Expression", "Equal"],
       "uncommon": ["Variable", "Term", "Brackets", "Simplify", "Expand", "Factorise", "Substitute"],
       "rare": [
         "Solution", "Sequence", "Nth term", "Linear", "Quadratic",
@@ -295,6 +296,7 @@
       "mathillion": ["Polynomial"]
     },
     "aliases": {
+      "Equals": "common",
       "Equations": "common", "Formulae": "common", "Formulas": "common", "Expressions": "common",
       "Variables": "uncommon", "Unknown": "uncommon", "Terms": "uncommon", "Like terms": "uncommon",
       "Parentheses": "uncommon", "Simplifying": "uncommon", "Expanding": "uncommon",
