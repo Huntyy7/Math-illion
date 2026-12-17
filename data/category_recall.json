@@ -155,7 +155,7 @@
       "Fibonacci": "epic",
       "Binary": "epic", "Base 2 number": "epic", "Base-2 number": "epic",
       "Imaginary": "epic", "Imaginary numbers": "epic",
-      "Complex": "epic", "Complex numbers"; "epic",
+      "Complex": "epic", "Complex numbers": "epic",
       "Perfect numbers": "epic",
       "Palindrome number": "epic", "Palindrome": "epic",
       "Roman numerals": "mathillion"
@@ -250,7 +250,7 @@
       ],
       "epic": [
         "Tetrahedron", "Polyhedron", "Octahedron", "Dodecahedron",
-        "Icosahedron", "Torus", "Ellipsoid", "Mobius strip", "Platonic solid", Parallelepiped"
+        "Icosahedron", "Torus", "Ellipsoid", "Mobius strip", "Platonic solid", "Parallelepiped"
       ],
       "mathillion": ["Frustum"]
     },
