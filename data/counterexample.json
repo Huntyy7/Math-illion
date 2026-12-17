@@ -1,0 +1,107 @@
+[
+  {
+    "id": "CE_001",
+    "type": "counterexample",
+    "typeLabel": "Counterexample",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every number that ends in 3 is prime.”</em> (under 1,000)",
+    "placeholder": "Enter a whole number",
+    "epicRule": "composite_ends_3_lt_1000",
+    "epicSummary": "Any other composite number < 1,000 ending in 3 (excluding 343)",
+    "mathillionNote": "343 = 7³ — the only cube number under 1,000 that ends in 3.",
+    "tiers": {
+      "common": ["33", "63", "93"],
+      "uncommon": ["123", "133", "153", "333"],
+      "rare": ["143", "183", "203", "213", "243"],
+      "epic": [],
+      "mathillion": ["343"]
+    }
+  },
+  {
+    "id": "CE_002",
+    "type": "counterexample",
+    "typeLabel": "Counterexample",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every multiple of 9 has digits that add up to 9.”</em> (under 1,000)",
+    "placeholder": "Enter a whole number",
+    "epicRule": "mult9_digitsum_gt_9_lt_1000",
+    "epicSummary": "Any other multiple of 9 under 1,000 whose digits sum to 18 (excluding 729)",
+    "mathillionNote": "729 = 9³ = 27² — its digits add up to 18, not 9.",
+    "tiers": {
+      "common": ["99", "999"],
+      "uncommon": ["189", "198"],
+      "rare": ["279", "288", "297", "369"],
+      "epic": [],
+      "mathillion": ["729"]
+    }
+  },
+  {
+    "id": "CE_003",
+    "type": "counterexample",
+    "typeLabel": "Counterexample",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every whole number has an even number of factors.”</em> (under 1,000)",
+    "placeholder": "Enter a whole number",
+    "epicRule": "square_lt_1000",
+    "epicSummary": "Any other square number under 1,000 (excluding 625)",
+    "mathillionNote": "625 = 25² = 5⁴ has exactly 5 factors (1, 5, 25, 125, 625) — every square number has an odd number of factors.",
+    "tiers": {
+      "common": ["4", "9", "16", "25"],
+      "uncommon": ["1", "36", "49", "64", "81", "100"],
+      "rare": ["121", "144", "169", "196", "225", "400", "900"],
+      "epic": [],
+      "mathillion": ["625"]
+    }
+  },
+  {
+    "id": "CE_004",
+    "type": "counterexample",
+    "typeLabel": "Counterexample",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every prime number stays prime when you reverse its digits.”</em> (under 1,000)",
+    "placeholder": "Enter a prime number",
+    "epicRule": "prime_reverse_composite_lt_1000",
+    "epicSummary": "Any other prime number under 1,000 whose reversed digits form a composite number (excluding 127)",
+    "mathillionNote": "127 is a Mersenne prime (2⁷ − 1), but reversing it gives 721 = 7 × 103!",
+    "tiers": {
+      "common": ["19", "23", "29"],
+      "uncommon": ["41", "43", "47", "53"],
+      "rare": ["59", "61", "67", "83", "89"],
+      "epic": [],
+      "mathillion": ["127"]
+    }
+  },
+  {
+    "id": "CE_005",
+    "type": "counterexample",
+    "typeLabel": "Counterexample",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every multiple of 11 is a palindrome (reads the same forwards as backwards).”</em> (under 1,000)",
+    "placeholder": "Enter a whole number",
+    "epicRule": "mult11_not_palindrome_lt_1000",
+    "epicSummary": "Any other non-palindromic multiple of 11 under 1,000 (excluding 253)",
+    "mathillionNote": "253 = 11 × 23 — a non-palindromic multiple of 11 that is also the 22nd triangular number.",
+    "tiers": {
+      "common": ["110", "220", "330"],
+      "uncommon": ["440", "550", "660", "770", "880", "990"],
+      "rare": ["132", "143", "154", "165", "176", "187", "198", "209"],
+      "epic": [],
+      "mathillion": ["253"]
+    }
+  }
+]
