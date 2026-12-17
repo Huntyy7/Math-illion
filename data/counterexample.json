@@ -2,7 +2,7 @@
   {
     "id": "CE_001",
     "type": "counterexample",
-    "typeLabel": "Counterexample",
+    "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Foundation",
     "timeLimit": 30,
@@ -23,7 +23,7 @@
   {
     "id": "CE_002",
     "type": "counterexample",
-    "typeLabel": "Counterexample",
+    "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Foundation",
     "timeLimit": 30,
@@ -44,7 +44,7 @@
   {
     "id": "CE_003",
     "type": "counterexample",
-    "typeLabel": "Counterexample",
+    "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Foundation",
     "timeLimit": 30,
@@ -65,7 +65,7 @@
   {
     "id": "CE_004",
     "type": "counterexample",
-    "typeLabel": "Counterexample",
+    "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Foundation",
     "timeLimit": 30,
@@ -86,7 +86,7 @@
   {
     "id": "CE_005",
     "type": "counterexample",
-    "typeLabel": "Counterexample",
+    "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Crossover",
     "timeLimit": 30,
