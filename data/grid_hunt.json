@@ -132,7 +132,7 @@
     ]
   },
   {
-    "id": "Q031",
+    "id": "GH003",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
     "strand": "Ratio & Proportion",
@@ -198,7 +198,7 @@
     ]
   },
   {
-    "id": "Q044",
+    "id": "GH004",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
     "strand": "Algebra",
@@ -264,7 +264,7 @@
     ]
   },
   {
-    "id": "Q045",
+    "id": "GH005",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
     "strand": "Number",
@@ -330,7 +330,7 @@
     ]
   },
   {
-    "id": "Q046",
+    "id": "GH006",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
     "strand": "Geometry & Measures",
@@ -396,7 +396,7 @@
     ]
   },
   {
-    "id": "Q047",
+    "id": "GH007",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
     "strand": "Geometry & Measures",
@@ -462,7 +462,7 @@
     ]
   },
   {
-    "id": "Q048",
+    "id": "GH008",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
     "strand": "Statistics",
