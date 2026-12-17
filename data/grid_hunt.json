@@ -1,6 +1,6 @@
 [
   {
-    "id": "Q025",
+    "id": "GH001",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
     "strand": "Number",
@@ -66,7 +66,7 @@
     ]
   },
   {
-    "id": "Q026",
+    "id": "GH002",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
     "strand": "Algebra",
