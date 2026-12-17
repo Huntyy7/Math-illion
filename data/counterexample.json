@@ -21,7 +21,7 @@
     }
   },
   {
-    "id": "CE_002",
+    "id": "CE002",
     "type": "counterexample",
     "typeLabel": "Counter Example",
     "strand": "Number",
@@ -42,7 +42,7 @@
     }
   },
   {
-    "id": "CE_003",
+    "id": "CE003",
     "type": "counterexample",
     "typeLabel": "Counter Example",
     "strand": "Number",
@@ -63,7 +63,7 @@
     }
   },
   {
-    "id": "CE_004",
+    "id": "CE004",
     "type": "counterexample",
     "typeLabel": "Counter Example",
     "strand": "Number",
@@ -84,7 +84,7 @@
     }
   },
   {
-    "id": "CE_005",
+    "id": "CE005",
     "type": "counterexample",
     "typeLabel": "Counter Example",
     "strand": "Number",
