@@ -1,6 +1,6 @@
 [
   {
-    "id": "Q009",
+    "id": "LC001",
     "type": "letter_constraint",
     "typeLabel": "Letter Constraint",
     "strand": "Cross-Strand",
@@ -157,7 +157,7 @@
     }
   },
   {
-    "id": "Q015",
+    "id": "LC002",
     "type": "letter_constraint",
     "typeLabel": "Letter Constraint",
     "strand": "Geometry & Measures",
@@ -219,7 +219,7 @@
     }
   },
   {
-    "id": "Q016",
+    "id": "LC003",
     "type": "letter_constraint",
     "typeLabel": "Letter Constraint",
     "strand": "Number",
@@ -243,7 +243,7 @@
     }
   },
   {
-    "id": "Q017",
+    "id": "LC004",
     "type": "letter_constraint",
     "typeLabel": "Letter Constraint",
     "strand": "Geometry & Measures",
@@ -364,7 +364,7 @@
     }
   },
   {
-    "id": "Q018",
+    "id": "LC005",
     "type": "letter_constraint",
     "typeLabel": "Letter Constraint",
     "strand": "Cross-Strand",
@@ -453,7 +453,7 @@
     }
   },
   {
-    "id": "Q019",
+    "id": "LC006",
     "type": "letter_constraint",
     "typeLabel": "Letter Constraint",
     "strand": "Cross-Strand",
