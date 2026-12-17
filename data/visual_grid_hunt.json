@@ -1,6 +1,6 @@
 [
   {
-    "id": "VQ001",
+    "id": "VGH001",
     "type": "visual_grid_hunt",
     "typeLabel": "Visual Grid Hunt",
     "title": "VQ001 · Area 12",
@@ -52,7 +52,7 @@
     ]
   },
   {
-    "id": "VQ002",
+    "id": "VGH002",
     "type": "visual_grid_hunt",
     "typeLabel": "Visual Grid Hunt",
     "title": "VQ002 · Gradient 2",
@@ -104,7 +104,7 @@
     ]
   },
   {
-    "id": "VQ003",
+    "id": "VGH003",
     "type": "visual_grid_hunt",
     "typeLabel": "Visual Grid Hunt",
     "title": "VQ003 · Order 2",
@@ -156,7 +156,7 @@
     ]
   },
   {
-    "id": "VQ004",
+    "id": "VGH004",
     "type": "visual_grid_hunt",
     "typeLabel": "Visual Grid Hunt",
     "title": "VQ004 · P(red) = 1/4",
