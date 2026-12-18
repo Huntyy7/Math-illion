@@ -219,8 +219,8 @@ function getMaxEditDistance(len) {
 }
 
 function findSpellingSuggestion(question, normInput) {
-  const isTextMode = question.inputMode === 'text' || question.type === 'letter_rack';
-  if (!isTextMode || normInput.length < 4) return null;
+  if (question.type === 'letter_rack') return null;
+  if (question.inputMode !== 'text' || normInput.length < 4) return null;
 
   const candidates = [];
   for (const tierKey of TIER_ORDER) {
@@ -2124,8 +2124,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
   if (question.type === 'letter_rack') {
     const rackCheck = validateLetterRackInput(question, trimmed);
     if (!rackCheck.valid) {
-      const suggestion = findSpellingSuggestion(question, normalizeText(trimmed));
-      return buildResult('miss', rarityMeta, rackCheck.feedback, suggestion);
+      return buildResult('miss', rarityMeta, rackCheck.feedback);
     }
   }
 
