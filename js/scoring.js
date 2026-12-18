@@ -6,7 +6,7 @@ const STATS_KEY = 'mathillion_stats_v3';
 const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 /* =========================================
-   1. Input Normalisation & Spell-Checking
+   1. Input Normalisation, Letter Rack Validation & Spell-Checking
    ========================================= */
 export function normalizeText(value) {
   return String(value ?? '')
@@ -38,6 +38,120 @@ function normalizeInput(raw, inputMode) {
     return /^\d+$/.test(cleaned) ? String(Number(cleaned)) : normalizeText(str);
   }
   return normalizeText(str);
+}
+
+export function validateLetterRackInput(question, rawInput) {
+  const norm = normalizeText(rawInput);
+  const chars = norm.replace(/[^a-z0-9]/g, '');
+
+  const rack = Array.isArray(question?.rack)
+    ? question.rack
+        .map((ch) => normalizeText(ch).replace(/[^a-z0-9]/g, ''))
+        .filter(Boolean)
+    : [];
+
+  const requiredLetter = question?.requiredLetter
+    ? normalizeText(question.requiredLetter).replace(/[^a-z0-9]/g, '')
+    : '';
+
+  const allowReuse = question?.allowReuse !== false;
+  const minLength = Number(question?.minLength) || 0;
+
+  if (!chars) {
+    return {
+      valid: false,
+      reason: 'empty',
+      invalidLetters: [],
+      overusedLetters: [],
+      missingRequired: Boolean(requiredLetter),
+      tooShort: minLength > 0,
+      feedback: 'Enter a word using the rack letters.'
+    };
+  }
+
+  const rackCounts = new Map();
+  for (const ch of rack) {
+    rackCounts.set(ch, (rackCounts.get(ch) || 0) + 1);
+  }
+
+  const usedCounts = new Map();
+  const invalidSet = new Set();
+  const overusedSet = new Set();
+
+  for (const ch of chars) {
+    if (rack.length && !rackCounts.has(ch)) {
+      invalidSet.add(ch.toUpperCase());
+    } else if (rack.length && !allowReuse) {
+      const nextCount = (usedCounts.get(ch) || 0) + 1;
+      usedCounts.set(ch, nextCount);
+      if (nextCount > rackCounts.get(ch)) {
+        overusedSet.add(ch.toUpperCase());
+      }
+    }
+  }
+
+  const invalidLetters = [...invalidSet];
+  const overusedLetters = [...overusedSet];
+  const missingRequired = Boolean(requiredLetter && !chars.includes(requiredLetter));
+  const tooShort = minLength > 0 && chars.length < minLength;
+
+  if (invalidLetters.length) {
+    return {
+      valid: false,
+      reason: 'invalid_letters',
+      invalidLetters,
+      overusedLetters,
+      missingRequired,
+      tooShort,
+      feedback: `Only use letters from the rack (not allowed: ${invalidLetters.join(', ')}).`
+    };
+  }
+
+  if (overusedLetters.length) {
+    return {
+      valid: false,
+      reason: 'overused_letters',
+      invalidLetters,
+      overusedLetters,
+      missingRequired,
+      tooShort,
+      feedback: `Each rack tile can only be used once (too many: ${overusedLetters.join(', ')}).`
+    };
+  }
+
+  if (missingRequired) {
+    return {
+      valid: false,
+      reason: 'missing_required',
+      invalidLetters,
+      overusedLetters,
+      missingRequired,
+      tooShort,
+      feedback: `Your answer must include the gold letter ${requiredLetter.toUpperCase()}.`
+    };
+  }
+
+  if (tooShort) {
+    return {
+      valid: false,
+      reason: 'too_short',
+      invalidLetters,
+      overusedLetters,
+      missingRequired,
+      tooShort,
+      feedback: `Answer must be at least ${minLength} letters long.`
+    };
+  }
+
+  return {
+    valid: true,
+    reason: null,
+    invalidLetters: [],
+    overusedLetters: [],
+    missingRequired: false,
+    tooShort: false,
+    feedback: ''
+  };
 }
 
 function isSvgMarkup(value) {
@@ -105,7 +219,8 @@ function getMaxEditDistance(len) {
 }
 
 function findSpellingSuggestion(question, normInput) {
-  if (question.inputMode !== 'text' || normInput.length < 4) return null;
+  const isTextMode = question.inputMode === 'text' || question.type === 'letter_rack';
+  if (!isTextMode || normInput.length < 4) return null;
 
   const candidates = [];
   for (const tierKey of TIER_ORDER) {
@@ -2004,6 +2119,14 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
         ? (evalResult.feedback || defaultNote)
         : defaultNote;
     return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback, null, note);
+  }
+
+  if (question.type === 'letter_rack') {
+    const rackCheck = validateLetterRackInput(question, trimmed);
+    if (!rackCheck.valid) {
+      const suggestion = findSpellingSuggestion(question, normalizeText(trimmed));
+      return buildResult('miss', rarityMeta, rackCheck.feedback, suggestion);
+    }
   }
 
   const norm = normalizeInput(trimmed, question.inputMode);
