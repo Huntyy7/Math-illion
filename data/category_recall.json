@@ -110,7 +110,7 @@
     "inputMode": "text",
     "prompt": "Name a type of number",
     "placeholder": "Type a number type...",
-    "mathillionNote": "An ancient number system using Latin letters (I, V, X, L, C, D, M) instead of digits, with no symbol for zero.",
+    "mathillionNote": "Euler's number (e) is an irrational, transcendental mathematical constant approximately equal to 2.718281828459045, serving as the base of the natural logarithm and the natural exponential function.",
     "tiers": {
       "common": ["Even number", "Odd number", "Whole number", "Positive number", "Negative number"],
       "uncommon": ["Prime number", "Square number", "Integer", "Fraction", "Decimal"],
@@ -124,7 +124,7 @@
         "Equivalent fraction", "Algebraic fraction", "Directed number", "Fibonacci number",
         "Binary number", "Imaginary number", "Perfect number", "Palindromic number"
       ],
-      "mathillion": ["Roman numeral"]
+      "mathillion": ["Euler's Number"]
     },
     "aliases": {
       "Even": "common", "Evens": "common",
@@ -158,7 +158,7 @@
       "Complex": "epic", "Complex numbers": "epic",
       "Perfect numbers": "epic",
       "Palindrome number": "epic", "Palindrome": "epic",
-      "Roman numerals": "mathillion"
+      "Eulers": "mathillion", "Euler's": "mathillion", "Eulers Number": "mathillion"
     }
   },
   {
@@ -285,7 +285,7 @@
       "rare": [
         "Solution", "Sequence", "Nth term", "Linear", "Quadratic",
         "Simultaneous equations", "Inequality", "Gradient", "Intercept",
-        "Function", "Rearranging"
+        "Function", "Rearranging", "Algebraic"
       ],
       "epic": [
         "Coefficient", "Constant", "Identity", "Cubic", "Reciprocal",
@@ -335,7 +335,7 @@
         "Even chance", "Outcome", "Event", "Bias", "Fair", "Frequency",
         "Sample", "Correlation", "Outlier", "Quartile", "Interquartile range",
         "Line of best fit", "Scatter graph", "Tree diagram", "Venn diagram",
-        "Two-way table", "Frequency table", "Line graph", "Deck of cards"
+        "Two-way table", "Frequency table", "Line graph", "Deck of cards", "Union", "Intersect"
       ],
       "epic": [
         "Representative", "Distribution", "Relative frequency",
@@ -345,7 +345,7 @@
         "Modal class", "Cumulative frequency", "Qualitative data",
         "Quantitative data", "Capture-recapture", "Histogram", "Box plot",
         "Stem and leaf diagram", "Frequency polygon", "Frequency tree",
-        "Cumulative frequency graph", "Time series graph"
+        "Cumulative frequency graph", "Time series graph", "Complement"
       ],
       "mathillion": ["Extrapolation"]
     },
@@ -366,13 +366,14 @@
       "Venn chart": "rare", "Two way table": "rare", "Contingency table": "rare",
       "Frequency chart": "rare", "Line chart": "rare",
       "Cards": "rare",
+      "Intersection": "rare",
       "Representative sample": "epic", "Independent": "epic",
       "Mutually exclusive events": "epic",
       "Discrete": "epic", "Continuous": "epic",
       "Qualitative": "epic", "Quantitative": "epic",
       "Interpolate": "epic", "Interpolation": "epic",
       "Box and whisker plot": "epic", "Box-and-whisker diagram": "epic", "Box diagram": "epic", "Boxplot": "epic",
-      "Stem-and-leaf diagram": "epic", "Stem and leaf plot": "epic", "Stemplot": "epic",
+      "Stem-and-leaf diagram": "epic", "Stem and leaf plot": "epic", "Stemplot": "epic", "Stem and Leaf": "epic",
       "Frequency tree diagram": "epic",
       "Cumulative frequency curve": "epic", "Cumulative frequency diagram": "epic",
       "Cumulative frequency polygon": "epic", "Ogive": "epic",
