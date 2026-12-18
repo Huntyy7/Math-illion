@@ -980,8 +980,8 @@ summary,
 }
 
 .letter-rack-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(var(--rack-cols, 5), minmax(0, 54px));
   justify-content: center;
   gap: 0.5rem;
   padding: 0.8rem 0.6rem 0.9rem;
@@ -992,9 +992,10 @@ summary,
 
 .rack-tile {
   position: relative;
-  min-width: 46px;
+  min-width: 0;
+  width: 100%;
   height: 50px;
-  padding: 0 0.4rem;
+  padding: 0 0.25rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1756,14 +1757,13 @@ summary,
   }
 
   .letter-rack-grid {
-    gap: 0.38rem;
+    gap: 0.4rem;
     padding: 0.65rem 0.45rem 0.75rem;
   }
 
   .rack-tile {
-    min-width: 40px;
-    height: 44px;
-    font-size: 1.1rem;
+    height: 46px;
+    font-size: 1.15rem;
     border-radius: 9px;
   }
 
