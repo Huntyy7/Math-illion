@@ -1,7 +1,7 @@
 /**
  * Math-illion Main Application Controller
  * Manages daily schedule, archive page, 16-of-37 Grid Hunt & Visual Grid Hunt deals,
- * Letter Rack tile input, single-tile reveal, 5s question lead-in countdown with tap-to-start skip,
+ * Letter Rack tile input & shuffle, single-tile reveal, 5s question lead-in countdown with tap-to-start skip,
  * math keypad, Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
@@ -288,6 +288,35 @@ function playGameShowLand(rarity) {
 function playGameShowMiss() {
   playTone({ freq: 246.94, endFreq: 220.0, type: 'triangle', startOffset: 0, duration: 0.22, gain: 0.13 });
   playTone({ freq: 196.0, endFreq: 164.81, type: 'triangle', startOffset: 0.2, duration: 0.38, gain: 0.13 });
+}
+
+function playRackClick({ isGold = false } = {}) {
+  if (isGold) {
+    // Crisp keycap tap with a subtle bright chime for the required gold tile
+    playTone({ freq: 784, endFreq: 523.25, type: 'triangle', duration: 0.055, gain: 0.065, attack: 0.003 });
+    playTone({ freq: 1568, endFreq: 1318.5, type: 'sine', startOffset: 0.01, duration: 0.075, gain: 0.032, attack: 0.004 });
+    return;
+  }
+
+  // Short, low-gain mechanical keycap click
+  playTone({ freq: 580, endFreq: 240, type: 'triangle', duration: 0.045, gain: 0.06, attack: 0.003 });
+  playTone({ freq: 1320, endFreq: 880, type: 'sine', duration: 0.022, gain: 0.025, attack: 0.002 });
+}
+
+function playRackShuffle() {
+  // Quick 4-tap riffle (~135ms) synced to the .is-shuffling pop animation
+  const notes = [340, 460, 390, 560];
+  notes.forEach((freq, i) => {
+    playTone({
+      freq,
+      endFreq: freq * 0.65,
+      type: 'triangle',
+      startOffset: i * 0.032,
+      duration: 0.038,
+      gain: 0.045,
+      attack: 0.003
+    });
+  });
 }
 
 function mountSoundToggle() {
@@ -1010,6 +1039,8 @@ function flashRackTile(letter) {
 
   if (!tile) return;
 
+  playRackClick({ isGold: tile.classList.contains('is-gold') });
+
   const prevTimer = rackPressTimers.get(tile);
   if (prevTimer) clearTimeout(prevTimer);
 
@@ -1099,6 +1130,13 @@ function handleRackLetter(letter) {
   const inputEl = document.getElementById('answer-input');
   if (!inputEl) return;
 
+  const isGold =
+    Boolean(question?.requiredLetter) &&
+    normalizeText(letter).replace(/[^a-z0-9]/g, '') ===
+      normalizeText(question.requiredLetter).replace(/[^a-z0-9]/g, '');
+
+  playRackClick({ isGold });
+
   inputEl.value += String(letter).toLowerCase();
   syncLetterRackUI(question);
 }
@@ -1121,6 +1159,36 @@ function handleRackClear() {
 
   inputEl.value = '';
   syncLetterRackUI(question);
+}
+
+function handleRackShuffle() {
+  if (state.locked || state.inLeadIn) return;
+  const grid = document.getElementById('letter-rack-grid');
+  if (!grid) return;
+
+  const tiles = Array.from(grid.querySelectorAll('.rack-tile'));
+  if (tiles.length < 2) return;
+
+  playRackShuffle();
+
+  const originalOrder = tiles.map((el) => el.dataset.letter);
+  const hasDistinctLetters = new Set(originalOrder).size > 1;
+
+  let nextTiles = shuffle(tiles);
+  if (hasDistinctLetters) {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const changed = nextTiles.some((el, i) => el.dataset.letter !== originalOrder[i]);
+      if (changed) break;
+      nextTiles = shuffle(tiles);
+    }
+  }
+
+  nextTiles.forEach((tile) => {
+    tile.classList.remove('is-shuffling');
+    grid.appendChild(tile);
+    void tile.offsetWidth;
+    tile.classList.add('is-shuffling');
+  });
 }
 
 /* =========================================
@@ -1636,6 +1704,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'rack-backspace':
       handleRackBackspace();
+      break;
+    case 'rack-shuffle':
+      handleRackShuffle();
       break;
     case 'rack-clear':
       handleRackClear();
