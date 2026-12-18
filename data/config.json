@@ -17,6 +17,7 @@
     "data/grid_hunt.json",
     "data/visual_grid_hunt.json",
     "data/venn.json",
-    "data/dynamic_eval.json"
+    "data/dynamic_eval.json",
+    "data/letter_rack.json"
   ]
 }
