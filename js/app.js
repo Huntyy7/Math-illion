@@ -1,13 +1,15 @@
 /**
  * Math-illion Main Application Controller
  * Manages daily schedule, archive page, 16-of-37 Grid Hunt & Visual Grid Hunt deals,
- * single-tile reveal, 5s question lead-in countdown with tap-to-start skip,
+ * Letter Rack tile input, single-tile reveal, 5s question lead-in countdown with tap-to-start skip,
  * math keypad, Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
 import {
   scoreAnswer,
+  validateLetterRackInput,
+  normalizeText,
   getTodayKey,
   loadStats,
   getDisplayStreak,
@@ -80,6 +82,10 @@ const state = {
 
 function isGridQuestion(question) {
   return question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt';
+}
+
+function isLetterRackQuestion(question) {
+  return question?.type === 'letter_rack';
 }
 
 function syncVisualViewport() {
@@ -378,6 +384,12 @@ function setLeadInControlsDisabled(disabled, question) {
     return;
   }
 
+  if (isLetterRackQuestion(question)) {
+    rootEl.querySelectorAll('.rack-tile, .rack-action-btn').forEach((btn) => {
+      btn.disabled = disabled;
+    });
+  }
+
   const inputEl = document.getElementById('answer-input');
   const submitBtn = document.getElementById('submit-btn');
   if (inputEl) inputEl.disabled = disabled;
@@ -432,12 +444,15 @@ function finishLeadIn({ byUserGesture = false } = {}) {
   }
 
   setLeadInControlsDisabled(false, question);
+  if (isLetterRackQuestion(question)) {
+    syncLetterRackUI(question);
+  }
   fitGridTiles();
   startRoundTimer(question);
   syncVisualViewport();
 
   const inputEl = document.getElementById('answer-input');
-  if (inputEl) {
+  if (inputEl && !isLetterRackQuestion(question)) {
     if (byUserGesture) {
       // Synchronous focus inside the tap handler lets iOS Safari open the keyboard
       inputEl.focus({ preventScroll: true });
@@ -982,6 +997,99 @@ function updateEquationDisplay() {
 }
 
 /* =========================================
+   4b. Letter Rack Tile & Live Status Controller
+   ========================================= */
+function syncLetterRackUI(question) {
+  if (!isLetterRackQuestion(question)) return;
+
+  const inputEl = document.getElementById('answer-input');
+  const statusEl = document.getElementById('rack-status');
+  const rawVal = inputEl?.value ?? '';
+  const chars = normalizeText(rawVal).replace(/[^a-z0-9]/g, '');
+
+  const usedCounts = new Map();
+  for (const ch of chars) {
+    usedCounts.set(ch, (usedCounts.get(ch) || 0) + 1);
+  }
+
+  const allowReuse = question.allowReuse !== false;
+  const remainingUsed = new Map(usedCounts);
+
+  rootEl.querySelectorAll('.rack-tile').forEach((btn) => {
+    const ch = normalizeText(btn.dataset.letter || '').replace(/[^a-z0-9]/g, '');
+    const count = remainingUsed.get(ch) || 0;
+
+    if (allowReuse) {
+      btn.classList.toggle('is-used', count > 0);
+      btn.disabled = state.locked || state.inLeadIn;
+    } else {
+      const isSpent = count > 0;
+      if (isSpent) remainingUsed.set(ch, count - 1);
+      btn.classList.toggle('is-used', isSpent);
+      btn.classList.toggle('is-spent', isSpent);
+      btn.disabled = state.locked || state.inLeadIn || isSpent;
+    }
+  });
+
+  if (!statusEl) return;
+  statusEl.classList.remove('is-error', 'is-warn', 'is-ready');
+
+  if (!chars) {
+    statusEl.textContent = '';
+    return;
+  }
+
+  const check = validateLetterRackInput(question, rawVal);
+  if (check.reason === 'invalid_letters') {
+    statusEl.textContent = `Not in rack: ${check.invalidLetters.join(', ')}`;
+    statusEl.classList.add('is-error');
+  } else if (check.reason === 'overused_letters') {
+    statusEl.textContent = `Tile already used: ${check.overusedLetters.join(', ')}`;
+    statusEl.classList.add('is-error');
+  } else if (check.reason === 'missing_required') {
+    const req = String(question.requiredLetter || '').toUpperCase();
+    statusEl.textContent = `Include ★ ${req}`;
+    statusEl.classList.add('is-warn');
+  } else if (check.reason === 'too_short') {
+    statusEl.textContent = `At least ${question.minLength} letters needed`;
+    statusEl.classList.add('is-warn');
+  } else {
+    statusEl.textContent = '✓ Ready to submit';
+    statusEl.classList.add('is-ready');
+  }
+}
+
+function handleRackLetter(letter) {
+  if (state.locked || state.inLeadIn || !letter) return;
+  const question = state.roundQuestions[state.currentIndex];
+  const inputEl = document.getElementById('answer-input');
+  if (!inputEl) return;
+
+  inputEl.value += String(letter).toLowerCase();
+  syncLetterRackUI(question);
+}
+
+function handleRackBackspace() {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  const inputEl = document.getElementById('answer-input');
+  if (!inputEl || !inputEl.value) return;
+
+  inputEl.value = inputEl.value.slice(0, -1);
+  syncLetterRackUI(question);
+}
+
+function handleRackClear() {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  const inputEl = document.getElementById('answer-input');
+  if (!inputEl) return;
+
+  inputEl.value = '';
+  syncLetterRackUI(question);
+}
+
+/* =========================================
    5. Screen Transitions
    ========================================= */
 function showHome() {
@@ -1173,7 +1281,7 @@ function lockStandardInputs() {
   const submitBtn = document.getElementById('submit-btn');
   if (inputEl) inputEl.disabled = true;
   if (submitBtn) submitBtn.disabled = true;
-  rootEl.querySelectorAll('.key-btn').forEach((btn) => {
+  rootEl.querySelectorAll('.key-btn, .rack-tile, .rack-action-btn').forEach((btn) => {
     btn.disabled = true;
   });
 }
@@ -1187,7 +1295,11 @@ function clearInputsForRetry(question) {
   const inputEl = document.getElementById('answer-input');
   if (inputEl) {
     inputEl.value = '';
-    inputEl.focus({ preventScroll: true });
+    if (isLetterRackQuestion(question)) {
+      syncLetterRackUI(question);
+    } else {
+      inputEl.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -1219,7 +1331,9 @@ function handleSubmission({ timedOut = false } = {}) {
     const inputEl = document.getElementById('answer-input');
     const val = (inputEl?.value ?? '').trim();
     if (!timedOut && !val) {
-      inputEl?.focus({ preventScroll: true });
+      if (!isLetterRackQuestion(question)) {
+        inputEl?.focus({ preventScroll: true });
+      }
       return;
     }
     rawInput = val;
@@ -1363,11 +1477,16 @@ function handleSkipQuestion() {
 
 function applySpellingSuggestion(suggestion) {
   if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
   const inputEl = document.getElementById('answer-input');
   if (inputEl) {
     inputEl.value = suggestion;
-    inputEl.focus({ preventScroll: true });
-    inputEl.setSelectionRange(suggestion.length, suggestion.length);
+    if (isLetterRackQuestion(question)) {
+      syncLetterRackUI(question);
+    } else {
+      inputEl.focus({ preventScroll: true });
+      inputEl.setSelectionRange(suggestion.length, suggestion.length);
+    }
   }
   const spellcheckSlot = document.getElementById('spellcheck-slot');
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
@@ -1382,7 +1501,9 @@ function dismissHint() {
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
   const inputEl = document.getElementById('answer-input');
-  if (inputEl) inputEl.focus({ preventScroll: true });
+  if (inputEl && !isLetterRackQuestion(state.roundQuestions[state.currentIndex])) {
+    inputEl.focus({ preventScroll: true });
+  }
 }
 
 function advanceRound() {
@@ -1476,6 +1597,15 @@ rootEl.addEventListener('click', (event) => {
     case 'key-press':
       handleKeypadPress(target.dataset.key);
       break;
+    case 'rack-letter':
+      handleRackLetter(target.dataset.letter);
+      break;
+    case 'rack-backspace':
+      handleRackBackspace();
+      break;
+    case 'rack-clear':
+      handleRackClear();
+      break;
     case 'apply-suggestion':
       applySpellingSuggestion(target.dataset.suggestion);
       break;
@@ -1496,6 +1626,15 @@ rootEl.addEventListener('click', (event) => {
     case 'next-question':
       advanceRound();
       break;
+  }
+});
+
+rootEl.addEventListener('input', (event) => {
+  if (event.target.id === 'answer-input') {
+    const question = state.roundQuestions[state.currentIndex];
+    if (isLetterRackQuestion(question)) {
+      syncLetterRackUI(question);
+    }
   }
 });
 
