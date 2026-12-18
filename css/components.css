@@ -939,8 +939,15 @@ summary,
   margin-bottom: 0.75rem;
 }
 
+.rack-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
 .rack-rule-badge {
-  align-self: center;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -951,6 +958,7 @@ summary,
   color: var(--text-muted, #52525b);
   background: var(--surface-alt, #f7f7fa);
   border: 1px solid var(--border, #dcdce2);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .rack-rule-badge.is-gold {
@@ -959,12 +967,24 @@ summary,
   color: #b45309;
 }
 
+.rack-rule-badge.is-gold.is-satisfied {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.42);
+  color: #15803d;
+}
+
+.rack-rule-badge.is-reuse {
+  background: var(--surface-alt, #f7f7fa);
+  border-color: var(--border, #dcdce2);
+  color: var(--text-muted, #52525b);
+}
+
 .letter-rack-grid {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.75rem 0.6rem;
+  gap: 0.5rem;
+  padding: 0.8rem 0.6rem 0.9rem;
   background: var(--surface-alt, #f7f7fa);
   border: 1px solid var(--border, #dcdce2);
   border-radius: 14px;
@@ -973,7 +993,7 @@ summary,
 .rack-tile {
   position: relative;
   min-width: 46px;
-  height: 52px;
+  height: 50px;
   padding: 0 0.4rem;
   display: inline-flex;
   align-items: center;
@@ -985,38 +1005,45 @@ summary,
   text-transform: uppercase;
   color: var(--text, #111116);
   background: var(--surface, #ffffff);
-  border: 1.5px solid var(--border, #dcdce2);
-  border-bottom-width: 3px;
+  border: 1.5px solid #d4d4dc;
   border-radius: 11px;
-  box-shadow: 0 2px 6px rgba(15, 15, 18, 0.06);
+  box-shadow: 0 3px 0 #c6c6d0, 0 4px 8px rgba(15, 15, 18, 0.07);
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.08s ease,
+  transition: transform 0.07s ease,
+              box-shadow 0.07s ease,
               border-color 0.15s ease,
-              background-color 0.15s ease,
-              box-shadow 0.15s ease,
-              color 0.15s ease,
+              background-color 0.12s ease,
               opacity 0.15s ease;
 }
 
 @media (hover: hover) {
-  .rack-tile:not(:disabled):not(.is-gold):not(.is-used):hover {
+  .rack-tile:not(:disabled):hover {
     border-color: rgba(220, 20, 60, 0.45);
-    background: #ffffff;
     transform: translateY(-1px);
+    box-shadow: 0 4px 0 #c6c6d0, 0 6px 10px rgba(15, 15, 18, 0.09);
+  }
+
+  .rack-tile.is-gold:not(:disabled):hover {
+    border-color: #b45309;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 #b45309, 0 6px 12px rgba(217, 119, 6, 0.24);
   }
 }
 
-.rack-tile:active:not(:disabled) {
-  transform: translateY(1px) scale(0.95);
+.rack-tile:active:not(:disabled),
+.rack-tile.is-pressed:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #c6c6d0, 0 1px 2px rgba(15, 15, 18, 0.05);
+  background: #f4f4f8;
 }
 
 .rack-tile.is-gold {
   background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
   border-color: #d97706;
   color: #92400e;
-  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.2);
+  box-shadow: 0 3px 0 #b45309, 0 4px 10px rgba(217, 119, 6, 0.2);
 }
 
 .rack-tile.is-gold::after {
@@ -1030,23 +1057,17 @@ summary,
   pointer-events: none;
 }
 
-.rack-tile.is-used {
-  border-color: var(--crimson, #dc143c);
-  background: rgba(220, 20, 60, 0.11);
-  color: #be123c;
-  box-shadow: 0 0 0 1.5px rgba(220, 20, 60, 0.2);
+.rack-tile.is-gold:active:not(:disabled),
+.rack-tile.is-gold.is-pressed:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #b45309, 0 1px 2px rgba(217, 119, 6, 0.14);
+  background: #fde68a;
 }
 
-.rack-tile.is-gold.is-used {
-  border-color: #b45309;
-  background: linear-gradient(180deg, #fde68a 0%, #fcd34d 100%);
-  color: #78350f;
-  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.32);
-}
-
+/* Only used when allowReuse === false */
 .rack-tile.is-spent {
   opacity: 0.36;
-  transform: scale(0.95);
+  transform: translateY(2px);
   background: var(--surface-alt, #f7f7fa);
   border-color: var(--border, #dcdce2);
   color: var(--text-muted, #52525b);
@@ -1719,15 +1740,14 @@ summary,
     border-radius: 9px;
   }
 
-  .rack-tiles,
-  .letter-rack-tiles {
-    gap: 0.35rem;
-    padding: 0.6rem 0.45rem;
+  .letter-rack-grid {
+    gap: 0.38rem;
+    padding: 0.65rem 0.45rem 0.75rem;
   }
 
   .rack-tile {
     min-width: 40px;
-    height: 46px;
+    height: 44px;
     font-size: 1.1rem;
     border-radius: 9px;
   }
