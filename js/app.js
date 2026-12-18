@@ -56,6 +56,7 @@ const ULTRA_DRAMATIC_DELAYS = [220, 440, 720, 1050, 1480];
 
 const rootEl = document.getElementById('app');
 const timer = createTimer({ urgentAt: 10, tickMs: 100 });
+const rackPressTimers = new WeakMap();
 
 const state = {
   config: null,
@@ -999,11 +1000,35 @@ function updateEquationDisplay() {
 /* =========================================
    4b. Letter Rack Tile & Live Status Controller
    ========================================= */
+function flashRackTile(letter) {
+  const targetNorm = normalizeText(letter).replace(/[^a-z0-9]/g, '');
+  if (!targetNorm) return;
+
+  const tile = Array.from(
+    rootEl.querySelectorAll('#letter-rack-grid .rack-tile:not(:disabled)')
+  ).find((btn) => normalizeText(btn.dataset.letter || '').replace(/[^a-z0-9]/g, '') === targetNorm);
+
+  if (!tile) return;
+
+  const prevTimer = rackPressTimers.get(tile);
+  if (prevTimer) clearTimeout(prevTimer);
+
+  tile.classList.add('is-pressed');
+  rackPressTimers.set(
+    tile,
+    setTimeout(() => {
+      tile.classList.remove('is-pressed');
+      rackPressTimers.delete(tile);
+    }, 130)
+  );
+}
+
 function syncLetterRackUI(question) {
   if (!isLetterRackQuestion(question)) return;
 
   const inputEl = document.getElementById('answer-input');
   const statusEl = document.getElementById('rack-status');
+  const reqBadge = document.getElementById('rack-required-badge');
   const rawVal = inputEl?.value ?? '';
   const chars = normalizeText(rawVal).replace(/[^a-z0-9]/g, '');
 
@@ -1020,16 +1045,25 @@ function syncLetterRackUI(question) {
     const count = remainingUsed.get(ch) || 0;
 
     if (allowReuse) {
-      btn.classList.toggle('is-used', count > 0);
+      btn.classList.remove('is-spent');
       btn.disabled = state.locked || state.inLeadIn;
     } else {
       const isSpent = count > 0;
       if (isSpent) remainingUsed.set(ch, count - 1);
-      btn.classList.toggle('is-used', isSpent);
       btn.classList.toggle('is-spent', isSpent);
       btn.disabled = state.locked || state.inLeadIn || isSpent;
     }
   });
+
+  if (reqBadge && question.requiredLetter) {
+    const reqNorm = normalizeText(question.requiredLetter).replace(/[^a-z0-9]/g, '');
+    const reqUpper = escapeHtml(String(question.requiredLetter).toUpperCase());
+    const hasReq = Boolean(reqNorm) && chars.includes(reqNorm);
+    reqBadge.classList.toggle('is-satisfied', hasReq);
+    reqBadge.innerHTML = hasReq
+      ? `✓ Includes <strong>${reqUpper}</strong>`
+      : `★ Must include <strong>${reqUpper}</strong>`;
+  }
 
   if (!statusEl) return;
   statusEl.classList.remove('is-error', 'is-warn', 'is-ready');
@@ -1639,6 +1673,21 @@ rootEl.addEventListener('input', (event) => {
 });
 
 rootEl.addEventListener('keydown', (event) => {
+  if (
+    event.target.id === 'answer-input' &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    event.key.length === 1 &&
+    !state.locked &&
+    !state.inLeadIn
+  ) {
+    const question = state.roundQuestions[state.currentIndex];
+    if (isLetterRackQuestion(question)) {
+      flashRackTile(event.key);
+    }
+  }
+
   if (event.key !== 'Enter' && event.key !== ' ') return;
 
   const leadInTarget = event.target.closest('[data-action="skip-leadin"]');
