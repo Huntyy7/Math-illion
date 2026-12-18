@@ -1587,6 +1587,7 @@ function renderLetterRack(question) {
       </div>
       <div class="rack-actions">
         <button type="button" class="rack-action-btn" data-action="rack-backspace">⌫ Delete</button>
+        <button type="button" class="rack-action-btn" data-action="rack-shuffle">⇄ Shuffle</button>
         <button type="button" class="rack-action-btn" data-action="rack-clear">Clear</button>
       </div>
       <div class="rack-status" id="rack-status" aria-live="polite"></div>
