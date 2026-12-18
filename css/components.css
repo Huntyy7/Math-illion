@@ -6,6 +6,8 @@ input,
 summary,
 .grid-tile,
 .key-btn,
+.rack-tile,
+.rack-action-btn,
 .btn,
 .leadin-veil {
   touch-action: manipulation;
@@ -927,6 +929,222 @@ summary,
 }
 
 /* =========================================
+   6b. Letter Rack Board, Tiles & Live Status
+   ========================================= */
+.letter-rack-wrap,
+.letter-rack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.rack-rules,
+.letter-rack-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.rack-rule-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted, #52525b);
+  background: var(--surface-alt, #f7f7fa);
+  border: 1px solid var(--border, #dcdce2);
+}
+
+.rack-rule-pill.is-required {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(217, 119, 6, 0.35);
+  color: #b45309;
+}
+
+.rack-tiles,
+.letter-rack-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.75rem 0.6rem;
+  background: var(--surface-alt, #f7f7fa);
+  border: 1px solid var(--border, #dcdce2);
+  border-radius: 14px;
+}
+
+.rack-tile {
+  position: relative;
+  min-width: 46px;
+  height: 52px;
+  padding: 0 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--text, #111116);
+  background: var(--surface, #ffffff);
+  border: 1.5px solid var(--border, #dcdce2);
+  border-bottom-width: 3px;
+  border-radius: 11px;
+  box-shadow: 0 2px 6px rgba(15, 15, 18, 0.06);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease,
+              border-color 0.15s ease,
+              background-color 0.15s ease,
+              box-shadow 0.15s ease,
+              color 0.15s ease,
+              opacity 0.15s ease;
+}
+
+@media (hover: hover) {
+  .rack-tile:not(:disabled):not(.is-required):not(.is-used):hover {
+    border-color: rgba(220, 20, 60, 0.45);
+    background: #ffffff;
+    transform: translateY(-1px);
+  }
+}
+
+.rack-tile:active:not(:disabled) {
+  transform: translateY(1px) scale(0.95);
+}
+
+.rack-tile.is-required {
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: #d97706;
+  color: #92400e;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.2);
+}
+
+.rack-tile-star,
+.rack-star {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 0.6rem;
+  line-height: 1;
+  color: #d97706;
+  pointer-events: none;
+}
+
+.rack-tile.is-used {
+  border-color: var(--crimson, #dc143c);
+  background: rgba(220, 20, 60, 0.11);
+  color: #be123c;
+  box-shadow: 0 0 0 1.5px rgba(220, 20, 60, 0.2);
+}
+
+.rack-tile.is-required.is-used {
+  border-color: #b45309;
+  background: linear-gradient(180deg, #fde68a 0%, #fcd34d 100%);
+  color: #78350f;
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.32);
+}
+
+.rack-tile.is-spent {
+  opacity: 0.36;
+  transform: scale(0.95);
+  background: var(--surface-alt, #f7f7fa);
+  border-color: var(--border, #dcdce2);
+  color: var(--text-muted, #52525b);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.rack-tile:disabled:not(.is-spent) {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.rack-actions,
+.rack-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.rack-action-btn {
+  padding: 0.56rem 0.75rem;
+  min-height: 40px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text, #111116);
+  background: var(--surface-alt, #f7f7fa);
+  border: 1px solid var(--border, #dcdce2);
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.rack-action-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rack-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rack-action-btn[data-action="rack-clear"],
+.rack-action-btn.rack-action-clear {
+  color: #be123c;
+  background: rgba(220, 20, 60, 0.09);
+  border-color: rgba(220, 20, 60, 0.26);
+}
+
+.rack-input {
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+
+.rack-input::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 500;
+}
+
+.rack-status {
+  min-height: 1.2rem;
+  margin: 0 0 0.65rem;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted, #52525b);
+  transition: color 0.15s ease;
+}
+
+.rack-status.is-error {
+  color: #be123c;
+}
+
+.rack-status.is-warn {
+  color: #b45309;
+}
+
+.rack-status.is-ready {
+  color: #15803d;
+}
+
+/* =========================================
    7. Rarity Escalator Reveal & Badges
    ========================================= */
 .feedback-box {
@@ -1516,6 +1734,19 @@ summary,
 
   .visual-grid-tile {
     padding: 0.16rem;
+    border-radius: 9px;
+  }
+
+  .rack-tiles,
+  .letter-rack-tiles {
+    gap: 0.35rem;
+    padding: 0.6rem 0.45rem;
+  }
+
+  .rack-tile {
+    min-width: 40px;
+    height: 46px;
+    font-size: 1.1rem;
     border-radius: 9px;
   }
 
