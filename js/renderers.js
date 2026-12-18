@@ -1,8 +1,8 @@
 /**
  * Math-illion View Renderers
  * Renders Daily Home, Previous Days Archive, Maths-formatted Questions,
- * 5s Lead-In Veil, Grid Hunt, Visual Grid Hunt, Scientific Calculator,
- * Escalator Reveal & Summary.
+ * 5s Lead-In Veil, Grid Hunt, Visual Grid Hunt, Letter Rack,
+ * Scientific Calculator, Escalator Reveal & Summary.
  */
 
 import { getTileSvg } from './tileSvgRenderer.js';
@@ -13,6 +13,7 @@ const QUESTION_TYPE_LABELS = {
   category_recall: 'Category Recall',
   number_gen: 'Number Gen',
   letter_constraint: 'Letter Constraint',
+  letter_rack: 'Letter Rack',
   counterexample: 'Counterexample',
   grid_hunt: 'Grid Hunt',
   visual_grid_hunt: 'Visual Grid Hunt',
@@ -1544,6 +1545,48 @@ function renderStandardInput(question) {
   `;
 }
 
+function renderLetterRack(question) {
+  const rack = Array.isArray(question.rack) ? question.rack : [];
+  const req = question.requiredLetter
+    ? String(question.requiredLetter).toUpperCase()
+    : null;
+
+  const tilesHtml = rack
+    .map((letter) => {
+      const upper = String(letter).toUpperCase();
+      const isGold = req && upper === req;
+      return `
+        <button
+          type="button"
+          class="rack-tile${isGold ? ' is-gold' : ''}"
+          data-action="rack-letter"
+          data-letter="${escapeHtml(upper)}"
+          aria-label="Letter ${escapeHtml(upper)}${isGold ? ' (required gold letter)' : ''}"
+        >${escapeHtml(upper)}</button>
+      `;
+    })
+    .join('');
+
+  const ruleBadgeHtml = req
+    ? `<div class="rack-rule-badge is-gold">★ Must include <strong>${escapeHtml(req)}</strong></div>`
+    : '';
+
+  return `
+    <div class="letter-rack-wrap">
+      ${ruleBadgeHtml}
+      <div class="letter-rack-grid" id="letter-rack-grid" role="group" aria-label="Available letters">
+        ${tilesHtml}
+      </div>
+      <div class="rack-actions">
+        <button type="button" class="rack-action-btn" data-action="rack-backspace">⌫ Delete</button>
+        <button type="button" class="rack-action-btn" data-action="rack-clear">Clear</button>
+      </div>
+      <div class="rack-status" id="rack-status" aria-live="polite"></div>
+    </div>
+    ${renderStandardInput(question)}
+  `;
+}
+
 export function isMathKeypadQuestion(question) {
   return (
     question.type === 'dynamic_eval' ||
@@ -1559,6 +1602,8 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
   } else if (question.type === 'visual_grid_hunt') {
     const dealtTiles = tiles.length ? tiles : dealVisualGrid(question);
     mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles, question));
+  } else if (question.type === 'letter_rack') {
+    mechanicHtml = renderLeadInStage(renderLetterRack(question));
   } else {
     const vennHtml =
       question.type === 'venn'
