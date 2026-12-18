@@ -1550,6 +1550,7 @@ function renderLetterRack(question) {
   const req = question.requiredLetter
     ? String(question.requiredLetter).toUpperCase()
     : null;
+  const allowReuse = question.allowReuse !== false;
 
   const tilesHtml = rack
     .map((letter) => {
@@ -1567,13 +1568,20 @@ function renderLetterRack(question) {
     })
     .join('');
 
-  const ruleBadgeHtml = req
-    ? `<div class="rack-rule-badge is-gold">★ Must include <strong>${escapeHtml(req)}</strong></div>`
+  const reqBadgeHtml = req
+    ? `<div class="rack-rule-badge is-gold" id="rack-required-badge" data-letter="${escapeHtml(req)}">★ Must include <strong>${escapeHtml(req)}</strong></div>`
     : '';
 
+  const reuseBadgeHtml = allowReuse
+    ? `<div class="rack-rule-badge is-reuse">↻ Reuse letters</div>`
+    : `<div class="rack-rule-badge is-reuse">Use each tile once</div>`;
+
   return `
-    <div class="letter-rack-wrap">
-      ${ruleBadgeHtml}
+    <div class="letter-rack-wrap" data-allow-reuse="${allowReuse ? 'true' : 'false'}">
+      <div class="rack-rules">
+        ${reqBadgeHtml}
+        ${reuseBadgeHtml}
+      </div>
       <div class="letter-rack-grid" id="letter-rack-grid" role="group" aria-label="Available letters">
         ${tilesHtml}
       </div>
