@@ -1082,8 +1082,23 @@ summary,
 
 .rack-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.45rem;
+}
+
+.rack-tile.is-shuffling {
+  animation: rack-shuffle-pop 0.18s ease-out;
+}
+
+@keyframes rack-shuffle-pop {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .rack-action-btn {
