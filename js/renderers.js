@@ -248,11 +248,13 @@ function replaceBalancedPrefix(str, prefix, buildLatex, requireWordStart = false
 
 function parseLatexExponent(str, startIdx) {
   let idx = startIdx;
-  let prefix = '';
+  while (idx < str.length && str[idx] === ' ') idx += 1;
 
+  let prefix = '';
   while (idx < str.length && str[idx] === '-') {
     prefix += '-';
     idx += 1;
+    while (idx < str.length && str[idx] === ' ') idx += 1;
   }
 
   if (idx >= str.length) return null;
@@ -290,13 +292,16 @@ function parseLatexExponent(str, startIdx) {
     idx += atomLatex.length;
   }
 
-  const hasChainedPower = idx < str.length && str[idx] === '^';
+  let afterAtom = idx;
+  while (afterAtom < str.length && str[afterAtom] === ' ') afterAtom += 1;
+
+  const hasChainedPower = afterAtom < str.length && str[afterAtom] === '^';
   if (usedParens && (prefix || hasChainedPower)) {
     atomLatex = `(${atomLatex})`;
   }
 
   if (hasChainedPower) {
-    const nested = parseLatexExponent(str, idx + 1);
+    const nested = parseLatexExponent(str, afterAtom + 1);
     if (nested) {
       atomLatex = `${atomLatex}^{${nested.latex}}`;
       idx = nested.nextIdx;
@@ -544,7 +549,7 @@ function formatPlainMathTokens(escaped) {
   );
 
   out = out.replace(
-    /(<[^>]+>)|\^(-?[0-9a-zA-Z]+)/g,
+    /(<[^>]+>)|\^([-−]?[0-9a-zA-Z]+)/g,
     (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
   );
 
@@ -1697,132 +1702,8 @@ function renderLetterRack(question) {
 }
 
 /* =========================================
-   3c. Number Rack Board & Superscript Expression Renderer
+   3c. Number Rack Board Renderer
    ========================================= */
-function findMatchingCloseToken(tokens, openIdx, endIdx) {
-  let depth = 0;
-  for (let i = openIdx; i < endIdx; i++) {
-    const tok = tokens[i];
-    if (tok.type === 'op' && tok.value === '(') depth += 1;
-    else if (tok.type === 'op' && tok.value === ')') {
-      depth -= 1;
-      if (depth === 0) return i;
-    }
-  }
-  return -1;
-}
-
-export function renderNumberRackTokensHtml(
-  tokens,
-  { isStatic = false, requiredNumber = null } = {}
-) {
-  if (!Array.isArray(tokens) || tokens.length === 0) {
-    return isStatic
-      ? ''
-      : '<span class="nr-expr-placeholder">Tap tiles below to build an expression…</span>';
-  }
-
-  const slotHtml = isStatic
-    ? ''
-    : '<span class="nr-expr-slot" aria-label="exponent slot">□</span>';
-
-  const isMinus = (tok) =>
-    tok?.type === 'op' && (tok.value === '−' || tok.value === '-');
-
-  const consumeExponent = (startIdx, endIdx) => {
-    let idx = startIdx;
-    let negPrefix = '';
-
-    while (idx < endIdx && isMinus(tokens[idx])) {
-      negPrefix += '−';
-      idx += 1;
-    }
-
-    if (idx >= endIdx) {
-      return {
-        html: `${negPrefix}${slotHtml}`,
-        nextIdx: idx
-      };
-    }
-
-    const tok = tokens[idx];
-    let atomHtml = '';
-
-    if (tok.type === 'num') {
-      atomHtml = `<span class="nr-sup-num">${escapeHtml(tok.value)}</span>`;
-      idx += 1;
-    } else if (tok.type === 'op' && tok.value === '(') {
-      const closeIdx = findMatchingCloseToken(tokens, idx, endIdx);
-      if (closeIdx !== -1) {
-        atomHtml = `(${renderSlice(idx + 1, closeIdx, true)})`;
-        idx = closeIdx + 1;
-      } else {
-        return {
-          html: `${negPrefix}(${renderSlice(idx + 1, endIdx, true)}${slotHtml}`,
-          nextIdx: endIdx
-        };
-      }
-    } else {
-      return {
-        html: `${negPrefix}${slotHtml}`,
-        nextIdx: idx
-      };
-    }
-
-    // Right-associative chained power: a^b^c renders as a^(b^c)
-    if (idx < endIdx && tokens[idx]?.type === 'op' && tokens[idx].value === '^') {
-      const nested = consumeExponent(idx + 1, endIdx);
-      atomHtml += `<sup class="nr-expr-sup">${nested.html}</sup>`;
-      idx = nested.nextIdx;
-    }
-
-    return {
-      html: `${negPrefix}${atomHtml}`,
-      nextIdx: idx
-    };
-  };
-
-  const renderSlice = (start, end, insideSup = false) => {
-    let html = '';
-
-    for (let i = start; i < end; i++) {
-      const tok = tokens[i];
-
-      if (tok.type === 'num') {
-        if (insideSup) {
-          html += `<span class="nr-sup-num">${escapeHtml(tok.value)}</span>`;
-        } else {
-          const isGold =
-            requiredNumber !== null &&
-            requiredNumber !== undefined &&
-            Number(tok.value) === Number(requiredNumber);
-          html += `<span class="nr-tok-num${isGold ? ' is-gold' : ''}">${escapeHtml(tok.value)}</span>`;
-        }
-        continue;
-      }
-
-      if (tok.type === 'op' && tok.value === '^') {
-        const exp = consumeExponent(i + 1, end);
-        html += `<sup class="nr-expr-sup">${exp.html}</sup>`;
-        i = exp.nextIdx - 1;
-        continue;
-      }
-
-      const opVal = escapeHtml(tok.value);
-      if (insideSup) {
-        const isBracket = tok.value === '(' || tok.value === ')';
-        html += `<span class="nr-sup-op${isBracket ? ' is-bracket' : ''}">${opVal}</span>`;
-      } else {
-        html += `<span class="nr-tok-op">${opVal}</span>`;
-      }
-    }
-
-    return html;
-  };
-
-  return renderSlice(0, tokens.length, false);
-}
-
 function renderNumberRack(question) {
   const numbers = Array.isArray(question.numbers) ? question.numbers : [];
   const operators =
@@ -1833,17 +1714,29 @@ function renderNumberRack(question) {
   const hasRequired =
     question.requiredNumber !== undefined && question.requiredNumber !== null;
   const reqNum = hasRequired ? Number(question.requiredNumber) : null;
+  const hasTarget =
+    question.targetValue !== undefined && question.targetValue !== null;
 
   const cols =
     numbers.length <= 4 ? Math.max(1, numbers.length) : Math.ceil(numbers.length / 2);
 
   const checklistOps = NUMBER_RACK_BINARY_OPS.filter((op) => operators.includes(op));
-  const checklistPillsHtml = checklistOps
+  const checklistChipsHtml = checklistOps
     .map((op) => {
-      const labelHtml = op === '^' ? 'x<sup>y</sup>' : escapeHtml(op);
-      return `<span class="nr-op-pill${op === '^' ? ' is-power' : ''}" data-op="${escapeHtml(op)}">${labelHtml}</span>`;
+      const isPower = op === '^';
+      const labelHtml = isPower ? 'x<sup>y</sup>' : escapeHtml(op);
+      return `<span class="nr-op-chip" data-op="${escapeHtml(op)}" title="${escapeHtml(NUMBER_RACK_OP_ARIA[op] || op)}">${labelHtml}</span>`;
     })
     .join('');
+
+  const targetBannerHtml = hasTarget
+    ? `
+      <div class="nr-target-banner">
+        <span class="nr-target-label">Target</span>
+        <span class="nr-target-value">${escapeHtml(question.targetValue)}</span>
+      </div>
+    `
+    : '';
 
   const reqBadgeHtml = hasRequired
     ? `<div class="rack-rule-badge is-gold" id="nr-required-badge">★ Must include <strong>${escapeHtml(reqNum)}</strong></div>`
@@ -1859,7 +1752,7 @@ function renderNumberRack(question) {
       return `
         <button
           type="button"
-          class="rack-tile${isGold ? ' is-gold' : ''}"
+          class="nr-tile nr-num-tile${isGold ? ' is-gold' : ''}"
           data-action="nr-num"
           data-tile-id="${idx}"
           data-value="${escapeHtml(val)}"
@@ -1877,7 +1770,7 @@ function renderNumberRack(question) {
       return `
         <button
           type="button"
-          class="rack-tile is-op${isPower ? ' is-power' : ''}"
+          class="nr-tile nr-op-tile${isPower ? ' is-power' : ''}"
           data-action="nr-op"
           data-op="${escapeHtml(op)}"
           aria-label="${escapeHtml(ariaLabel)}"
@@ -1886,8 +1779,12 @@ function renderNumberRack(question) {
     })
     .join('');
 
+  const emptyLabel = question.placeholder || 'Tap tiles to build an expression…';
+
   return `
     <div class="number-rack-wrap" data-allow-reuse="${allowReuse ? 'true' : 'false'}">
+      ${targetBannerHtml}
+
       <div class="rack-rules">
         ${reqBadgeHtml}
         ${reuseBadgeHtml}
@@ -1897,45 +1794,59 @@ function renderNumberRack(question) {
         checklistOps.length
           ? `
             <div class="nr-op-checklist" id="nr-op-checklist" aria-label="Operations used">
-              ${checklistPillsHtml}
-              <span class="nr-op-count" id="nr-op-count">0/${checklistOps.length} ops</span>
+              <span class="nr-op-checklist-label">Ops:</span>
+              ${checklistChipsHtml}
             </div>
           `
           : ''
       }
 
-      <div class="nr-expr-bar" id="nr-expr-bar">
-        <div class="nr-expr-tokens" id="nr-expr-tokens" aria-live="polite">
-          ${renderNumberRackTokensHtml([])}
-        </div>
-        <div class="nr-expr-eval" id="nr-expr-eval" style="display:none;" aria-live="polite"></div>
-      </div>
-
-      <div class="nr-rack-tray">
+      <div class="nr-expression-bar" id="nr-expression-bar">
         <div
-          class="number-rack-grid"
-          id="number-rack-grid"
-          style="--rack-cols: ${cols};"
-          role="group"
-          aria-label="Available numbers"
-        >
-          ${numTilesHtml}
-        </div>
-        <div class="op-rack-grid" id="op-rack-grid" role="group" aria-label="Operators">
-          ${opTilesHtml}
-        </div>
+          class="nr-expression-display is-empty"
+          id="nr-expression-display"
+          data-empty-label="${escapeHtml(emptyLabel)}"
+          aria-live="polite"
+        >${escapeHtml(emptyLabel)}</div>
+        <div class="nr-preview-pill is-empty" id="nr-preview-pill" aria-live="polite"></div>
       </div>
 
-      <div class="rack-actions">
-        <button type="button" class="rack-action-btn" data-action="nr-backspace">⌫ Delete</button>
-        <button type="button" class="rack-action-btn" data-action="nr-shuffle">⇄ Shuffle</button>
-        <button type="button" class="rack-action-btn" data-action="nr-clear">Clear</button>
+      <div
+        class="nr-number-grid"
+        id="nr-number-grid"
+        style="--nr-cols: ${cols};"
+        role="group"
+        aria-label="Available numbers"
+      >
+        ${numTilesHtml}
       </div>
 
-      <div class="rack-status" id="nr-status" aria-live="polite"></div>
+      <div
+        class="nr-op-grid"
+        id="nr-op-grid"
+        style="--nr-op-cols: ${operators.length};"
+        role="group"
+        aria-label="Operators"
+      >
+        ${opTilesHtml}
+      </div>
 
-      <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer">
-        Submit Answer
+      <div class="nr-actions">
+        <button type="button" class="nr-action-btn" data-action="nr-backspace">⌫ Delete</button>
+        <button type="button" class="nr-action-btn" data-action="nr-shuffle">⇄ Shuffle</button>
+        <button type="button" class="nr-action-btn" data-action="nr-clear">Clear</button>
+      </div>
+
+      <div class="nr-status" id="nr-status" aria-live="polite"></div>
+
+      <button
+        class="btn btn-primary"
+        type="button"
+        id="submit-btn"
+        data-action="submit-answer"
+        disabled
+      >
+        Lock in answer
       </button>
     </div>
   `;
