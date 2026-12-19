@@ -1,14 +1,17 @@
 /**
  * Math-illion Main Application Controller
  * Manages daily schedule, archive page, 16-of-37 Grid Hunt & Visual Grid Hunt deals,
- * Letter Rack tile input & shuffle, single-tile reveal, 5s question lead-in countdown with tap-to-start skip,
- * math keypad, Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
+ * Letter Rack & Number Rack tile input, keyboard shortcuts & shuffle, single-tile reveal,
+ * 5s question lead-in countdown with tap-to-start skip, math keypad,
+ * Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
 import {
   scoreAnswer,
   validateLetterRackInput,
+  evalNumberRackPreview,
+  formatNumberRackTokens,
   normalizeText,
   getTodayKey,
   loadStats,
@@ -54,6 +57,19 @@ const ESCALATOR_POINTS = [10, 30, 60, 85, 100];
 // Ultra Dramatic pacing (ms pause before stepping onto each rung)
 const ULTRA_DRAMATIC_DELAYS = [220, 440, 720, 1050, 1480];
 
+const NR_KEY_TO_OP = {
+  '+': '+',
+  '-': '−',
+  '_': '−',
+  '*': '×',
+  'x': '×',
+  'X': '×',
+  '/': '÷',
+  '^': '^',
+  '(': '(',
+  ')': ')'
+};
+
 const rootEl = document.getElementById('app');
 const timer = createTimer({ urgentAt: 10, tickMs: 100 });
 const rackPressTimers = new WeakMap();
@@ -72,6 +88,9 @@ const state = {
   selectedTileIndex: null,
   calcRoot: [],
   calcCursor: null,
+  nrTokens: [],
+  nrKeyBuffer: '',
+  nrKeyBufferTimer: null,
   locked: false,
   inLeadIn: false,
   leadInRaf: null,
@@ -87,6 +106,10 @@ function isGridQuestion(question) {
 
 function isLetterRackQuestion(question) {
   return question?.type === 'letter_rack';
+}
+
+function isNumberRackQuestion(question) {
+  return question?.type === 'number_rack';
 }
 
 function syncVisualViewport() {
@@ -303,6 +326,15 @@ function playRackClick({ isGold = false } = {}) {
   playTone({ freq: 1320, endFreq: 880, type: 'sine', duration: 0.022, gain: 0.025, attack: 0.002 });
 }
 
+function playNrOpClick(op) {
+  if (op === '^') {
+    // Distinct crisp uptick for the Power Boost operator
+    playTone({ freq: 660, endFreq: 880, type: 'triangle', duration: 0.05, gain: 0.055, attack: 0.003 });
+    return;
+  }
+  playTone({ freq: 440, endFreq: 220, type: 'triangle', duration: 0.04, gain: 0.05, attack: 0.003 });
+}
+
 function playRackShuffle() {
   // Quick 4-tap riffle (~135ms) synced to the .is-shuffling pop animation
   const notes = [340, 460, 390, 560];
@@ -414,6 +446,15 @@ function setLeadInControlsDisabled(disabled, question) {
     return;
   }
 
+  if (isNumberRackQuestion(question)) {
+    rootEl.querySelectorAll('.nr-tile, .nr-action-btn').forEach((btn) => {
+      btn.disabled = disabled;
+    });
+    const submitBtn = document.getElementById('submit-btn');
+    if (submitBtn) submitBtn.disabled = disabled || state.nrTokens.length === 0;
+    return;
+  }
+
   if (isLetterRackQuestion(question)) {
     rootEl.querySelectorAll('.rack-tile, .rack-action-btn').forEach((btn) => {
       btn.disabled = disabled;
@@ -476,13 +517,15 @@ function finishLeadIn({ byUserGesture = false } = {}) {
   setLeadInControlsDisabled(false, question);
   if (isLetterRackQuestion(question)) {
     syncLetterRackUI(question);
+  } else if (isNumberRackQuestion(question)) {
+    syncNumberRackUI(question);
   }
   fitGridTiles();
   startRoundTimer(question);
   syncVisualViewport();
 
   const inputEl = document.getElementById('answer-input');
-  if (inputEl && !isLetterRackQuestion(question)) {
+  if (inputEl && !isLetterRackQuestion(question) && !isNumberRackQuestion(question)) {
     if (byUserGesture) {
       // Synchronous focus inside the tap handler lets iOS Safari open the keyboard
       inputEl.focus({ preventScroll: true });
@@ -1029,18 +1072,8 @@ function updateEquationDisplay() {
 /* =========================================
    4b. Letter Rack Tile & Live Status Controller
    ========================================= */
-function flashRackTile(letter) {
-  const targetNorm = normalizeText(letter).replace(/[^a-z0-9]/g, '');
-  if (!targetNorm) return;
-
-  const tile = Array.from(
-    rootEl.querySelectorAll('#letter-rack-grid .rack-tile:not(:disabled)')
-  ).find((btn) => normalizeText(btn.dataset.letter || '').replace(/[^a-z0-9]/g, '') === targetNorm);
-
+function triggerTilePressVisual(tile) {
   if (!tile) return;
-
-  playRackClick({ isGold: tile.classList.contains('is-gold') });
-
   const prevTimer = rackPressTimers.get(tile);
   if (prevTimer) clearTimeout(prevTimer);
 
@@ -1052,6 +1085,20 @@ function flashRackTile(letter) {
       rackPressTimers.delete(tile);
     }, 130)
   );
+}
+
+function flashRackTile(letter) {
+  const targetNorm = normalizeText(letter).replace(/[^a-z0-9]/g, '');
+  if (!targetNorm) return;
+
+  const tile = Array.from(
+    rootEl.querySelectorAll('#letter-rack-grid .rack-tile:not(:disabled)')
+  ).find((btn) => normalizeText(btn.dataset.letter || '').replace(/[^a-z0-9]/g, '') === targetNorm);
+
+  if (!tile) return;
+
+  playRackClick({ isGold: tile.classList.contains('is-gold') });
+  triggerTilePressVisual(tile);
 }
 
 function syncLetterRackUI(question) {
@@ -1192,12 +1239,524 @@ function handleRackShuffle() {
 }
 
 /* =========================================
+   4c. Number Rack Tile, Superscript Bar & Keyboard Controller
+   ========================================= */
+function clearNrKeyBuffer() {
+  if (state.nrKeyBufferTimer !== null) {
+    clearTimeout(state.nrKeyBufferTimer);
+    state.nrKeyBufferTimer = null;
+  }
+  state.nrKeyBuffer = '';
+}
+
+function resetNumberRack() {
+  clearNrKeyBuffer();
+  state.nrTokens = [];
+}
+
+function clearRetryFeedbackIfUnlocked() {
+  if (state.locked) return;
+  const feedbackSlot = document.getElementById('feedback-slot');
+  if (feedbackSlot && feedbackSlot.innerHTML) {
+    feedbackSlot.innerHTML = '';
+  }
+}
+
+function findNrExponentEnd(tokens, startIdx, endIdx) {
+  let i = startIdx;
+  while (i < endIdx && tokens[i].type === 'op' && tokens[i].value === '−') {
+    i += 1;
+  }
+  if (i >= endIdx) return i;
+
+  if (tokens[i].type === 'num') {
+    i += 1;
+  } else if (tokens[i].type === 'op' && tokens[i].value === '(') {
+    let depth = 0;
+    while (i < endIdx) {
+      if (tokens[i].type === 'op' && tokens[i].value === '(') depth += 1;
+      else if (tokens[i].type === 'op' && tokens[i].value === ')') depth -= 1;
+      i += 1;
+      if (depth === 0) break;
+    }
+  } else {
+    return startIdx;
+  }
+
+  if (i < endIdx && tokens[i].type === 'op' && tokens[i].value === '^') {
+    const nextEnd = findNrExponentEnd(tokens, i + 1, endIdx);
+    return nextEnd > i + 1 ? nextEnd : i + 1;
+  }
+
+  return i;
+}
+
+function renderNrSliceHtml(tokens, startIdx, endIdx, opts) {
+  let html = '';
+  const { isStatic, requiredNumber } = opts;
+  const hasRequired = requiredNumber !== undefined && requiredNumber !== null;
+  const reqNum = hasRequired ? Number(requiredNumber) : null;
+
+  let i = startIdx;
+  while (i < endIdx) {
+    const tok = tokens[i];
+    const prev = i > startIdx ? tokens[i - 1] : null;
+
+    if (tok.type === 'num') {
+      const goldCls = hasRequired && Number(tok.value) === reqNum ? ' is-gold' : '';
+      html += `<span class="nr-tok-num${goldCls}">${escapeHtml(String(tok.value))}</span>`;
+      i += 1;
+      continue;
+    }
+
+    const op = tok.value;
+
+    if (op === '^') {
+      const hasValidBase =
+        prev && (prev.type === 'num' || (prev.type === 'op' && prev.value === ')'));
+      if (!hasValidBase) {
+        html += '<span class="nr-tok-op">^</span>';
+        i += 1;
+        continue;
+      }
+
+      const expStart = i + 1;
+      const expEnd = findNrExponentEnd(tokens, expStart, endIdx);
+
+      if (expEnd === expStart) {
+        if (expStart === endIdx) {
+          html += isStatic
+            ? '<span class="nr-tok-op">^</span>'
+            : '<sup class="nr-tok-sup"><span class="nr-exp-slot">□</span></sup>';
+        } else {
+          html += '<span class="nr-tok-op">^</span>';
+        }
+        i += 1;
+        continue;
+      }
+
+      const innerHtml = renderNrSliceHtml(tokens, expStart, expEnd, opts);
+      const endsWithUnaryMinus =
+        !isStatic &&
+        expEnd === tokens.length &&
+        tokens[expEnd - 1].type === 'op' &&
+        tokens[expEnd - 1].value === '−';
+      const trailingSlot = endsWithUnaryMinus ? '<span class="nr-exp-slot">□</span>' : '';
+
+      html += `<sup class="nr-tok-sup">${innerHtml}${trailingSlot}</sup>`;
+      i = expEnd;
+      continue;
+    }
+
+    if (op === '(' || op === ')') {
+      html += `<span class="nr-tok-paren">${escapeHtml(op)}</span>`;
+      i += 1;
+      continue;
+    }
+
+    const isUnaryMinus =
+      op === '−' && (!prev || (prev.type === 'op' && prev.value !== ')'));
+
+    if (isUnaryMinus) {
+      html += '<span class="nr-tok-unary">−</span>';
+    } else {
+      html += `<span class="nr-tok-op"> ${escapeHtml(op)} </span>`;
+    }
+    i += 1;
+  }
+
+  return html;
+}
+
+function renderNumberRackTokensHtml(tokens, { isStatic = false, requiredNumber = null } = {}) {
+  if (!Array.isArray(tokens) || !tokens.length) return '';
+  return renderNrSliceHtml(tokens, 0, tokens.length, { isStatic, requiredNumber });
+}
+
+function syncNumberRackUI(question) {
+  if (!isNumberRackQuestion(question)) return;
+
+  const preview = evalNumberRackPreview(question, state.nrTokens);
+  const barEl = document.getElementById('nr-expression-bar');
+  const displayEl = document.getElementById('nr-expression-display');
+  const previewPill = document.getElementById('nr-preview-pill');
+  const statusEl = document.getElementById('nr-status');
+  const reqBadge = document.getElementById('nr-required-badge');
+  const submitBtn = document.getElementById('submit-btn');
+
+  const isWinningMatch =
+    preview.hasValue &&
+    preview.equalsTarget &&
+    preview.validTiles &&
+    preview.requiredSurvived &&
+    preview.activeOps.length > 0;
+
+  if (displayEl) {
+    if (state.nrTokens.length === 0 && !state.nrKeyBuffer) {
+      displayEl.textContent = displayEl.dataset.emptyLabel || 'Tap tiles to build an expression…';
+      displayEl.classList.add('is-empty');
+    } else {
+      const exprHtml = renderNumberRackTokensHtml(state.nrTokens, {
+        isStatic: state.locked,
+        requiredNumber: question.requiredNumber
+      });
+      const pendingHtml = state.nrKeyBuffer
+        ? `<span class="nr-tok-pending">${escapeHtml(state.nrKeyBuffer)}</span>`
+        : '';
+      displayEl.innerHTML = exprHtml + pendingHtml;
+      displayEl.classList.remove('is-empty');
+    }
+  }
+
+  if (previewPill) {
+    previewPill.classList.remove('is-empty', 'is-match', 'is-mismatch', 'is-error');
+    if (state.nrTokens.length === 0) {
+      previewPill.textContent = '';
+      previewPill.title = '';
+      previewPill.classList.add('is-empty');
+    } else if (preview.evalError) {
+      previewPill.textContent = '!';
+      previewPill.title = preview.evalError;
+      previewPill.classList.add('is-error');
+    } else if (!preview.hasValue) {
+      previewPill.textContent = '= …';
+      previewPill.title = '';
+      previewPill.classList.add('is-empty');
+    } else {
+      previewPill.textContent = `= ${preview.displayValue}`;
+      previewPill.title = '';
+      previewPill.classList.add(isWinningMatch ? 'is-match' : 'is-mismatch');
+    }
+  }
+
+  if (barEl) {
+    barEl.classList.toggle('is-match', isWinningMatch);
+    barEl.classList.toggle('is-error', Boolean(preview.evalError));
+  }
+
+  // Sync number tiles (spent state if reuse is disabled)
+  const allowReuse = Boolean(question.allowReuse);
+  const usedTileIds = new Set(
+    state.nrTokens
+      .filter((t) => t.type === 'num' && t.tileId !== null && t.tileId !== undefined)
+      .map((t) => String(t.tileId))
+  );
+
+  rootEl.querySelectorAll('#nr-number-grid .nr-num-tile').forEach((btn) => {
+    const isSpent = !allowReuse && usedTileIds.has(String(btn.dataset.tileId));
+    btn.classList.toggle('is-spent', isSpent);
+    btn.disabled = state.locked || state.inLeadIn || isSpent;
+  });
+
+  rootEl.querySelectorAll('#nr-op-grid .nr-op-tile, .nr-action-btn').forEach((btn) => {
+    btn.disabled = state.locked || state.inLeadIn;
+  });
+
+  // Sync operator rarity checklist pills
+  rootEl.querySelectorAll('#nr-op-checklist .nr-op-chip').forEach((chip) => {
+    const op = chip.dataset.op;
+    const isActive = preview.activeOps.includes(op);
+    const isPadded = !isActive && preview.paddedOps.includes(op);
+    chip.classList.toggle('is-active', isActive);
+    chip.classList.toggle('is-padded', isPadded);
+  });
+
+  // Sync required gold number badge
+  if (reqBadge && question.requiredNumber !== undefined && question.requiredNumber !== null) {
+    const reqText = escapeHtml(String(question.requiredNumber));
+    if (preview.hasRequired && preview.hasValue && !preview.requiredSurvived) {
+      reqBadge.classList.remove('is-satisfied');
+      reqBadge.classList.add('is-cancelled');
+      reqBadge.innerHTML = `⚠ <strong>${reqText}</strong> cancelled out`;
+    } else if (preview.hasRequired) {
+      reqBadge.classList.add('is-satisfied');
+      reqBadge.classList.remove('is-cancelled');
+      reqBadge.innerHTML = `✓ Includes <strong>${reqText}</strong>`;
+    } else {
+      reqBadge.classList.remove('is-satisfied', 'is-cancelled');
+      reqBadge.innerHTML = `★ Must include <strong>${reqText}</strong>`;
+    }
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = state.locked || state.inLeadIn || state.nrTokens.length === 0;
+  }
+
+  if (!statusEl) return;
+  statusEl.classList.remove('is-error', 'is-warn', 'is-ready');
+
+  if (state.nrTokens.length === 0) {
+    statusEl.textContent = '';
+    return;
+  }
+
+  if (preview.evalError) {
+    statusEl.textContent = preview.evalError;
+    statusEl.classList.add('is-error');
+  } else if (preview.hasValue && preview.equalsTarget && preview.activeOps.length === 0) {
+    statusEl.textContent = 'Use at least one operation';
+    statusEl.classList.add('is-warn');
+  } else if (preview.hasValue && preview.hasRequired && !preview.requiredSurvived) {
+    statusEl.textContent = `Gold ${question.requiredNumber} cancelled out`;
+    statusEl.classList.add('is-warn');
+  } else if (preview.missingRequired && preview.hasValue && preview.equalsTarget) {
+    statusEl.textContent = `Include ★ ${question.requiredNumber}`;
+    statusEl.classList.add('is-warn');
+  } else if (preview.hadPadding && preview.paddedOps.length > 0) {
+    statusEl.textContent = `Padded op ignored: ${preview.paddedOps.join(' ')}`;
+    statusEl.classList.add('is-warn');
+  } else if (isWinningMatch) {
+    const opCount = preview.activeOps.length;
+    const opLabel = opCount === 1 ? '1 op' : `${opCount} ops`;
+    const powerNote = preview.activeOps.includes('^') ? ' + Power' : '';
+    statusEl.textContent = `✓ Hits ${question.targetValue} (${opLabel}${powerNote}) — Ready!`;
+    statusEl.classList.add('is-ready');
+  } else if (preview.missingRequired) {
+    statusEl.textContent = `Include ★ ${question.requiredNumber}`;
+    statusEl.classList.add('is-warn');
+  } else {
+    statusEl.textContent = '';
+  }
+}
+
+function handleNrNumber(tileId, value) {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question)) return;
+
+  const numVal = Number(value);
+  if (!Number.isFinite(numVal)) return;
+
+  const cleanId = tileId !== undefined && tileId !== null ? String(tileId) : null;
+  const allowReuse = Boolean(question.allowReuse);
+  if (
+    !allowReuse &&
+    cleanId !== null &&
+    state.nrTokens.some((t) => t.type === 'num' && String(t.tileId) === cleanId)
+  ) {
+    return;
+  }
+
+  clearNrKeyBuffer();
+  clearRetryFeedbackIfUnlocked();
+
+  const isGold =
+    question.requiredNumber !== undefined &&
+    question.requiredNumber !== null &&
+    numVal === Number(question.requiredNumber);
+
+  playRackClick({ isGold });
+  state.nrTokens.push({ type: 'num', value: numVal, tileId: cleanId });
+  syncNumberRackUI(question);
+}
+
+function handleNrOp(op) {
+  if (state.locked || state.inLeadIn || !op) return;
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question)) return;
+
+  clearRetryFeedbackIfUnlocked();
+  playNrOpClick(op);
+  state.nrTokens.push({ type: 'op', value: op });
+  syncNumberRackUI(question);
+}
+
+function handleNrBackspace() {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question)) return;
+
+  if (state.nrKeyBuffer.length > 0) {
+    state.nrKeyBuffer = state.nrKeyBuffer.slice(0, -1);
+    if (!state.nrKeyBuffer) clearNrKeyBuffer();
+    syncNumberRackUI(question);
+    return;
+  }
+
+  if (!state.nrTokens.length) return;
+  clearRetryFeedbackIfUnlocked();
+  state.nrTokens.pop();
+  syncNumberRackUI(question);
+}
+
+function handleNrClear() {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question)) return;
+
+  clearNrKeyBuffer();
+  clearRetryFeedbackIfUnlocked();
+  state.nrTokens = [];
+  syncNumberRackUI(question);
+}
+
+function handleNrShuffle() {
+  if (state.locked || state.inLeadIn) return;
+  const grid = document.getElementById('nr-number-grid');
+  if (!grid) return;
+
+  const tiles = Array.from(grid.querySelectorAll('.nr-num-tile'));
+  if (tiles.length < 2) return;
+
+  playRackShuffle();
+
+  const originalOrder = tiles.map((el) => el.dataset.tileId);
+  let nextTiles = shuffle(tiles);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const changed = nextTiles.some((el, i) => el.dataset.tileId !== originalOrder[i]);
+    if (changed) break;
+    nextTiles = shuffle(tiles);
+  }
+
+  nextTiles.forEach((tile) => {
+    tile.classList.remove('is-shuffling');
+    grid.appendChild(tile);
+    void tile.offsetWidth;
+    tile.classList.add('is-shuffling');
+  });
+}
+
+function getAvailableNrNumTiles() {
+  return Array.from(rootEl.querySelectorAll('#nr-number-grid .nr-num-tile:not(:disabled)'));
+}
+
+function commitNrKeyTile(tile) {
+  if (!tile) return;
+  triggerTilePressVisual(tile);
+  handleNrNumber(tile.dataset.tileId, Number(tile.dataset.value));
+}
+
+function flushNrKeyBuffer() {
+  if (!state.nrKeyBuffer) return false;
+  const buf = state.nrKeyBuffer;
+  clearNrKeyBuffer();
+
+  const match = getAvailableNrNumTiles().find((btn) => String(btn.dataset.value) === buf);
+  if (match) {
+    commitNrKeyTile(match);
+    return true;
+  }
+
+  const question = state.roundQuestions[state.currentIndex];
+  if (isNumberRackQuestion(question)) syncNumberRackUI(question);
+  return false;
+}
+
+function handleNrDigitKey(digit) {
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question)) return;
+
+  const tryMatchBuffer = (buf) => {
+    const avail = getAvailableNrNumTiles();
+    const exact = avail.find((btn) => String(btn.dataset.value) === buf) || null;
+    const hasLonger = avail.some((btn) => {
+      const valStr = String(btn.dataset.value);
+      return valStr.startsWith(buf) && valStr.length > buf.length;
+    });
+    return { exact, hasLonger };
+  };
+
+  if (state.nrKeyBufferTimer !== null) {
+    clearTimeout(state.nrKeyBufferTimer);
+    state.nrKeyBufferTimer = null;
+  }
+
+  let nextBuf = state.nrKeyBuffer + digit;
+  let { exact, hasLonger } = tryMatchBuffer(nextBuf);
+
+  if (!exact && !hasLonger && state.nrKeyBuffer) {
+    // Commit any exact match in the previous buffer, then treat this digit as a fresh start
+    flushNrKeyBuffer();
+    nextBuf = digit;
+    ({ exact, hasLonger } = tryMatchBuffer(nextBuf));
+  }
+
+  if (exact && !hasLonger) {
+    commitNrKeyTile(exact);
+    return;
+  }
+
+  if (exact && hasLonger) {
+    state.nrKeyBuffer = nextBuf;
+    syncNumberRackUI(question);
+    state.nrKeyBufferTimer = setTimeout(() => {
+      flushNrKeyBuffer();
+    }, 420);
+    return;
+  }
+
+  if (!exact && hasLonger) {
+    state.nrKeyBuffer = nextBuf;
+    syncNumberRackUI(question);
+    state.nrKeyBufferTimer = setTimeout(() => {
+      clearNrKeyBuffer();
+      syncNumberRackUI(question);
+    }, 900);
+    return;
+  }
+
+  clearNrKeyBuffer();
+  syncNumberRackUI(question);
+}
+
+function handleNrGlobalKeydown(event) {
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question) || state.locked || state.inLeadIn) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+  const tag = event.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    unlockAudio();
+    flushNrKeyBuffer();
+    handleSubmission();
+    return;
+  }
+
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    handleNrClear();
+    return;
+  }
+
+  if (event.key === 'Backspace') {
+    event.preventDefault();
+    handleNrBackspace();
+    return;
+  }
+
+  if (/^[0-9]$/.test(event.key)) {
+    event.preventDefault();
+    unlockAudio();
+    handleNrDigitKey(event.key);
+    return;
+  }
+
+  const mappedOp = NR_KEY_TO_OP[event.key];
+  if (mappedOp) {
+    event.preventDefault();
+    unlockAudio();
+    flushNrKeyBuffer();
+    const opBtn = Array.from(
+      rootEl.querySelectorAll('#nr-op-grid .nr-op-tile:not(:disabled)')
+    ).find((btn) => btn.dataset.op === mappedOp);
+    if (opBtn) {
+      triggerTilePressVisual(opBtn);
+      handleNrOp(mappedOp);
+    }
+  }
+}
+
+/* =========================================
    5. Screen Transitions
    ========================================= */
 function showHome() {
   timer.stop();
   cancelLeadIn();
   cancelRevealAnimation();
+  resetNumberRack();
   syncVisualViewport();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
@@ -1218,6 +1777,7 @@ function showArchive() {
   timer.stop();
   cancelLeadIn();
   cancelRevealAnimation();
+  resetNumberRack();
   syncVisualViewport();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
@@ -1325,6 +1885,7 @@ function showQuestion() {
   state.locked = false;
   state.selectedTileIndex = null;
   resetCalculator();
+  resetNumberRack();
   state.currentTiles =
     question.type === 'visual_grid_hunt'
       ? dealVisualGrid(question)
@@ -1383,12 +1944,16 @@ function lockStandardInputs() {
   const submitBtn = document.getElementById('submit-btn');
   if (inputEl) inputEl.disabled = true;
   if (submitBtn) submitBtn.disabled = true;
-  rootEl.querySelectorAll('.key-btn, .rack-tile, .rack-action-btn').forEach((btn) => {
+  rootEl.querySelectorAll('.key-btn, .rack-tile, .rack-action-btn, .nr-tile, .nr-action-btn').forEach((btn) => {
     btn.disabled = true;
   });
 }
 
 function clearInputsForRetry(question) {
+  if (isNumberRackQuestion(question)) {
+    // Keep the player's built expression intact so they can tweak it with Backspace
+    return;
+  }
   if (isMathKeypadQuestion(question)) {
     resetCalculator();
     updateEquationDisplay();
@@ -1411,6 +1976,7 @@ function handleSubmission({ timedOut = false } = {}) {
 
   const question = state.roundQuestions[state.currentIndex];
   const usesMathPad = isMathKeypadQuestion(question);
+  const usesNumberRack = isNumberRackQuestion(question);
   let rawInput = null;
   let answerDisplay = '';
 
@@ -1424,6 +1990,11 @@ function handleSubmission({ timedOut = false } = {}) {
       : question.type === 'visual_grid_hunt'
         ? (pickedTile.id || renderVisualTileSummary(pickedTile))
         : (pickedTile.html || pickedTile.label || pickedTile.ariaLabel || 'Selected tile');
+  } else if (usesNumberRack) {
+    flushNrKeyBuffer();
+    if (!timedOut && state.nrTokens.length === 0) return;
+    rawInput = [...state.nrTokens];
+    answerDisplay = formatNumberRackTokens(rawInput);
   } else if (usesMathPad) {
     const expr = serializeCalcList(state.calcRoot, false).trim();
     if (!timedOut && !expr) return;
@@ -1474,6 +2045,7 @@ function handleSubmission({ timedOut = false } = {}) {
 
   state.locked = true;
   cancelLeadIn();
+  clearNrKeyBuffer();
   timer.stop();
   syncVisualViewport();
 
@@ -1492,6 +2064,8 @@ function handleSubmission({ timedOut = false } = {}) {
       if (displayEl && state.calcRoot.length > 0) {
         displayEl.innerHTML = renderStaticCalcHtml(state.calcRoot);
       }
+    } else if (usesNumberRack) {
+      syncNumberRackUI(question);
     }
     lockStandardInputs();
   }
@@ -1554,6 +2128,7 @@ function handleSkipQuestion() {
 
   state.locked = true;
   cancelLeadIn();
+  clearNrKeyBuffer();
   timer.stop();
   syncVisualViewport();
 
@@ -1603,7 +2178,11 @@ function dismissHint() {
   if (spellcheckSlot) spellcheckSlot.innerHTML = '';
 
   const inputEl = document.getElementById('answer-input');
-  if (inputEl && !isLetterRackQuestion(state.roundQuestions[state.currentIndex])) {
+  if (
+    inputEl &&
+    !isLetterRackQuestion(state.roundQuestions[state.currentIndex]) &&
+    !isNumberRackQuestion(state.roundQuestions[state.currentIndex])
+  ) {
     inputEl.focus({ preventScroll: true });
   }
 }
@@ -1611,6 +2190,7 @@ function dismissHint() {
 function advanceRound() {
   cancelLeadIn();
   cancelRevealAnimation();
+  clearNrKeyBuffer();
 
   if (state.currentIndex + 1 < state.roundQuestions.length) {
     state.currentIndex += 1;
@@ -1711,6 +2291,21 @@ rootEl.addEventListener('click', (event) => {
     case 'rack-clear':
       handleRackClear();
       break;
+    case 'nr-num':
+      handleNrNumber(target.dataset.tileId, target.dataset.value);
+      break;
+    case 'nr-op':
+      handleNrOp(target.dataset.op);
+      break;
+    case 'nr-backspace':
+      handleNrBackspace();
+      break;
+    case 'nr-shuffle':
+      handleNrShuffle();
+      break;
+    case 'nr-clear':
+      handleNrClear();
+      break;
     case 'apply-suggestion':
       applySpellingSuggestion(target.dataset.suggestion);
       break;
@@ -1774,6 +2369,8 @@ rootEl.addEventListener('keydown', (event) => {
     finalizeReveal(state.revealContext);
   }
 });
+
+window.addEventListener('keydown', handleNrGlobalKeydown);
 
 rootEl.addEventListener('submit', (event) => {
   if (event.target.id === 'answer-form') {
