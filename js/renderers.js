@@ -624,8 +624,12 @@ export function renderError(message) {
   `;
 }
 
-export function renderHome({ stats, streak, todayDay, previousDaysCount, totalQuestionsCount = 0 }) {
+export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsCount = 0 }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
+  const todayFirstDisplay =
+    todayRec && todayRec.firstScore !== null && todayRec.firstScore !== undefined
+      ? todayRec.firstScore
+      : '—';
   const todayBestDisplay = todayRec?.completed ? todayRec.bestScore : '—';
   const todayMathillions = countDayMathillions(stats, todayDay);
 
@@ -656,8 +660,8 @@ export function renderHome({ stats, streak, todayDay, previousDaysCount, totalQu
 
       <div class="stats-strip">
         <div class="stat-box">
-          <div class="stat-val">${streak}</div>
-          <div class="stat-lbl">Streak</div>
+          <div class="stat-val">${todayFirstDisplay}</div>
+          <div class="stat-lbl">First Score</div>
         </div>
         <div class="stat-box">
           <div class="stat-val">${todayBestDisplay}</div>
