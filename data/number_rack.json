@@ -7,7 +7,7 @@
     "tier": "Foundation",
     "timeLimit": 60,
     "inputMode": "number_rack",
-    "prompt": "Make exactly 36 using these numbers",
+    "prompt": "Make the target number",
     "placeholder": "Tap tiles to build an expression…",
     "target": {
       "n": 36,
@@ -54,7 +54,7 @@
     "tier": "Foundation",
     "timeLimit": 60,
     "inputMode": "number_rack",
-    "prompt": "Make exactly 24 using these numbers",
+    "prompt": "Make the target number",
     "placeholder": "Tap tiles to build an expression…",
     "target": {
       "n": 24,
@@ -100,7 +100,7 @@
     "tier": "Foundation",
     "timeLimit": 60,
     "inputMode": "number_rack",
-    "prompt": "Make exactly 50 using these numbers",
+    "prompt": "Make the target number",
     "placeholder": "Tap tiles to build an expression…",
     "target": {
       "n": 50,
@@ -144,7 +144,7 @@
     "tier": "Foundation",
     "timeLimit": 60,
     "inputMode": "number_rack",
-    "prompt": "Make exactly 60 using these numbers",
+    "prompt": "Make the target number",
     "placeholder": "Tap tiles to build an expression…",
     "target": {
       "n": 60,
@@ -189,7 +189,7 @@
     "tier": "Foundation",
     "timeLimit": 60,
     "inputMode": "number_rack",
-    "prompt": "Make exactly 72 using these numbers",
+    "prompt": "Make the target number",
     "placeholder": "Tap tiles to build an expression…",
     "target": {
       "n": 72,
@@ -234,7 +234,7 @@
     "tier": "Foundation",
     "timeLimit": 60,
     "inputMode": "number_rack",
-    "prompt": "Make exactly 100 using these numbers",
+    "prompt": "Make the target number",
     "placeholder": "Tap tiles to build an expression…",
     "target": {
       "n": 100,
@@ -279,7 +279,7 @@
     "tier": "Foundation",
     "timeLimit": 60,
     "inputMode": "number_rack",
-    "prompt": "Make exactly 12 using these numbers",
+    "prompt": "Make the target number",
     "placeholder": "Tap tiles to build an expression…",
     "target": {
       "n": 12,
@@ -325,7 +325,7 @@
     "tier": "Foundation",
     "timeLimit": 60,
     "inputMode": "number_rack",
-    "prompt": "Make exactly 1/2 using these numbers",
+    "prompt": "Make the target number",
     "placeholder": "Tap tiles to build an expression…",
     "target": {
       "n": 1,
