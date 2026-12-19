@@ -326,12 +326,7 @@ function playRackClick({ isGold = false } = {}) {
   playTone({ freq: 1320, endFreq: 880, type: 'sine', duration: 0.022, gain: 0.025, attack: 0.002 });
 }
 
-function playNrOpClick(op) {
-  if (op === '^') {
-    // Distinct crisp uptick for the Power Boost operator
-    playTone({ freq: 660, endFreq: 880, type: 'triangle', duration: 0.05, gain: 0.055, attack: 0.003 });
-    return;
-  }
+function playNrOpClick() {
   playTone({ freq: 440, endFreq: 220, type: 'triangle', duration: 0.04, gain: 0.05, attack: 0.003 });
 }
 
@@ -1510,12 +1505,6 @@ function syncNumberRackUI(question) {
   } else if (preview.hadPadding && preview.paddedOps.length > 0) {
     statusEl.textContent = `Padded op ignored: ${preview.paddedOps.join(' ')}`;
     statusEl.classList.add('is-warn');
-  } else if (isWinningMatch) {
-    const opCount = preview.activeOps.length;
-    const opLabel = opCount === 1 ? '1 op' : `${opCount} ops`;
-    const powerNote = preview.activeOps.includes('^') ? ' + Power' : '';
-    statusEl.textContent = `✓ Hits ${question.targetValue} (${opLabel}${powerNote}) — Ready!`;
-    statusEl.classList.add('is-ready');
   } else if (preview.missingRequired) {
     statusEl.textContent = `Include ★ ${question.requiredNumber}`;
     statusEl.classList.add('is-warn');
@@ -1570,7 +1559,7 @@ function handleNrOp(op) {
   }
 
   clearRetryFeedbackIfUnlocked();
-  playNrOpClick(op);
+  playNrOpClick();
   state.nrTokens.push({ type: 'op', value: op });
   syncNumberRackUI(question);
   return true;
