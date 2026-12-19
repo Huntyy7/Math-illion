@@ -246,6 +246,89 @@ function replaceBalancedPrefix(str, prefix, buildLatex, requireWordStart = false
   return out;
 }
 
+function parseLatexExponent(str, startIdx) {
+  let idx = startIdx;
+  let prefix = '';
+
+  while (idx < str.length && str[idx] === '-') {
+    prefix += '-';
+    idx += 1;
+  }
+
+  if (idx >= str.length) return null;
+
+  let atomLatex = '';
+  let usedParens = false;
+
+  if (str[idx] === '(') {
+    const closeIdx = findMatchingClose(str, idx, '(', ')');
+    if (closeIdx === -1) return null;
+    atomLatex = convertPlainExprToLatex(str.slice(idx + 1, closeIdx));
+    idx = closeIdx + 1;
+    usedParens = true;
+  } else if (str[idx] === '{') {
+    const closeIdx = findMatchingClose(str, idx, '{', '}');
+    if (closeIdx === -1) return null;
+    atomLatex = convertPlainExprToLatex(str.slice(idx + 1, closeIdx));
+    idx = closeIdx + 1;
+  } else if (str.startsWith('\\sqrt', idx)) {
+    let end = idx + 5;
+    if (str[end] === '[') {
+      const closeBracket = findMatchingClose(str, end, '[', ']');
+      if (closeBracket === -1) return null;
+      end = closeBracket + 1;
+    }
+    if (str[end] !== '{') return null;
+    const closeBrace = findMatchingClose(str, end, '{', '}');
+    if (closeBrace === -1) return null;
+    atomLatex = str.slice(idx, closeBrace + 1);
+    idx = closeBrace + 1;
+  } else {
+    const match = str.slice(idx).match(/^[0-9a-zA-Z.π]+/);
+    if (!match) return null;
+    atomLatex = match[0];
+    idx += atomLatex.length;
+  }
+
+  const hasChainedPower = idx < str.length && str[idx] === '^';
+  if (usedParens && (prefix || hasChainedPower)) {
+    atomLatex = `(${atomLatex})`;
+  }
+
+  if (hasChainedPower) {
+    const nested = parseLatexExponent(str, idx + 1);
+    if (nested) {
+      atomLatex = `${atomLatex}^{${nested.latex}}`;
+      idx = nested.nextIdx;
+    }
+  }
+
+  return {
+    latex: `${prefix}${atomLatex}`,
+    nextIdx: idx
+  };
+}
+
+function convertPowersToLatex(input) {
+  let out = '';
+  let i = 0;
+
+  while (i < input.length) {
+    if (input[i] === '^') {
+      const exp = parseLatexExponent(input, i + 1);
+      if (exp) {
+        out += `^{${exp.latex}}`;
+        i = exp.nextIdx;
+        continue;
+      }
+    }
+    out += input[i];
+    i += 1;
+  }
+
+  return out;
+}
+
 function extractLeftOperandStart(str, slashIdx) {
   let end = slashIdx;
   while (end > 0 && str[end - 1] === ' ') end -= 1;
@@ -381,19 +464,18 @@ function convertPlainExprToLatex(raw) {
     .replace(/⁴/g, '^{4}')
     .replace(/⁶/g, '^{6}');
 
-  // Convert balanced roots, absolute value, and parenthesised exponents recursively
+  // Convert balanced roots and absolute value recursively
   s = replaceBalancedPrefix(s, 'sqrt(', (inner) => `\\sqrt{${inner}}`, true);
   s = replaceBalancedPrefix(s, 'cbrt(', (inner) => `\\sqrt[3]{${inner}}`, true);
   s = replaceBalancedPrefix(s, '√(', (inner) => `\\sqrt{${inner}}`);
   s = replaceBalancedPrefix(s, '∛(', (inner) => `\\sqrt[3]{${inner}}`);
   s = replaceBalancedPrefix(s, 'abs(', (inner) => `\\left|${inner}\\right|`, true);
-  s = replaceBalancedPrefix(s, '^(', (inner) => `^{${inner}}`);
 
-  // Convert unparenthesised roots and simple exponents
+  // Convert unparenthesised roots, then right-associative (including chained) powers
   s = s
     .replace(/√([0-9a-zA-Z.π]+)/g, '\\sqrt{$1}')
-    .replace(/∛([0-9a-zA-Z.π]+)/g, '\\sqrt[3]{$1}')
-    .replace(/\^(-?[0-9a-zA-Z.π]+)/g, '^{$1}');
+    .replace(/∛([0-9a-zA-Z.π]+)/g, '\\sqrt[3]{$1}');
+  s = convertPowersToLatex(s);
 
   // Convert inline division slashes into proper LaTeX fractions
   s = convertFractionsToLatex(s);
@@ -1644,6 +1726,62 @@ export function renderNumberRackTokensHtml(
     ? ''
     : '<span class="nr-expr-slot" aria-label="exponent slot">□</span>';
 
+  const isMinus = (tok) =>
+    tok?.type === 'op' && (tok.value === '−' || tok.value === '-');
+
+  const consumeExponent = (startIdx, endIdx) => {
+    let idx = startIdx;
+    let negPrefix = '';
+
+    while (idx < endIdx && isMinus(tokens[idx])) {
+      negPrefix += '−';
+      idx += 1;
+    }
+
+    if (idx >= endIdx) {
+      return {
+        html: `${negPrefix}${slotHtml}`,
+        nextIdx: idx
+      };
+    }
+
+    const tok = tokens[idx];
+    let atomHtml = '';
+
+    if (tok.type === 'num') {
+      atomHtml = `<span class="nr-sup-num">${escapeHtml(tok.value)}</span>`;
+      idx += 1;
+    } else if (tok.type === 'op' && tok.value === '(') {
+      const closeIdx = findMatchingCloseToken(tokens, idx, endIdx);
+      if (closeIdx !== -1) {
+        atomHtml = `(${renderSlice(idx + 1, closeIdx, true)})`;
+        idx = closeIdx + 1;
+      } else {
+        return {
+          html: `${negPrefix}(${renderSlice(idx + 1, endIdx, true)}${slotHtml}`,
+          nextIdx: endIdx
+        };
+      }
+    } else {
+      return {
+        html: `${negPrefix}${slotHtml}`,
+        nextIdx: idx
+      };
+    }
+
+    // Right-associative chained power: a^b^c renders as a^(b^c)
+    if (idx < endIdx && tokens[idx]?.type === 'op' && tokens[idx].value === '^') {
+      const nested = consumeExponent(idx + 1, endIdx);
+      atomHtml += `<sup class="nr-expr-sup">${nested.html}</sup>`;
+      idx = nested.nextIdx;
+    }
+
+    return {
+      html: `${negPrefix}${atomHtml}`,
+      nextIdx: idx
+    };
+  };
+
   const renderSlice = (start, end, insideSup = false) => {
     let html = '';
 
@@ -1664,39 +1802,9 @@ export function renderNumberRackTokensHtml(
       }
 
       if (tok.type === 'op' && tok.value === '^') {
-        let j = i + 1;
-        let negPrefix = '';
-
-        if (j < end && tokens[j].type === 'op' && tokens[j].value === '−') {
-          negPrefix = '−';
-          j += 1;
-        }
-
-        if (j >= end) {
-          html += `<sup class="nr-expr-sup">${negPrefix}${slotHtml}</sup>`;
-          break;
-        }
-
-        if (tokens[j].type === 'num') {
-          html += `<sup class="nr-expr-sup">${negPrefix}<span class="nr-sup-num">${escapeHtml(tokens[j].value)}</span></sup>`;
-          i = j;
-          continue;
-        }
-
-        if (tokens[j].type === 'op' && tokens[j].value === '(') {
-          const closeIdx = findMatchingCloseToken(tokens, j, end);
-          if (closeIdx !== -1) {
-            html += `<sup class="nr-expr-sup">${negPrefix}(${renderSlice(j + 1, closeIdx, true)})</sup>`;
-            i = closeIdx;
-          } else {
-            html += `<sup class="nr-expr-sup">${negPrefix}(${renderSlice(j + 1, end, true)}${slotHtml}</sup>`;
-            break;
-          }
-          continue;
-        }
-
-        html += `<sup class="nr-expr-sup">${negPrefix}${slotHtml}</sup>`;
-        i = j - 1;
+        const exp = consumeExponent(i + 1, end);
+        html += `<sup class="nr-expr-sup">${exp.html}</sup>`;
+        i = exp.nextIdx - 1;
         continue;
       }
 
