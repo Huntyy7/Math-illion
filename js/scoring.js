@@ -306,6 +306,21 @@ function ratFromNumber(value) {
   return makeRational(combined, den);
 }
 
+function getNumberRackTargetRational(question) {
+  if (
+    question?.target &&
+    question.target.n !== undefined &&
+    question.target.d !== undefined
+  ) {
+    const n = Number(question.target.n);
+    const d = Number(question.target.d);
+    if (Number.isSafeInteger(n) && Number.isSafeInteger(d) && d !== 0) {
+      return makeRational(BigInt(n), BigInt(d));
+    }
+  }
+  return ratFromNumber(question?.targetValue);
+}
+
 function ratAdd(a, b) {
   return makeRational(a.num * b.den + b.num * a.den, a.den * b.den);
 }
@@ -1214,7 +1229,7 @@ export function evalNumberRackPreview(question, input) {
   const hasRequired =
     question?.requiredNumber !== undefined && question?.requiredNumber !== null;
   const requiredNumber = hasRequired ? Number(question.requiredNumber) : null;
-  const targetRat = ratFromNumber(question?.targetValue);
+  const targetRat = getNumberRackTargetRational(question);
 
   const validation = validateNumberRackInput(question, input);
   const { tokens } = validation;
@@ -1348,11 +1363,13 @@ function scoreNumberRack(question, rawInput) {
     return { rarity: 'miss', feedback: evaluated.error, display };
   }
 
-  const targetRat = ratFromNumber(question.targetValue);
+  const targetRat = getNumberRackTargetRational(question);
   if (!targetRat || !ratEqual(evaluated.value, targetRat)) {
+    const targetLabel =
+      question.targetDisplay ?? formatRationalDisplay(targetRat) ?? question.targetValue;
     return {
       rarity: 'miss',
-      feedback: `Your expression equals ${formatRationalDisplay(evaluated.value)}, not ${question.targetValue}.`,
+      feedback: `Your expression equals ${formatRationalDisplay(evaluated.value)}, not ${targetLabel}.`,
       display
     };
   }
