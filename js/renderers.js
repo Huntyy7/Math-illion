@@ -1744,7 +1744,7 @@ function renderNumberRack(question) {
 
   const reuseBadgeHtml = allowReuse
     ? '<div class="rack-rule-badge is-reuse">↻ Reuse numbers</div>'
-    : '<div class="rack-rule-badge is-reuse">Use each number once</div>';
+    : '<div class="rack-rule-badge is-reuse">Use any · max once</div>';
 
   const numTilesHtml = numbers
     .map((val, idx) => {
@@ -1770,7 +1770,7 @@ function renderNumberRack(question) {
       return `
         <button
           type="button"
-          class="nr-tile nr-op-tile${isPower ? ' is-power' : ''}"
+          class="nr-tile nr-op-tile"
           data-action="nr-op"
           data-op="${escapeHtml(op)}"
           aria-label="${escapeHtml(ariaLabel)}"
@@ -1975,7 +1975,7 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
     result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
   let noteHtml = '';
 
-  if (question.type !== 'dynamic_eval') {
+  if (question.type !== 'dynamic_eval' && !(question.type === 'number_rack' && isScored)) {
     if (result.rarity === 'mathillion' && noteText) {
       noteHtml = `<p class="reveal-note">${formatMathHtml(noteText)}</p>`;
     } else if (timedOut && result.suggestion) {
