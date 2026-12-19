@@ -1733,7 +1733,7 @@ function renderNumberRack(question) {
     ? `
       <div class="nr-target-banner">
         <span class="nr-target-label">Target</span>
-        <span class="nr-target-value">${escapeHtml(question.targetValue)}</span>
+        <span class="nr-target-value">${formatMathHtml(question.targetDisplay ?? question.targetValue)}</span>
       </div>
     `
     : '';
