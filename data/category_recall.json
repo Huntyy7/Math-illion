@@ -473,7 +473,7 @@
         "Charles Babbage", "Thales", "George Boole", "Gottfried Wilhelm Leibniz",
         "Mary Somerville", "John Napier", "Brahmagupta", "Roger Penrose",
         "Lewis Carroll", "Thomas Bayes", "Daniel Bernoulli", "John Conway",
-        "G. H. Hardy", "Abraham de Moivre"
+        "G. H. Hardy", "Abraham de Moivre", "Jordan Hunt"
       ],
       "mathillion": ["Carl Friedrich Gauss"]
     },
@@ -495,6 +495,7 @@
       "John Horton Conway": "epic", "Hardy": "epic", "GH Hardy": "epic",
       "Godfrey Harold Hardy": "epic",
       "De Moivre": "epic",
+      "Mr. Hunt": "epic", "Mr Hunt": "epic", "Hunt": "epic",
       "Gauss": "mathillion", "Carl Gauss": "mathillion"
     }
   }
