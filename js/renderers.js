@@ -1,7 +1,7 @@
 /**
  * Math-illion View Renderers
  * Renders Daily Home, Previous Days Archive, Maths-formatted Questions,
- * 5s Lead-In Veil, Grid Hunt, Visual Grid Hunt, Letter Rack,
+ * 5s Lead-In Veil, Grid Hunt, Visual Grid Hunt, Letter Rack, Number Rack,
  * Scientific Calculator, Escalator Reveal & Summary.
  */
 
@@ -14,11 +14,24 @@ const QUESTION_TYPE_LABELS = {
   number_gen: 'Number Gen',
   letter_constraint: 'Letter Constraint',
   letter_rack: 'Letter Rack',
+  number_rack: 'Number Rack',
   counterexample: 'Counterexample',
   grid_hunt: 'Grid Hunt',
   visual_grid_hunt: 'Visual Grid Hunt',
   venn: 'Venn Diagram',
   dynamic_eval: 'Dynamic Eval'
+};
+
+const NUMBER_RACK_DEFAULT_OPS = ['+', '−', '×', '÷', '^', '(', ')'];
+const NUMBER_RACK_BINARY_OPS = ['+', '−', '×', '÷', '^'];
+const NUMBER_RACK_OP_ARIA = {
+  '+': 'Plus',
+  '−': 'Minus',
+  '×': 'Multiply',
+  '÷': 'Divide',
+  '^': 'Power',
+  '(': 'Open bracket',
+  ')': 'Close bracket'
 };
 
 const VISUAL_DEAL_QUOTA = {
@@ -441,6 +454,11 @@ function formatPlainMathTokens(escaped) {
       tag
         ? tag
         : `<span class="math-frac"><span class="math-num">${num}</span><span class="math-den">${den}</span></span>`
+  );
+
+  out = out.replace(
+    /(<[^>]+>)|\^\(([^()]+)\)/g,
+    (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
   );
 
   out = out.replace(
@@ -1596,6 +1614,225 @@ function renderLetterRack(question) {
   `;
 }
 
+/* =========================================
+   3c. Number Rack Board & Superscript Expression Renderer
+   ========================================= */
+function findMatchingCloseToken(tokens, openIdx, endIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < endIdx; i++) {
+    const tok = tokens[i];
+    if (tok.type === 'op' && tok.value === '(') depth += 1;
+    else if (tok.type === 'op' && tok.value === ')') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+export function renderNumberRackTokensHtml(
+  tokens,
+  { isStatic = false, requiredNumber = null } = {}
+) {
+  if (!Array.isArray(tokens) || tokens.length === 0) {
+    return isStatic
+      ? ''
+      : '<span class="nr-expr-placeholder">Tap tiles below to build an expression…</span>';
+  }
+
+  const slotHtml = isStatic
+    ? ''
+    : '<span class="nr-expr-slot" aria-label="exponent slot">□</span>';
+
+  const renderSlice = (start, end, insideSup = false) => {
+    let html = '';
+
+    for (let i = start; i < end; i++) {
+      const tok = tokens[i];
+
+      if (tok.type === 'num') {
+        if (insideSup) {
+          html += `<span class="nr-sup-num">${escapeHtml(tok.value)}</span>`;
+        } else {
+          const isGold =
+            requiredNumber !== null &&
+            requiredNumber !== undefined &&
+            Number(tok.value) === Number(requiredNumber);
+          html += `<span class="nr-tok-num${isGold ? ' is-gold' : ''}">${escapeHtml(tok.value)}</span>`;
+        }
+        continue;
+      }
+
+      if (tok.type === 'op' && tok.value === '^') {
+        let j = i + 1;
+        let negPrefix = '';
+
+        if (j < end && tokens[j].type === 'op' && tokens[j].value === '−') {
+          negPrefix = '−';
+          j += 1;
+        }
+
+        if (j >= end) {
+          html += `<sup class="nr-expr-sup">${negPrefix}${slotHtml}</sup>`;
+          break;
+        }
+
+        if (tokens[j].type === 'num') {
+          html += `<sup class="nr-expr-sup">${negPrefix}<span class="nr-sup-num">${escapeHtml(tokens[j].value)}</span></sup>`;
+          i = j;
+          continue;
+        }
+
+        if (tokens[j].type === 'op' && tokens[j].value === '(') {
+          const closeIdx = findMatchingCloseToken(tokens, j, end);
+          if (closeIdx !== -1) {
+            html += `<sup class="nr-expr-sup">${negPrefix}(${renderSlice(j + 1, closeIdx, true)})</sup>`;
+            i = closeIdx;
+          } else {
+            html += `<sup class="nr-expr-sup">${negPrefix}(${renderSlice(j + 1, end, true)}${slotHtml}</sup>`;
+            break;
+          }
+          continue;
+        }
+
+        html += `<sup class="nr-expr-sup">${negPrefix}${slotHtml}</sup>`;
+        i = j - 1;
+        continue;
+      }
+
+      const opVal = escapeHtml(tok.value);
+      if (insideSup) {
+        const isBracket = tok.value === '(' || tok.value === ')';
+        html += `<span class="nr-sup-op${isBracket ? ' is-bracket' : ''}">${opVal}</span>`;
+      } else {
+        html += `<span class="nr-tok-op">${opVal}</span>`;
+      }
+    }
+
+    return html;
+  };
+
+  return renderSlice(0, tokens.length, false);
+}
+
+function renderNumberRack(question) {
+  const numbers = Array.isArray(question.numbers) ? question.numbers : [];
+  const operators =
+    Array.isArray(question.operators) && question.operators.length
+      ? question.operators
+      : NUMBER_RACK_DEFAULT_OPS;
+  const allowReuse = Boolean(question.allowReuse);
+  const hasRequired =
+    question.requiredNumber !== undefined && question.requiredNumber !== null;
+  const reqNum = hasRequired ? Number(question.requiredNumber) : null;
+
+  const cols =
+    numbers.length <= 4 ? Math.max(1, numbers.length) : Math.ceil(numbers.length / 2);
+
+  const checklistOps = NUMBER_RACK_BINARY_OPS.filter((op) => operators.includes(op));
+  const checklistPillsHtml = checklistOps
+    .map((op) => {
+      const labelHtml = op === '^' ? 'x<sup>y</sup>' : escapeHtml(op);
+      return `<span class="nr-op-pill${op === '^' ? ' is-power' : ''}" data-op="${escapeHtml(op)}">${labelHtml}</span>`;
+    })
+    .join('');
+
+  const reqBadgeHtml = hasRequired
+    ? `<div class="rack-rule-badge is-gold" id="nr-required-badge">★ Must include <strong>${escapeHtml(reqNum)}</strong></div>`
+    : '';
+
+  const reuseBadgeHtml = allowReuse
+    ? '<div class="rack-rule-badge is-reuse">↻ Reuse numbers</div>'
+    : '<div class="rack-rule-badge is-reuse">Use each number once</div>';
+
+  const numTilesHtml = numbers
+    .map((val, idx) => {
+      const isGold = hasRequired && Number(val) === reqNum;
+      return `
+        <button
+          type="button"
+          class="rack-tile${isGold ? ' is-gold' : ''}"
+          data-action="nr-num"
+          data-tile-id="${idx}"
+          data-value="${escapeHtml(val)}"
+          aria-label="Number ${escapeHtml(val)}${isGold ? ' (required gold number)' : ''}"
+        >${escapeHtml(val)}</button>
+      `;
+    })
+    .join('');
+
+  const opTilesHtml = operators
+    .map((op) => {
+      const isPower = op === '^';
+      const labelHtml = isPower ? 'x<sup>y</sup>' : escapeHtml(op);
+      const ariaLabel = NUMBER_RACK_OP_ARIA[op] || op;
+      return `
+        <button
+          type="button"
+          class="rack-tile is-op${isPower ? ' is-power' : ''}"
+          data-action="nr-op"
+          data-op="${escapeHtml(op)}"
+          aria-label="${escapeHtml(ariaLabel)}"
+        >${labelHtml}</button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="number-rack-wrap" data-allow-reuse="${allowReuse ? 'true' : 'false'}">
+      <div class="rack-rules">
+        ${reqBadgeHtml}
+        ${reuseBadgeHtml}
+      </div>
+
+      ${
+        checklistOps.length
+          ? `
+            <div class="nr-op-checklist" id="nr-op-checklist" aria-label="Operations used">
+              ${checklistPillsHtml}
+              <span class="nr-op-count" id="nr-op-count">0/${checklistOps.length} ops</span>
+            </div>
+          `
+          : ''
+      }
+
+      <div class="nr-expr-bar" id="nr-expr-bar">
+        <div class="nr-expr-tokens" id="nr-expr-tokens" aria-live="polite">
+          ${renderNumberRackTokensHtml([])}
+        </div>
+        <div class="nr-expr-eval" id="nr-expr-eval" style="display:none;" aria-live="polite"></div>
+      </div>
+
+      <div class="nr-rack-tray">
+        <div
+          class="number-rack-grid"
+          id="number-rack-grid"
+          style="--rack-cols: ${cols};"
+          role="group"
+          aria-label="Available numbers"
+        >
+          ${numTilesHtml}
+        </div>
+        <div class="op-rack-grid" id="op-rack-grid" role="group" aria-label="Operators">
+          ${opTilesHtml}
+        </div>
+      </div>
+
+      <div class="rack-actions">
+        <button type="button" class="rack-action-btn" data-action="nr-backspace">⌫ Delete</button>
+        <button type="button" class="rack-action-btn" data-action="nr-shuffle">⇄ Shuffle</button>
+        <button type="button" class="rack-action-btn" data-action="nr-clear">Clear</button>
+      </div>
+
+      <div class="rack-status" id="nr-status" aria-live="polite"></div>
+
+      <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer">
+        Submit Answer
+      </button>
+    </div>
+  `;
+}
+
 export function isMathKeypadQuestion(question) {
   return (
     question.type === 'dynamic_eval' ||
@@ -1613,6 +1850,8 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
     mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles, question));
   } else if (question.type === 'letter_rack') {
     mechanicHtml = renderLeadInStage(renderLetterRack(question));
+  } else if (question.type === 'number_rack') {
+    mechanicHtml = renderLeadInStage(renderNumberRack(question));
   } else {
     const vennHtml =
       question.type === 'venn'
@@ -1846,7 +2085,7 @@ function formatSummaryAnswer(value, question) {
     return formatGridTileHtml(str);
   }
 
-  if (question && isMathKeypadQuestion(question)) {
+  if (question && (question.type === 'number_rack' || isMathKeypadQuestion(question))) {
     const isPlainWords = /^[a-zA-Z]{2,}(?:[\s'-][a-zA-Z]+)*$/.test(str);
     if (!isPlainWords) {
       return formatMathHtml(`$${convertPlainExprToLatex(str)}$`);
