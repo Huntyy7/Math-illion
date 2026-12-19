@@ -1,9 +1,14 @@
 /**
- * Math-illion Scoring, Spell-Check, Equation & Expression Evaluator, Per-Day Stats & Discovery Tracker
+ * Math-illion Scoring, Spell-Check, Equation & Expression Evaluator,
+ * Number Rack Exact Rational Engine, Per-Day Stats & Discovery Tracker
  */
 
 const STATS_KEY = 'mathillion_stats_v3';
 const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
+
+const NUMBER_RACK_DEFAULT_OPS = ['+', '−', '×', '÷', '^', '(', ')'];
+const NUMBER_RACK_BINARY_OPS = ['+', '−', '×', '÷', '^'];
+const NUMBER_RACK_RANK_TO_TIER = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
 
 /* =========================================
    1. Input Normalisation, Letter Rack Validation & Spell-Checking
@@ -219,7 +224,7 @@ function getMaxEditDistance(len) {
 }
 
 function findSpellingSuggestion(question, normInput) {
-  if (question.type === 'letter_rack') return null;
+  if (question.type === 'letter_rack' || question.type === 'number_rack') return null;
   if (question.inputMode !== 'text' || normInput.length < 4) return null;
 
   const candidates = [];
@@ -251,6 +256,1201 @@ function findSpellingSuggestion(question, normInput) {
   }
 
   return best;
+}
+
+/* =========================================
+   1b. Number Rack Exact BigInt Rational Engine, Anti-Padding & All-Ops Scorer
+   ========================================= */
+function bigAbs(n) {
+  return n < 0n ? -n : n;
+}
+
+function bigGcd(a, b) {
+  let x = bigAbs(a);
+  let y = bigAbs(b);
+  while (y !== 0n) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x;
+}
+
+function makeRational(num, den = 1n) {
+  if (den === 0n) return null;
+  if (num === 0n) return { num: 0n, den: 1n };
+  let n = num;
+  let d = den;
+  if (d < 0n) {
+    n = -n;
+    d = -d;
+  }
+  const g = bigGcd(n, d);
+  return { num: n / g, den: d / g };
+}
+
+function ratFromNumber(value) {
+  if (typeof value === 'bigint') return { num: value, den: 1n };
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  if (Number.isSafeInteger(num)) return { num: BigInt(num), den: 1n };
+
+  const str = String(value).trim();
+  const match = str.match(/^([+-]?)(\d+)(?:\.(\d+))?$/);
+  if (!match) return null;
+  const sign = match[1] === '-' ? -1n : 1n;
+  const intPart = match[2];
+  const fracPart = match[3] || '';
+  const den = 10n ** BigInt(fracPart.length);
+  const combined = BigInt(intPart + fracPart) * sign;
+  return makeRational(combined, den);
+}
+
+function ratAdd(a, b) {
+  return makeRational(a.num * b.den + b.num * a.den, a.den * b.den);
+}
+
+function ratSub(a, b) {
+  return makeRational(a.num * b.den - b.num * a.den, a.den * b.den);
+}
+
+function ratMul(a, b) {
+  return makeRational(a.num * b.num, a.den * b.den);
+}
+
+function ratDiv(a, b) {
+  if (b.num === 0n) return null;
+  return makeRational(a.num * b.den, a.den * b.num);
+}
+
+function ratNeg(a) {
+  return { num: -a.num, den: a.den };
+}
+
+function ratEqual(a, b) {
+  return Boolean(a && b && a.num === b.num && a.den === b.den);
+}
+
+function ratIsZero(a) {
+  return Boolean(a && a.num === 0n);
+}
+
+function ratIsOne(a) {
+  return Boolean(a && a.num === 1n && a.den === 1n);
+}
+
+function exactNthRoot(val, q) {
+  if (val < 0n || q < 2n) return null;
+  if (val === 0n) return 0n;
+  if (val === 1n) return 1n;
+
+  let hi = 1n;
+  while (hi ** q < val) {
+    hi <<= 1n;
+  }
+  let lo = hi >> 1n;
+
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1n;
+    const p = mid ** q;
+    if (p === val) return mid;
+    if (p < val) lo = mid + 1n;
+    else hi = mid - 1n;
+  }
+  return null;
+}
+
+function ratPowInt(base, expBig) {
+  if (expBig === 0n) {
+    if (base.num === 0n) return { value: null, error: '0⁰ is undefined' };
+    return { value: { num: 1n, den: 1n }, error: null };
+  }
+
+  let curBase = base;
+  let e = expBig;
+  if (e < 0n) {
+    if (curBase.num === 0n) return { value: null, error: 'Cannot divide by 0' };
+    curBase = makeRational(curBase.den, curBase.num);
+    e = -e;
+  }
+
+  if (curBase.num === 0n) return { value: { num: 0n, den: 1n }, error: null };
+  if (curBase.den === 1n && curBase.num === 1n) {
+    return { value: { num: 1n, den: 1n }, error: null };
+  }
+  if (curBase.den === 1n && curBase.num === -1n) {
+    return { value: { num: e % 2n === 0n ? 1n : -1n, den: 1n }, error: null };
+  }
+
+  if (e > 64n) return { value: null, error: 'Power is too large' };
+  const maxDigits = Math.max(
+    bigAbs(curBase.num).toString().length,
+    curBase.den.toString().length
+  );
+  if (maxDigits * Number(e) > 120) {
+    return { value: null, error: 'Result is too large' };
+  }
+
+  return {
+    value: makeRational(curBase.num ** e, curBase.den ** e),
+    error: null
+  };
+}
+
+function ratPow(base, exp) {
+  if (exp.den === 1n) {
+    return ratPowInt(base, exp.num);
+  }
+
+  const p = exp.num;
+  const q = exp.den;
+  if (q > 20n) return { value: null, error: 'Not an exact rational power' };
+
+  if (base.num === 0n) {
+    if (p > 0n) return { value: { num: 0n, den: 1n }, error: null };
+    return { value: null, error: 'Cannot divide by 0' };
+  }
+
+  if (base.num < 0n && q % 2n === 0n) {
+    return { value: null, error: 'Cannot take an even root of a negative number' };
+  }
+
+  const numRoot = exactNthRoot(bigAbs(base.num), q);
+  const denRoot = exactNthRoot(base.den, q);
+  if (numRoot === null || denRoot === null) {
+    return { value: null, error: 'Not an exact rational power' };
+  }
+
+  const signedNum = base.num < 0n ? -numRoot : numRoot;
+  return ratPowInt(makeRational(signedNum, denRoot), p);
+}
+
+function formatRationalDisplay(rat) {
+  if (!rat) return '';
+  const sign = rat.num < 0n ? '−' : '';
+  const absNum = bigAbs(rat.num).toString();
+  if (rat.den === 1n) return `${sign}${absNum}`;
+  return `${sign}${absNum}/${rat.den.toString()}`;
+}
+
+function normalizeNrOpSymbol(op) {
+  const s = String(op ?? '').trim();
+  if (s === '*' || s === '×') return '×';
+  if (s === '/' || s === '÷') return '÷';
+  if (s === '-' || s === '−' || s === '–' || s === '—') return '−';
+  if (s === '**' || s === '^') return '^';
+  if (s === '+' || s === '(' || s === ')') return s;
+  return s;
+}
+
+function normalizeNumberRackTokens(input) {
+  if (Array.isArray(input)) {
+    const tokens = [];
+    for (const rawTok of input) {
+      if (!rawTok || typeof rawTok !== 'object') {
+        return { tokens: [], invalidChar: true };
+      }
+      if (rawTok.type === 'num') {
+        const val = Number(rawTok.value);
+        if (!Number.isFinite(val)) return { tokens: [], invalidChar: true };
+        tokens.push({
+          type: 'num',
+          value: val,
+          tileId: rawTok.tileId !== undefined && rawTok.tileId !== null ? rawTok.tileId : null
+        });
+      } else if (rawTok.type === 'op') {
+        tokens.push({ type: 'op', value: normalizeNrOpSymbol(rawTok.value) });
+      } else {
+        return { tokens: [], invalidChar: true };
+      }
+    }
+    return { tokens, invalidChar: false };
+  }
+
+  const str = String(input ?? '').trim();
+  if (!str) return { tokens: [], invalidChar: false };
+
+  const tokens = [];
+  let i = 0;
+  while (i < str.length) {
+    const ch = str[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let numStr = '';
+      while (i < str.length && /[0-9.]/.test(str[i])) numStr += str[i++];
+      const val = Number(numStr);
+      if (!Number.isFinite(val)) return { tokens: [], invalidChar: true };
+      tokens.push({ type: 'num', value: val, tileId: null });
+      continue;
+    }
+    if (ch === '*' && str[i + 1] === '*') {
+      tokens.push({ type: 'op', value: '^' });
+      i += 2;
+      continue;
+    }
+    if ('+-−–—*×/÷^()'.includes(ch)) {
+      tokens.push({ type: 'op', value: normalizeNrOpSymbol(ch) });
+      i += 1;
+      continue;
+    }
+    return { tokens: [], invalidChar: true };
+  }
+
+  return { tokens, invalidChar: false };
+}
+
+export function formatNumberRackTokens(input) {
+  const { tokens } = normalizeNumberRackTokens(input);
+  if (!tokens.length) return '';
+
+  let out = '';
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    const prev = i > 0 ? tokens[i - 1] : null;
+
+    if (tok.type === 'num') {
+      out += String(tok.value);
+      continue;
+    }
+
+    const op = tok.value;
+    if (op === '^' || op === '(' || op === ')') {
+      out += op;
+      continue;
+    }
+
+    const isUnaryMinus =
+      op === '−' &&
+      (!prev || (prev.type === 'op' && prev.value !== ')'));
+
+    if (isUnaryMinus) {
+      out += '−';
+    } else {
+      out += ` ${op} `;
+    }
+  }
+  return out.trim();
+}
+
+function parseNumberRackAst(tokens) {
+  if (!Array.isArray(tokens) || !tokens.length) {
+    return { ast: null, error: 'Tap tiles below to build an expression.' };
+  }
+
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const eat = () => tokens[pos++];
+
+  function parseExpr() {
+    let node = parseTerm();
+    if (!node) return null;
+    while (peek()?.type === 'op' && (peek().value === '+' || peek().value === '−')) {
+      const op = eat().value;
+      const right = parseTerm();
+      if (!right) return null;
+      node = { type: 'bin', op, left: node, right };
+    }
+    return node;
+  }
+
+  function parseTerm() {
+    let node = parseUnary();
+    if (!node) return null;
+    while (peek()?.type === 'op' && (peek().value === '×' || peek().value === '÷')) {
+      const op = eat().value;
+      const right = parseUnary();
+      if (!right) return null;
+      node = { type: 'bin', op, left: node, right };
+    }
+    return node;
+  }
+
+  function parseUnary() {
+    if (peek()?.type === 'op' && peek().value === '−') {
+      eat();
+      const arg = parseUnary();
+      if (!arg) return null;
+      return { type: 'unary', op: '−', arg };
+    }
+    return parsePower();
+  }
+
+  function parsePower() {
+    const base = parseAtom();
+    if (!base) return null;
+    if (peek()?.type === 'op' && peek().value === '^') {
+      eat();
+      const exp = parseUnary();
+      if (!exp) return null;
+      return { type: 'bin', op: '^', left: base, right: exp };
+    }
+    return base;
+  }
+
+  function parseAtom() {
+    const tok = peek();
+    if (!tok) return null;
+
+    if (tok.type === 'num') {
+      eat();
+      return { type: 'num', value: tok.value, tileId: tok.tileId ?? null };
+    }
+
+    if (tok.type === 'op' && tok.value === '(') {
+      eat();
+      const inner = parseExpr();
+      if (!inner || peek()?.type !== 'op' || peek().value !== ')') return null;
+      eat();
+      return inner;
+    }
+
+    return null;
+  }
+
+  const ast = parseExpr();
+  if (!ast || pos !== tokens.length) {
+    return {
+      ast: null,
+      error: 'Check your brackets and operators — expression is incomplete.'
+    };
+  }
+  return { ast, error: null };
+}
+
+function evalNumberRackAst(node) {
+  if (!node) return { value: null, error: 'Invalid expression' };
+
+  switch (node.type) {
+    case 'num': {
+      const r = ratFromNumber(node.value);
+      return r ? { value: r, error: null } : { value: null, error: 'Invalid number' };
+    }
+    case 'unary': {
+      const inner = evalNumberRackAst(node.arg);
+      if (!inner.value) return inner;
+      return { value: ratNeg(inner.value), error: null };
+    }
+    case 'bin': {
+      const l = evalNumberRackAst(node.left);
+      if (!l.value) return l;
+      const r = evalNumberRackAst(node.right);
+      if (!r.value) return r;
+
+      if (node.op === '+') return { value: ratAdd(l.value, r.value), error: null };
+      if (node.op === '−') return { value: ratSub(l.value, r.value), error: null };
+      if (node.op === '×') return { value: ratMul(l.value, r.value), error: null };
+      if (node.op === '÷') {
+        const res = ratDiv(l.value, r.value);
+        return res
+          ? { value: res, error: null }
+          : { value: null, error: 'Cannot divide by 0' };
+      }
+      if (node.op === '^') return ratPow(l.value, r.value);
+      return { value: null, error: 'Unsupported operator' };
+    }
+    default:
+      return { value: null, error: 'Invalid expression' };
+  }
+}
+
+function flattenNrAdditiveTop(node, out = []) {
+  if (node.type === 'bin' && node.op === '+') {
+    flattenNrAdditiveTop(node.left, out);
+    flattenNrAdditiveTop(node.right, out);
+  } else if (node.type === 'bin' && node.op === '−') {
+    flattenNrAdditiveTop(node.left, out);
+    out.push({ sign: -1, node: node.right });
+  } else {
+    out.push({ sign: 1, node });
+  }
+  return out;
+}
+
+function buildNrAdditive(terms) {
+  if (!terms.length) return { type: 'num', value: 0, tileId: null };
+  let acc = terms[0].sign === 1
+    ? terms[0].node
+    : { type: 'unary', op: '−', arg: terms[0].node };
+  for (let i = 1; i < terms.length; i++) {
+    acc = {
+      type: 'bin',
+      op: terms[i].sign === 1 ? '+' : '−',
+      left: acc,
+      right: terms[i].node
+    };
+  }
+  return acc;
+}
+
+function flattenNrMultiplicativeTop(node, out = { num: [], den: [] }) {
+  if (node.type === 'bin' && node.op === '×') {
+    flattenNrMultiplicativeTop(node.left, out);
+    flattenNrMultiplicativeTop(node.right, out);
+  } else if (node.type === 'bin' && node.op === '÷') {
+    flattenNrMultiplicativeTop(node.left, out);
+    out.den.push(node.right);
+  } else {
+    out.num.push(node);
+  }
+  return out;
+}
+
+function buildNrMultiplicative({ num, den }) {
+  let acc = num.length
+    ? num.reduce((a, b) => ({ type: 'bin', op: '×', left: a, right: b }))
+    : { type: 'num', value: 1, tileId: null };
+  for (const d of den) {
+    acc = { type: 'bin', op: '÷', left: acc, right: d };
+  }
+  return acc;
+}
+
+function stripZeroSumAdditiveSubsets(terms) {
+  let list = [...terms];
+  let removed = false;
+
+  // Pairwise opposite cancellation first (handles any list length)
+  let changed = true;
+  while (changed && list.length > 2) {
+    changed = false;
+    for (let i = 0; i < list.length && !changed; i++) {
+      for (let j = i + 1; j < list.length && !changed; j++) {
+        if (ratIsZero(ratAdd(list[i].signedVal, list[j].signedVal))) {
+          list.splice(j, 1);
+          list.splice(i, 1);
+          removed = true;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  // Exact proper-subset zero-sum cancellation for up to 10 terms (e.g. +2 + 3 − 5)
+  while (list.length >= 3 && list.length <= 10) {
+    const n = list.length;
+    const totalMasks = 1 << n;
+    let foundMask = 0;
+
+    for (let mask = 1; mask < totalMasks - 1; mask++) {
+      let sum = { num: 0n, den: 1n };
+      for (let bit = 0; bit < n; bit++) {
+        if (mask & (1 << bit)) {
+          sum = ratAdd(sum, list[bit].signedVal);
+        }
+      }
+      if (ratIsZero(sum)) {
+        foundMask = mask;
+        break;
+      }
+    }
+
+    if (!foundMask) break;
+    list = list.filter((_, idx) => !(foundMask & (1 << idx)));
+    removed = true;
+  }
+
+  return { terms: list, removed };
+}
+
+function stripUnitRatioMultiplicativeSubsets(numItems, denItems) {
+  let nums = [...numItems];
+  let dens = [...denItems];
+  let removed = false;
+
+  // Pairwise matching factor cancellation (only if at least one factor survives overall)
+  let changed = true;
+  while (changed && nums.length > 0 && dens.length > 0 && nums.length + dens.length > 2) {
+    changed = false;
+    for (let i = 0; i < nums.length && !changed; i++) {
+      for (let j = 0; j < dens.length && !changed; j++) {
+        if (ratEqual(nums[i].val, dens[j].val)) {
+          nums.splice(i, 1);
+          dens.splice(j, 1);
+          removed = true;
+          changed = true;
+        }
+      }
+    }
+  }
+
+  // Exact proper-subset unit-ratio cancellation for up to 10 factors (e.g. ×2 ×3 ÷6)
+  while (
+    nums.length > 0 &&
+    dens.length > 0 &&
+    nums.length + dens.length > 2 &&
+    nums.length + dens.length <= 10
+  ) {
+    const numProducts = new Map();
+    const numTotal = 1 << nums.length;
+    for (let mask = 1; mask < numTotal; mask++) {
+      let prod = { num: 1n, den: 1n };
+      for (let b = 0; b < nums.length; b++) {
+        if (mask & (1 << b)) prod = ratMul(prod, nums[b].val);
+      }
+      const key = `${prod.num}/${prod.den}`;
+      if (!numProducts.has(key)) numProducts.set(key, mask);
+    }
+
+    let matchNumMask = 0;
+    let matchDenMask = 0;
+    const denTotal = 1 << dens.length;
+    for (let dMask = 1; dMask < denTotal && !matchNumMask; dMask++) {
+      let prod = { num: 1n, den: 1n };
+      for (let b = 0; b < dens.length; b++) {
+        if (dMask & (1 << b)) prod = ratMul(prod, dens[b].val);
+      }
+      const key = `${prod.num}/${prod.den}`;
+      const nMask = numProducts.get(key);
+      if (nMask) {
+        // Ensure at least one factor remains in num or den (proper subset)
+        const leavesSomething =
+          nMask !== numTotal - 1 || dMask !== denTotal - 1;
+        if (leavesSomething) {
+          matchNumMask = nMask;
+          matchDenMask = dMask;
+        }
+      }
+    }
+
+    if (!matchNumMask) break;
+    nums = nums.filter((_, idx) => !(matchNumMask & (1 << idx)));
+    dens = dens.filter((_, idx) => !(matchDenMask & (1 << idx)));
+    removed = true;
+  }
+
+  return { nums, dens, removed };
+}
+
+function stripNumberRackPadding(node) {
+  if (!node) return { node, hadPadding: false };
+
+  if (node.type === 'num') {
+    return { node, hadPadding: false };
+  }
+
+  if (node.type === 'unary') {
+    const inner = stripNumberRackPadding(node.arg);
+    if (inner.node.type === 'unary' && inner.node.op === '−') {
+      return { node: inner.node.arg, hadPadding: true };
+    }
+    const innerVal = evalNumberRackAst(inner.node).value;
+    if (innerVal && ratIsZero(innerVal)) {
+      return { node: inner.node, hadPadding: true };
+    }
+    return {
+      node: { type: 'unary', op: '−', arg: inner.node },
+      hadPadding: inner.hadPadding
+    };
+  }
+
+  if (node.type !== 'bin') return { node, hadPadding: false };
+
+  if (node.op === '+' || node.op === '−') {
+    const rawTerms = flattenNrAdditiveTop(node);
+    let hadPadding = false;
+    const cleaned = rawTerms.map((t) => {
+      const c = stripNumberRackPadding(t.node);
+      if (c.hadPadding) hadPadding = true;
+      const val = evalNumberRackAst(c.node).value;
+      const signedVal = val ? (t.sign === 1 ? val : ratNeg(val)) : null;
+      return { sign: t.sign, node: c.node, val, signedVal };
+    });
+
+    if (cleaned.some((t) => !t.val)) {
+      return { node, hadPadding };
+    }
+
+    let nodeModified = false;
+
+    // Drop zero-valued terms (only if at least one term remains)
+    const nonZero = cleaned.filter((t) => !ratIsZero(t.val));
+    let working = cleaned;
+    if (nonZero.length > 0 && nonZero.length < cleaned.length) {
+      working = nonZero;
+      hadPadding = true;
+      nodeModified = true;
+    }
+
+    // Cancel proper zero-sum subsets (e.g. +5 − 5, +2 + 3 − 5)
+    const subsetRes = stripZeroSumAdditiveSubsets(working);
+    if (subsetRes.removed) {
+      working = subsetRes.terms;
+      hadPadding = true;
+      nodeModified = true;
+    }
+
+    if (!nodeModified && !hadPadding) {
+      return { node, hadPadding: false };
+    }
+
+    return {
+      node: buildNrAdditive(working),
+      hadPadding
+    };
+  }
+
+  if (node.op === '×' || node.op === '÷') {
+    const { num: rawNum, den: rawDen } = flattenNrMultiplicativeTop(node);
+    let hadPadding = false;
+    let nodeModified = false;
+
+    const cleanNum = rawNum.map((f) => {
+      const c = stripNumberRackPadding(f);
+      if (c.hadPadding) hadPadding = true;
+      return c.node;
+    });
+    const cleanDen = rawDen.map((f) => {
+      const c = stripNumberRackPadding(f);
+      if (c.hadPadding) hadPadding = true;
+      return c.node;
+    });
+
+    // Cancel pairs of unary minuses across multiplicative factors (e.g. (−4) × (−6) -> 4 × 6)
+    const negSlots = [];
+    cleanNum.forEach((f, idx) => {
+      if (f.type === 'unary' && f.op === '−') negSlots.push({ arr: cleanNum, idx });
+    });
+    cleanDen.forEach((f, idx) => {
+      if (f.type === 'unary' && f.op === '−') negSlots.push({ arr: cleanDen, idx });
+    });
+    while (negSlots.length >= 2) {
+      const a = negSlots.pop();
+      const b = negSlots.pop();
+      a.arr[a.idx] = a.arr[a.idx].arg;
+      b.arr[b.idx] = b.arr[b.idx].arg;
+      hadPadding = true;
+      nodeModified = true;
+    }
+
+    const numItems = cleanNum.map((n) => ({ node: n, val: evalNumberRackAst(n).value }));
+    const denItems = cleanDen.map((n) => ({ node: n, val: evalNumberRackAst(n).value }));
+
+    if (numItems.some((f) => !f.val) || denItems.some((f) => !f.val)) {
+      return { node, hadPadding };
+    }
+
+    // Anything multiplied by 0 collapses to that 0 factor
+    const zeroItem = numItems.find((f) => ratIsZero(f.val));
+    if (zeroItem && numItems.length + denItems.length > 1) {
+      return { node: zeroItem.node, hadPadding: true };
+    }
+
+    // Drop unit factors (× 1, ÷ 1, × 2^0, ÷ (3 − 2)) while keeping at least one factor
+    let keptNum = numItems.filter((f) => !ratIsOne(f.val));
+    let keptDen = denItems.filter((f) => !ratIsOne(f.val));
+    if (keptNum.length + keptDen.length === 0) {
+      keptNum = numItems;
+      keptDen = denItems;
+    } else if (keptNum.length < numItems.length || keptDen.length < denItems.length) {
+      hadPadding = true;
+      nodeModified = true;
+    }
+
+    // Cancel proper unit-ratio subsets (e.g. ×5 ÷5, ×2 ×3 ÷6)
+    const ratioRes = stripUnitRatioMultiplicativeSubsets(keptNum, keptDen);
+    if (ratioRes.removed) {
+      keptNum = ratioRes.nums;
+      keptDen = ratioRes.dens;
+      hadPadding = true;
+      nodeModified = true;
+    }
+
+    if (!nodeModified && !hadPadding) {
+      return { node, hadPadding: false };
+    }
+
+    return {
+      node: buildNrMultiplicative({
+        num: keptNum.map((f) => f.node),
+        den: keptDen.map((f) => f.node)
+      }),
+      hadPadding
+    };
+  }
+
+  if (node.op === '^') {
+    const l = stripNumberRackPadding(node.left);
+    const r = stripNumberRackPadding(node.right);
+    let hadPadding = l.hadPadding || r.hadPadding;
+
+    const baseVal = evalNumberRackAst(l.node).value;
+    const expVal = evalNumberRackAst(r.node).value;
+
+    // Strip x^1 -> x, 1^k -> 1, and 0^k (k > 0) -> 0
+    if (expVal && ratIsOne(expVal)) {
+      return { node: l.node, hadPadding: true };
+    }
+    if (baseVal && ratIsOne(baseVal)) {
+      return { node: l.node, hadPadding: true };
+    }
+    if (baseVal && ratIsZero(baseVal) && expVal && expVal.num > 0n) {
+      return { node: l.node, hadPadding: true };
+    }
+
+    return {
+      node: { type: 'bin', op: '^', left: l.node, right: r.node },
+      hadPadding
+    };
+  }
+
+  return { node, hadPadding: false };
+}
+
+function collectNrOps(node, out = new Set()) {
+  if (!node) return out;
+  if (node.type === 'unary' && node.op === '−') {
+    out.add('−');
+    collectNrOps(node.arg, out);
+  } else if (node.type === 'bin') {
+    out.add(node.op);
+    collectNrOps(node.left, out);
+    collectNrOps(node.right, out);
+  }
+  return out;
+}
+
+function nrAstContainsNumber(node, targetNumber) {
+  if (!node) return false;
+  if (node.type === 'num') return Number(node.value) === Number(targetNumber);
+  if (node.type === 'unary') return nrAstContainsNumber(node.arg, targetNumber);
+  if (node.type === 'bin') {
+    return (
+      nrAstContainsNumber(node.left, targetNumber) ||
+      nrAstContainsNumber(node.right, targetNumber)
+    );
+  }
+  return false;
+}
+
+function nrAstToString(node) {
+  if (!node) return '';
+  if (node.type === 'num') return String(node.value);
+  if (node.type === 'unary') {
+    const inner = nrAstToString(node.arg);
+    return node.arg.type === 'bin' ? `−(${inner})` : `−${inner}`;
+  }
+  if (node.type === 'bin') {
+    const prec = (n) => {
+      if (!n) return 5;
+      if (n.type === 'bin') {
+        if (n.op === '+' || n.op === '−') return 1;
+        if (n.op === '×' || n.op === '÷') return 2;
+        if (n.op === '^') return 4;
+      }
+      if (n.type === 'unary') return 3;
+      return 5;
+    };
+    const p = prec(node);
+    const lp = prec(node.left);
+    const rp = prec(node.right);
+    const needL = node.op === '^' ? lp <= p : lp < p;
+    const needR = node.op === '−' || node.op === '÷' ? rp <= p : rp < p;
+    const lStr = needL ? `(${nrAstToString(node.left)})` : nrAstToString(node.left);
+    const rStr = needR ? `(${nrAstToString(node.right)})` : nrAstToString(node.right);
+    if (node.op === '^') return `${lStr}^${rStr}`;
+    return `${lStr} ${node.op} ${rStr}`;
+  }
+  return '';
+}
+
+export function validateNumberRackInput(question, input) {
+  const { tokens, invalidChar } = normalizeNumberRackTokens(input);
+  const rackNumbers = Array.isArray(question?.numbers)
+    ? question.numbers.map(Number).filter(Number.isFinite)
+    : [];
+  const allowedOps =
+    Array.isArray(question?.operators) && question.operators.length
+      ? question.operators.map(normalizeNrOpSymbol)
+      : NUMBER_RACK_DEFAULT_OPS;
+  const allowReuse = Boolean(question?.allowReuse);
+  const hasRequired =
+    question?.requiredNumber !== undefined && question?.requiredNumber !== null;
+  const requiredNumber = hasRequired ? Number(question.requiredNumber) : null;
+
+  if (invalidChar) {
+    return {
+      valid: false,
+      reason: 'invalid_char',
+      tokens: [],
+      invalidNumbers: [],
+      overusedNumbers: [],
+      invalidOps: [],
+      missingRequired: hasRequired,
+      feedback: 'Only use numbers and operators from the rack.'
+    };
+  }
+
+  if (!tokens.length) {
+    return {
+      valid: false,
+      reason: 'empty',
+      tokens: [],
+      invalidNumbers: [],
+      overusedNumbers: [],
+      invalidOps: [],
+      missingRequired: hasRequired,
+      feedback: 'Tap tiles below to build an expression.'
+    };
+  }
+
+  const rackCounts = new Map();
+  for (const n of rackNumbers) {
+    rackCounts.set(n, (rackCounts.get(n) || 0) + 1);
+  }
+
+  const usedCounts = new Map();
+  const usedTileIds = new Set();
+  const invalidNumSet = new Set();
+  const overusedNumSet = new Set();
+  const invalidOpSet = new Set();
+  let usedRequired = !hasRequired;
+
+  for (const tok of tokens) {
+    if (tok.type === 'op') {
+      if (!allowedOps.includes(tok.value)) {
+        invalidOpSet.add(tok.value);
+      }
+      continue;
+    }
+
+    if (tok.type === 'num') {
+      const val = Number(tok.value);
+      if (hasRequired && val === requiredNumber) {
+        usedRequired = true;
+      }
+
+      if (rackNumbers.length && !rackCounts.has(val)) {
+        invalidNumSet.add(val);
+      } else if (rackNumbers.length && !allowReuse) {
+        const nextCount = (usedCounts.get(val) || 0) + 1;
+        usedCounts.set(val, nextCount);
+        const dupTile = tok.tileId !== null && usedTileIds.has(tok.tileId);
+        if (tok.tileId !== null) usedTileIds.add(tok.tileId);
+        if (nextCount > rackCounts.get(val) || dupTile) {
+          overusedNumSet.add(val);
+        }
+      }
+    }
+  }
+
+  const invalidNumbers = [...invalidNumSet];
+  const overusedNumbers = [...overusedNumSet];
+  const invalidOps = [...invalidOpSet];
+  const missingRequired = !usedRequired;
+
+  if (invalidNumbers.length) {
+    return {
+      valid: false,
+      reason: 'invalid_numbers',
+      tokens,
+      invalidNumbers,
+      overusedNumbers,
+      invalidOps,
+      missingRequired,
+      feedback: `Only use numbers from the rack (not allowed: ${invalidNumbers.join(', ')}).`
+    };
+  }
+
+  if (overusedNumbers.length) {
+    return {
+      valid: false,
+      reason: 'overused_numbers',
+      tokens,
+      invalidNumbers,
+      overusedNumbers,
+      invalidOps,
+      missingRequired,
+      feedback: `Each number tile can only be used once (too many: ${overusedNumbers.join(', ')}).`
+    };
+  }
+
+  if (invalidOps.length) {
+    return {
+      valid: false,
+      reason: 'invalid_ops',
+      tokens,
+      invalidNumbers,
+      overusedNumbers,
+      invalidOps,
+      missingRequired,
+      feedback: `Operator not allowed on this board: ${invalidOps.join(', ')}.`
+    };
+  }
+
+  if (missingRequired) {
+    return {
+      valid: false,
+      reason: 'missing_required',
+      tokens,
+      invalidNumbers,
+      overusedNumbers,
+      invalidOps,
+      missingRequired,
+      feedback: `Your expression must include the gold number ${requiredNumber}.`
+    };
+  }
+
+  return {
+    valid: true,
+    reason: null,
+    tokens,
+    invalidNumbers: [],
+    overusedNumbers: [],
+    invalidOps: [],
+    missingRequired: false,
+    feedback: ''
+  };
+}
+
+export function evalNumberRackPreview(question, input) {
+  const allowedOps =
+    Array.isArray(question?.operators) && question.operators.length
+      ? question.operators.map(normalizeNrOpSymbol)
+      : NUMBER_RACK_DEFAULT_OPS;
+  const checklistOps = NUMBER_RACK_BINARY_OPS.filter((op) => allowedOps.includes(op));
+  const hasRequired =
+    question?.requiredNumber !== undefined && question?.requiredNumber !== null;
+  const requiredNumber = hasRequired ? Number(question.requiredNumber) : null;
+  const targetRat = ratFromNumber(question?.targetValue);
+
+  const validation = validateNumberRackInput(question, input);
+  const { tokens } = validation;
+  const display = formatNumberRackTokens(tokens);
+
+  const rawOpSet = new Set();
+  for (const tok of tokens) {
+    if (tok.type === 'op' && checklistOps.includes(tok.value)) {
+      rawOpSet.add(tok.value);
+    }
+  }
+  const rawOps = checklistOps.filter((op) => rawOpSet.has(op));
+
+  if (!tokens.length) {
+    return {
+      tokens: [],
+      display: '',
+      validTiles: true,
+      validSyntax: false,
+      hasValue: false,
+      value: null,
+      displayValue: '',
+      equalsTarget: false,
+      rawOps: [],
+      activeOps: [],
+      paddedOps: [],
+      checklistOps: [],
+      hadPadding: false,
+      hasRequired: !hasRequired,
+      missingRequired: hasRequired,
+      requiredSurvived: !hasRequired,
+      evalError: null,
+      feedback: ''
+    };
+  }
+
+  const parsed = parseNumberRackAst(tokens);
+  if (!parsed.ast) {
+    return {
+      tokens,
+      display,
+      validTiles: validation.valid || validation.reason === 'missing_required',
+      validSyntax: false,
+      hasValue: false,
+      value: null,
+      displayValue: '',
+      equalsTarget: false,
+      rawOps,
+      activeOps: [],
+      paddedOps: [],
+      checklistOps: rawOps,
+      hadPadding: false,
+      hasRequired: !validation.missingRequired,
+      missingRequired: validation.missingRequired,
+      requiredSurvived: !validation.missingRequired,
+      evalError: null,
+      feedback: validation.valid ? parsed.error : validation.feedback
+    };
+  }
+
+  const evaluated = evalNumberRackAst(parsed.ast);
+  if (!evaluated.value) {
+    return {
+      tokens,
+      display,
+      validTiles: validation.valid || validation.reason === 'missing_required',
+      validSyntax: true,
+      hasValue: false,
+      value: null,
+      displayValue: '',
+      equalsTarget: false,
+      rawOps,
+      activeOps: [],
+      paddedOps: [],
+      checklistOps: rawOps,
+      hadPadding: false,
+      hasRequired: !validation.missingRequired,
+      missingRequired: validation.missingRequired,
+      requiredSurvived: !validation.missingRequired,
+      evalError: evaluated.error,
+      feedback: evaluated.error
+    };
+  }
+
+  const { node: cleanAst, hadPadding } = stripNumberRackPadding(parsed.ast);
+  const cleanOpSet = collectNrOps(cleanAst);
+  const activeOps = checklistOps.filter(
+    (op) => cleanOpSet.has(op) && rawOpSet.has(op)
+  );
+  const paddedOps = rawOps.filter((op) => !activeOps.includes(op));
+  const equalsTarget = Boolean(targetRat && ratEqual(evaluated.value, targetRat));
+  const requiredSurvived = !hasRequired || nrAstContainsNumber(cleanAst, requiredNumber);
+
+  return {
+    tokens,
+    display,
+    validTiles: validation.valid,
+    validSyntax: true,
+    hasValue: true,
+    value: evaluated.value,
+    displayValue: formatRationalDisplay(evaluated.value),
+    equalsTarget,
+    rawOps,
+    activeOps,
+    paddedOps,
+    checklistOps: activeOps,
+    hadPadding,
+    hasRequired: !validation.missingRequired,
+    missingRequired: validation.missingRequired,
+    requiredSurvived,
+    evalError: null,
+    feedback: validation.valid ? '' : validation.feedback
+  };
+}
+
+function scoreNumberRack(question, rawInput) {
+  const validation = validateNumberRackInput(question, rawInput);
+  const display = formatNumberRackTokens(validation.tokens);
+
+  if (!validation.valid) {
+    return { rarity: 'miss', feedback: validation.feedback, display };
+  }
+
+  const parsed = parseNumberRackAst(validation.tokens);
+  if (!parsed.ast) {
+    return { rarity: 'miss', feedback: parsed.error, display };
+  }
+
+  const evaluated = evalNumberRackAst(parsed.ast);
+  if (!evaluated.value) {
+    return { rarity: 'miss', feedback: evaluated.error, display };
+  }
+
+  const targetRat = ratFromNumber(question.targetValue);
+  if (!targetRat || !ratEqual(evaluated.value, targetRat)) {
+    return {
+      rarity: 'miss',
+      feedback: `Your expression equals ${formatRationalDisplay(evaluated.value)}, not ${question.targetValue}.`,
+      display
+    };
+  }
+
+  const { node: cleanAst } = stripNumberRackPadding(parsed.ast);
+
+  const isBareNumber =
+    cleanAst.type === 'num' ||
+    (cleanAst.type === 'unary' && cleanAst.arg.type === 'num');
+  if (isBareNumber) {
+    return {
+      rarity: 'miss',
+      feedback: 'Use at least one operation rather than just the target number itself.',
+      display
+    };
+  }
+
+  const hasRequired =
+    question.requiredNumber !== undefined && question.requiredNumber !== null;
+  if (hasRequired && !nrAstContainsNumber(cleanAst, Number(question.requiredNumber))) {
+    return {
+      rarity: 'miss',
+      feedback: `The gold number ${question.requiredNumber} was cancelled out — use it meaningfully.`,
+      display
+    };
+  }
+
+  const rawNorm = normalizeEquationString(display);
+  const cleanNorm = normalizeEquationString(nrAstToString(cleanAst));
+  if (matchesMathillionPattern(question, rawNorm, cleanNorm)) {
+    return {
+      rarity: 'mathillion',
+      feedback: question.mathillionNote || 'One in a Math-illion!',
+      display
+    };
+  }
+
+  const allowedOps =
+    Array.isArray(question.operators) && question.operators.length
+      ? question.operators.map(normalizeNrOpSymbol)
+      : NUMBER_RACK_DEFAULT_OPS;
+  const checklistOps = NUMBER_RACK_BINARY_OPS.filter((op) => allowedOps.includes(op));
+  const rawOpSet = collectNrOps(parsed.ast);
+  const cleanOpSet = collectNrOps(cleanAst);
+  const activeOps = checklistOps.filter(
+    (op) => cleanOpSet.has(op) && rawOpSet.has(op)
+  );
+
+  const opCount = activeOps.length;
+  const hasPower = activeOps.includes('^');
+  const totalAvailableOps = checklistOps.length;
+
+  if (opCount === 0) {
+    return {
+      rarity: 'miss',
+      feedback: 'Use at least one operation rather than just the target number itself.',
+      display
+    };
+  }
+
+  // All-Ops mastery: using every available binary operator (default all 5: + − × ÷ ^)
+  if (totalAvailableOps >= 2 && opCount >= totalAvailableOps) {
+    return {
+      rarity: 'mathillion',
+      feedback:
+        question.mathillionNote ||
+        (totalAvailableOps === 5
+          ? 'All 5 operations (+ − × ÷ xʸ) — One in a Math-illion!'
+          : `All ${totalAvailableOps} operations combined — One in a Math-illion!`),
+      display
+    };
+  }
+
+  // Base ladder: 1 op -> Common (0), 2 -> Uncommon (1), 3 -> Rare (2), 4 -> Epic (3)
+  // Power Boost: surviving ^ bumps +1 tier (up to Epic)
+  let rank = Math.min(3, opCount - 1);
+  if (hasPower) {
+    rank = Math.min(3, rank + 1);
+  }
+
+  const rarity = NUMBER_RACK_RANK_TO_TIER[rank] || 'common';
+  let feedback = 'Single-operation expression.';
+
+  if (rarity === 'epic') {
+    feedback = hasPower
+      ? 'Multi-operation expression with a Power Boost.'
+      : 'All 4 arithmetic operations combined.';
+  } else if (rarity === 'rare') {
+    feedback = hasPower
+      ? 'Operations combined with a Power Boost.'
+      : 'Three distinct operations combined.';
+  } else if (rarity === 'uncommon') {
+    feedback = hasPower
+      ? 'Power Boost applied.'
+      : 'Two distinct operations combined.';
+  }
+
+  return { rarity, feedback, display };
 }
 
 /* =========================================
@@ -2102,6 +3302,29 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
       : (tile.html || tile.label || '');
     const tileId = isVisual && tile.id ? String(tile.id).trim() : null;
     return buildResult(rarity, rarityMeta, tileFeedback, null, tileNote, display, false, tileId);
+  }
+
+  if (question.type === 'number_rack') {
+    if (
+      !rawInput ||
+      (Array.isArray(rawInput) && rawInput.length === 0) ||
+      (typeof rawInput === 'string' && !rawInput.trim())
+    ) {
+      return buildResult('miss', rarityMeta, 'No answer submitted.');
+    }
+    const nrResult = scoreNumberRack(question, rawInput);
+    const note =
+      nrResult.rarity === 'mathillion'
+        ? (nrResult.feedback || defaultNote)
+        : defaultNote;
+    return buildResult(
+      nrResult.rarity,
+      rarityMeta,
+      nrResult.feedback,
+      null,
+      note,
+      nrResult.display || ''
+    );
   }
 
   const trimmed = String(rawInput ?? '').trim();
