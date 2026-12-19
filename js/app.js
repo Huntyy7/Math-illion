@@ -1336,12 +1336,17 @@ function renderNrSliceHtml(tokens, startIdx, endIdx, opts) {
       }
 
       const innerHtml = renderNrSliceHtml(tokens, expStart, expEnd, opts);
-      const endsWithUnaryMinus =
-        !isStatic &&
-        expEnd === tokens.length &&
-        tokens[expEnd - 1].type === 'op' &&
-        tokens[expEnd - 1].value === '−';
-      const trailingSlot = endsWithUnaryMinus ? '<span class="nr-exp-slot">□</span>' : '';
+      let isOnlyUnaryMinus = expEnd > expStart;
+      for (let k = expStart; k < expEnd; k++) {
+        if (tokens[k].type !== 'op' || tokens[k].value !== '−') {
+          isOnlyUnaryMinus = false;
+          break;
+        }
+      }
+      const trailingSlot =
+        !isStatic && expEnd === tokens.length && isOnlyUnaryMinus
+          ? '<span class="nr-exp-slot">□</span>'
+          : '';
 
       html += `<sup class="nr-tok-sup">${innerHtml}${trailingSlot}</sup>`;
       i = expEnd;
@@ -1551,14 +1556,24 @@ function handleNrNumber(tileId, value) {
 }
 
 function handleNrOp(op) {
-  if (state.locked || state.inLeadIn || !op) return;
+  if (state.locked || state.inLeadIn || !op) return false;
   const question = state.roundQuestions[state.currentIndex];
-  if (!isNumberRackQuestion(question)) return;
+  if (!isNumberRackQuestion(question)) return false;
+
+  flushNrKeyBuffer();
+
+  if (op === '^') {
+    const prev = state.nrTokens[state.nrTokens.length - 1];
+    const hasValidBase =
+      prev && (prev.type === 'num' || (prev.type === 'op' && prev.value === ')'));
+    if (!hasValidBase) return false;
+  }
 
   clearRetryFeedbackIfUnlocked();
   playNrOpClick(op);
   state.nrTokens.push({ type: 'op', value: op });
   syncNumberRackUI(question);
+  return true;
 }
 
 function handleNrBackspace() {
@@ -1738,13 +1753,11 @@ function handleNrGlobalKeydown(event) {
   if (mappedOp) {
     event.preventDefault();
     unlockAudio();
-    flushNrKeyBuffer();
     const opBtn = Array.from(
       rootEl.querySelectorAll('#nr-op-grid .nr-op-tile:not(:disabled)')
     ).find((btn) => btn.dataset.op === mappedOp);
-    if (opBtn) {
+    if (opBtn && handleNrOp(mappedOp)) {
       triggerTilePressVisual(opBtn);
-      handleNrOp(mappedOp);
     }
   }
 }
