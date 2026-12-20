@@ -353,7 +353,7 @@
     "tier": "Foundation",
     "timeLimit": 30,
     "inputMode": "numeric",
-    "prompt": "Write a whole number less than 100 that is the product of two different prime numbers (e.g. 15 = 3 x 5)",
+    "prompt": "Write a whole number less than 100 that is the product of two different prime numbers (e.g. 15 = 3 * 5)",
     "placeholder": "Enter a whole number",
     "mathillionNote": "7 × 13 = 91 is famously the most convincing 'impostor prime' under 100 — easy to mistake for a prime because neither 2, 3, nor 5 divides it.",
     "tiers": {
