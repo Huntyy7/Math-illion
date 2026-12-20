@@ -13,11 +13,33 @@
     "epicSummary": "Any other prime number less than 500 (from 61 to 499, excluding 127)",
     "mathillionNote": "A Mersenne prime (2⁷ − 1 = 127) and the largest 7-bit signed integer in computing.",
     "tiers": {
-      "common": ["2", "3", "5", "7"],
-      "uncommon": ["11", "13", "17", "19", "23", "29"],
-      "rare": ["31", "37", "41", "43", "47", "53", "59"],
+      "common": [
+        "2",
+        "3",
+        "5",
+        "7"
+      ],
+      "uncommon": [
+        "11",
+        "13",
+        "17",
+        "19",
+        "23",
+        "29"
+      ],
+      "rare": [
+        "31",
+        "37",
+        "41",
+        "43",
+        "47",
+        "53",
+        "59"
+      ],
       "epic": [],
-      "mathillion": ["127"]
+      "mathillion": [
+        "127"
+      ]
     }
   },
   {
@@ -34,11 +56,34 @@
     "epicSummary": "Any other square number n² < 2,000 (from 289 to 1,936, excluding 400, 900, and 1,600)",
     "mathillionNote": "16² = 256 is also 4⁴ and 2⁸, representing the exact number of possible values in a single computer byte.",
     "tiers": {
-      "common": ["4", "9", "16", "25", "100"],
-      "uncommon": ["1", "36", "49", "64", "81", "144"],
-      "rare": ["121", "169", "196", "225", "400", "900", "1600"],
+      "common": [
+        "4",
+        "9",
+        "16",
+        "25",
+        "100"
+      ],
+      "uncommon": [
+        "1",
+        "36",
+        "49",
+        "64",
+        "81",
+        "144"
+      ],
+      "rare": [
+        "121",
+        "169",
+        "196",
+        "225",
+        "400",
+        "900",
+        "1600"
+      ],
       "epic": [],
-      "mathillion": ["256"]
+      "mathillion": [
+        "256"
+      ]
     }
   },
   {
@@ -53,11 +98,40 @@
     "placeholder": "Enter a whole number",
     "mathillionNote": "72° is the exterior angle of a regular pentagon (360 ÷ 5 = 72), and 72 itself has 12 factors — making it a key building block of 360.",
     "tiers": {
-      "common": ["1", "2", "10"],
-      "uncommon": ["3", "5", "180", "360"],
-      "rare": ["4", "6", "12", "30", "60", "90"],
-      "epic": ["8", "9", "15", "18", "20", "24", "36", "40", "45", "120"],
-      "mathillion": ["72"]
+      "common": [
+        "1",
+        "2",
+        "10"
+      ],
+      "uncommon": [
+        "3",
+        "5",
+        "180",
+        "360"
+      ],
+      "rare": [
+        "4",
+        "6",
+        "12",
+        "30",
+        "60",
+        "90"
+      ],
+      "epic": [
+        "8",
+        "9",
+        "15",
+        "18",
+        "20",
+        "24",
+        "36",
+        "40",
+        "45",
+        "120"
+      ],
+      "mathillion": [
+        "72"
+      ]
     }
   },
   {
@@ -72,11 +146,37 @@
     "placeholder": "Enter a cube number",
     "mathillionNote": "9³ = 729 is also 27² and 3⁶ — simultaneously a cube, a square, and a sixth power.",
     "tiers": {
-      "common": ["8", "27"],
-      "uncommon": ["1", "64", "125", "1000"],
-      "rare": ["216", "343", "512", "8000"],
-      "epic": ["1331", "1728", "2197", "2744", "3375", "4096", "4913", "5832", "6859", "9261"],
-      "mathillion": ["729"]
+      "common": [
+        "8",
+        "27"
+      ],
+      "uncommon": [
+        "1",
+        "64",
+        "125",
+        "1000"
+      ],
+      "rare": [
+        "216",
+        "343",
+        "512",
+        "8000"
+      ],
+      "epic": [
+        "1331",
+        "1728",
+        "2197",
+        "2744",
+        "3375",
+        "4096",
+        "4913",
+        "5832",
+        "6859",
+        "9261"
+      ],
+      "mathillion": [
+        "729"
+      ]
     }
   },
   {
@@ -93,11 +193,26 @@
     "epicSummary": "Any other triangular number Tₙ = n(n+1)/2 < 10,000 (from 66 up to 9,870, excluding 5,050)",
     "mathillionNote": "The 100th triangular number (1 + 2 + … + 100 = 5,050) — famously calculated in seconds by young Carl Friedrich Gauss by pairing 1 + 100, 2 + 99, and so on.",
     "tiers": {
-      "common": ["1", "3"],
-      "uncommon": ["6", "10", "15", "21"],
-      "rare": ["28", "36", "45", "55"],
+      "common": [
+        "1",
+        "3"
+      ],
+      "uncommon": [
+        "6",
+        "10",
+        "15",
+        "21"
+      ],
+      "rare": [
+        "28",
+        "36",
+        "45",
+        "55"
+      ],
       "epic": [],
-      "mathillion": ["5050"]
+      "mathillion": [
+        "5050"
+      ]
     }
   },
   {
@@ -112,11 +227,35 @@
     "placeholder": "Enter a Fibonacci number",
     "mathillionNote": "The 12th Fibonacci number (55 + 89 = 144) is 12² — the only square Fibonacci number greater than 1.",
     "tiers": {
-      "common": ["1", "2", "3"],
-      "uncommon": ["5", "8", "13"],
-      "rare": ["21", "34", "55", "89"],
-      "epic": ["233", "377", "610", "987", "1597", "2584", "4181", "6765"],
-      "mathillion": ["144"]
+      "common": [
+        "1",
+        "2",
+        "3"
+      ],
+      "uncommon": [
+        "5",
+        "8",
+        "13"
+      ],
+      "rare": [
+        "21",
+        "34",
+        "55",
+        "89"
+      ],
+      "epic": [
+        "233",
+        "377",
+        "610",
+        "987",
+        "1597",
+        "2584",
+        "4181",
+        "6765"
+      ],
+      "mathillion": [
+        "144"
+      ]
     }
   },
   {
@@ -129,13 +268,388 @@
     "inputMode": "numeric",
     "prompt": "Write a whole-number interior angle (in degrees) of a regular polygon",
     "placeholder": "Enter an angle in degrees",
-    "mathillionNote": "The interior angle of a regular 10-sided decagon (180° − 360° ÷ 10 = 144°), tied closely to the golden ratio.",
+    "mathillionNote": "The interior angle of a regular 15-sided pentadecagon (180° − 360° ÷ 15 = 156°) — a polygon Euclid proved can be constructed with just a compass and straightedge by combining an equilateral triangle and a regular pentagon.",
     "tiers": {
-      "common": ["60", "90"],
-      "uncommon": ["108", "120"],
-      "rare": ["135", "140", "150", "179"],
-      "epic": ["156", "160", "162", "165", "168", "170", "171", "172", "174", "175", "176", "177", "178"],
-      "mathillion": ["144"]
+      "common": [
+        "60",
+        "90"
+      ],
+      "uncommon": [
+        "108",
+        "120"
+      ],
+      "rare": [
+        "135",
+        "140",
+        "144",
+        "150",
+        "179"
+      ],
+      "epic": [
+        "160",
+        "162",
+        "165",
+        "168",
+        "170",
+        "171",
+        "172",
+        "174",
+        "175",
+        "176",
+        "177",
+        "178"
+      ],
+      "mathillion": [
+        "156"
+      ]
+    }
+  },
+  {
+    "id": "NG008",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write an integer power of 2 less than 100,000",
+    "placeholder": "Enter an integer power of 2",
+    "mathillionNote": "2¹² = 4,096 is also 64² and 16³ — simultaneously a power of 2, a square number, and a cube number.",
+    "tiers": {
+      "common": [
+        "2",
+        "4",
+        "8"
+      ],
+      "uncommon": [
+        "16",
+        "32",
+        "64"
+      ],
+      "rare": [
+        "1",
+        "128",
+        "256",
+        "512"
+      ],
+      "epic": [
+        "1024",
+        "2048",
+        "8192",
+        "16384",
+        "32768",
+        "65536"
+      ],
+      "mathillion": [
+        "4096"
+      ]
+    }
+  },
+  {
+    "id": "NG009",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 100 that is the product of two different prime numbers (e.g. 15 = 3 x 5)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "7 × 13 = 91 is famously the most convincing 'impostor prime' under 100 — easy to mistake for a prime because neither 2, 3, nor 5 divides it.",
+    "tiers": {
+      "common": [
+        "6",
+        "10",
+        "14",
+        "15"
+      ],
+      "uncommon": [
+        "21",
+        "22",
+        "26",
+        "33",
+        "35"
+      ],
+      "rare": [
+        "34",
+        "38",
+        "39",
+        "55",
+        "65",
+        "77"
+      ],
+      "epic": [
+        "46",
+        "51",
+        "57",
+        "58",
+        "62",
+        "69",
+        "74",
+        "82",
+        "85",
+        "86",
+        "87",
+        "93",
+        "94",
+        "95"
+      ],
+      "mathillion": [
+        "91"
+      ]
+    }
+  },
+  {
+    "id": "NG010",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 10,000 that has exactly 3 factors",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "19² = 361 has only three factors (1, 19, and 361) because it is the square of a prime — and it is also the number of intersections on a standard 19×19 Go board.",
+    "tiers": {
+      "common": [
+        "4",
+        "9"
+      ],
+      "uncommon": [
+        "25",
+        "49"
+      ],
+      "rare": [
+        "121",
+        "169",
+        "289"
+      ],
+      "epic": [
+        "529",
+        "841",
+        "961",
+        "1369",
+        "1681",
+        "1849",
+        "2209",
+        "2809",
+        "3481",
+        "3721",
+        "4489",
+        "5041",
+        "5329",
+        "6241",
+        "6889",
+        "7921",
+        "9409"
+      ],
+      "mathillion": [
+        "361"
+      ]
+    }
+  },
+  {
+    "id": "NG011",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Algebra",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a term in the linear sequence 7n + 1 (less than 500)",
+    "placeholder": "Enter a term in the sequence",
+    "epicRule": "linear_7n_plus_1_lt_500",
+    "epicSummary": "Any other term 7n + 1 < 500 (from 8 up to 498, excluding listed tiers and 365)",
+    "mathillionNote": "The 52nd term (7 × 52 + 1 = 365) matches the number of days in a standard year — 52 complete weeks plus 1 extra day.",
+    "tiers": {
+      "common": [
+        "8",
+        "15",
+        "22"
+      ],
+      "uncommon": [
+        "29",
+        "36",
+        "43",
+        "71"
+      ],
+      "rare": [
+        "50",
+        "57",
+        "64",
+        "78",
+        "141",
+        "211"
+      ],
+      "epic": [],
+      "mathillion": [
+        "365"
+      ]
+    }
+  },
+  {
+    "id": "NG012",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a term in the sequence n² + n (less than 5,000)",
+    "placeholder": "Enter a term in the sequence",
+    "epicRule": "quadratic_n2_plus_n_lt_5000",
+    "epicSummary": "Any other term n² + n < 5,000 (from 2 up to 4,970, excluding listed tiers and 210)",
+    "mathillionNote": "14² + 14 = 14 × 15 = 210 is also the 20th triangular number and the product of the first four prime numbers (2 × 3 × 5 × 7).",
+    "tiers": {
+      "common": [
+        "2",
+        "6",
+        "12"
+      ],
+      "uncommon": [
+        "20",
+        "30",
+        "42",
+        "110"
+      ],
+      "rare": [
+        "56",
+        "72",
+        "90",
+        "132",
+        "156",
+        "420"
+      ],
+      "epic": [],
+      "mathillion": [
+        "210"
+      ]
+    }
+  },
+  {
+    "id": "NG013",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write the sum of the interior angles (in degrees) of a polygon (less than 5,000°)",
+    "placeholder": "Enter an angle sum in degrees",
+    "mathillionNote": "The interior angle sum of a 16-sided polygon (14 × 180° = 2,520°) — and famously the smallest whole number divisible by every integer from 1 to 10.",
+    "tiers": {
+      "common": [
+        "180",
+        "360"
+      ],
+      "uncommon": [
+        "540",
+        "720"
+      ],
+      "rare": [
+        "900",
+        "1080",
+        "1260",
+        "1800",
+        "3600"
+      ],
+      "epic": [
+        "1440",
+        "1620",
+        "1980",
+        "2160",
+        "2340",
+        "2700",
+        "2880",
+        "3060",
+        "3240",
+        "3420",
+        "3780",
+        "3960",
+        "4140",
+        "4320",
+        "4500",
+        "4680",
+        "4860"
+      ],
+      "mathillion": [
+        "2520"
+      ]
+    }
+  },
+  {
+    "id": "NG014",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write the surface area of a cube with a whole-number side length (less than 10,000)",
+    "placeholder": "Enter a surface area",
+    "epicRule": "cube_surface_area_lt_10000",
+    "epicSummary": "Any other cube surface area 6s² < 10,000 (from 6 up to 9,600, excluding listed tiers and 216)",
+    "mathillionNote": "A cube with side length 6 has surface area 6 × 6² = 216 and volume 6³ = 216 — the only cube whose surface area and volume are numerically equal.",
+    "tiers": {
+      "common": [
+        "6",
+        "24"
+      ],
+      "uncommon": [
+        "54",
+        "96",
+        "150",
+        "600"
+      ],
+      "rare": [
+        "294",
+        "384",
+        "486",
+        "2400",
+        "5400"
+      ],
+      "epic": [],
+      "mathillion": [
+        "216"
+      ]
+    }
+  },
+  {
+    "id": "NG015",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Ratio & Proportion",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number (less than 500) that can be shared cleanly in the ratio 3 : 4 : 5",
+    "placeholder": "Enter a whole number",
+    "epicRule": "multiple_of_12_lt_500",
+    "epicSummary": "Any other multiple of 12 less than 500 (from 12 up to 492, excluding listed tiers and 444)",
+    "mathillionNote": "Sharing 444 in the ratio 3 : 4 : 5 gives 111, 148, and 185 (each part is 37) — and 444 is the only three-digit number under 500 with all identical digits that divides cleanly by 12.",
+    "tiers": {
+      "common": [
+        "12",
+        "24",
+        "36"
+      ],
+      "uncommon": [
+        "48",
+        "60",
+        "120"
+      ],
+      "rare": [
+        "72",
+        "84",
+        "96",
+        "108",
+        "240",
+        "360"
+      ],
+      "epic": [],
+      "mathillion": [
+        "444"
+      ]
     }
   }
 ]
