@@ -1527,6 +1527,26 @@ function checkEpicRule(ruleName, normValue) {
     case 'triangular_lt_10000':
       return Number.isInteger(num) && num >= 1 && num < 10000 && Number.isInteger(Math.sqrt(8 * num + 1));
 
+    case 'linear_7n_plus_1_lt_500':
+      return Number.isInteger(num) && num >= 8 && num < 500 && (num - 1) % 7 === 0;
+
+    case 'quadratic_n2_plus_n_lt_5000': {
+      if (!Number.isInteger(num) || num < 2 || num >= 5000) return false;
+      const disc = 4 * num + 1;
+      const root = Math.round(Math.sqrt(disc));
+      return root * root === disc;
+    }
+
+    case 'cube_surface_area_lt_10000': {
+      if (!Number.isInteger(num) || num < 6 || num >= 10000 || num % 6 !== 0) return false;
+      const s2 = num / 6;
+      const s = Math.round(Math.sqrt(s2));
+      return s * s === s2;
+    }
+
+    case 'multiple_of_12_lt_500':
+      return Number.isInteger(num) && num >= 12 && num < 500 && num % 12 === 0;
+
     case 'no_letter_e_lt_10000':
       return (
         Number.isInteger(num) &&
