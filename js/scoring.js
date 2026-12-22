@@ -11,7 +11,7 @@ const NUMBER_RACK_BINARY_OPS = ['+', '−', '×', '÷', '^'];
 const NUMBER_RACK_RANK_TO_TIER = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
 
 /* =========================================
-   1. Input Normalisation, Letter Rack Validation & Spell-Checking
+   1. Input Normalisation, Rack & Letter Constraint Validation & Spell-Checking
    ========================================= */
 export function normalizeText(value) {
   return String(value ?? '')
@@ -36,8 +36,8 @@ function normalizeInput(raw, inputMode) {
   }
   if (inputMode === 'numeric') {
     const cleaned = str
-      .replace(/,/g, '')
       .replace(/°|degrees?|deg/gi, '')
+      .replace(/[\s,]+/g, '')
       .replace(/^\+/, '')
       .trim();
     return /^\d+$/.test(cleaned) ? String(Number(cleaned)) : normalizeText(str);
@@ -159,6 +159,415 @@ export function validateLetterRackInput(question, rawInput) {
   };
 }
 
+function toLetterArray(value) {
+  if (!value) return [];
+  const items = Array.isArray(value) ? value : [value];
+  const out = [];
+  for (const item of items) {
+    const clean = normalizeText(item).replace(/[^a-z]/g, '');
+    for (const ch of clean) {
+      if (!out.includes(ch)) out.push(ch);
+    }
+  }
+  return out;
+}
+
+function formatLetterList(letters, conjunction = 'or') {
+  const upper = letters.map((ch) => ch.toUpperCase());
+  if (upper.length <= 1) return upper[0] || '';
+  if (upper.length === 2) return `${upper[0]} ${conjunction} ${upper[1]}`;
+  return `${upper.slice(0, -1).join(', ')}, ${conjunction} ${upper[upper.length - 1]}`;
+}
+
+function hasNegationBefore(text, index) {
+  const prefix = text.slice(Math.max(0, index - 24), index).toLowerCase();
+  return /\b(?:not|never|no|without|cannot|can['’]?t|doesn['’]?t|don['’]?t|mustn['’]?t)\s+$/.test(prefix);
+}
+
+function parseLettersAfterPhrase(str, hadLetterKeyword, hadPluralLetters = false) {
+  const letters = [];
+  let rest = str;
+
+  while (rest.length) {
+    const allowLower =
+      (letters.length === 0 && hadLetterKeyword) ||
+      (letters.length > 0 && hadPluralLetters);
+    const tokenRe = allowLower
+      ? /^(?:['"“‘]([a-zA-Z])['"”’]|([a-zA-Z]))(?=$|[\s.,;:!?()\]/—–-])/
+      : /^(?:['"“‘]([a-zA-Z])['"”’]|([A-Z]))(?=$|[\s.,;:!?()\]/—–-])/;
+
+    const m = rest.match(tokenRe);
+    if (!m) break;
+    const ch = (m[1] || m[2]).toLowerCase();
+    if (!letters.includes(ch)) letters.push(ch);
+    rest = rest.slice(m[0].length);
+
+    const sep = rest.match(/^(?:,\s*(?:(?:or|and)\s+)?|\s+(?:or|and)\s+)/i);
+    if (!sep) break;
+    rest = rest.slice(sep[0].length);
+  }
+
+  return letters;
+}
+
+function collectPhraseLetters(prompt, triggerRe, { ignoreNegated = false } = {}) {
+  const found = [];
+  let match;
+  triggerRe.lastIndex = 0;
+
+  while ((match = triggerRe.exec(prompt)) !== null) {
+    if (ignoreNegated && hasNegationBefore(prompt, match.index)) continue;
+    const kw = (match[1] || '').toLowerCase();
+    const hadLetterKeyword = kw.startsWith('letter');
+    const hadPluralLetters = kw === 'letters';
+    const rest = prompt.slice(match.index + match[0].length);
+    for (const ch of parseLettersAfterPhrase(rest, hadLetterKeyword, hadPluralLetters)) {
+      if (!found.includes(ch)) found.push(ch);
+    }
+  }
+
+  return found;
+}
+
+function normalizeExplicitConstraint(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+
+  const cfg = {
+    startsWith: toLetterArray(raw.startsWith),
+    forbidStart: toLetterArray(raw.forbidStart),
+    endsWith: toLetterArray(raw.endsWith),
+    forbidEnd: toLetterArray(raw.forbidEnd),
+    mustContain: toLetterArray(raw.mustContain ?? raw.contains),
+    forbidLetters: toLetterArray(raw.forbidLetters ?? raw.forbid ?? raw.noLetter ?? raw.exclude),
+    singleWord: Boolean(raw.singleWord),
+    exactLength: Number(raw.exactLength ?? raw.length) || 0,
+    minLength: Number(raw.minLength) || 0,
+    maxLength: Number(raw.maxLength) || 0,
+    doubleLetter: Boolean(raw.doubleLetter),
+    forbidDoubleLetter: Boolean(raw.forbidDoubleLetter),
+    noRepeatedLetters: Boolean(raw.noRepeatedLetters ?? raw.isogram),
+    startsAndEndsSame: Boolean(raw.startsAndEndsSame),
+    palindrome: Boolean(raw.palindrome),
+    startsWithVowel: Boolean(raw.startsWithVowel),
+    startsWithConsonant: Boolean(raw.startsWithConsonant),
+    endsWithVowel: Boolean(raw.endsWithVowel),
+    endsWithConsonant: Boolean(raw.endsWithConsonant),
+    forbidVowels: Boolean(raw.forbidVowels ?? raw.noVowels)
+  };
+
+  if (raw.kind && raw.letter) {
+    const letters = toLetterArray(raw.letter);
+    if (raw.kind === 'no_letter') cfg.forbidLetters.push(...letters);
+    else if (raw.kind === 'starts_with') cfg.startsWith.push(...letters);
+    else if (raw.kind === 'forbid_start') cfg.forbidStart.push(...letters);
+    else if (raw.kind === 'ends_with') cfg.endsWith.push(...letters);
+    else if (raw.kind === 'forbid_end') cfg.forbidEnd.push(...letters);
+    else if (raw.kind === 'contains') cfg.mustContain.push(...letters);
+  }
+
+  return cfg;
+}
+
+function inferLetterConstraint(question) {
+  const prompt = String(question?.prompt ?? '').trim();
+  if (!prompt) return null;
+
+  const cfg = {
+    startsWith: [],
+    forbidStart: [],
+    endsWith: [],
+    forbidEnd: [],
+    mustContain: [],
+    forbidLetters: [],
+    singleWord: /\b(?:single[\s-]word|one[\s-]word)\b/i.test(prompt),
+    exactLength: 0,
+    minLength: 0,
+    maxLength: 0,
+    doubleLetter: false,
+    forbidDoubleLetter: /\b(?:no|without|never|not\s+contain(?:ing)?|doesn['’]?t\s+contain|does\s+not\s+contain)\s+(?:a\s+|any\s+)?double\s+letters?\b/i.test(prompt),
+    noRepeatedLetters: /\b(?:no\s+repeated\s+letters?|without\s+(?:any\s+)?repeated\s+letters?|all\s+different\s+letters?|unique\s+letters?|isogram)\b/i.test(prompt),
+    startsAndEndsSame: /\b(?:starts?|begins?)\s+and\s+ends?\s+with\s+the\s+same\s+letter\b/i.test(prompt),
+    palindrome: /\bpalindrome\b/i.test(prompt),
+    startsWithVowel: /\b(?:starts?|begin(?:s|ning)?)\s+with\s+a\s+vowel\b/i.test(prompt),
+    startsWithConsonant: /\b(?:starts?|begin(?:s|ning)?)\s+with\s+a\s+consonant\b/i.test(prompt),
+    endsWithVowel: /\b(?:ends?|ending)\s+(?:with|in)\s+a\s+vowel\b/i.test(prompt),
+    endsWithConsonant: /\b(?:ends?|ending)\s+(?:with|in)\s+a\s+consonant\b/i.test(prompt),
+    forbidVowels: /\b(?:no\s+vowels?|without\s+(?:any\s+)?vowels?)\b/i.test(prompt)
+  };
+
+  if (!cfg.forbidDoubleLetter && /\bdouble\s+letters?\b/i.test(prompt)) {
+    cfg.doubleLetter = true;
+  }
+
+  cfg.forbidStart = collectPhraseLetters(
+    prompt,
+    /\b(?:cannot|can['’]?t|must\s+not|does\s+not|doesn['’]?t|do\s+not|don['’]?t|not|never)\s+(?:start|begin)(?:ing)?\s+with\s+(?:the\s+(letters?)\s+|an?\s+)?/gi
+  );
+
+  cfg.startsWith = collectPhraseLetters(
+    prompt,
+    /\b(?:starts?|starting|begins?|beginning)\s+with\s+(?:the\s+(letters?)\s+|an?\s+)?/gi,
+    { ignoreNegated: true }
+  );
+
+  cfg.forbidEnd = collectPhraseLetters(
+    prompt,
+    /\b(?:cannot|can['’]?t|must\s+not|does\s+not|doesn['’]?t|do\s+not|don['’]?t|not|never)\s+end(?:ing)?\s+(?:with|in)\s+(?:the\s+(letters?)\s+|an?\s+)?/gi
+  );
+
+  cfg.endsWith = collectPhraseLetters(
+    prompt,
+    /\b(?:ends?|ending)\s+(?:with|in)\s+(?:the\s+(letters?)\s+|an?\s+)?/gi,
+    { ignoreNegated: true }
+  );
+
+  cfg.forbidLetters = collectPhraseLetters(
+    prompt,
+    /\b(?:without|no|excluding|not\s+contain(?:ing)?|doesn['’]?t\s+contain|does\s+not\s+contain|cannot\s+contain|can['’]?t\s+contain|must\s+not\s+contain|not\s+includ(?:e|ing)|doesn['’]?t\s+include|does\s+not\s+include|cannot\s+include|can['’]?t\s+include)\s+(?:the\s+(letters?)\s+|an?\s+)?/gi
+  );
+
+  cfg.mustContain = collectPhraseLetters(
+    prompt,
+    /\b(?:contains?|containing|includes?|including|with\s+the\s+(letters?)|has\s+the\s+(letters?)|have\s+the\s+(letters?))\s+(?:the\s+(letters?)\s+|an?\s+)?/gi,
+    { ignoreNegated: true }
+  );
+
+  // Length constraints
+  const exactMatch =
+    prompt.match(/\bexactly\s+(\d+)\s+letters?\b/i) ||
+    prompt.match(/\b(\d+)\s*-\s*letter\b/i) ||
+    prompt.match(/\b(\d+)\s+letters?\s+long\b/i);
+  if (exactMatch) {
+    cfg.exactLength = Number(exactMatch[1]) || 0;
+  }
+
+  const minMatch =
+    prompt.match(/\b(?:at\s+least|minimum\s+(?:of\s+)?)\s*(\d+)\s+letters?\b/i) ||
+    prompt.match(/\b(\d+)\s+or\s+more\s+letters?\b/i);
+  if (minMatch) {
+    cfg.minLength = Number(minMatch[1]) || 0;
+  } else {
+    const gtMatch = prompt.match(/\b(?:more\s+than|over)\s+(\d+)\s+letters?\b/i);
+    if (gtMatch) cfg.minLength = (Number(gtMatch[1]) || 0) + 1;
+  }
+
+  const maxMatch =
+    prompt.match(/\b(?:at\s+most|no\s+more\s+than|maximum\s+(?:of\s+)?|up\s+to)\s*(\d+)\s+letters?\b/i) ||
+    prompt.match(/\b(\d+)\s+or\s+fewer\s+letters?\b/i);
+  if (maxMatch) {
+    cfg.maxLength = Number(maxMatch[1]) || 0;
+  } else {
+    const ltMatch = prompt.match(/\b(?:fewer\s+than|less\s+than|under)\s+(\d+)\s+letters?\b/i);
+    if (ltMatch) cfg.maxLength = Math.max(0, (Number(ltMatch[1]) || 0) - 1);
+  }
+
+  return cfg;
+}
+
+export function validateLetterConstraint(question, rawInput, normInput = null) {
+  const pass = { valid: true, reason: null, feedback: '' };
+  if (!question || question.inputMode !== 'text') return pass;
+
+  const isLetterConstraint =
+    Boolean(question.constraint) ||
+    question.type === 'letter_constraint' ||
+    /^LC\d+/i.test(String(question.id ?? ''));
+  if (!isLetterConstraint) return pass;
+
+  const cfg = question.constraint
+    ? normalizeExplicitConstraint(question.constraint)
+    : inferLetterConstraint(question);
+  if (!cfg) return pass;
+
+  const norm = normInput ?? normalizeText(rawInput);
+  const words = norm.split(' ').filter(Boolean);
+  const letters = norm.replace(/[^a-z]/g, '');
+  if (!letters) return pass;
+
+  if (cfg.singleWord && words.length > 1) {
+    return {
+      valid: false,
+      reason: 'single_word',
+      feedback: 'Your answer must be a single word.'
+    };
+  }
+
+  if (cfg.forbidLetters.length) {
+    const hits = cfg.forbidLetters.filter((ch) => letters.includes(ch));
+    if (hits.length) {
+      const label = hits.length === 1
+        ? `the letter ${hits[0].toUpperCase()}`
+        : `the letters ${formatLetterList(hits, 'or')}`;
+      return {
+        valid: false,
+        reason: 'forbidden_letter',
+        feedback: `Your answer cannot contain ${label}.`
+      };
+    }
+  }
+
+  if (cfg.forbidVowels && /[aeiou]/.test(letters)) {
+    return {
+      valid: false,
+      reason: 'forbidden_vowel',
+      feedback: 'Your answer cannot contain any vowels.'
+    };
+  }
+
+  const first = letters[0];
+  const last = letters[letters.length - 1];
+
+  if (cfg.forbidStart.length && cfg.forbidStart.includes(first)) {
+    return {
+      valid: false,
+      reason: 'forbidden_start',
+      feedback: `Your answer cannot start with the letter ${first.toUpperCase()}.`
+    };
+  }
+
+  if (cfg.startsWith.length && !cfg.startsWith.includes(first)) {
+    const label = cfg.startsWith.length === 1
+      ? `the letter ${cfg.startsWith[0].toUpperCase()}`
+      : formatLetterList(cfg.startsWith, 'or');
+    return {
+      valid: false,
+      reason: 'wrong_start',
+      feedback: `Your answer must start with ${label}.`
+    };
+  }
+
+  if (cfg.startsWithVowel && !/[aeiou]/.test(first)) {
+    return {
+      valid: false,
+      reason: 'wrong_start_vowel',
+      feedback: 'Your answer must start with a vowel.'
+    };
+  }
+
+  if (cfg.startsWithConsonant && /[aeiou]/.test(first)) {
+    return {
+      valid: false,
+      reason: 'wrong_start_consonant',
+      feedback: 'Your answer must start with a consonant.'
+    };
+  }
+
+  if (cfg.forbidEnd.length && cfg.forbidEnd.includes(last)) {
+    return {
+      valid: false,
+      reason: 'forbidden_end',
+      feedback: `Your answer cannot end with the letter ${last.toUpperCase()}.`
+    };
+  }
+
+  if (cfg.endsWith.length && !cfg.endsWith.includes(last)) {
+    const label = cfg.endsWith.length === 1
+      ? `the letter ${cfg.endsWith[0].toUpperCase()}`
+      : formatLetterList(cfg.endsWith, 'or');
+    return {
+      valid: false,
+      reason: 'wrong_end',
+      feedback: `Your answer must end with ${label}.`
+    };
+  }
+
+  if (cfg.endsWithVowel && !/[aeiou]/.test(last)) {
+    return {
+      valid: false,
+      reason: 'wrong_end_vowel',
+      feedback: 'Your answer must end with a vowel.'
+    };
+  }
+
+  if (cfg.endsWithConsonant && /[aeiou]/.test(last)) {
+    return {
+      valid: false,
+      reason: 'wrong_end_consonant',
+      feedback: 'Your answer must end with a consonant.'
+    };
+  }
+
+  if (cfg.startsAndEndsSame && (letters.length < 2 || first !== last)) {
+    return {
+      valid: false,
+      reason: 'start_end_mismatch',
+      feedback: 'Your answer must start and end with the same letter.'
+    };
+  }
+
+  if (cfg.mustContain.length) {
+    const missing = cfg.mustContain.filter((ch) => !letters.includes(ch));
+    if (missing.length) {
+      const label = missing.length === 1
+        ? `the letter ${missing[0].toUpperCase()}`
+        : `the letters ${formatLetterList(missing, 'and')}`;
+      return {
+        valid: false,
+        reason: 'missing_letter',
+        feedback: `Your answer must contain ${label}.`
+      };
+    }
+  }
+
+  if (cfg.doubleLetter && !/(.)\1/.test(letters)) {
+    return {
+      valid: false,
+      reason: 'missing_double_letter',
+      feedback: 'Your answer must contain a double letter.'
+    };
+  }
+
+  if (cfg.forbidDoubleLetter && /(.)\1/.test(letters)) {
+    return {
+      valid: false,
+      reason: 'forbidden_double_letter',
+      feedback: 'Your answer cannot contain a double letter.'
+    };
+  }
+
+  if (cfg.noRepeatedLetters && new Set(letters).size !== letters.length) {
+    return {
+      valid: false,
+      reason: 'repeated_letter',
+      feedback: 'Your answer cannot repeat any letters.'
+    };
+  }
+
+  if (cfg.palindrome && letters !== letters.split('').reverse().join('')) {
+    return {
+      valid: false,
+      reason: 'not_palindrome',
+      feedback: 'Your answer must be a palindrome.'
+    };
+  }
+
+  if (cfg.exactLength > 0 && letters.length !== cfg.exactLength) {
+    return {
+      valid: false,
+      reason: 'wrong_length',
+      feedback: `Your answer must be exactly ${cfg.exactLength} letters long.`
+    };
+  }
+
+  if (cfg.minLength > 0 && letters.length < cfg.minLength) {
+    return {
+      valid: false,
+      reason: 'too_short',
+      feedback: `Your answer must be at least ${cfg.minLength} letters long.`
+    };
+  }
+
+  if (cfg.maxLength > 0 && letters.length > cfg.maxLength) {
+    return {
+      valid: false,
+      reason: 'too_long',
+      feedback: `Your answer must be at most ${cfg.maxLength} letters long.`
+    };
+  }
+
+  return pass;
+}
+
 function isSvgMarkup(value) {
   return /<svg[\s>]/i.test(String(value ?? ''));
 }
@@ -228,7 +637,7 @@ function findSpellingSuggestion(question, normInput) {
   if (question.inputMode !== 'text' || normInput.length < 4) return null;
 
   const candidates = [];
-  for (const tierKey of TIER_ORDER) {
+  for (const tierKey of [...TIER_ORDER].reverse()) {
     for (const ans of question.tiers?.[tierKey] || []) {
       candidates.push({ display: ans, norm: normalizeText(ans) });
     }
@@ -3407,7 +3816,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
   }
 
   if (question.epicRule && checkEpicRule(question.epicRule, norm)) {
-    return buildResult('epic', rarityMeta);
+    return buildResult('epic', rarityMeta, '', null, '', norm);
   }
 
   if (isAmbiguousAnswer(question, norm)) {
@@ -3445,6 +3854,11 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
         );
       }
     }
+  }
+
+  const constraintCheck = validateLetterConstraint(question, trimmed, norm);
+  if (!constraintCheck.valid) {
+    return buildResult('miss', rarityMeta, constraintCheck.feedback);
   }
 
   const suggestion = findSpellingSuggestion(question, norm);
