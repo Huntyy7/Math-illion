@@ -1,0 +1,583 @@
+#!/usr/bin/env node
+/**
+ * Math-illion Automatic Daily Queue Scheduler
+ *
+ * Usage:
+ *   node scripts/schedule-days.mjs
+ *   node scripts/schedule-days.mjs --dry-run
+ *   node scripts/schedule-days.mjs --reset --start-date=2026-12-22 --dry-run
+ *   node scripts/schedule-days.mjs --reset --start-date=2026-12-22 --confirm-reset
+ *   node scripts/schedule-days.mjs --today=2027-01-05 --dry-run
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+/* =========================================
+   CONFIGURATION
+   ========================================= */
+const CONFIG = {
+  daysPath: 'data/days.json',
+
+  // Scans all question files in data/ (recursively), skipping non-question files
+  questionSources: ['data'],
+  excludedPaths: ['data/days.json', 'data/config.json'],
+
+  questionsField: 'questions',
+  questionsPerDay: 5,
+
+  // Keep 14 upcoming days queued in data/days.json
+  queueDaysAhead: 14,
+
+  // Lock any day on or before (todayUTC + 2 days) to safely cover
+  // UTC+14 local midnights plus browser/CDN caching
+  freezeHorizonDays: 2,
+
+  // With 8 active buckets and 5 slots/day, no bucket goes longer than 4 days
+  maxTypeDroughtDays: 4,
+
+  // Avoid scheduling a question within ±5 days of a future pinned day that uses it
+  pinnedProximityBuffer: 5,
+
+  // Grouped buckets (10 raw types -> 8 scheduling buckets)
+  typeAliases: {
+    visual_grid_hunt: 'grid_hunt',
+    letter_rack: 'rack',
+    number_rack: 'rack'
+  },
+
+  // Expected raw types (used only to warn you if a file has a typo)
+  expectedTypes: new Set([
+    'category_recall',
+    'counterexample',
+    'dynamic_eval',
+    'grid_hunt',
+    'letter_constraint',
+    'letter_rack',
+    'number_gen',
+    'number_rack',
+    'venn',
+    'visual_grid_hunt'
+  ])
+};
+
+/* =========================================
+   QUESTION BUCKET RESOLVER
+   ========================================= */
+function getQuestionBucket(question) {
+  const rawType = String(question?.type ?? '').trim();
+  if (!rawType) return 'unknown';
+  return CONFIG.typeAliases[rawType] || rawType;
+}
+
+/* =========================================
+   UTC DATE HELPERS (DST-SAFE)
+   ========================================= */
+function parseIsoDateUTC(iso) {
+  const m = String(iso ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) throw new Error(`Invalid date "${iso}". Expected YYYY-MM-DD.`);
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+}
+
+function formatIsoDateUTC(date) {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getTodayUTC() {
+  return formatIsoDateUTC(new Date());
+}
+
+function addDaysUTC(iso, deltaDays) {
+  const dt = parseIsoDateUTC(iso);
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return formatIsoDateUTC(dt);
+}
+
+function maxIsoDate(a, b) {
+  return a >= b ? a : b;
+}
+
+/* =========================================
+   DETERMINISTIC SEEDED PRNG (FNV-1a + Mulberry32)
+   ========================================= */
+function hashString(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function seededShuffle(items, seedStr) {
+  const arr = [...items];
+  const rand = mulberry32(hashString(seedStr));
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* =========================================
+   LOAD QUESTIONS & EXISTING DAYS.JSON
+   ========================================= */
+function isQuestionObject(item) {
+  return Boolean(
+    item &&
+    typeof item === 'object' &&
+    !Array.isArray(item) &&
+    typeof item.id === 'string' &&
+    item.id.trim() &&
+    typeof item.type === 'string' &&
+    item.type.trim()
+  );
+}
+
+function extractQuestionArray(loaded) {
+  const candidates = [];
+  if (Array.isArray(loaded)) {
+    candidates.push(...loaded);
+  } else if (loaded && typeof loaded === 'object') {
+    if (Array.isArray(loaded.default)) candidates.push(...loaded.default);
+    if (Array.isArray(loaded.questions)) candidates.push(...loaded.questions);
+    if (Array.isArray(loaded.QUESTIONS)) candidates.push(...loaded.QUESTIONS);
+    if (loaded.default && Array.isArray(loaded.default.questions)) {
+      candidates.push(...loaded.default.questions);
+    }
+    // Also handle files that export named arrays (e.g. export const VENN_QUESTIONS = [...])
+    if (candidates.length === 0) {
+      for (const val of Object.values(loaded)) {
+        if (Array.isArray(val)) candidates.push(...val);
+      }
+    }
+  }
+  return candidates.filter(isQuestionObject);
+}
+
+async function loadQuestionsFromPath(targetPath, excludedSet) {
+  const abs = path.resolve(targetPath);
+  if (excludedSet.has(abs)) return [];
+  if (!fs.existsSync(abs)) {
+    throw new Error(`Question source not found: ${targetPath}`);
+  }
+
+  const stat = fs.statSync(abs);
+  if (stat.isDirectory()) {
+    const entries = fs.readdirSync(abs).sort();
+    const collected = [];
+    for (const entry of entries) {
+      const childPath = path.join(abs, entry);
+      if (excludedSet.has(path.resolve(childPath))) continue;
+      const childStat = fs.statSync(childPath);
+      if (childStat.isDirectory() || /\.(json|m?js)$/i.test(entry)) {
+        collected.push(...(await loadQuestionsFromPath(childPath, excludedSet)));
+      }
+    }
+    return collected;
+  }
+
+  if (abs.endsWith('.json')) {
+    const parsed = JSON.parse(fs.readFileSync(abs, 'utf8'));
+    return extractQuestionArray(parsed);
+  }
+
+  if (/\.(m?js)$/i.test(abs)) {
+    try {
+      const mod = await import(pathToFileURL(abs).href);
+      return extractQuestionArray(mod);
+    } catch (err) {
+      throw new Error(
+        `Failed to import "${targetPath}": ${err.message}\n` +
+        `If your JS files in data/ use ES module exports, add { "type": "module" } to package.json.`
+      );
+    }
+  }
+
+  return [];
+}
+
+async function loadAllQuestions() {
+  const excludedSet = new Set([
+    path.resolve(CONFIG.daysPath),
+    ...CONFIG.excludedPaths.map((p) => path.resolve(p))
+  ]);
+
+  const seen = new Map();
+  const unknownTypes = new Set();
+
+  for (const src of CONFIG.questionSources) {
+    const list = await loadQuestionsFromPath(src, excludedSet);
+    for (const q of list) {
+      const id = q.id.trim();
+      if (seen.has(id)) {
+        console.warn(`Warning: duplicate question ID "${id}" found — keeping latest definition.`);
+      }
+      if (!CONFIG.expectedTypes.has(q.type.trim())) {
+        unknownTypes.add(q.type.trim());
+      }
+      seen.set(id, q);
+    }
+  }
+
+  if (unknownTypes.size > 0) {
+    console.warn(`Warning: unrecognised question type(s) found: ${[...unknownTypes].join(', ')}`);
+  }
+
+  return [...seen.values()];
+}
+
+function loadDaysFile(daysPath) {
+  const abs = path.resolve(daysPath);
+  if (!fs.existsSync(abs)) {
+    return { days: [] };
+  }
+
+  const raw = JSON.parse(fs.readFileSync(abs, 'utf8'));
+  if (!Array.isArray(raw)) {
+    throw new Error(`${daysPath} must be a JSON array.`);
+  }
+  return { days: raw };
+}
+
+function saveDaysFile(daysPath, days) {
+  const abs = path.resolve(daysPath);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, `${JSON.stringify(days, null, 2)}\n`, 'utf8');
+}
+
+/* =========================================
+   CORE SCHEDULER ALGORITHM
+   ========================================= */
+function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, reset }) {
+  const questionById = new Map(questions.map((q) => [q.id.trim(), q]));
+
+  // Group active (non-retired) questions into the 8 scheduling buckets
+  const buckets = new Map();
+  for (const q of questions) {
+    if (q.retired === true) continue;
+    const bucket = getQuestionBucket(q);
+    if (!buckets.has(bucket)) buckets.set(bucket, []);
+    buckets.get(bucket).push(q);
+  }
+
+  const activeBucketNames = [...buckets.keys()].sort();
+  if (activeBucketNames.length < CONFIG.questionsPerDay) {
+    throw new Error(
+      `Need at least ${CONFIG.questionsPerDay} active question buckets, found ${activeBucketNames.length}: ${activeBucketNames.join(', ')}`
+    );
+  }
+
+  const freezeCutoff = addDaysUTC(todayUTC, CONFIG.freezeHorizonDays);
+
+  const existingByDate = new Map();
+  const sortedExisting = reset
+    ? []
+    : [...existingDays].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+  for (const d of sortedExisting) {
+    if (d?.date) existingByDate.set(d.date, d);
+  }
+
+  const firstDate = startDateOverride || sortedExisting[0]?.date || todayUTC;
+  const firstDayNumber = reset ? 1 : (sortedExisting[0]?.day ?? 1);
+
+  const targetEndDate = maxIsoDate(
+    addDaysUTC(todayUTC, CONFIG.queueDaysAhead),
+    addDaysUTC(firstDate, CONFIG.queueDaysAhead - 1)
+  );
+
+  // Pre-index future pinned days so we avoid scheduling a question right next to its pinned day
+  const pinnedDaysByQuestion = new Map();
+  if (!reset) {
+    for (const d of sortedExisting) {
+      if (!d?.pinned || !d.date) continue;
+      const qIds = Array.isArray(d[CONFIG.questionsField]) ? d[CONFIG.questionsField] : [];
+      for (const id of qIds) {
+        if (!pinnedDaysByQuestion.has(id)) pinnedDaysByQuestion.set(id, []);
+        pinnedDaysByQuestion.get(id).push(d.day);
+      }
+    }
+  }
+
+  // Chronological usage trackers
+  const qUseCount = new Map();
+  const qLastUsedDay = new Map();
+  const bucketLastUsedDay = new Map();
+  const rawTypeLastUsedDay = new Map();
+
+  const recordDayUsage = (dayNum, qIds) => {
+    for (const id of qIds) {
+      qUseCount.set(id, (qUseCount.get(id) || 0) + 1);
+      qLastUsedDay.set(id, dayNum);
+      const q = questionById.get(String(id));
+      if (q) {
+        bucketLastUsedDay.set(getQuestionBucket(q), dayNum);
+        rawTypeLastUsedDay.set(q.type.trim(), dayNum);
+      }
+    }
+  };
+
+  const isNearFuturePin = (qId, dayNum) => {
+    const pinDays = pinnedDaysByQuestion.get(qId);
+    if (!pinDays) return false;
+    return pinDays.some(
+      (pinDay) => pinDay > dayNum && pinDay - dayNum <= CONFIG.pinnedProximityBuffer
+    );
+  };
+
+  const pickBestQuestionInBucket = (bucketName, dayNum) => {
+    const pool = buckets.get(bucketName) || [];
+    const ranked = [...pool].sort((a, b) => {
+      const aId = a.id.trim();
+      const bId = b.id.trim();
+
+      // 1. Avoid clashing right before a future pinned day using this question
+      const aPinnedSoon = isNearFuturePin(aId, dayNum) ? 1 : 0;
+      const bPinnedSoon = isNearFuturePin(bId, dayNum) ? 1 : 0;
+      if (aPinnedSoon !== bPinnedSoon) return aPinnedSoon - bPinnedSoon;
+
+      // 2. Lowest useCount first (all 0s before 1s, all 1s before 2s)
+      const aUses = qUseCount.get(aId) || 0;
+      const bUses = qUseCount.get(bId) || 0;
+      if (aUses !== bUses) return aUses - bUses;
+
+      // 3. Longest rest since this question was last used (LRU)
+      const aLast = qLastUsedDay.get(aId) ?? -1;
+      const bLast = qLastUsedDay.get(bId) ?? -1;
+      if (aLast !== bLast) return aLast - bLast;
+
+      // 4. Inside grouped buckets (grid_hunt/visual_grid_hunt, letter_rack/number_rack),
+      //    prefer the sub-type that was used less recently so they alternate smoothly
+      const aRawLast = rawTypeLastUsedDay.get(a.type.trim()) ?? -1;
+      const bRawLast = rawTypeLastUsedDay.get(b.type.trim()) ?? -1;
+      if (aRawLast !== bRawLast) return aRawLast - bRawLast;
+
+      // 5. Deterministic pseudo-random tie-breaker
+      return (
+        hashString(`pick:${dayNum}:${bucketName}:${aId}`) -
+        hashString(`pick:${dayNum}:${bucketName}:${bId}`)
+      );
+    });
+
+    return ranked[0];
+  };
+
+  const chooseQuestionsForDay = (dayNum, dateStr) => {
+    const stats = activeBucketNames.map((bucket) => {
+      const pool = buckets.get(bucket);
+      let minUseCount = Infinity;
+      let unusedCount = 0;
+
+      for (const q of pool) {
+        const uses = qUseCount.get(q.id.trim()) || 0;
+        if (uses < minUseCount) minUseCount = uses;
+        if (uses === 0) unusedCount += 1;
+      }
+
+      const lastDay = bucketLastUsedDay.get(bucket) ?? 0;
+      const droughtAge = dayNum - lastDay;
+      const isOverdue = droughtAge >= CONFIG.maxTypeDroughtDays;
+
+      return { bucket, minUseCount, unusedCount, lastDay, droughtAge, isOverdue };
+    });
+
+    // Stage 1: Mandatory rescue slots for any bucket hitting the drought cap
+    const overdue = stats
+      .filter((s) => s.isOverdue)
+      .sort((a, b) => {
+        if (b.droughtAge !== a.droughtAge) return b.droughtAge - a.droughtAge;
+        if (a.minUseCount !== b.minUseCount) return a.minUseCount - b.minUseCount;
+        if (b.unusedCount !== a.unusedCount) return b.unusedCount - a.unusedCount;
+        return hashString(`drought:${dayNum}:${a.bucket}`) - hashString(`drought:${dayNum}:${b.bucket}`);
+      });
+
+    const selectedBuckets = overdue.slice(0, CONFIG.questionsPerDay);
+    const chosenSet = new Set(selectedBuckets.map((s) => s.bucket));
+
+    // Stage 2: Fill remaining slots (New-First -> lowest cycle -> least recently used bucket -> largest backlog)
+    if (selectedBuckets.length < CONFIG.questionsPerDay) {
+      const remaining = stats
+        .filter((s) => !chosenSet.has(s.bucket))
+        .sort((a, b) => {
+          const aHasNew = a.minUseCount === 0 ? 0 : 1;
+          const bHasNew = b.minUseCount === 0 ? 0 : 1;
+          if (aHasNew !== bHasNew) return aHasNew - bHasNew;
+
+          if (a.minUseCount !== b.minUseCount) return a.minUseCount - b.minUseCount;
+          if (a.lastDay !== b.lastDay) return a.lastDay - b.lastDay;
+          if (b.unusedCount !== a.unusedCount) return b.unusedCount - a.unusedCount;
+
+          return hashString(`bucket:${dayNum}:${a.bucket}`) - hashString(`bucket:${dayNum}:${b.bucket}`);
+        });
+
+      const needed = CONFIG.questionsPerDay - selectedBuckets.length;
+      selectedBuckets.push(...remaining.slice(0, needed));
+    }
+
+    const pickedIds = selectedBuckets.map((s) => pickBestQuestionInBucket(s.bucket, dayNum).id.trim());
+
+    // Consistent random order for every user on this day
+    return seededShuffle(pickedIds, `mathillion-order:${dayNum}:${dateStr}`);
+  };
+
+  const nextDays = [];
+  let cursorDate = firstDate;
+  let dayNum = firstDayNumber;
+
+  while (cursorDate <= targetEndDate) {
+    const existing = existingByDate.get(cursorDate);
+    const shouldBeLocked = cursorDate <= freezeCutoff;
+
+    if (existing && (existing.locked === true || shouldBeLocked || existing.pinned === true)) {
+      const keptIds = Array.isArray(existing[CONFIG.questionsField]) ? existing[CONFIG.questionsField] : [];
+      const preserved = {
+        ...existing,
+        day: existing.day ?? dayNum,
+        date: cursorDate,
+        locked: existing.locked === true || shouldBeLocked,
+        pinned: Boolean(existing.pinned),
+        [CONFIG.questionsField]: keptIds
+      };
+      nextDays.push(preserved);
+      recordDayUsage(preserved.day, keptIds);
+    } else {
+      const generatedIds = chooseQuestionsForDay(dayNum, cursorDate);
+      const entry = {
+        day: dayNum,
+        date: cursorDate,
+        locked: shouldBeLocked,
+        pinned: false,
+        [CONFIG.questionsField]: generatedIds
+      };
+      nextDays.push(entry);
+      recordDayUsage(dayNum, generatedIds);
+    }
+
+    cursorDate = addDaysUTC(cursorDate, 1);
+    dayNum += 1;
+  }
+
+  // Keep any manually pinned or locked special days beyond targetEndDate
+  if (!reset) {
+    for (const d of sortedExisting) {
+      if (d.date > targetEndDate && (d.pinned === true || d.locked === true)) {
+        nextDays.push(d);
+      }
+    }
+  }
+
+  return {
+    days: nextDays,
+    stats: {
+      todayUTC,
+      freezeCutoff,
+      activeBucketCount: activeBucketNames.length,
+      buckets,
+      qUseCount,
+      questionById
+    }
+  };
+}
+
+/* =========================================
+   CLI ENTRYPOINT
+   ========================================= */
+function parseArgs(argv) {
+  const args = {
+    dryRun: false,
+    reset: false,
+    confirmReset: false,
+    startDate: null,
+    today: null
+  };
+
+  for (const arg of argv) {
+    if (arg === '--dry-run') args.dryRun = true;
+    else if (arg === '--reset') args.reset = true;
+    else if (arg === '--confirm-reset') args.confirmReset = true;
+    else if (arg.startsWith('--start-date=')) args.startDate = arg.slice('--start-date='.length);
+    else if (arg.startsWith('--today=')) args.today = arg.slice('--today='.length);
+  }
+  return args;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const todayUTC = args.today ? formatIsoDateUTC(parseIsoDateUTC(args.today)) : getTodayUTC();
+
+  if (args.reset && !args.confirmReset && !args.dryRun) {
+    console.error(
+      'Refusing to wipe data/days.json without --confirm-reset.\n' +
+      'Preview first: node scripts/schedule-days.mjs --reset --start-date=YYYY-MM-DD --dry-run\n' +
+      'Apply reset:   node scripts/schedule-days.mjs --reset --start-date=YYYY-MM-DD --confirm-reset'
+    );
+    process.exit(1);
+  }
+
+  if (args.startDate) {
+    parseIsoDateUTC(args.startDate);
+  }
+
+  const questions = await loadAllQuestions();
+  const daysData = loadDaysFile(CONFIG.daysPath);
+
+  const { days, stats } = buildSchedule({
+    questions,
+    existingDays: daysData.days,
+    todayUTC,
+    startDateOverride: args.reset ? (args.startDate || todayUTC) : args.startDate,
+    reset: args.reset
+  });
+
+  if (!args.dryRun) {
+    saveDaysFile(CONFIG.daysPath, days);
+  }
+
+  const lockedCount = days.filter((d) => d.locked).length;
+  const queuedCount = days.length - lockedCount;
+  console.log(`${args.dryRun ? '[DRY RUN] ' : ''}${args.reset ? '[RESET] ' : ''}Math-illion Scheduler`);
+  console.log(`Today (UTC): ${stats.todayUTC} | Freeze cutoff: <= ${stats.freezeCutoff}`);
+  console.log(`Days total: ${days.length} (${lockedCount} locked, ${queuedCount} open queue)`);
+  console.log(`\nActive scheduling buckets (${stats.activeBucketCount}):`);
+
+  for (const [bucket, pool] of [...stats.buckets.entries()].sort()) {
+    const unused = pool.filter((q) => (stats.qUseCount.get(q.id.trim()) || 0) === 0).length;
+    const rawTypes = [...new Set(pool.map((q) => q.type.trim()))].sort();
+    const breakdown = rawTypes.length > 1 ? ` (${rawTypes.join(' + ')})` : '';
+    console.log(
+      `  - ${(bucket + breakdown).padEnd(40)} ${String(pool.length).padStart(3)} active | ${String(unused).padStart(3)} unused`
+    );
+  }
+
+  console.log('\nSchedule preview (latest 10 days):');
+  for (const d of days.slice(-10)) {
+    const tag = d.pinned ? 'PINNED' : d.locked ? 'LOCKED' : 'QUEUED';
+    const ids = d[CONFIG.questionsField].join(', ');
+    const types = d[CONFIG.questionsField]
+      .map((id) => stats.questionById.get(id)?.type ?? '?')
+      .join(', ');
+    console.log(`  Day ${String(d.day).padStart(3)} (${d.date}) [${tag}] -> ${ids}`);
+    console.log(`      types: ${types}`);
+  }
+}
+
+main().catch((err) => {
+  console.error(`Scheduler failed: ${err.message}`);
+  process.exit(1);
+});
