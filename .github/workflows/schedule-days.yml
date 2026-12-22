@@ -1,21 +1,36 @@
 name: Auto-Schedule Daily Questions
 
 on:
-  # Runs daily at 00:05 UTC to lock the next day and keep 14 days queued
-  schedule:
-    - cron: '5 0 * * *'
+  # UNCOMMENT the schedule and push lines below when you launch to the public:
+  # schedule:
+  #   - cron: '5 0 * * *'
+  #
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - 'data/**'
+  #     - '!data/days.json'
+  #     - '!data/config.json'
+  #     - 'scripts/schedule-days.mjs'
 
-  # Runs immediately whenever any question file in data/ changes
-  push:
-    branches: [main]
-    paths:
-      - 'data/**'
-      - '!data/days.json'
-      - '!data/config.json'
-      - 'scripts/schedule-days.mjs'
-
-  # Manual trigger button in the GitHub Actions tab
+  # Clickable menu in the GitHub Actions tab (works from your phone)
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'What should the scheduler do?'
+        type: choice
+        required: true
+        default: 'reset_dry_run'
+        options:
+          - reset_dry_run
+          - reset_apply
+          - dry_run
+          - normal
+      start_date:
+        description: 'Start date for reset (YYYY-MM-DD)'
+        type: string
+        required: false
+        default: '2026-12-22'
 
 permissions:
   contents: write
@@ -33,7 +48,33 @@ jobs:
           node-version: '20'
 
       - name: Run daily queue scheduler
-        run: node scripts/schedule-days.mjs
+        env:
+          MODE: ${{ github.event.inputs.mode || 'normal' }}
+          START_DATE: ${{ github.event.inputs.start_date || '' }}
+        run: |
+          ARGS=""
+          case "$MODE" in
+            normal)
+              ARGS=""
+              ;;
+            dry_run)
+              ARGS="--dry-run"
+              ;;
+            reset_dry_run)
+              ARGS="--reset --dry-run"
+              if [ -n "$START_DATE" ]; then
+                ARGS="$ARGS --start-date=$START_DATE"
+              fi
+              ;;
+            reset_apply)
+              ARGS="--reset --confirm-reset"
+              if [ -n "$START_DATE" ]; then
+                ARGS="$ARGS --start-date=$START_DATE"
+              fi
+              ;;
+          esac
+          echo "Running: node scripts/schedule-days.mjs $ARGS"
+          node scripts/schedule-days.mjs $ARGS
 
       - name: Commit updated data/days.json if changed
         run: |
