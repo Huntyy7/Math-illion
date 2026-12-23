@@ -1174,7 +1174,7 @@ function stripZeroSumAdditiveSubsets(terms) {
   let list = [...terms];
   let removed = false;
 
-  // Pairwise opposite cancellation first (handles any list length)
+  // Cancel only direct opposite pairs (e.g. +5 − 5), not multi-number zero sums (e.g. +2 + 3 − 5)
   let changed = true;
   while (changed && list.length > 2) {
     changed = false;
@@ -1190,30 +1190,6 @@ function stripZeroSumAdditiveSubsets(terms) {
     }
   }
 
-  // Exact proper-subset zero-sum cancellation for up to 10 terms (e.g. +2 + 3 − 5)
-  while (list.length >= 3 && list.length <= 10) {
-    const n = list.length;
-    const totalMasks = 1 << n;
-    let foundMask = 0;
-
-    for (let mask = 1; mask < totalMasks - 1; mask++) {
-      let sum = { num: 0n, den: 1n };
-      for (let bit = 0; bit < n; bit++) {
-        if (mask & (1 << bit)) {
-          sum = ratAdd(sum, list[bit].signedVal);
-        }
-      }
-      if (ratIsZero(sum)) {
-        foundMask = mask;
-        break;
-      }
-    }
-
-    if (!foundMask) break;
-    list = list.filter((_, idx) => !(foundMask & (1 << idx)));
-    removed = true;
-  }
-
   return { terms: list, removed };
 }
 
@@ -1226,26 +1202,6 @@ function stripNumberRackPadding(node) {
 
   if (node.type === 'unary') {
     const inner = stripNumberRackPadding(node.arg);
-    if (inner.node.type === 'unary' && inner.node.op === '−') {
-      return { node: inner.node.arg, hadPadding: true };
-    }
-    // Cancel outer unary minus with an inner unary minus factor inside × / ÷
-    // (e.g. −(4 × (−6)) -> 4 × 6, −(24 ÷ (−1)) -> 24)
-    if (inner.node.type === 'bin' && (inner.node.op === '×' || inner.node.op === '÷')) {
-      const { num, den } = flattenNrMultiplicativeTop(inner.node);
-      const negNumIdx = num.findIndex((f) => f.type === 'unary' && f.op === '−');
-      if (negNumIdx !== -1) {
-        num[negNumIdx] = num[negNumIdx].arg;
-        const rebuilt = buildNrMultiplicative({ num, den });
-        return { node: stripNumberRackPadding(rebuilt).node, hadPadding: true };
-      }
-      const negDenIdx = den.findIndex((f) => f.type === 'unary' && f.op === '−');
-      if (negDenIdx !== -1) {
-        den[negDenIdx] = den[negDenIdx].arg;
-        const rebuilt = buildNrMultiplicative({ num, den });
-        return { node: stripNumberRackPadding(rebuilt).node, hadPadding: true };
-      }
-    }
     const innerVal = evalNumberRackAst(inner.node).value;
     if (innerVal && ratIsZero(innerVal)) {
       return { node: inner.node, hadPadding: true };
@@ -1284,7 +1240,7 @@ function stripNumberRackPadding(node) {
       nodeModified = true;
     }
 
-    // Cancel proper zero-sum subsets (e.g. +5 − 5, +2 + 3 − 5)
+    // Cancel direct opposite pairs (e.g. +5 − 5)
     const subsetRes = stripZeroSumAdditiveSubsets(working);
     if (subsetRes.removed) {
       working = subsetRes.terms;
@@ -1317,23 +1273,6 @@ function stripNumberRackPadding(node) {
       if (c.hadPadding) hadPadding = true;
       return c.node;
     });
-
-    // Cancel pairs of unary minuses across multiplicative factors (e.g. (−4) × (−6) -> 4 × 6)
-    const negSlots = [];
-    cleanNum.forEach((f, idx) => {
-      if (f.type === 'unary' && f.op === '−') negSlots.push({ arr: cleanNum, idx });
-    });
-    cleanDen.forEach((f, idx) => {
-      if (f.type === 'unary' && f.op === '−') negSlots.push({ arr: cleanDen, idx });
-    });
-    while (negSlots.length >= 2) {
-      const a = negSlots.pop();
-      const b = negSlots.pop();
-      a.arr[a.idx] = a.arr[a.idx].arg;
-      b.arr[b.idx] = b.arr[b.idx].arg;
-      hadPadding = true;
-      nodeModified = true;
-    }
 
     const numItems = cleanNum.map((n) => ({ node: n, val: evalNumberRackAst(n).value }));
     const denItems = cleanDen.map((n) => ({ node: n, val: evalNumberRackAst(n).value }));
@@ -1386,8 +1325,8 @@ function stripNumberRackPadding(node) {
     const baseVal = evalNumberRackAst(l.node).value;
     const expVal = evalNumberRackAst(r.node).value;
 
-    // Strip x^1 -> x, 1^k -> 1, and 0^k (k > 0) -> 0
-    if (expVal && ratIsOne(expVal)) {
+    // Strip literal x^1 -> x (preserve compound exponents like ^(3 - 2)), 1^k -> 1, and 0^k (k > 0) -> 0
+    if (r.node.type === 'num' && expVal && ratIsOne(expVal)) {
       return { node: l.node, hadPadding: true };
     }
     if (baseVal && ratIsOne(baseVal)) {
