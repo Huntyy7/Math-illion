@@ -22,7 +22,7 @@ import {
   recordRunStart,
   recordRunComplete,
   getStatsSummary,
-  updatePlayerIdentity,
+  rerollPlayerName,
   resetLocalStats
 } from './scoring.js';
 import {
@@ -92,7 +92,6 @@ const statsUiState = {
   scope: 'first',
   groupBy: 'type',
   showAllDays: false,
-  editingName: false,
   confirmReset: false
 };
 
@@ -1866,7 +1865,6 @@ function refreshStatsView() {
 
   renderStats(rootEl, summary, statsUiState, {
     onBack: () => {
-      statsUiState.editingName = false;
       statsUiState.confirmReset = false;
       if (statsReturnView === 'archive') {
         showArchive();
@@ -1893,17 +1891,8 @@ function refreshStatsView() {
       statsUiState.showAllDays = !statsUiState.showAllDays;
       refreshStatsView();
     },
-    onStartEditName: () => {
-      statsUiState.editingName = true;
-      refreshStatsView();
-    },
-    onCancelEditName: () => {
-      statsUiState.editingName = false;
-      refreshStatsView();
-    },
-    onSaveName: (nextName) => {
-      updatePlayerIdentity({ playerName: nextName });
-      statsUiState.editingName = false;
+    onRerollName: () => {
+      rerollPlayerName();
       refreshStatsView();
     },
     onRequestReset: () => {
@@ -1937,7 +1926,6 @@ function showStats(returnView = statsReturnView) {
   state.pendingDuplicateKey = null;
   syncVisualViewport();
 
-  statsUiState.editingName = false;
   statsUiState.confirmReset = false;
   refreshStatsView();
   window.scrollTo({ top: 0 });
