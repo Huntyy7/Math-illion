@@ -4684,6 +4684,14 @@ function toSafeNonNegNum(value) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+function toFiniteNumberOrNull(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) {
+    return null;
+  }
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
 function normalizeStatBucket(raw) {
   const base = createEmptyStatBucket();
   if (!raw || typeof raw !== 'object') return base;
@@ -4950,9 +4958,9 @@ function normalizeHistoryItem(entry) {
   const q = entry?.question || {};
   const result = entry?.result || {};
   const rarity = STAT_RARITIES.includes(result.rarity) ? result.rarity : 'miss';
-  const rawTime = Number(entry?.timeTakenSec);
+  const rawTime = toFiniteNumberOrNull(entry?.timeTakenSec);
   const timeTakenSec =
-    Number.isFinite(rawTime) && rawTime >= 0 ? Number(rawTime.toFixed(1)) : null;
+    rawTime !== null && rawTime >= 0 ? Number(rawTime.toFixed(1)) : null;
 
   return {
     questionId: q.id || entry?.questionId || null,
@@ -5297,8 +5305,8 @@ function buildScoreBands(completedDays, maxRoundScore = 500) {
   ];
 
   for (const rec of completedDays) {
-    const score = Number(rec.firstScore);
-    if (!Number.isFinite(score)) continue;
+    const score = toFiniteNumberOrNull(rec.firstScore);
+    if (score === null) continue;
     const band = bands.find((b) => score >= b.min && score <= b.max);
     if (band) band.count += 1;
   }
@@ -5365,11 +5373,11 @@ export function getStatsSummary(
   );
 
   const firstScores = completedDays
-    .map((d) => Number(d.firstScore))
-    .filter(Number.isFinite);
+    .map((d) => toFiniteNumberOrNull(d.firstScore))
+    .filter((v) => v !== null);
   const bestScores = completedDays
-    .map((d) => Number(d.bestScore))
-    .filter(Number.isFinite);
+    .map((d) => toFiniteNumberOrNull(d.bestScore))
+    .filter((v) => v !== null);
 
   const avgFirstScore = firstScores.length
     ? Math.round(firstScores.reduce((s, v) => s + v, 0) / firstScores.length)
@@ -5381,8 +5389,8 @@ export function getStatsSummary(
   let bestDayScore = null;
   let bestDayNumber = null;
   for (const d of completedDays) {
-    const score = Number(d.bestScore);
-    if (Number.isFinite(score) && (bestDayScore === null || score > bestDayScore)) {
+    const score = toFiniteNumberOrNull(d.bestScore);
+    if (score !== null && (bestDayScore === null || score > bestDayScore)) {
       bestDayScore = score;
       bestDayNumber = d.day;
     }
