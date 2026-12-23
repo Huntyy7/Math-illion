@@ -63,13 +63,15 @@ summary,
 }
 
 .header-actions .header-home-btn,
-.header-actions #home-btn {
+.header-actions #home-btn,
+.header-actions #stats-btn {
   position: static !important;
   inset: auto !important;
   transform: none !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.3rem;
   width: auto;
   height: 34px;
   padding: 0 0.7rem;
@@ -2303,6 +2305,18 @@ summary,
 }
 
 @media (max-width: 420px) {
+  .header-actions {
+    gap: 0.3rem;
+  }
+
+  .header-actions .header-home-btn,
+  .header-actions #home-btn,
+  .header-actions #stats-btn {
+    padding: 0 0.52rem;
+    font-size: 0.78rem;
+    gap: 0.24rem;
+  }
+
   .card {
     padding: 1rem 0.85rem;
   }
@@ -2372,5 +2386,732 @@ summary,
   .found-chip img {
     width: 72px;
     height: 58px;
+  }
+}
+
+/* =========================================
+   10. Stats Page (Phase 2)
+   ========================================= */
+:root {
+  --stats-surface: var(--surface, #ffffff);
+  --stats-surface-alt: var(--surface-alt, #f7f7fa);
+  --stats-border: var(--border, #dcdce2);
+  --stats-text: var(--text, #111116);
+  --stats-muted: var(--text-muted, #52525b);
+  --stats-accent: var(--crimson, #dc143c);
+  --stats-danger: #be123c;
+
+  --stats-c-mathillion: var(--rarity-mathillion, #d97706);
+  --stats-c-epic: var(--rarity-epic, #9333ea);
+  --stats-c-rare: var(--rarity-rare, #2563eb);
+  --stats-c-uncommon: var(--rarity-uncommon, #16a34a);
+  --stats-c-common: var(--rarity-common, #6b7280);
+  --stats-c-miss: var(--rarity-miss, #dc143c);
+}
+
+.stats-page {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  color: var(--stats-text);
+}
+
+.stats-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.stats-title {
+  margin: 0;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.stats-header-spacer {
+  width: 4.5rem;
+}
+
+.stats-back-btn {
+  appearance: none;
+  border: 1px solid var(--stats-border);
+  background: var(--stats-surface);
+  color: var(--stats-text);
+  border-radius: 999px;
+  padding: 0.42rem 0.85rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 15, 18, 0.04);
+}
+
+.stats-back-btn:hover {
+  background: var(--stats-surface-alt);
+}
+
+.stats-card {
+  background: var(--stats-surface);
+  border: 1px solid var(--stats-border);
+  border-radius: 16px;
+  padding: 1rem 1.15rem;
+  box-shadow: 0 8px 24px rgba(15, 15, 18, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.stats-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stats-card-head.is-wrap {
+  flex-wrap: wrap;
+}
+
+.stats-card-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.stats-card-sub {
+  font-size: 0.8rem;
+  color: var(--stats-muted);
+}
+
+.stats-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--stats-border);
+  font-size: 0.8rem;
+  color: var(--stats-muted);
+}
+
+.stats-card-foot strong {
+  color: var(--stats-text);
+}
+
+/* Identity */
+.stats-identity-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.stats-name-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.stats-player-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.stats-identity-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.stats-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--stats-border);
+}
+
+.stats-badge.is-guest {
+  color: var(--stats-muted);
+  background: var(--stats-surface-alt);
+}
+
+.stats-badge.is-account {
+  color: #15803d;
+  border-color: rgba(22, 163, 74, 0.38);
+  background: rgba(22, 163, 74, 0.14);
+}
+
+.stats-sync-note {
+  font-size: 0.8rem;
+  color: var(--stats-muted);
+}
+
+.stats-name-form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.stats-name-input {
+  flex: 1;
+  min-width: 160px;
+  border: 1.5px solid var(--stats-border);
+  background: var(--stats-surface-alt);
+  color: var(--stats-text);
+  border-radius: 10px;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  font-size: max(16px, 0.95rem);
+}
+
+.stats-name-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--stats-accent);
+  box-shadow: 0 0 0 3px rgba(220, 20, 60, 0.14);
+}
+
+/* KPI Grid */
+.stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.stats-kpi {
+  background: var(--stats-surface);
+  border: 1px solid var(--stats-border);
+  border-radius: 14px;
+  padding: 0.8rem 0.55rem;
+  box-shadow: 0 2px 8px rgba(15, 15, 18, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  text-align: center;
+}
+
+.stats-kpi-val {
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-kpi-lbl {
+  font-size: 0.72rem;
+  color: var(--stats-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.stats-kpi.is-mathillion .stats-kpi-val {
+  color: #b45309;
+}
+
+/* Empty state */
+.stats-empty-card {
+  text-align: center;
+  align-items: center;
+  padding: 1.75rem 1.25rem;
+}
+
+.stats-empty-card h3 {
+  margin: 0;
+}
+
+.stats-empty-card p {
+  margin: 0;
+  color: var(--stats-muted);
+  font-size: 0.9rem;
+  max-width: 40ch;
+}
+
+.stats-empty-inline {
+  margin: 0;
+  color: var(--stats-muted);
+  font-size: 0.88rem;
+}
+
+/* Score Distribution */
+.stats-dist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.stats-dist-row {
+  display: grid;
+  grid-template-columns: 4.9rem 1fr 2rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-dist-label {
+  color: var(--stats-muted);
+  font-weight: 700;
+}
+
+.stats-dist-track {
+  height: 1.1rem;
+  background: var(--stats-surface-alt);
+  border: 1px solid var(--stats-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.stats-dist-fill {
+  display: block;
+  height: 100%;
+  background: var(--stats-accent);
+  border-radius: 4px;
+  transition: width 220ms ease;
+}
+
+.stats-dist-count {
+  text-align: right;
+  font-weight: 800;
+}
+
+/* Segmented Controls */
+.stats-segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--stats-surface-alt);
+  border: 1px solid var(--stats-border);
+  border-radius: 999px;
+  padding: 2px;
+}
+
+.stats-seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--stats-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.stats-seg-btn.is-active {
+  background: var(--stats-accent);
+  color: #ffffff;
+}
+
+/* Mini KPIs */
+.stats-mini-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.stats-mini-kpi {
+  background: var(--stats-surface-alt);
+  border: 1px solid var(--stats-border);
+  border-radius: 10px;
+  padding: 0.55rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.stats-mini-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-mini-lbl {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--stats-muted);
+}
+
+/* Stacked Rarity Bar & Legend */
+.stats-rbar {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--stats-surface-alt);
+  border: 1px solid var(--stats-border);
+}
+
+.stats-rbar.is-compact {
+  height: 7px;
+  border: 0;
+}
+
+.stats-rbar-seg.is-mathillion,
+.stats-dot.is-mathillion { background: var(--stats-c-mathillion); }
+.stats-rbar-seg.is-epic,
+.stats-dot.is-epic { background: var(--stats-c-epic); }
+.stats-rbar-seg.is-rare,
+.stats-dot.is-rare { background: var(--stats-c-rare); }
+.stats-rbar-seg.is-uncommon,
+.stats-dot.is-uncommon { background: var(--stats-c-uncommon); }
+.stats-rbar-seg.is-common,
+.stats-dot.is-common { background: var(--stats-c-common); }
+.stats-rbar-seg.is-miss,
+.stats-dot.is-miss { background: var(--stats-c-miss); }
+
+.stats-rarity-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-legend-item {
+  display: grid;
+  grid-template-columns: 8px 1fr auto auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.stats-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.stats-legend-name {
+  color: var(--stats-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-legend-val {
+  font-weight: 800;
+}
+
+.stats-legend-pct {
+  color: var(--stats-muted);
+  font-size: 0.75rem;
+}
+
+/* Breakdown List */
+.stats-breakdown-head {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--stats-border);
+  display: flex;
+  justify-content: flex-start;
+}
+
+.stats-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.stats-breakdown-row {
+  background: var(--stats-surface-alt);
+  border: 1px solid var(--stats-border);
+  border-radius: 12px;
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.stats-breakdown-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.stats-breakdown-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.stats-breakdown-label {
+  font-weight: 800;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-breakdown-count {
+  font-size: 0.74rem;
+  color: var(--stats-muted);
+  flex-shrink: 0;
+}
+
+.stats-breakdown-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(2.5rem, auto));
+  gap: 0.55rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.stats-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.stats-metric-val {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.stats-metric-lbl {
+  font-size: 0.65rem;
+  color: var(--stats-muted);
+  text-transform: uppercase;
+}
+
+.stats-metric.is-mathillion .stats-metric-val {
+  color: #b45309;
+}
+
+/* Discoveries */
+.stats-disc-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.stats-disc-total strong {
+  font-size: 1.55rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-disc-total span {
+  font-size: 0.86rem;
+  color: var(--stats-muted);
+}
+
+.stats-disc-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.stats-disc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: var(--stats-surface-alt);
+  border: 1px solid var(--stats-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-disc-pill.is-mathillion { border-color: rgba(217, 119, 6, 0.36); }
+.stats-disc-pill.is-epic { border-color: rgba(147, 51, 234, 0.3); }
+.stats-disc-pill.is-rare { border-color: rgba(37, 99, 235, 0.3); }
+.stats-disc-pill.is-uncommon { border-color: rgba(22, 163, 74, 0.32); }
+
+/* Recent Days */
+.stats-days-list {
+  display: flex;
+  flex-direction: column;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-day-row {
+  display: grid;
+  grid-template-columns: 1.8fr 0.7fr 1fr 0.65fr 0.8fr;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.25rem;
+  border-top: 1px solid var(--stats-border);
+  font-size: 0.86rem;
+}
+
+.stats-day-row.is-head {
+  border-top: 0;
+  padding-top: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--stats-muted);
+}
+
+.stats-day-id {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.stats-day-id small,
+.stats-day-best small {
+  font-size: 0.72rem;
+  color: var(--stats-muted);
+}
+
+.stats-day-best {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.stats-star {
+  color: #d97706;
+  font-size: 0.85rem;
+}
+
+.stats-expand-btn {
+  appearance: none;
+  border: 1px solid var(--stats-border);
+  background: var(--stats-surface-alt);
+  color: var(--stats-text);
+  border-radius: 10px;
+  padding: 0.5rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stats-expand-btn:hover {
+  background: #ececf1;
+}
+
+/* Buttons & Danger Footer */
+.stats-btn {
+  appearance: none;
+  border: 1px solid var(--stats-border);
+  border-radius: 10px;
+  padding: 0.55rem 1rem;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stats-btn.is-sm {
+  padding: 0.38rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.stats-btn.is-primary {
+  background: var(--stats-accent);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.stats-btn.is-ghost {
+  background: transparent;
+  color: var(--stats-muted);
+}
+
+.stats-btn.is-danger {
+  background: var(--stats-danger);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.stats-link-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--stats-accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0;
+  cursor: pointer;
+}
+
+.stats-link-btn.is-danger {
+  color: var(--stats-danger);
+}
+
+.stats-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.4rem 0.2rem 0;
+}
+
+.stats-reset-warn {
+  font-size: 0.82rem;
+  color: var(--stats-muted);
+}
+
+.stats-reset-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+/* Keyboard Focus */
+.stats-page button:focus-visible,
+.stats-page input:focus-visible {
+  outline: 2px solid var(--stats-accent);
+  outline-offset: 2px;
+}
+
+/* Mobile Tuning */
+@media (max-width: 520px) {
+  .stats-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-mini-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-rarity-legend {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-breakdown-head .stats-segmented.is-three {
+    width: 100%;
+  }
+
+  .stats-breakdown-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stats-breakdown-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stats-day-row {
+    gap: 0.3rem;
+    font-size: 0.8rem;
   }
 }
