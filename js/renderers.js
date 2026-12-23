@@ -2471,7 +2471,6 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
     scope = 'first',         // 'first' | 'all'
     groupBy = 'type',        // 'type' | 'strand' | 'tier'
     showAllDays = false,
-    editingName = false,
     confirmReset = false
   } = uiState;
 
@@ -2481,9 +2480,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
     onChangeScope,
     onChangeGroupBy,
     onToggleShowAllDays,
-    onStartEditName,
-    onCancelEditName,
-    onSaveName,
+    onRerollName,
     onRequestReset,
     onCancelReset,
     onConfirmReset
@@ -2521,31 +2518,10 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
 
       <section class="stats-card stats-identity-card">
         <div class="stats-identity-main">
-          ${
-            editingName
-              ? `
-                <form class="stats-name-form" data-form="player-name">
-                  <input
-                    type="text"
-                    name="playerName"
-                    class="stats-name-input"
-                    value="${escapeHtml(identity.playerName)}"
-                    maxlength="24"
-                    autocomplete="off"
-                    aria-label="Player display name"
-                    required
-                  />
-                  <button type="submit" class="stats-btn is-primary is-sm">Save</button>
-                  <button type="button" class="stats-btn is-ghost is-sm" data-action="cancel-name">Cancel</button>
-                </form>
-              `
-              : `
-                <div class="stats-name-row">
-                  <span class="stats-player-name">${escapeHtml(identity.playerName)}</span>
-                  <button type="button" class="stats-link-btn" data-action="edit-name">Edit name</button>
-                </div>
-              `
-          }
+          <div class="stats-name-row">
+            <span class="stats-player-name">${escapeHtml(identity.playerName)}</span>
+            <button type="button" class="stats-link-btn" data-action="reroll-name">🎲 Reroll name</button>
+          </div>
           <div class="stats-identity-meta">
             <span class="stats-badge ${badgeClass}">${badgeText}</span>
             ${
@@ -2831,8 +2807,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
   // Wire child listeners (safe on re-render because innerHTML replaces children)
   container.querySelector('[data-action="back"]')?.addEventListener('click', () => onBack?.());
   container.querySelector('[data-action="play-today"]')?.addEventListener('click', () => onPlayToday?.());
-  container.querySelector('[data-action="edit-name"]')?.addEventListener('click', () => onStartEditName?.());
-  container.querySelector('[data-action="cancel-name"]')?.addEventListener('click', () => onCancelEditName?.());
+  container.querySelector('[data-action="reroll-name"]')?.addEventListener('click', () => onRerollName?.());
   container.querySelector('[data-action="toggle-days"]')?.addEventListener('click', () => onToggleShowAllDays?.());
   container.querySelector('[data-action="request-reset"]')?.addEventListener('click', () => onRequestReset?.());
   container.querySelector('[data-action="cancel-reset"]')?.addEventListener('click', () => onCancelReset?.());
@@ -2845,21 +2820,4 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
   container.querySelectorAll('[data-group]').forEach((btn) => {
     btn.addEventListener('click', () => onChangeGroupBy?.(btn.dataset.group));
   });
-
-  const nameForm = container.querySelector('[data-form="player-name"]');
-  if (nameForm) {
-    const input = nameForm.querySelector('input[name="playerName"]');
-    if (input) {
-      input.focus();
-      input.select();
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') onCancelEditName?.();
-      });
-    }
-    nameForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const nextName = input?.value?.trim();
-      if (nextName) onSaveName?.(nextName);
-    });
-  }
 }
