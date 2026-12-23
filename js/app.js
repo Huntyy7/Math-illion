@@ -20,7 +20,10 @@ import {
   cleanupLegacyFoundAnswers,
   recordFoundAnswer,
   recordRunStart,
-  recordRunComplete
+  recordRunComplete,
+  getStatsSummary,
+  updatePlayerIdentity,
+  resetLocalStats
 } from './scoring.js';
 import {
   escapeHtml,
@@ -38,7 +41,8 @@ import {
   renderRetryPrompt,
   renderDuplicatePrompt,
   renderFeedback,
-  renderSummary
+  renderSummary,
+  renderStats
 } from './renderers.js';
 
 const GRID_DEAL_QUOTA = {
@@ -83,6 +87,16 @@ const NR_KEY_TO_OP = {
 const rootEl = document.getElementById('app');
 const timer = createTimer({ urgentAt: 10, tickMs: 100 });
 const rackPressTimers = new WeakMap();
+
+const statsUiState = {
+  scope: 'first',
+  groupBy: 'type',
+  showAllDays: false,
+  editingName: false,
+  confirmReset: false
+};
+
+let statsReturnView = 'home';
 
 const state = {
   config: null,
@@ -1786,6 +1800,7 @@ function handleNrGlobalKeydown(event) {
    5. Screen Transitions
    ========================================= */
 function showHome() {
+  statsReturnView = 'home';
   timer.stop();
   cancelLeadIn();
   cancelRevealAnimation();
@@ -1812,6 +1827,7 @@ function showHome() {
 }
 
 function showArchive() {
+  statsReturnView = 'archive';
   timer.stop();
   cancelLeadIn();
   cancelRevealAnimation();
@@ -1834,6 +1850,97 @@ function showArchive() {
     previousDays,
     maxRoundScore
   });
+}
+
+function refreshStatsView() {
+  const todayDay = getTodayDay();
+  const maxRoundScore =
+    (todayDay?.questions.length || 5) *
+    (state.config.rarityMeta.mathillion?.points || 100);
+
+  const summary = getStatsSummary(loadStats(), {
+    latestDayNumber: todayDay?.day ?? null,
+    maxRoundScore,
+    questions: state.questions
+  });
+
+  renderStats(rootEl, summary, statsUiState, {
+    onBack: () => {
+      statsUiState.editingName = false;
+      statsUiState.confirmReset = false;
+      if (statsReturnView === 'archive') {
+        showArchive();
+      } else {
+        showHome();
+      }
+    },
+    onPlayToday: todayDay
+      ? () => {
+          startDay(todayDay.day);
+        }
+      : null,
+    onChangeScope: (nextScope) => {
+      if (statsUiState.scope === nextScope) return;
+      statsUiState.scope = nextScope;
+      refreshStatsView();
+    },
+    onChangeGroupBy: (nextGroup) => {
+      if (statsUiState.groupBy === nextGroup) return;
+      statsUiState.groupBy = nextGroup;
+      refreshStatsView();
+    },
+    onToggleShowAllDays: () => {
+      statsUiState.showAllDays = !statsUiState.showAllDays;
+      refreshStatsView();
+    },
+    onStartEditName: () => {
+      statsUiState.editingName = true;
+      refreshStatsView();
+    },
+    onCancelEditName: () => {
+      statsUiState.editingName = false;
+      refreshStatsView();
+    },
+    onSaveName: (nextName) => {
+      updatePlayerIdentity({ playerName: nextName });
+      statsUiState.editingName = false;
+      refreshStatsView();
+    },
+    onRequestReset: () => {
+      statsUiState.confirmReset = true;
+      refreshStatsView();
+    },
+    onCancelReset: () => {
+      statsUiState.confirmReset = false;
+      refreshStatsView();
+    },
+    onConfirmReset: () => {
+      resetLocalStats();
+      statsUiState.confirmReset = false;
+      statsUiState.showAllDays = false;
+      refreshStatsView();
+    }
+  });
+}
+
+function showStats(returnView = statsReturnView) {
+  statsReturnView = returnView === 'archive' ? 'archive' : 'home';
+
+  timer.stop();
+  cancelLeadIn();
+  cancelRevealAnimation();
+  resetNumberRack();
+  state.questionStartedAt = null;
+  state.locked = true;
+  state.roundQuestions = [];
+  state.currentIndex = 0;
+  state.pendingDuplicateKey = null;
+  syncVisualViewport();
+
+  statsUiState.editingName = false;
+  statsUiState.confirmReset = false;
+  refreshStatsView();
+  window.scrollTo({ top: 0 });
 }
 
 function startDay(dayNumber) {
@@ -2492,6 +2599,9 @@ rootEl.addEventListener('click', (event) => {
     case 'open-archive':
       showArchive();
       break;
+    case 'open-stats':
+      showStats(statsReturnView);
+      break;
     case 'play-day':
       startDay(Number(target.dataset.day));
       break;
@@ -2619,6 +2729,13 @@ if (homeBtn) {
     }
   });
 }
+
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('[data-open-stats]');
+  if (!trigger || trigger.dataset.action === 'open-stats') return;
+  if (!state.config || !state.days.length) return;
+  showStats(statsReturnView);
+});
 
 if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', syncVisualViewport);
