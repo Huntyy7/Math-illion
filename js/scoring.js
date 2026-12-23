@@ -604,7 +604,7 @@ function isSvgMarkup(value) {
   return /<svg[\s>]/i.test(String(value ?? ''));
 }
 
-function normalizeFoundKey(value) {
+export function normalizeFoundKey(value) {
   const str = String(value ?? '').trim();
   if (isSvgMarkup(str)) {
     return str
@@ -676,8 +676,11 @@ function findSpellingSuggestion(question, normInput) {
     }
   }
   if (question.aliases) {
-    for (const alias of Object.keys(question.aliases)) {
-      const display = alias.charAt(0).toUpperCase() + alias.slice(1);
+    for (const [alias, aliasEntry] of Object.entries(question.aliases)) {
+      const isObj = aliasEntry && typeof aliasEntry === 'object';
+      const display =
+        (isObj && aliasEntry.display) ||
+        alias.charAt(0).toUpperCase() + alias.slice(1);
       candidates.push({ display, norm: normalizeText(alias) });
     }
   }
@@ -1791,7 +1794,7 @@ export function evalNumberRackPreview(question, input) {
   return {
     tokens,
     display,
-    validTiles: validation.valid,
+    validTiles: validation.valid || validation.reason === 'missing_required',
     validSyntax: true,
     hasValue: true,
     value: evaluated.value,
@@ -3574,6 +3577,16 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'epic', feedback: 'Advanced algebraic fraction equation.' };
   }
 
+  const xSideAst = lhsUsesX ? cleanLhs : cleanRhs;
+  const xSideStr = lhsUsesX ? cleanLhsStr : cleanRhsStr;
+
+  if (lhsUsesX !== rhsUsesX && /^(?:√x|∛x|sqrt\(x\)|cbrt\(x\))$/.test(xSideStr)) {
+    return applyTrigLogIdentityFloor(
+      { rarity: 'uncommon', feedback: 'Single-step root equation.' },
+      hadZeroOrUnitTrigLog
+    );
+  }
+
   const rootsWithX = [
     ...collectRootsWithX(cleanLhs),
     ...collectRootsWithX(cleanRhs)
@@ -3603,9 +3616,6 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'epic', feedback: 'Expanded polynomial equation.' };
   }
 
-  const xSideAst = lhsUsesX ? cleanLhs : cleanRhs;
-  const xSideStr = lhsUsesX ? cleanLhsStr : cleanRhsStr;
-
   if (hasXInDenom && xCount === 1) {
     const p2 = evalAst(xSideAst, 2) * 2;
     const p3 = evalAst(xSideAst, 3) * 3;
@@ -3627,13 +3637,6 @@ function scoreEquation(question, rawInput) {
           hadZeroOrUnitTrigLog
         )
       : { rarity: 'rare', feedback: 'Higher power equation.' };
-  }
-
-  if (/^(?:√x|∛x|sqrt\(x\)|cbrt\(x\))$/.test(xSideStr)) {
-    return applyTrigLogIdentityFloor(
-      { rarity: 'uncommon', feedback: 'Single-step root equation.' },
-      hadZeroOrUnitTrigLog
-    );
   }
 
   return { rarity: 'rare', feedback: 'Multi-step power, root, or reciprocal equation.' };
@@ -4520,9 +4523,16 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
   }
 
   if (question.aliases) {
-    for (const [alias, tierKey] of Object.entries(question.aliases)) {
+    for (const [alias, aliasEntry] of Object.entries(question.aliases)) {
       if (normalizeInput(alias, question.inputMode) === norm) {
-        return buildResult(tierKey, rarityMeta, '', null, defaultNote);
+        const isObj = aliasEntry && typeof aliasEntry === 'object';
+        const tierKey = isObj ? (aliasEntry.tier || aliasEntry.rarity) : aliasEntry;
+        const fallbackDisplay =
+          question.inputMode === 'text'
+            ? alias.charAt(0).toUpperCase() + alias.slice(1)
+            : alias;
+        const matchedDisplay = (isObj && aliasEntry.display) || fallbackDisplay;
+        return buildResult(tierKey, rarityMeta, '', null, defaultNote, matchedDisplay);
       }
     }
   }
@@ -4724,11 +4734,11 @@ function buildVisualSvgLookup(question, resolveTileSvg) {
       lookup.set(normalizeFoundKey(tile.html), id);
     }
 
-    if (typeof resolveTileSvg === 'function') {
+    if (tile.archetype && typeof resolveTileSvg === 'function') {
       const maxVer = Number.isInteger(currentVersion) && currentVersion >= 0 ? currentVersion : 0;
       for (let ver = 0; ver <= maxVer; ver++) {
         try {
-          const generated = resolveTileSvg({ archetypeVersion: ver, ...tile });
+          const generated = resolveTileSvg(tile, ver);
           if (generated && isSvgMarkup(generated)) {
             lookup.set(normalizeFoundKey(generated), id);
           }
