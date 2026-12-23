@@ -2004,7 +2004,8 @@ function checkEpicRule(ruleName, normValue) {
    3. Safe Scientific Math Parser, Anti-Cheese AST Cleaner & Concept-Combo Evaluator
    ========================================= */
 function factorial(n) {
-  if (!Number.isInteger(n) || n < 0 || n > 20) return NaN;
+  // Cap at 18 so every factorial stays exact inside Number.MAX_SAFE_INTEGER
+  if (!Number.isInteger(n) || n < 0 || n > 18) return NaN;
   let acc = 1;
   for (let i = 2; i <= n; i++) acc *= i;
   return acc;
@@ -2522,6 +2523,47 @@ function stripNoOpPadding(node, opts = {}) {
       }
     }
 
+    // Cancel proper zero-sum subsets of 3..10 constant terms (e.g. +1 + 2 - 3)
+    while (kept.length >= 3) {
+      const constIndices = [];
+      for (let i = 0; i < kept.length; i++) {
+        if (!nodeHasVar(kept[i].node)) {
+          const v = evalAst(kept[i].node, 0);
+          if (Number.isFinite(v)) {
+            constIndices.push({ idx: i, val: kept[i].sign * v });
+          }
+        }
+      }
+      if (constIndices.length < 3 || constIndices.length > 10) break;
+
+      const m = constIndices.length;
+      const totalMasks = 1 << m;
+      let removeMask = 0;
+      for (let mask = 1; mask < totalMasks; mask++) {
+        let count = 0;
+        let sum = 0;
+        for (let b = 0; b < m; b++) {
+          if (mask & (1 << b)) {
+            count++;
+            sum += constIndices[b].val;
+          }
+        }
+        if (count >= 3 && count < kept.length && Math.abs(sum) < 1e-9) {
+          removeMask = mask;
+          break;
+        }
+      }
+      if (!removeMask) break;
+
+      const dropSet = new Set();
+      for (let b = 0; b < m; b++) {
+        if (removeMask & (1 << b)) dropSet.add(constIndices[b].idx);
+      }
+      const nextKept = kept.filter((_, idx) => !dropSet.has(idx));
+      kept.length = 0;
+      kept.push(...nextKept);
+    }
+
     return buildAdditiveAst(kept);
   }
 
@@ -2944,10 +2986,9 @@ const SUPERSCRIPT_MAP = {
   '⁺': '+', '⁻': '-'
 };
 
-function normalizeEquationString(raw) {
-  return String(raw ?? '')
+function normalizeEquationString(raw, { keepSpaces = false } = {}) {
+  const out = String(raw ?? '')
     .toLowerCase()
-    .replace(/\s+/g, '')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
     .replace(/[−–—]/g, '-')
@@ -2958,6 +2999,7 @@ function normalizeEquationString(raw) {
         : `^(${converted})`;
     })
     .replace(/°/g, '');
+  return keepSpaces ? out.replace(/\s+/g, ' ').trim() : out.replace(/\s+/g, '');
 }
 
 function sideDependsOnX(sideAst) {
@@ -3026,7 +3068,7 @@ function detectActiveConcepts(nodes) {
         return;
       }
       if (nodeHasVar(n.right)) {
-        found.add('Exponentials');
+        found.add('Exponentials'); // Change to 'Powers & Roots' if you also want 2^x grouped with powers & roots
       } else {
         found.add('Powers & Roots');
       }
@@ -3090,14 +3132,30 @@ function applyTrigLogIdentityFloor(result, hadZeroOrUnitTrigLog) {
   return result;
 }
 
+function collectRootsWithX(node, out = []) {
+  if (!node) return out;
+  if (node.type === 'func' && (node.name === 'sqrt' || node.name === 'cbrt') && nodeHasVar(node.arg)) {
+    out.push(node);
+    return out;
+  }
+  if (node.type === 'bin') {
+    collectRootsWithX(node.left, out);
+    collectRootsWithX(node.right, out);
+  } else if (node.arg) {
+    collectRootsWithX(node.arg, out);
+  }
+  return out;
+}
+
 function scoreEquation(question, rawInput) {
   const norm = normalizeEquationString(rawInput);
-  if (!norm.includes('=')) {
+  const parseNorm = normalizeEquationString(rawInput, { keepSpaces: true });
+  if (!parseNorm.includes('=')) {
     return { rarity: 'miss', feedback: 'Include an = sign to form an equation.' };
   }
 
-  const parts = norm.split('=');
-  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+  const parts = parseNorm.split('=');
+  if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) {
     return { rarity: 'miss', feedback: 'Write a valid equation with one = sign.' };
   }
 
@@ -3145,6 +3203,11 @@ function scoreEquation(question, rawInput) {
 
   const hadZeroOrUnitTrigLog = hasZeroOrUnitTrigOrLog(lhsAst) || hasZeroOrUnitTrigOrLog(rhsAst);
   const [cleanLhs, cleanRhs] = normalizeEquationSides(lhsAst, rhsAst, primaryTarget);
+  // Reject identities like x! = x! or √(x² − 24) = √(x² − 24) that bypassed testPoints
+  if (!nodeHasVar(cleanLhs) && !nodeHasVar(cleanRhs)) {
+    return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
+  }
+
   const cleanLhsStr = astToString(cleanLhs);
   const cleanRhsStr = astToString(cleanRhs);
   const cleanNorm = `${cleanLhsStr}=${cleanRhsStr}`;
@@ -3240,25 +3303,28 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'epic', feedback: 'Advanced algebraic fraction equation.' };
   }
 
-  const rootMatch = cleanNorm.match(/(?:√|∛|sqrt|cbrt)\(([^)]+)\)/);
-  if (rootMatch && rootMatch[1].includes('x')) {
-    const rootXCount = (rootMatch[1].match(/x/g) || []).length;
-    if ((lhsUsesX && rhsUsesX) || xCount > rootXCount) {
-      return { rarity: 'epic', feedback: 'Radical equation with x outside the root.' };
+  const rootsWithX = [
+    ...collectRootsWithX(cleanLhs),
+    ...collectRootsWithX(cleanRhs)
+  ];
+  if (rootsWithX.length > 0) {
+    const rootXCount = rootsWithX.reduce(
+      (sum, r) => sum + (astToString(r.arg).match(/x/g) || []).length,
+      0
+    );
+    if ((lhsUsesX && rhsUsesX) || xCount > rootXCount || rootsWithX.length >= 2) {
+      return { rarity: 'epic', feedback: 'Radical equation with x outside the root or multiple roots.' };
     }
-    const innerAst = parseAst(rootMatch[1]);
-    if (innerAst) {
-      const innerFn = (x) => evalAst(innerAst, x);
-      if (!isLinearFunction(innerFn)) {
-        return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
-      }
-      const a = innerFn(2) - innerFn(1);
-      const b = innerFn(0);
-      if (Math.abs(Math.abs(a) - 1) > 1e-6 && Math.abs(b) > 1e-6) {
-        return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
-      }
-      return { rarity: 'rare', feedback: 'Multi-step root equation.' };
+    const innerFn = (x) => evalAst(rootsWithX[0].arg, x);
+    if (!isLinearFunction(innerFn)) {
+      return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
     }
+    const a = innerFn(2) - innerFn(1);
+    const b = innerFn(0);
+    if (Math.abs(Math.abs(a) - 1) > 1e-6 && Math.abs(b) > 1e-6) {
+      return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
+    }
+    return { rarity: 'rare', feedback: 'Multi-step root equation.' };
   }
 
   if (/x\^/.test(cleanNorm) && xCount >= 2) {
@@ -3516,7 +3582,14 @@ function getSquareFreePart(n) {
   return rem;
 }
 
-function scoreSurdExpression(question, rawInput, exprAst, targetAst, norm) {
+function scoreSurdExpression(
+  question,
+  rawInput,
+  exprAst,
+  targetAst,
+  norm,
+  { hadZeroOrUnitTrigLog = false } = {}
+) {
   const targetN = Math.round(evalAst(targetAst.arg, 0));
   const sqFree = getSquareFreePart(targetN);
   const { node: coreAst, hadPadding } = stripSurdPadding(exprAst);
@@ -3530,6 +3603,9 @@ function scoreSurdExpression(question, rawInput, exprAst, targetAst, norm) {
     Math.abs(n.arg.value - targetN) < 1e-9;
 
   if (isBareTargetRoot(coreAst)) {
+    if (hadZeroOrUnitTrigLog) {
+      return { rarity: 'rare', feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).' };
+    }
     return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
   }
 
@@ -3538,6 +3614,14 @@ function scoreSurdExpression(question, rawInput, exprAst, targetAst, norm) {
   }
 
   const isRoot = (n) => n.type === 'func' && (n.name === 'sqrt' || n.name === 'cbrt');
+  const isIrrationalRoot = (n) => {
+    if (!isRoot(n)) return false;
+    const v = evalAst(n.arg, 0);
+    if (!Number.isFinite(v)) return false;
+    if (n.name === 'sqrt' && v < 0) return false;
+    const r = n.name === 'cbrt' ? Math.cbrt(v) : Math.sqrt(v);
+    return Math.abs(r - Math.round(r)) > 1e-9;
+  };
   const isLog = (n) => n.type === 'func' && LOG_FUNCS.has(n.name);
   const isTrig = (n) => n.type === 'func' && TRIG_FUNCS.has(n.name);
   const isFact = (n) => n.type === 'postfix' && n.op === '!';
@@ -3557,7 +3641,7 @@ function scoreSurdExpression(question, rawInput, exprAst, targetAst, norm) {
       n.op === '/' &&
       n.right.type === 'bin' &&
       (n.right.op === '+' || n.right.op === '-') &&
-      astMatches(n.right, isRoot)
+      astMatches(n.right, isIrrationalRoot)
   );
   const hasNestedRoot = astMatches(
     coreAst,
@@ -3565,10 +3649,10 @@ function scoreSurdExpression(question, rawInput, exprAst, targetAst, norm) {
   );
   const hasRootInDenom = astMatches(
     coreAst,
-    (n) => n.type === 'bin' && n.op === '/' && astMatches(n.right, isRoot)
+    (n) => n.type === 'bin' && n.op === '/' && astMatches(n.right, isIrrationalRoot)
   );
   const hasHigherRootOrIndex = astMatches(coreAst, (n) => {
-    if (n.type === 'func' && n.name === 'cbrt') return true;
+    if (n.type === 'func' && n.name === 'cbrt') return isIrrationalRoot(n);
     if (n.type === 'bin' && n.op === '^') {
       const exp = evalAst(n.right, 0);
       if (Number.isFinite(exp)) {
@@ -3779,11 +3863,12 @@ function classifyLinearEquivalence(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog =
 
 function scoreExpression(question, rawInput) {
   const norm = normalizeEquationString(rawInput);
+  const parseNorm = normalizeEquationString(rawInput, { keepSpaces: true });
   if (norm.includes('=')) {
     return { rarity: 'miss', feedback: 'Write an expression without an = sign.' };
   }
 
-  const exprAst = parseAst(norm);
+  const exprAst = parseAst(parseNorm);
   if (!exprAst) {
     return { rarity: 'miss', feedback: 'Could not evaluate that expression — check brackets and operators.' };
   }
@@ -3793,7 +3878,7 @@ function scoreExpression(question, rawInput) {
   const cleanStr = astToString(cleanExpr);
   const hasTargetExpr = Boolean(question.targetExpression);
   const targetAst = hasTargetExpr
-    ? parseAst(normalizeEquationString(question.targetExpression))
+    ? parseAst(normalizeEquationString(question.targetExpression, { keepSpaces: true }))
     : null;
 
   // Mode 1: Equivalent Algebraic Expression (e.g. targetExpression: "2x + 6" or "x^2 - 9")
@@ -3938,7 +4023,7 @@ function scoreExpression(question, rawInput) {
   if (targetAst && targetAst.type === 'func' && targetAst.name === 'sqrt') {
     const innerVal = evalAst(targetAst.arg, 0);
     if (Number.isInteger(innerVal) && innerVal > 1 && !Number.isInteger(Math.sqrt(innerVal))) {
-      return scoreSurdExpression(question, rawInput, exprAst, targetAst, norm);
+      return scoreSurdExpression(question, rawInput, exprAst, targetAst, norm, { hadZeroOrUnitTrigLog });
     }
   }
 
