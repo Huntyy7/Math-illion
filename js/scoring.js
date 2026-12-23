@@ -37,10 +37,15 @@ function normalizeInput(raw, inputMode) {
   if (inputMode === 'numeric') {
     const cleaned = str
       .replace(/°|degrees?|deg/gi, '')
+      .replace(/[−–—]/g, '-')
       .replace(/[\s,]+/g, '')
       .replace(/^\+/, '')
       .trim();
-    return /^\d+$/.test(cleaned) ? String(Number(cleaned)) : normalizeText(str);
+    if (/^-?\d+(?:\.\d+)?$/.test(cleaned)) {
+      const num = Number(cleaned);
+      return Object.is(num, -0) ? '0' : String(num);
+    }
+    return normalizeText(str);
   }
   return normalizeText(str);
 }
@@ -210,14 +215,24 @@ function parseLettersAfterPhrase(str, hadLetterKeyword, hadPluralLetters = false
   return letters;
 }
 
-function collectPhraseLetters(prompt, triggerRe, { ignoreNegated = false } = {}) {
+function collectPhraseLetters(
+  prompt,
+  triggerRe,
+  { ignoreNegated = false, ignoreStartEndWith = false } = {}
+) {
   const found = [];
   let match;
   triggerRe.lastIndex = 0;
 
   while ((match = triggerRe.exec(prompt)) !== null) {
     if (ignoreNegated && hasNegationBefore(prompt, match.index)) continue;
-    const kw = (match[1] || '').toLowerCase();
+    if (ignoreStartEndWith && /^with\b/i.test(match[0])) {
+      const before = prompt.slice(Math.max(0, match.index - 24), match.index).toLowerCase();
+      if (/\b(?:starts?|starting|begins?|beginning|ends?|ending)\s+$/.test(before)) {
+        continue;
+      }
+    }
+    const kw = (match.slice(1).find(Boolean) || '').toLowerCase();
     const hadLetterKeyword = kw.startsWith('letter');
     const hadPluralLetters = kw === 'letters';
     const rest = prompt.slice(match.index + match[0].length);
@@ -329,7 +344,7 @@ function inferLetterConstraint(question) {
   cfg.mustContain = collectPhraseLetters(
     prompt,
     /\b(?:contains?|containing|includes?|including|with\s+the\s+(letters?)|has\s+the\s+(letters?)|have\s+the\s+(letters?))\s+(?:the\s+(letters?)\s+|an?\s+)?/gi,
-    { ignoreNegated: true }
+    { ignoreNegated: true, ignoreStartEndWith: true }
   );
 
   // Length constraints
@@ -3053,6 +3068,57 @@ function isFractionalOrNegativeExponentNode(node) {
   return isNegative || isFractional;
 }
 
+function isSimpleMonomial(node) {
+  if (!node) return false;
+  if (node.type === 'var') return true;
+  if (node.type === 'unary' && node.op === '-') return isSimpleMonomial(node.arg);
+  if (node.type === 'bin' && node.op === '^') {
+    if (node.left.type !== 'var' || nodeHasVar(node.right)) return false;
+    const exp = evalAst(node.right, 0);
+    return Number.isInteger(exp) && exp >= 1;
+  }
+  if (node.type === 'bin' && node.op === '*') {
+    const lOk = !nodeHasVar(node.left)
+      ? Number.isFinite(evalAst(node.left, 0))
+      : isSimpleMonomial(node.left);
+    const rOk = !nodeHasVar(node.right)
+      ? Number.isFinite(evalAst(node.right, 0))
+      : isSimpleMonomial(node.right);
+    return lOk && rOk && (nodeHasVar(node.left) || nodeHasVar(node.right));
+  }
+  return false;
+}
+
+function isMonomialDivisionCombo(nodes, activeConcepts) {
+  if (
+    activeConcepts.length !== 2 ||
+    !activeConcepts.includes('Powers & Roots') ||
+    !activeConcepts.includes('Algebraic Fractions')
+  ) {
+    return false;
+  }
+  const list = Array.isArray(nodes) ? nodes : [nodes];
+  const isRoot = (n) => n.type === 'func' && (n.name === 'sqrt' || n.name === 'cbrt');
+  if (list.some((node) => astMatches(node, isRoot))) {
+    return false;
+  }
+
+  const xDivNodes = [];
+  function collect(n) {
+    if (!n) return;
+    if (n.type === 'bin') {
+      if (n.op === '/' && nodeHasVar(n.right)) xDivNodes.push(n);
+      collect(n.left);
+      collect(n.right);
+    } else if (n.arg) {
+      collect(n.arg);
+    }
+  }
+  for (const node of list) collect(node);
+
+  return xDivNodes.length > 0 && xDivNodes.every((n) => isSimpleMonomial(n.right));
+}
+
 function detectActiveConcepts(nodes) {
   const list = Array.isArray(nodes) ? nodes : [nodes];
   const found = new Set();
@@ -3186,7 +3252,22 @@ function scoreEquation(question, rawInput) {
     }
   }
 
-  const testPoints = [-3.7, -1.3, 0.5, 2.3, 7.1, 11.4].filter((v) => !targets.includes(v));
+  const baseTestPoints = [
+    -3.7, -1.3, 0.5, 2.3, 7.1, 11.4,
+    primaryTarget - 1.9,
+    primaryTarget - 0.7,
+    primaryTarget + 0.7,
+    primaryTarget + 1.9,
+    primaryTarget + 3.3,
+    primaryTarget + 5.1,
+    primaryTarget + 8.7
+  ];
+  const testPoints = [];
+  for (const pt of baseTestPoints) {
+    if (targets.some((t) => Math.abs(t - pt) < 1e-6)) continue;
+    if (testPoints.some((existing) => Math.abs(existing - pt) < 1e-6)) continue;
+    testPoints.push(pt);
+  }
   let validPts = 0;
   let equalPts = 0;
   for (const pt of testPoints) {
@@ -3197,7 +3278,7 @@ function scoreEquation(question, rawInput) {
       if (Math.abs(lv - rv) < 1e-6) equalPts++;
     }
   }
-  if (validPts >= 3 && equalPts === validPts) {
+  if (validPts >= 2 && equalPts === validPts) {
     return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
   }
 
@@ -3228,7 +3309,7 @@ function scoreEquation(question, rawInput) {
 
   // Concept-Combo rule: combining 2 or more active non-linear GCSE concepts earns Math-illion
   const activeConcepts = detectActiveConcepts([cleanLhs, cleanRhs]);
-  if (activeConcepts.length >= 2) {
+  if (activeConcepts.length >= 2 && !isMonomialDivisionCombo([cleanLhs, cleanRhs], activeConcepts)) {
     return {
       rarity: 'mathillion',
       feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
@@ -3369,7 +3450,7 @@ function scoreEquation(question, rawInput) {
 
 function classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = false } = {}) {
   const activeConcepts = detectActiveConcepts([cleanExpr]);
-  if (activeConcepts.length >= 2) {
+  if (activeConcepts.length >= 2 && !isMonomialDivisionCombo([cleanExpr], activeConcepts)) {
     return {
       rarity: 'mathillion',
       feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
@@ -3460,7 +3541,22 @@ function stripSurdPadding(node) {
 
   if (node.type === 'func') {
     const inner = stripSurdPadding(node.arg);
-    return { node: { ...node, arg: inner.node }, hadPadding: inner.hadPadding };
+    const arg = inner.node;
+
+    // Collapse inverse root/power stacking: √(a^2) -> |a| and ∛(a^3) -> a
+    if (node.name === 'sqrt' && arg.type === 'bin' && arg.op === '^' && isConstValue(arg.right, 2)) {
+      const baseVal = evalAst(arg.left, 0);
+      if (Number.isFinite(baseVal) && baseVal < 0) {
+        const negated = stripSurdPadding({ type: 'unary', op: '-', arg: arg.left });
+        return { node: negated.node, hadPadding: true };
+      }
+      return { node: arg.left, hadPadding: true };
+    }
+    if (node.name === 'cbrt' && arg.type === 'bin' && arg.op === '^' && isConstValue(arg.right, 3)) {
+      return { node: arg.left, hadPadding: true };
+    }
+
+    return { node: { ...node, arg }, hadPadding: inner.hadPadding };
   }
 
   if (node.type !== 'bin') return { node, hadPadding: false };
@@ -3496,6 +3592,40 @@ function stripSurdPadding(node) {
       }
     }
 
+    // Cancel proper zero-sum subsets of 3..10 terms (e.g. +1 + 2 - 3)
+    while (kept.length >= 3 && kept.length <= 10) {
+      const vals = kept.map((t) => {
+        const v = evalAst(t.node, 0);
+        return Number.isFinite(v) ? t.sign * v : NaN;
+      });
+      if (vals.some((v) => !Number.isFinite(v))) break;
+
+      const m = kept.length;
+      const totalMasks = 1 << m;
+      let removeMask = 0;
+      for (let mask = 1; mask < totalMasks - 1; mask++) {
+        let count = 0;
+        let sum = 0;
+        for (let b = 0; b < m; b++) {
+          if (mask & (1 << b)) {
+            count++;
+            sum += vals[b];
+          }
+        }
+        if (count >= 3 && count < m && Math.abs(sum) < 1e-9) {
+          removeMask = mask;
+          break;
+        }
+      }
+      if (!removeMask) break;
+
+      const nextKept = kept.filter((_, idx) => !(removeMask & (1 << idx)));
+      kept.length = 0;
+      kept.push(...nextKept);
+      hadPadding = true;
+      modified = true;
+    }
+
     if (!modified && !hadPadding) {
       return { node, hadPadding: false };
     }
@@ -3522,8 +3652,8 @@ function stripSurdPadding(node) {
       return { node: { type: 'num', value: 0 }, hadPadding: true };
     }
 
-    const keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
-    const keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
+    let keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
+    let keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
     if (keptNum.length < cleanNum.length || keptDen.length < cleanDen.length) {
       hadPadding = true;
       modified = true;
@@ -3539,6 +3669,49 @@ function stripSurdPadding(node) {
         hadPadding = true;
         modified = true;
       }
+    }
+
+    // Cancel proper unit-product / unit-ratio subsets (e.g. * 2 * sin(30), / sin(30) / 2, * 2 * 3 / 6)
+    while (keptNum.length + keptDen.length >= 3 && keptNum.length + keptDen.length <= 10) {
+      const factors = [
+        ...keptNum.map((n, idx) => ({ side: 'num', idx, val: evalAst(n, 0) })),
+        ...keptDen.map((n, idx) => ({ side: 'den', idx, val: evalAst(n, 0) }))
+      ];
+      if (factors.some((f) => !Number.isFinite(f.val) || Math.abs(f.val) < 1e-12)) break;
+
+      const m = factors.length;
+      const totalMasks = 1 << m;
+      let removeMask = 0;
+
+      for (let mask = 1; mask < totalMasks - 1; mask++) {
+        let count = 0;
+        let prod = 1;
+        for (let b = 0; b < m; b++) {
+          if (mask & (1 << b)) {
+            count++;
+            prod = factors[b].side === 'num' ? prod * factors[b].val : prod / factors[b].val;
+          }
+        }
+        if (count >= 2 && count < m && Math.abs(prod - 1) < 1e-9) {
+          removeMask = mask;
+          break;
+        }
+      }
+
+      if (!removeMask) break;
+
+      const dropNum = new Set();
+      const dropDen = new Set();
+      for (let b = 0; b < m; b++) {
+        if (removeMask & (1 << b)) {
+          if (factors[b].side === 'num') dropNum.add(factors[b].idx);
+          else dropDen.add(factors[b].idx);
+        }
+      }
+      keptNum = keptNum.filter((_, idx) => !dropNum.has(idx));
+      keptDen = keptDen.filter((_, idx) => !dropDen.has(idx));
+      hadPadding = true;
+      modified = true;
     }
 
     if (!modified && !hadPadding) {
@@ -3563,6 +3736,30 @@ function stripSurdPadding(node) {
     }
     if (isConstValue(r.node, 1)) {
       return { node: l.node, hadPadding: true };
+    }
+
+    // Collapse inverse root/power stacking: (√a)^2 -> a and (∛a)^3 -> a
+    if (l.node.type === 'func' && l.node.name === 'sqrt' && isConstValue(r.node, 2)) {
+      return { node: l.node.arg, hadPadding: true };
+    }
+    if (l.node.type === 'func' && l.node.name === 'cbrt' && isConstValue(r.node, 3)) {
+      return { node: l.node.arg, hadPadding: true };
+    }
+
+    // Collapse stacked reciprocal exponents: (a^k)^(1/k) -> |a| (even k) or a (odd/other k)
+    if (l.node.type === 'bin' && l.node.op === '^' && !nodeHasVar(l.node.right) && !nodeHasVar(r.node)) {
+      const p1 = evalAst(l.node.right, 0);
+      const p2 = evalAst(r.node, 0);
+      if (Number.isFinite(p1) && Number.isFinite(p2) && Math.abs(p1 * p2 - 1) < 1e-9) {
+        if (Math.abs(p1 % 2) < 1e-9) {
+          const baseVal = evalAst(l.node.left, 0);
+          if (Number.isFinite(baseVal) && baseVal < 0) {
+            const negated = stripSurdPadding({ type: 'unary', op: '-', arg: l.node.left });
+            return { node: negated.node, hadPadding: true };
+          }
+        }
+        return { node: l.node.left, hadPadding: true };
+      }
     }
 
     return {
@@ -3749,53 +3946,9 @@ function isScaledBracketLinearNode(node) {
   return isAdditiveWithX(node.left) || isAdditiveWithX(node.right);
 }
 
-function isSimpleMonomial(node) {
-  if (!node) return false;
-  if (node.type === 'var') return true;
-  if (node.type === 'unary' && node.op === '-') return isSimpleMonomial(node.arg);
-  if (node.type === 'bin' && node.op === '^') {
-    if (node.left.type !== 'var' || nodeHasVar(node.right)) return false;
-    const exp = evalAst(node.right, 0);
-    return Number.isInteger(exp) && exp >= 1;
-  }
-  if (node.type === 'bin' && node.op === '*') {
-    const lOk = !nodeHasVar(node.left)
-      ? Number.isFinite(evalAst(node.left, 0))
-      : isSimpleMonomial(node.left);
-    const rOk = !nodeHasVar(node.right)
-      ? Number.isFinite(evalAst(node.right, 0))
-      : isSimpleMonomial(node.right);
-    return lOk && rOk && (nodeHasVar(node.left) || nodeHasVar(node.right));
-  }
-  return false;
-}
-
-function isMonomialDivisionCombo(cleanExpr, activeConcepts) {
-  if (
-    activeConcepts.length !== 2 ||
-    !activeConcepts.includes('Powers & Roots') ||
-    !activeConcepts.includes('Algebraic Fractions')
-  ) {
-    return false;
-  }
-  const xDivNodes = [];
-  (function collect(n) {
-    if (!n) return;
-    if (n.type === 'bin') {
-      if (n.op === '/' && nodeHasVar(n.right)) xDivNodes.push(n);
-      collect(n.left);
-      collect(n.right);
-    } else if (n.arg) {
-      collect(n.arg);
-    }
-  })(cleanExpr);
-
-  return xDivNodes.length > 0 && xDivNodes.every((n) => isSimpleMonomial(n.right));
-}
-
 function classifyLinearEquivalence(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = false } = {}) {
   const activeConcepts = detectActiveConcepts([cleanExpr]);
-  if (activeConcepts.length >= 2 && !isMonomialDivisionCombo(cleanExpr, activeConcepts)) {
+  if (activeConcepts.length >= 2 && !isMonomialDivisionCombo([cleanExpr], activeConcepts)) {
     return {
       rarity: 'mathillion',
       feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
@@ -4402,8 +4555,8 @@ export function cleanupLegacyFoundAnswers(questions = [], resolveTileSvg = null)
           if (mappedId) {
             canonical = mappedId;
             dirty = true;
-          } else {
-            // Drop orphaned legacy SVG that no longer matches any tile definition
+          } else if (typeof resolveTileSvg === 'function') {
+            // Drop orphaned legacy SVG only when we had the renderer to verify all tile definitions
             dirty = true;
             continue;
           }
