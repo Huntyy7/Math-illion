@@ -3288,8 +3288,7 @@ function hasZeroOrUnitTrigOrLog(node) {
   return astMatches(node, (n) => {
     if (n.type !== 'func' || !TRIG_OR_LOG_FUNCS.has(n.name)) return false;
     if (nodeHasVar(n.arg)) return false;
-    const v = evalAst(n, 0);
-    return Number.isFinite(v) && (Math.abs(v) < 1e-9 || Math.abs(Math.abs(v) - 1) < 1e-9);
+    return Number.isFinite(evalAst(n, 0));
   });
 }
 
