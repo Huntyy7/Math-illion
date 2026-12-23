@@ -3604,7 +3604,7 @@ function scoreSurdExpression(
 
   if (isBareTargetRoot(coreAst)) {
     if (hadZeroOrUnitTrigLog) {
-      return { rarity: 'rare', feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).' };
+      return { rarity: 'common', feedback: 'Valid zero/unit trig or log identity.' };
     }
     return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
   }
