@@ -2,7 +2,7 @@
  * Math-illion View Renderers
  * Renders Daily Home, Previous Days Archive, Maths-formatted Questions,
  * 5s Lead-In Veil, Grid Hunt, Visual Grid Hunt, Letter Rack, Number Rack,
- * Scientific Calculator, Escalator Reveal & Summary.
+ * Scientific Calculator, Escalator Reveal, Summary & Stats Page.
  */
 
 import { getTileSvg } from './tileSvgRenderer.js';
@@ -2348,4 +2348,518 @@ export function renderSummary({
       </div>
     </section>
   `;
+}
+
+/* =========================================
+   6. Stats Page Renderer (uses getStatsSummary() from scoring.js)
+   ========================================= */
+const STATS_RARITY_META = [
+  { key: 'mathillion', label: 'Math-illion' },
+  { key: 'epic', label: 'Epic' },
+  { key: 'rare', label: 'Rare' },
+  { key: 'uncommon', label: 'Uncommon' },
+  { key: 'common', label: 'Common' },
+  { key: 'miss', label: 'Miss' }
+];
+
+const STATS_DISCOVERY_META = STATS_RARITY_META.slice(0, 5);
+
+const STATS_RECENT_DAYS_LIMIT = 10;
+
+function fmtStatNum(value, suffix = '') {
+  return value === null || value === undefined || value === '' || !Number.isFinite(Number(value))
+    ? '—'
+    : `${value}${suffix}`;
+}
+
+function fmtStatTime(sec) {
+  if (sec === null || sec === undefined || sec === '' || !Number.isFinite(Number(sec))) return '—';
+  const n = Number(sec);
+  if (n < 60) return `${n.toFixed(1)}s`;
+  const mins = Math.floor(n / 60);
+  const rem = Math.round(n % 60);
+  return `${mins}m ${rem}s`;
+}
+
+function fmtShortDate(dateStr) {
+  if (!dateStr) return '—';
+  const parts = String(dateStr).split('-').map(Number);
+  if (parts.length !== 3 || parts.some((p) => !Number.isFinite(p))) {
+    return escapeHtml(dateStr);
+  }
+  const [y, m, d] = parts;
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+function renderStackedRarityBar(bucket, { compact = false } = {}) {
+  const played = Number(bucket?.played) || 0;
+  if (played <= 0) {
+    return `<div class="stats-rbar ${compact ? 'is-compact' : ''} is-empty" aria-hidden="true"></div>`;
+  }
+
+  const segments = STATS_RARITY_META
+    .map(({ key, label }) => {
+      const count = Number(bucket.rarities?.[key]) || 0;
+      if (count <= 0) return '';
+      const exactPct = (count / played) * 100;
+      const title = `${label}: ${count} (${bucket.rarityPct?.[key] ?? Math.round(exactPct)}%)`;
+      return `<span class="stats-rbar-seg is-${key}" style="width:${exactPct.toFixed(2)}%" title="${escapeHtml(title)}"></span>`;
+    })
+    .join('');
+
+  return `<div class="stats-rbar ${compact ? 'is-compact' : ''}" role="img" aria-label="Rarity breakdown across ${played} questions">${segments}</div>`;
+}
+
+function renderBreakdownRows(rows, scope) {
+  const filtered = (Array.isArray(rows) ? rows : [])
+    .filter((row) => (row?.[scope]?.played || 0) > 0)
+    .sort(
+      (a, b) =>
+        (b[scope].played - a[scope].played) ||
+        (b[scope].avgPoints - a[scope].avgPoints)
+    );
+
+  if (!filtered.length) {
+    return `<p class="stats-empty-inline">No ${scope === 'first' ? 'first-run' : 'attempt'} data recorded for this view yet.</p>`;
+  }
+
+  return `
+    <div class="stats-breakdown-list">
+      ${filtered
+        .map((row) => {
+          const b = row[scope];
+          return `
+            <div class="stats-breakdown-row">
+              <div class="stats-breakdown-main">
+                <div class="stats-breakdown-title">
+                  <span class="stats-breakdown-label">${escapeHtml(row.label)}</span>
+                  <span class="stats-breakdown-count">${b.played} ${b.played === 1 ? 'Q' : 'Qs'}</span>
+                </div>
+                ${renderStackedRarityBar(b, { compact: true })}
+              </div>
+              <div class="stats-breakdown-metrics">
+                <div class="stats-metric">
+                  <span class="stats-metric-val">${b.avgPoints}</span>
+                  <span class="stats-metric-lbl">Avg</span>
+                </div>
+                <div class="stats-metric">
+                  <span class="stats-metric-val">${b.accuracyPct}%</span>
+                  <span class="stats-metric-lbl">Hit</span>
+                </div>
+                <div class="stats-metric">
+                  <span class="stats-metric-val">${fmtStatTime(b.avgTimeSec)}</span>
+                  <span class="stats-metric-lbl">Time</span>
+                </div>
+                <div class="stats-metric is-mathillion">
+                  <span class="stats-metric-val">${b.mathillionCount}</span>
+                  <span class="stats-metric-lbl">★</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+export function renderStats(container, summary, uiState = {}, handlers = {}) {
+  if (!container || !summary) return;
+
+  const {
+    scope = 'first',         // 'first' | 'all'
+    groupBy = 'type',        // 'type' | 'strand' | 'tier'
+    showAllDays = false,
+    editingName = false,
+    confirmReset = false
+  } = uiState;
+
+  const {
+    onBack,
+    onPlayToday,
+    onChangeScope,
+    onChangeGroupBy,
+    onToggleShowAllDays,
+    onStartEditName,
+    onCancelEditName,
+    onSaveName,
+    onRequestReset,
+    onCancelReset,
+    onConfirmReset
+  } = handlers;
+
+  const { identity, overview, questions, discoveries, scoreBands, recentDays } = summary;
+  const activeQ = scope === 'all' ? questions.all : questions.first;
+
+  const groupRows =
+    groupBy === 'strand'
+      ? summary.byStrand
+      : groupBy === 'tier'
+        ? summary.byTier
+        : summary.byType;
+
+  const hasDays = overview.daysCompleted > 0;
+  const hasQuestionData = (questions.all?.played || 0) > 0;
+  const visibleDays = showAllDays
+    ? recentDays
+    : recentDays.slice(0, STATS_RECENT_DAYS_LIMIT);
+  const hasHiddenDays = recentDays.length > STATS_RECENT_DAYS_LIMIT;
+
+  const badgeText = identity.isLoggedIn ? 'Synced account' : 'Guest';
+  const badgeClass = identity.isLoggedIn ? 'is-account' : 'is-guest';
+
+  container.innerHTML = `
+    <div class="stats-page">
+      <header class="stats-header">
+        <button type="button" class="stats-back-btn" data-action="back" aria-label="Back to game">
+          ← Back
+        </button>
+        <h2 class="stats-title">Your Stats</h2>
+        <span class="stats-header-spacer" aria-hidden="true"></span>
+      </header>
+
+      <section class="stats-card stats-identity-card">
+        <div class="stats-identity-main">
+          ${
+            editingName
+              ? `
+                <form class="stats-name-form" data-form="player-name">
+                  <input
+                    type="text"
+                    name="playerName"
+                    class="stats-name-input"
+                    value="${escapeHtml(identity.playerName)}"
+                    maxlength="24"
+                    autocomplete="off"
+                    aria-label="Player display name"
+                    required
+                  />
+                  <button type="submit" class="stats-btn is-primary is-sm">Save</button>
+                  <button type="button" class="stats-btn is-ghost is-sm" data-action="cancel-name">Cancel</button>
+                </form>
+              `
+              : `
+                <div class="stats-name-row">
+                  <span class="stats-player-name">${escapeHtml(identity.playerName)}</span>
+                  <button type="button" class="stats-link-btn" data-action="edit-name">Edit name</button>
+                </div>
+              `
+          }
+          <div class="stats-identity-meta">
+            <span class="stats-badge ${badgeClass}">${badgeText}</span>
+            ${
+              identity.lastSyncedAt
+                ? `<span class="stats-sync-note">Synced ${fmtShortDate(String(identity.lastSyncedAt).slice(0, 10))}</span>`
+                : `<span class="stats-sync-note">Stored on this device</span>`
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-kpi-grid" aria-label="Overview stats">
+        <div class="stats-kpi">
+          <span class="stats-kpi-val">${overview.currentStreak}</span>
+          <span class="stats-kpi-lbl">Streak</span>
+        </div>
+        <div class="stats-kpi">
+          <span class="stats-kpi-val">${overview.bestStreak}</span>
+          <span class="stats-kpi-lbl">Best Streak</span>
+        </div>
+        <div class="stats-kpi">
+          <span class="stats-kpi-val">${overview.daysCompleted}</span>
+          <span class="stats-kpi-lbl">Days Done</span>
+        </div>
+        <div class="stats-kpi">
+          <span class="stats-kpi-val">${fmtStatNum(overview.avgFirstScore)}</span>
+          <span class="stats-kpi-lbl">Avg 1st Score</span>
+        </div>
+        <div class="stats-kpi">
+          <span class="stats-kpi-val">${fmtStatNum(overview.bestDayScore)}</span>
+          <span class="stats-kpi-lbl">${overview.bestDayNumber !== null && overview.bestDayNumber !== undefined ? `Best (Day ${overview.bestDayNumber})` : 'Best Day'}</span>
+        </div>
+        <div class="stats-kpi is-mathillion">
+          <span class="stats-kpi-val">${overview.totalMathillions}</span>
+          <span class="stats-kpi-lbl">Math-illions</span>
+        </div>
+      </section>
+
+      ${
+        !hasDays
+          ? `
+            <section class="stats-card stats-empty-card">
+              <h3>No completed rounds yet</h3>
+              <p>Finish your first daily set of 5 questions to unlock score distribution, rarity breakdowns, and timing trends.</p>
+              ${
+                onPlayToday
+                  ? `<button type="button" class="stats-btn is-primary" data-action="play-today">Play today’s round</button>`
+                  : ''
+              }
+            </section>
+          `
+          : `
+            <section class="stats-card">
+              <div class="stats-card-head">
+                <h3>First-Run Score Distribution</h3>
+                <span class="stats-card-sub">Out of ${overview.maxRoundScore}</span>
+              </div>
+              <div class="stats-dist-list">
+                ${scoreBands
+                  .map(
+                    (band) => `
+                      <div class="stats-dist-row">
+                        <span class="stats-dist-label">${escapeHtml(band.label)}</span>
+                        <div class="stats-dist-track">
+                          <span
+                            class="stats-dist-fill ${band.count > 0 ? 'has-data' : ''}"
+                            style="width:${band.count > 0 ? Math.max(4, band.pct) : 0}%"
+                          ></span>
+                        </div>
+                        <span class="stats-dist-count">${band.count}</span>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>
+              <div class="stats-card-foot">
+                <span>Total runs: <strong>${overview.totalCompletedRuns}</strong></span>
+                <span>Avg best: <strong>${fmtStatNum(overview.avgBestScore)}</strong></span>
+                <span>Days w/ ★: <strong>${overview.daysWithMathillion}</strong></span>
+              </div>
+            </section>
+
+            <section class="stats-card">
+              <div class="stats-card-head is-wrap">
+                <h3>Question Performance</h3>
+                <div class="stats-segmented" role="tablist" aria-label="Question data scope">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="${scope === 'first'}"
+                    class="stats-seg-btn ${scope === 'first' ? 'is-active' : ''}"
+                    data-scope="first"
+                  >First Runs</button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="${scope === 'all'}"
+                    class="stats-seg-btn ${scope === 'all' ? 'is-active' : ''}"
+                    data-scope="all"
+                  >All Attempts</button>
+                </div>
+              </div>
+
+              ${
+                !hasQuestionData
+                  ? `<p class="stats-empty-inline">Detailed question breakdowns start recording for rounds completed after this update.</p>`
+                  : `
+                    <div class="stats-mini-kpis">
+                      <div class="stats-mini-kpi">
+                        <span class="stats-mini-val">${activeQ.accuracyPct}%</span>
+                        <span class="stats-mini-lbl">Hit Rate</span>
+                      </div>
+                      <div class="stats-mini-kpi">
+                        <span class="stats-mini-val">${activeQ.avgPoints}</span>
+                        <span class="stats-mini-lbl">Avg Pts / Q</span>
+                      </div>
+                      <div class="stats-mini-kpi">
+                        <span class="stats-mini-val">${fmtStatTime(activeQ.avgTimeSec)}</span>
+                        <span class="stats-mini-lbl">Avg Time</span>
+                      </div>
+                      <div class="stats-mini-kpi">
+                        <span class="stats-mini-val">${activeQ.mathillionRatePct}%</span>
+                        <span class="stats-mini-lbl">★ Rate</span>
+                      </div>
+                    </div>
+
+                    ${renderStackedRarityBar(activeQ)}
+
+                    <div class="stats-rarity-legend">
+                      ${STATS_RARITY_META.map(
+                        ({ key, label }) => `
+                          <div class="stats-legend-item">
+                            <span class="stats-dot is-${key}" aria-hidden="true"></span>
+                            <span class="stats-legend-name">${label}</span>
+                            <span class="stats-legend-val">${activeQ.rarities[key] || 0}</span>
+                            <span class="stats-legend-pct">${activeQ.rarityPct[key] || 0}%</span>
+                          </div>
+                        `
+                      ).join('')}
+                    </div>
+
+                    <div class="stats-breakdown-head">
+                      <div class="stats-segmented is-three" role="tablist" aria-label="Group breakdown by">
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected="${groupBy === 'type'}"
+                          class="stats-seg-btn ${groupBy === 'type' ? 'is-active' : ''}"
+                          data-group="type"
+                        >Type</button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected="${groupBy === 'strand'}"
+                          class="stats-seg-btn ${groupBy === 'strand' ? 'is-active' : ''}"
+                          data-group="strand"
+                        >Strand</button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected="${groupBy === 'tier'}"
+                          class="stats-seg-btn ${groupBy === 'tier' ? 'is-active' : ''}"
+                          data-group="tier"
+                        >Tier</button>
+                      </div>
+                    </div>
+
+                    ${renderBreakdownRows(groupRows, scope)}
+
+                    ${
+                      activeQ.skipped > 0 || activeQ.timedOut > 0
+                        ? `<div class="stats-card-foot">
+                             <span>Answered: <strong>${activeQ.answered}</strong></span>
+                             <span>Skipped: <strong>${activeQ.skipped}</strong></span>
+                             <span>Timed out: <strong>${activeQ.timedOut}</strong></span>
+                           </div>`
+                        : ''
+                    }
+                  `
+              }
+            </section>
+          `
+      }
+
+      ${
+        discoveries.totalFound > 0 || hasDays
+          ? `
+            <section class="stats-card">
+              <div class="stats-card-head">
+                <h3>Discoveries</h3>
+                <span class="stats-card-sub">
+                  ${discoveries.questionsTouched}${discoveries.totalQuestions ? ` / ${discoveries.totalQuestions}` : ''} questions touched
+                </span>
+              </div>
+              <div class="stats-disc-total">
+                <strong>${discoveries.totalFound}</strong>
+                <span>unique accepted answers found</span>
+              </div>
+              <div class="stats-disc-pills">
+                ${STATS_DISCOVERY_META.map(
+                  ({ key, label }) => `
+                    <span class="stats-disc-pill is-${key}">
+                      <span class="stats-dot is-${key}" aria-hidden="true"></span>
+                      ${label}: <strong>${discoveries.byRarity[key] || 0}</strong>
+                    </span>
+                  `
+                ).join('')}
+              </div>
+            </section>
+          `
+          : ''
+      }
+
+      ${
+        hasDays
+          ? `
+            <section class="stats-card">
+              <div class="stats-card-head">
+                <h3>Recent Days</h3>
+                <span class="stats-card-sub">${recentDays.length} completed</span>
+              </div>
+              <div class="stats-days-list">
+                <div class="stats-day-row is-head">
+                  <span>Day</span>
+                  <span>1st</span>
+                  <span>Best</span>
+                  <span>Tries</span>
+                  <span>Time</span>
+                </div>
+                ${visibleDays
+                  .map(
+                    (rec) => `
+                      <div class="stats-day-row">
+                        <span class="stats-day-id">
+                          <strong>#${escapeHtml(rec.day)}</strong>
+                          <small>${fmtShortDate(rec.date)}</small>
+                          ${rec.hitMathillion ? '<span class="stats-star" title="Hit a Math-illion">★</span>' : ''}
+                        </span>
+                        <span>${rec.firstScore !== null && rec.firstScore !== undefined ? rec.firstScore : '—'}</span>
+                        <span class="stats-day-best">
+                          ${rec.bestScore !== null && rec.bestScore !== undefined ? rec.bestScore : '—'}
+                          ${
+                            rec.bestScoreAttempt && rec.bestScoreAttempt > 1
+                              ? `<small>try #${rec.bestScoreAttempt}</small>`
+                              : ''
+                          }
+                        </span>
+                        <span>${rec.attempts || rec.completedRuns || 1}</span>
+                        <span>${fmtStatTime(rec.firstRunTimeSec)}</span>
+                      </div>
+                    `
+                  )
+                  .join('')}
+              </div>
+              ${
+                hasHiddenDays
+                  ? `<button type="button" class="stats-expand-btn" data-action="toggle-days">
+                       ${showAllDays ? 'Show fewer' : `Show all ${recentDays.length} days`}
+                     </button>`
+                  : ''
+              }
+            </section>
+          `
+          : ''
+      }
+
+      <footer class="stats-danger-row">
+        ${
+          confirmReset
+            ? `
+              <span class="stats-reset-warn">Clear all local stats and streaks on this device?</span>
+              <div class="stats-reset-actions">
+                <button type="button" class="stats-btn is-danger is-sm" data-action="confirm-reset">Yes, reset</button>
+                <button type="button" class="stats-btn is-ghost is-sm" data-action="cancel-reset">Cancel</button>
+              </div>
+            `
+            : `<button type="button" class="stats-link-btn is-danger" data-action="request-reset">Reset local stats</button>`
+        }
+      </footer>
+    </div>
+  `;
+
+  // Wire child listeners (safe on re-render because innerHTML replaces children)
+  container.querySelector('[data-action="back"]')?.addEventListener('click', () => onBack?.());
+  container.querySelector('[data-action="play-today"]')?.addEventListener('click', () => onPlayToday?.());
+  container.querySelector('[data-action="edit-name"]')?.addEventListener('click', () => onStartEditName?.());
+  container.querySelector('[data-action="cancel-name"]')?.addEventListener('click', () => onCancelEditName?.());
+  container.querySelector('[data-action="toggle-days"]')?.addEventListener('click', () => onToggleShowAllDays?.());
+  container.querySelector('[data-action="request-reset"]')?.addEventListener('click', () => onRequestReset?.());
+  container.querySelector('[data-action="cancel-reset"]')?.addEventListener('click', () => onCancelReset?.());
+  container.querySelector('[data-action="confirm-reset"]')?.addEventListener('click', () => onConfirmReset?.());
+
+  container.querySelectorAll('[data-scope]').forEach((btn) => {
+    btn.addEventListener('click', () => onChangeScope?.(btn.dataset.scope));
+  });
+
+  container.querySelectorAll('[data-group]').forEach((btn) => {
+    btn.addEventListener('click', () => onChangeGroupBy?.(btn.dataset.group));
+  });
+
+  const nameForm = container.querySelector('[data-form="player-name"]');
+  if (nameForm) {
+    const input = nameForm.querySelector('input[name="playerName"]');
+    if (input) {
+      input.focus();
+      input.select();
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') onCancelEditName?.();
+      });
+    }
+    nameForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nextName = input?.value?.trim();
+      if (nextName) onSaveName?.(nextName);
+    });
+  }
 }
