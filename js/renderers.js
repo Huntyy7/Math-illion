@@ -6,6 +6,7 @@
  */
 
 import { getTileSvg } from './tileSvgRenderer.js';
+import { normalizeFoundKey } from './scoring.js';
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
@@ -1360,7 +1361,7 @@ export function generateSolidTileSvg(spec = {}) {
   `;
 }
 
-function renderVisualTileSvg(tile = {}) {
+function renderVisualTileSvg(tile = {}, version = undefined) {
   if (typeof tile.svg === 'string' && /<svg[\s>]/i.test(tile.svg)) {
     return tile.svg.trim();
   }
@@ -1368,7 +1369,8 @@ function renderVisualTileSvg(tile = {}) {
     return tile.html.trim();
   }
   if (typeof tile.archetype === 'string' && tile.archetype.trim().length > 0) {
-    const generated = getTileSvg(tile, tile.archetypeVersion ?? 0);
+    const resolvedVersion = version !== undefined ? version : (tile.archetypeVersion ?? 0);
+    const generated = getTileSvg(tile, resolvedVersion);
     if (typeof generated === 'string' && generated.trim()) {
       return generated.trim();
     }
@@ -1402,8 +1404,19 @@ function renderVisualTileSvg(tile = {}) {
   }
 }
 
-export function renderVisualTileSummary(tile = {}) {
-  return renderVisualTileSvg(tile).trim();
+export function renderVisualTileSummary(tile = {}, version = undefined) {
+  if (
+    version !== undefined &&
+    tile &&
+    typeof tile.archetype === 'string' &&
+    tile.archetype.trim().length > 0
+  ) {
+    const generated = getTileSvg(tile, version);
+    if (typeof generated === 'string' && generated.trim()) {
+      return generated.trim();
+    }
+  }
+  return renderVisualTileSvg(tile, version).trim();
 }
 
 function getTileStratum(tile) {
@@ -1518,7 +1531,7 @@ export function dealVisualGrid(question, gridSize = 12) {
       const entries = Array.isArray(pool[tierKey]) ? pool[tierKey] : [];
       const normalized = entries.map((item, idx) =>
         typeof item === 'object' && item !== null
-          ? { rarity: tierKey, ...item }
+          ? { id: `${tierKey}-${idx}`, rarity: tierKey, ...item }
           : { id: `${tierKey}-${idx}`, label: String(item), rarity: tierKey }
       );
       const take = Math.min(quota[tierKey] ?? 0, normalized.length);
@@ -1602,7 +1615,9 @@ function getKeypadEmptyPrompt(question) {
 }
 
 function renderMathKeypad(question) {
-  const isFullSci = question.type === 'dynamic_eval' || question.inputMode === 'math';
+  const isFullSci =
+    question.type === 'dynamic_eval' ||
+    ['math', 'expression', 'equation'].includes(question.inputMode);
   const keySet = isFullSci ? SCI_KEYS : FRACTION_MATH_KEYS;
   const emptyPrompt = getKeypadEmptyPrompt(question);
   const submitLabel = question.type === 'dynamic_eval'
@@ -1861,6 +1876,12 @@ function renderNumberRack(question) {
 }
 
 export function isMathKeypadQuestion(question) {
+  if (!question) return false;
+  if (
+    ['grid_hunt', 'visual_grid_hunt', 'letter_rack', 'number_rack'].includes(question.type)
+  ) {
+    return false;
+  }
   return (
     question.type === 'dynamic_eval' ||
     ['fraction', 'math', 'exponent', 'expression', 'equation'].includes(question.inputMode)
@@ -1972,19 +1993,28 @@ export function renderAmbiguousPrompt(message = 'Be more specific') {
   `;
 }
 
-export function renderRetryPrompt({ submittedText, result }) {
+export function renderRetryPrompt({ submittedText, result, question = null }) {
   const hint =
     result.feedback && result.feedback !== 'Not in the accepted answer bank.'
       ? result.feedback
       : 'Not quite — try again before time runs out!';
+  const previewHtml = submittedText
+    ? `<span class="muted" style="font-size:0.85rem;">“${
+        question
+          ? formatSummaryAnswer(submittedText, question)
+          : /<svg[\s>]/i.test(String(submittedText))
+            ? escapeHtml(submittedText)
+            : formatMathHtml(submittedText)
+      }”</span>`
+    : '';
 
   return `
     <div class="feedback-box" role="status" aria-live="polite">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
         <span class="rarity-badge badge-miss">Try Again</span>
-        <span class="muted" style="font-size:0.85rem;">“${formatMathHtml(submittedText)}”</span>
+        ${previewHtml}
       </div>
-      <p style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(hint)}</p>
+      <p style="margin:0.45rem 0 0; font-size:0.9rem;">${formatMathHtml(hint)}</p>
     </div>
   `;
 }
@@ -2086,16 +2116,6 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
 /* =========================================
    5. Post-Round Summary with Personal Discovery Tracker
    ========================================= */
-function normalizeCompareKey(value) {
-  return String(value ?? '')
-    .toLowerCase()
-    .replace(/×/g, '*')
-    .replace(/÷/g, '/')
-    .replace(/[−–—]/g, '-')
-    .replace(/\s+/g, '')
-    .trim();
-}
-
 function findVisualTileById(question, tileId) {
   if (!question || !tileId) return null;
   const target = String(tileId).trim();
@@ -2129,8 +2149,13 @@ function formatSummaryAnswer(value, question) {
   const str = String(value ?? '').trim();
   if (!str) return '';
 
-  if (/<svg[\s>]/i.test(str) || /<img[\s>]/i.test(str)) {
+  const isGrid =
+    question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt';
+  if (isGrid && (/<svg[\s>]/i.test(str) || /<img[\s>]/i.test(str))) {
     return str;
+  }
+  if (!isGrid && /<svg[\s>]/i.test(str)) {
+    return escapeHtml(str);
   }
 
   if (question?.type === 'visual_grid_hunt') {
@@ -2147,7 +2172,7 @@ function formatSummaryAnswer(value, question) {
     return formatMathHtml(str);
   }
 
-  if (question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt') {
+  if (isGrid) {
     return formatGridTileHtml(str);
   }
 
@@ -2169,7 +2194,7 @@ function renderFoundSoFar({
   isNewDiscovery,
   rarityMeta
 }) {
-  const currentKey = currentAnswer ? normalizeCompareKey(currentAnswer) : '';
+  const currentKey = currentAnswer ? normalizeFoundKey(currentAnswer) : '';
 
   const tierGroupsHtml = REVIEW_TIERS.map((tierKey) => {
     const items = Array.isArray(foundByRarity?.[tierKey]) ? foundByRarity[tierKey] : [];
@@ -2181,7 +2206,7 @@ function renderFoundSoFar({
         const isCurrent =
           tierKey === currentRarity &&
           currentKey &&
-          normalizeCompareKey(ans) === currentKey;
+          normalizeFoundKey(ans) === currentKey;
         const showNew = isCurrent && isNewDiscovery;
         return `
           <span class="found-chip ${isCurrent ? 'is-current' : ''}">
