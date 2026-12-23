@@ -13,6 +13,7 @@ import {
   evalNumberRackPreview,
   formatNumberRackTokens,
   normalizeText,
+  normalizeFoundKey,
   getTodayKey,
   loadStats,
   getDisplayStreak,
@@ -940,7 +941,12 @@ function handleKeypadPress(key) {
     let start = index;
     while (start > 0) {
       const tok = list[start - 1];
-      if (tok.type === 'tok' && ['+', '−', '×', '÷', '=', '('].includes(tok.val)) break;
+      if (
+        tok.type === 'tok' &&
+        (['+', '−', '×', '÷', '='].includes(tok.val) || tok.val.endsWith('('))
+      ) {
+        break;
+      }
       start -= 1;
     }
     const numNodes = list.splice(start, index - start);
@@ -1126,13 +1132,13 @@ function syncLetterRackUI(question) {
 
   rootEl.querySelectorAll('.rack-tile').forEach((btn) => {
     const ch = normalizeText(btn.dataset.letter || '').replace(/[^a-z0-9]/g, '');
-    const count = remainingUsed.get(ch) || 0;
+    const count = ch ? (remainingUsed.get(ch) || 0) : 0;
 
     if (allowReuse) {
       btn.classList.remove('is-spent');
       btn.disabled = state.locked || state.inLeadIn;
     } else {
-      const isSpent = count > 0;
+      const isSpent = Boolean(ch) && count > 0;
       if (isSpent) remainingUsed.set(ch, count - 1);
       btn.classList.toggle('is-spent', isSpent);
       btn.disabled = state.locked || state.inLeadIn || isSpent;
@@ -1152,7 +1158,7 @@ function syncLetterRackUI(question) {
   if (!statusEl) return;
   statusEl.classList.remove('is-error', 'is-warn', 'is-ready');
 
-  if (!chars) {
+  if (!chars || state.locked) {
     statusEl.textContent = '';
     return;
   }
@@ -1171,9 +1177,12 @@ function syncLetterRackUI(question) {
   } else if (check.reason === 'too_short') {
     statusEl.textContent = `At least ${question.minLength} letters needed`;
     statusEl.classList.add('is-warn');
-  } else {
+  } else if (check.valid) {
     statusEl.textContent = '✓ Ready to submit';
     statusEl.classList.add('is-ready');
+  } else {
+    statusEl.textContent = check.feedback || '';
+    statusEl.classList.add('is-error');
   }
 }
 
@@ -1666,8 +1675,6 @@ function handleNrDigitKey(digit) {
   const question = state.roundQuestions[state.currentIndex];
   if (!isNumberRackQuestion(question)) return;
 
-  clearPendingDuplicate(question);
-
   const tryMatchBuffer = (buf) => {
     const avail = getAvailableNrNumTiles();
     const exact = avail.find((btn) => String(btn.dataset.value) === buf) || null;
@@ -1699,6 +1706,7 @@ function handleNrDigitKey(digit) {
   }
 
   if (exact && hasLonger) {
+    clearRetryFeedbackIfUnlocked();
     state.nrKeyBuffer = nextBuf;
     syncNumberRackUI(question);
     state.nrKeyBufferTimer = setTimeout(() => {
@@ -1708,6 +1716,7 @@ function handleNrDigitKey(digit) {
   }
 
   if (!exact && hasLonger) {
+    clearRetryFeedbackIfUnlocked();
     state.nrKeyBuffer = nextBuf;
     syncNumberRackUI(question);
     state.nrKeyBufferTimer = setTimeout(() => {
@@ -1777,6 +1786,9 @@ function showHome() {
   cancelLeadIn();
   cancelRevealAnimation();
   resetNumberRack();
+  state.locked = true;
+  state.roundQuestions = [];
+  state.currentIndex = 0;
   state.pendingDuplicateKey = null;
   syncVisualViewport();
   const liveDays = getLiveDays();
@@ -1799,6 +1811,9 @@ function showArchive() {
   cancelLeadIn();
   cancelRevealAnimation();
   resetNumberRack();
+  state.locked = true;
+  state.roundQuestions = [];
+  state.currentIndex = 0;
   state.pendingDuplicateKey = null;
   syncVisualViewport();
   const liveDays = getLiveDays();
@@ -1951,16 +1966,6 @@ function showQuestion() {
 /* =========================================
    5b. Duplicate-Answer Check Helpers
    ========================================= */
-function normalizeAnswerKey(value) {
-  return String(value ?? '')
-    .toLowerCase()
-    .replace(/×/g, '*')
-    .replace(/÷/g, '/')
-    .replace(/[−–—]/g, '-')
-    .replace(/\s+/g, '')
-    .trim();
-}
-
 function getDefaultSubmitLabel(question) {
   if (!question) return 'Submit Answer';
   if (isNumberRackQuestion(question) || question.type === 'dynamic_eval') {
@@ -1996,7 +2001,7 @@ function getMathillionBankEntries(question) {
 
 function getBankEntryKeys(entry) {
   if (typeof entry === 'string' || typeof entry === 'number') {
-    const key = normalizeAnswerKey(entry);
+    const key = normalizeFoundKey(entry);
     return key ? [key] : [];
   }
   if (!entry || typeof entry !== 'object') return [];
@@ -2014,7 +2019,7 @@ function getBankEntryKeys(entry) {
     ...(Array.isArray(entry.accepted) ? entry.accepted : [])
   ];
 
-  return [...new Set(rawValues.map(normalizeAnswerKey).filter(Boolean))];
+  return [...new Set(rawValues.map(normalizeFoundKey).filter(Boolean))];
 }
 
 function hasFoundAllMathillions(question, stats) {
@@ -2028,7 +2033,7 @@ function hasFoundAllMathillions(question, stats) {
     : [];
   if (!foundList.length) return false;
 
-  const foundKeys = new Set(foundList.map(normalizeAnswerKey).filter(Boolean));
+  const foundKeys = new Set(foundList.map(normalizeFoundKey).filter(Boolean));
   const bankEntries = getMathillionBankEntries(question);
   if (!bankEntries.length) return false;
 
@@ -2047,9 +2052,9 @@ function checkDuplicateAnswer(question, result, answerDisplay) {
     return { isDuplicate: false, key: '' };
   }
 
-  const foundKeys = new Set(foundList.map(normalizeAnswerKey).filter(Boolean));
+  const foundKeys = new Set(foundList.map(normalizeFoundKey).filter(Boolean));
   const candidates = [result.matchedDisplay, answerDisplay]
-    .map(normalizeAnswerKey)
+    .map(normalizeFoundKey)
     .filter(Boolean);
 
   const matchedKey = candidates.find((k) => foundKeys.has(k));
@@ -2250,6 +2255,8 @@ function handleSubmission({ timedOut = false } = {}) {
       }
     } else if (usesNumberRack) {
       syncNumberRackUI(question);
+    } else if (isLetterRackQuestion(question)) {
+      syncLetterRackUI(question);
     }
     lockStandardInputs();
   }
@@ -2266,7 +2273,12 @@ function handleSubmission({ timedOut = false } = {}) {
     : savedDisplay;
 
   let isNewDiscovery = false;
-  if (result.points > 0 && result.rarity !== 'miss' && (result.matchedId || discoveryDisplay)) {
+  if (
+    !state.isTestMode &&
+    result.points > 0 &&
+    result.rarity !== 'miss' &&
+    (result.matchedId || discoveryDisplay)
+  ) {
     const discovery = recordFoundAnswer({
       questionId: question.id,
       rarity: result.rarity,
@@ -2619,7 +2631,7 @@ async function init() {
       throw new Error('No questions found in data banks.');
     }
     if (!state.days.length) {
-      throw new Error('No daily challenges found in data/days.json.');
+      throw new Error(`No daily challenges found in ${daysPath}.`);
     }
 
     state.questionMap = new Map(state.questions.map((q) => [q.id, q]));
