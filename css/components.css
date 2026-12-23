@@ -2512,15 +2512,28 @@ summary,
 
 .stats-name-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .stats-player-name {
-  font-size: 1.2rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: clamp(1rem, 4vw, 1.2rem);
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats-name-row button,
+.stats-name-row .stats-link-btn,
+.stats-name-row .stats-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .stats-identity-meta {
