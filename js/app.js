@@ -1544,9 +1544,6 @@ function syncNumberRackUI(question) {
   } else if (preview.missingRequired && preview.hasValue && preview.equalsTarget) {
     statusEl.textContent = `Include ★ ${question.requiredNumber}`;
     statusEl.classList.add('is-warn');
-  } else if (preview.hadPadding && preview.paddedOps.length > 0) {
-    statusEl.textContent = `Padded op ignored: ${preview.paddedOps.join(' ')}`;
-    statusEl.classList.add('is-warn');
   } else if (preview.missingRequired) {
     statusEl.textContent = `Include ★ ${question.requiredNumber}`;
     statusEl.classList.add('is-warn');
