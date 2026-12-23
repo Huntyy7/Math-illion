@@ -106,6 +106,7 @@ const state = {
   inLeadIn: false,
   leadInRaf: null,
   leadInQuestion: null,
+  questionStartedAt: null,
   history: [],
   revealTimers: [],
   revealContext: null
@@ -481,6 +482,8 @@ function startRoundTimer(question) {
   if (pillEl) pillEl.classList.remove('is-primed');
   if (fillEl) fillEl.classList.remove('is-primed');
 
+  state.questionStartedAt = performance.now();
+
   timer.start(question.timeLimit, {
     onTick(tickState) {
       updateTimerUI(pillEl, fillEl, tickState);
@@ -544,6 +547,7 @@ function finishLeadIn({ byUserGesture = false } = {}) {
 function startLeadIn(question) {
   cancelLeadIn();
   timer.stop();
+  state.questionStartedAt = null;
 
   state.inLeadIn = true;
   state.leadInQuestion = question;
@@ -1786,6 +1790,7 @@ function showHome() {
   cancelLeadIn();
   cancelRevealAnimation();
   resetNumberRack();
+  state.questionStartedAt = null;
   state.locked = true;
   state.roundQuestions = [];
   state.currentIndex = 0;
@@ -1811,6 +1816,7 @@ function showArchive() {
   cancelLeadIn();
   cancelRevealAnimation();
   resetNumberRack();
+  state.questionStartedAt = null;
   state.locked = true;
   state.roundQuestions = [];
   state.currentIndex = 0;
@@ -1935,6 +1941,7 @@ function getBestFoundTier(question) {
 function showQuestion() {
   cancelLeadIn();
   cancelRevealAnimation();
+  state.questionStartedAt = null;
   const question = state.roundQuestions[state.currentIndex];
   state.locked = false;
   state.pendingDuplicateKey = null;
@@ -2232,6 +2239,27 @@ function handleSubmission({ timedOut = false } = {}) {
 
   clearPendingDuplicate(question);
 
+  const rawTimeLimit = Number(question.timeLimit);
+  const elapsedSec =
+    state.questionStartedAt !== null
+      ? (performance.now() - state.questionStartedAt) / 1000
+      : null;
+  const timeTakenSec = timedOut
+    ? (Number.isFinite(rawTimeLimit) && rawTimeLimit > 0
+      ? Number(rawTimeLimit.toFixed(1))
+      : elapsedSec !== null
+        ? Number(Math.max(0, elapsedSec).toFixed(1))
+        : undefined)
+    : elapsedSec !== null
+      ? Number(
+        Math.min(
+          Number.isFinite(rawTimeLimit) && rawTimeLimit > 0 ? rawTimeLimit : Infinity,
+          Math.max(0, elapsedSec)
+        ).toFixed(1)
+      )
+      : undefined;
+  state.questionStartedAt = null;
+
   state.locked = true;
   cancelLeadIn();
   clearNrKeyBuffer();
@@ -2294,7 +2322,8 @@ function handleSubmission({ timedOut = false } = {}) {
     result,
     timedOut: finalTimedOut,
     skipped: false,
-    isNewDiscovery
+    isNewDiscovery,
+    timeTakenSec
   });
 
   if (feedbackSlot) {
@@ -2324,6 +2353,7 @@ function handleSkipQuestion() {
 
   state.locked = true;
   state.pendingDuplicateKey = null;
+  state.questionStartedAt = null;
   cancelLeadIn();
   clearNrKeyBuffer();
   timer.stop();
@@ -2343,7 +2373,8 @@ function handleSkipQuestion() {
     result,
     timedOut: false,
     skipped: true,
-    isNewDiscovery: false
+    isNewDiscovery: false,
+    timeTakenSec: undefined
   });
 
   advanceRound();
@@ -2389,6 +2420,7 @@ function advanceRound() {
   cancelLeadIn();
   cancelRevealAnimation();
   clearNrKeyBuffer();
+  state.questionStartedAt = null;
 
   if (state.currentIndex + 1 < state.roundQuestions.length) {
     state.currentIndex += 1;
@@ -2425,7 +2457,8 @@ function advanceRound() {
     score: totalScore,
     mathillionsInRound,
     attemptNumber: state.currentAttempt,
-    isToday
+    isToday,
+    history: state.history
   });
 
   rootEl.innerHTML = renderSummary({
