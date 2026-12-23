@@ -1176,7 +1176,7 @@ function stripZeroSumAdditiveSubsets(terms) {
 
   // Cancel only direct opposite pairs (e.g. +5 − 5), not multi-number zero sums (e.g. +2 + 3 − 5)
   let changed = true;
-  while (changed && list.length > 2) {
+  while (changed && list.length >= 2) {
     changed = false;
     for (let i = 0; i < list.length && !changed; i++) {
       for (let j = i + 1; j < list.length && !changed; j++) {
@@ -1231,8 +1231,9 @@ function stripNumberRackPadding(node) {
 
     let nodeModified = false;
 
-    // Drop zero-valued terms (only if at least one term remains)
-    const nonZero = cleaned.filter((t) => !ratIsZero(t.val));
+    // Drop literal zero terms (including collapsed direct opposites like 9 − 9),
+    // while preserving multi-number zero expressions like (9 − 7 − 2)
+    const nonZero = cleaned.filter((t) => !(t.node.type === 'num' && ratIsZero(t.val)));
     let working = cleaned;
     if (nonZero.length > 0 && nonZero.length < cleaned.length) {
       working = nonZero;
@@ -1325,14 +1326,15 @@ function stripNumberRackPadding(node) {
     const baseVal = evalNumberRackAst(l.node).value;
     const expVal = evalNumberRackAst(r.node).value;
 
-    // Strip literal x^1 -> x (preserve compound exponents like ^(3 - 2)), 1^k -> 1, and 0^k (k > 0) -> 0
+    // Strip literal x^1 -> x, 1^k -> 1, and 0^k (k > 0) -> 0
+    // Preserve constructed bases/exponents like (4 − 3)^7 and x^(7 − 6)
     if (r.node.type === 'num' && expVal && ratIsOne(expVal)) {
       return { node: l.node, hadPadding: true };
     }
-    if (baseVal && ratIsOne(baseVal)) {
+    if (l.node.type === 'num' && baseVal && ratIsOne(baseVal)) {
       return { node: l.node, hadPadding: true };
     }
-    if (baseVal && ratIsZero(baseVal) && expVal && expVal.num > 0n) {
+    if (l.node.type === 'num' && baseVal && ratIsZero(baseVal) && expVal && expVal.num > 0n) {
       return { node: l.node, hadPadding: true };
     }
 
