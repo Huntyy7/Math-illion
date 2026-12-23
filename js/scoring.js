@@ -2094,7 +2094,7 @@ function tokenizeMath(expr) {
         (cur.type === 'op' && cur.value === '(') ||
         (cur.type === 'num' && (prev.type !== 'num' || prev.isConst || cur.isConst));
       if (prevEndsVal && curStartsVal) {
-        expanded.push({ type: 'op', value: '*' });
+        expanded.push({ type: 'op', value: '*', implicit: true });
       }
     }
     expanded.push(cur);
@@ -2125,7 +2125,10 @@ function parseAst(rawExpr) {
   function parseTerm() {
     let node = parseUnary();
     if (!node) return null;
-    while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/')) {
+    while (
+      peek()?.type === 'op' &&
+      ((peek().value === '*' && !peek().implicit) || peek().value === '/')
+    ) {
       const op = eat().value;
       const right = parseUnary();
       if (!right) return null;
@@ -2143,6 +2146,30 @@ function parseAst(rawExpr) {
       if (arg.type === 'num') return { type: 'num', value: -arg.value };
       return { type: 'unary', op: '-', arg };
     }
+    return parseImplicitMul();
+  }
+
+  function parseImplicitMul() {
+    let node = parsePower();
+    if (!node) return null;
+    while (peek()?.type === 'op' && peek().value === '*' && peek().implicit) {
+      eat();
+      const right = parsePower();
+      if (!right) return null;
+      node = { type: 'bin', op: '*', left: node, right };
+    }
+    return node;
+  }
+
+  function parseUnaryPower() {
+    if (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
+      const op = eat().value;
+      const arg = parseUnaryPower();
+      if (!arg) return null;
+      if (op === '+') return arg;
+      if (arg.type === 'num') return { type: 'num', value: -arg.value };
+      return { type: 'unary', op: '-', arg };
+    }
     return parsePower();
   }
 
@@ -2151,7 +2178,7 @@ function parseAst(rawExpr) {
     if (!base) return null;
     if (peek()?.type === 'op' && peek().value === '^') {
       eat();
-      const exp = parseUnary();
+      const exp = parseUnaryPower();
       if (!exp) return null;
       return { type: 'bin', op: '^', left: base, right: exp };
     }
@@ -2223,7 +2250,10 @@ function evalAst(node, xVal) {
       if (node.op === '-') return l - r;
       if (node.op === '*') return l * r;
       if (node.op === '/') return l / r;
-      if (node.op === '^') return Math.pow(l, r);
+      if (node.op === '^') {
+        if (Math.abs(l) < 1e-12 && Math.abs(r) < 1e-12) return NaN;
+        return Math.pow(l, r);
+      }
       return NaN;
     }
     case 'func': {
@@ -2407,11 +2437,35 @@ function sameNodeOrConstVal(a, b) {
   return false;
 }
 
-function stripNoOpPadding(node) {
+function isPositiveOnNonZeroProbes(node) {
+  if (!nodeHasVar(node)) {
+    const v = evalAst(node, 0);
+    return Number.isFinite(v) && v > 1e-9;
+  }
+  const probes = [-4.3, -1.7, 0.7, 2.3, 4.1, 8.9];
+  return probes.every((pt) => {
+    const v = evalAst(node, pt);
+    return Number.isFinite(v) && v > 1e-9;
+  });
+}
+
+function isSimpleZeroPowerBase(node) {
+  return !astMatches(
+    node,
+    (n) =>
+      n.type === 'func' ||
+      (n.type === 'postfix' && n.op === '!') ||
+      (n.type === 'bin' && n.op === '^' && nodeHasVar(n.right)) ||
+      (n.type === 'bin' && n.op === '/' && nodeHasVar(n.right)) ||
+      isFractionalOrNegativeExponentNode(n)
+  );
+}
+
+function stripNoOpPadding(node, opts = {}) {
   if (!node) return node;
 
   if (node.type === 'unary') {
-    const arg = stripNoOpPadding(node.arg);
+    const arg = stripNoOpPadding(node.arg, opts);
     if (node.op === '-') {
       if (arg.type === 'num') return { type: 'num', value: -arg.value };
       if (arg.type === 'unary' && arg.op === '-') return arg.arg;
@@ -2420,21 +2474,22 @@ function stripNoOpPadding(node) {
   }
 
   if (node.type === 'postfix') {
-    return { type: 'postfix', op: node.op, arg: stripNoOpPadding(node.arg) };
+    return { type: 'postfix', op: node.op, arg: stripNoOpPadding(node.arg, opts) };
   }
 
   if (node.type === 'func') {
-    const arg = stripNoOpPadding(node.arg);
+    const arg = stripNoOpPadding(node.arg, opts);
 
-    // Collapse inverse root/power stacking: √(a^2) -> |a| (or a) and ∛(a^3) -> a
+    // Collapse inverse root/power stacking: √(a^2) -> |a| (or -a / a for constants) and ∛(a^3) -> a
     if (node.name === 'sqrt' && arg.type === 'bin' && arg.op === '^' && isConstValue(arg.right, 2)) {
       if (!nodeHasVar(arg.left)) {
         const baseVal = evalAst(arg.left, 0);
         if (Number.isFinite(baseVal) && baseVal < 0) {
-          return stripNoOpPadding({ type: 'unary', op: '-', arg: arg.left });
+          return stripNoOpPadding({ type: 'unary', op: '-', arg: arg.left }, opts);
         }
+        return arg.left;
       }
-      return arg.left;
+      return { type: 'func', name: 'abs', arg: arg.left };
     }
     if (node.name === 'cbrt' && arg.type === 'bin' && arg.op === '^' && isConstValue(arg.right, 3)) {
       return arg.left;
@@ -2448,7 +2503,7 @@ function stripNoOpPadding(node) {
   if (node.op === '+' || node.op === '-') {
     const terms = flattenAdditive(node).map((t) => ({
       sign: t.sign,
-      node: stripNoOpPadding(t.node)
+      node: stripNoOpPadding(t.node, opts)
     }));
 
     // Drop constant zero terms (e.g. + 0, + sin(0), + log(1), + 0*sin(x))
@@ -2472,8 +2527,8 @@ function stripNoOpPadding(node) {
 
   if (node.op === '*' || node.op === '/') {
     const { num, den } = flattenMultiplicative(node);
-    const cleanNum = num.map(stripNoOpPadding);
-    const cleanDen = den.map(stripNoOpPadding);
+    const cleanNum = num.map((f) => stripNoOpPadding(f, opts));
+    const cleanDen = den.map((f) => stripNoOpPadding(f, opts));
 
     // Anything multiplied by constant 0 becomes 0
     if (cleanNum.some((f) => isConstValue(f, 0))) {
@@ -2499,8 +2554,24 @@ function stripNoOpPadding(node) {
   }
 
   if (node.op === '^') {
-    const left = stripNoOpPadding(node.left);
-    const right = stripNoOpPadding(node.right);
+    const left = stripNoOpPadding(node.left, opts);
+    const right = stripNoOpPadding(node.right, opts);
+
+    if (isConstValue(left, 1)) {
+      return { type: 'num', value: 1 };
+    }
+    if (isConstValue(left, 0) && isPositiveOnNonZeroProbes(right)) {
+      return { type: 'num', value: 0 };
+    }
+    if (isConstValue(right, 0)) {
+      if (!nodeHasVar(left)) {
+        if (!isConstValue(left, 0)) return { type: 'num', value: 1 };
+      } else if (opts.preserveZeroPower && isSimpleZeroPowerBase(left)) {
+        return { type: 'bin', op: '^', left, right: { type: 'num', value: 0 } };
+      } else {
+        return { type: 'num', value: 1 };
+      }
+    }
     if (isConstValue(right, 1)) return left;
 
     // Collapse inverse root/power stacking: (√a)^2 -> a and (∛a)^3 -> a
@@ -2511,16 +2582,20 @@ function stripNoOpPadding(node) {
       return left.arg;
     }
 
-    // Collapse stacked reciprocal exponents: (a^k)^(1/k) -> a
+    // Collapse stacked reciprocal exponents: (a^k)^(1/k) -> |a| (even k) or a (odd/other k)
     if (left.type === 'bin' && left.op === '^' && !nodeHasVar(left.right) && !nodeHasVar(right)) {
       const p1 = evalAst(left.right, 0);
       const p2 = evalAst(right, 0);
       if (Number.isFinite(p1) && Number.isFinite(p2) && Math.abs(p1 * p2 - 1) < 1e-9) {
-        if (Math.abs(p1 % 2) < 1e-9 && !nodeHasVar(left.left)) {
-          const baseVal = evalAst(left.left, 0);
-          if (Number.isFinite(baseVal) && baseVal < 0) {
-            return stripNoOpPadding({ type: 'unary', op: '-', arg: left.left });
+        if (Math.abs(p1 % 2) < 1e-9) {
+          if (!nodeHasVar(left.left)) {
+            const baseVal = evalAst(left.left, 0);
+            if (Number.isFinite(baseVal) && baseVal < 0) {
+              return stripNoOpPadding({ type: 'unary', op: '-', arg: left.left }, opts);
+            }
+            return left.left;
           }
+          return { type: 'func', name: 'abs', arg: left.left };
         }
         return left.left;
       }
@@ -2863,6 +2938,12 @@ function astToString(node) {
   }
 }
 
+const SUPERSCRIPT_MAP = {
+  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+  '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+  '⁺': '+', '⁻': '-'
+};
+
 function normalizeEquationString(raw) {
   return String(raw ?? '')
     .toLowerCase()
@@ -2870,14 +2951,17 @@ function normalizeEquationString(raw) {
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
     .replace(/[−–—]/g, '-')
-    .replace(/²/g, '^2')
-    .replace(/³/g, '^3')
-    .replace(/⁴/g, '^4')
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, (run) => {
+      const converted = [...run].map((ch) => SUPERSCRIPT_MAP[ch]).join('');
+      return converted.length === 1 && /^[0-9]$/.test(converted)
+        ? `^${converted}`
+        : `^(${converted})`;
+    })
     .replace(/°/g, '');
 }
 
 function sideDependsOnX(sideAst) {
-  const vals = [0, 1, 2, 3, 4, 5, -2.5, 1.2, 3.7, 8.4]
+  const vals = [-2.5, 1, 1.2, 2, 3, 3.7, 4, 5, 8.4]
     .map((v) => evalAst(sideAst, v))
     .filter(Number.isFinite);
   if (vals.length < 2) return false;
@@ -2929,36 +3013,61 @@ function isFractionalOrNegativeExponentNode(node) {
 
 function detectActiveConcepts(nodes) {
   const list = Array.isArray(nodes) ? nodes : [nodes];
-  const concepts = [];
+  const found = new Set();
 
-  const hasPowerOrRoot = list.some((n) =>
-    astMatches(
-      n,
-      (x) =>
-        (x.type === 'bin' && x.op === '^' && !nodeHasVar(x.right)) ||
-        (x.type === 'func' && (x.name === 'sqrt' || x.name === 'cbrt'))
-    )
-  );
-  if (hasPowerOrRoot) {
-    concepts.push('Powers & Roots');
-  }
-  if (list.some((n) => astMatches(n, (x) => x.type === 'bin' && x.op === '/' && nodeHasVar(x.right)))) {
-    concepts.push('Algebraic Fractions');
-  }
-  if (list.some((n) => astMatches(n, (x) => x.type === 'func' && TRIG_FUNCS.has(x.name)))) {
-    concepts.push('Trigonometry');
-  }
-  if (list.some((n) => astMatches(n, (x) => x.type === 'func' && LOG_FUNCS.has(x.name)))) {
-    concepts.push('Logarithms');
-  }
-  if (list.some((n) => astMatches(n, (x) => x.type === 'postfix' && x.op === '!'))) {
-    concepts.push('Factorials');
-  }
-  if (list.some((n) => astMatches(n, (x) => x.type === 'bin' && x.op === '^' && nodeHasVar(x.right)))) {
-    concepts.push('Exponentials');
+  function walk(n) {
+    if (!n) return;
+    if (n.type === 'bin' && n.op === '^') {
+      if (
+        isConstValue(n.right, 0) ||
+        isConstValue(n.left, 1) ||
+        isConstValue(n.left, 0)
+      ) {
+        return;
+      }
+      if (nodeHasVar(n.right)) {
+        found.add('Exponentials');
+      } else {
+        found.add('Powers & Roots');
+      }
+      walk(n.left);
+      walk(n.right);
+      return;
+    }
+    if (n.type === 'func') {
+      if (n.name === 'sqrt' || n.name === 'cbrt') found.add('Powers & Roots');
+      else if (TRIG_FUNCS.has(n.name)) found.add('Trigonometry');
+      else if (LOG_FUNCS.has(n.name)) found.add('Logarithms');
+      walk(n.arg);
+      return;
+    }
+    if (n.type === 'postfix' && n.op === '!') {
+      found.add('Factorials');
+      walk(n.arg);
+      return;
+    }
+    if (n.type === 'bin') {
+      if (n.op === '/' && nodeHasVar(n.right)) {
+        found.add('Algebraic Fractions');
+      }
+      walk(n.left);
+      walk(n.right);
+      return;
+    }
+    if (n.arg) walk(n.arg);
   }
 
-  return concepts;
+  for (const node of list) walk(node);
+
+  const order = [
+    'Powers & Roots',
+    'Algebraic Fractions',
+    'Trigonometry',
+    'Logarithms',
+    'Factorials',
+    'Exponentials'
+  ];
+  return order.filter((c) => found.has(c));
 }
 
 function hasZeroOrUnitTrigOrLog(node) {
@@ -3123,7 +3232,9 @@ function scoreEquation(question, rawInput) {
   }
 
   const xCount = (cleanNorm.match(/x/g) || []).length;
-  const hasXInDenom = /\/(?:\([^)]*x[^)]*\)|[0-9.]*x)/.test(cleanNorm);
+  const hasXInDenom =
+    astMatches(cleanLhs, (n) => n.type === 'bin' && n.op === '/' && nodeHasVar(n.right)) ||
+    astMatches(cleanRhs, (n) => n.type === 'bin' && n.op === '/' && nodeHasVar(n.right));
 
   if (hasXInDenom && xCount >= 2) {
     return { rarity: 'epic', feedback: 'Advanced algebraic fraction equation.' };
@@ -3223,7 +3334,10 @@ function classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = f
   const hasBrackets = cleanStr.includes('(');
   const hasDiv = cleanStr.includes('/');
   const xCount = (cleanStr.match(/x/g) || []).length;
-  const hasXInDenom = /\/(?:\([^)]*x[^)]*\)|[0-9.]*x)/.test(cleanStr);
+  const hasXInDenom = astMatches(
+    cleanExpr,
+    (n) => n.type === 'bin' && n.op === '/' && nodeHasVar(n.right)
+  );
 
   if ((hasXInDenom && xCount >= 2) || (hasPower && hasRoot) || ((hasPower || hasRoot) && hasDiv && opCount >= 3)) {
     return { rarity: 'epic', feedback: 'Multi-layer algebraic or radical expression.' };
@@ -3264,44 +3378,134 @@ function stripSurdPadding(node) {
 
   if (node.type === 'unary') {
     const inner = stripSurdPadding(node.arg);
+    if (node.op === '-' && inner.node.type === 'num') {
+      return { node: { type: 'num', value: -inner.node.value }, hadPadding: inner.hadPadding };
+    }
+    if (node.op === '-' && inner.node.type === 'unary' && inner.node.op === '-') {
+      return { node: inner.node.arg, hadPadding: true };
+    }
     return { node: { ...node, arg: inner.node }, hadPadding: inner.hadPadding };
   }
+
   if (node.type === 'postfix') {
     const inner = stripSurdPadding(node.arg);
     return { node: { ...node, arg: inner.node }, hadPadding: inner.hadPadding };
   }
+
   if (node.type === 'func') {
     const inner = stripSurdPadding(node.arg);
     return { node: { ...node, arg: inner.node }, hadPadding: inner.hadPadding };
   }
+
   if (node.type !== 'bin') return { node, hadPadding: false };
 
-  const l = stripSurdPadding(node.left);
-  const r = stripSurdPadding(node.right);
-  let hadPadding = l.hadPadding || r.hadPadding;
+  if (node.op === '+' || node.op === '-') {
+    const rawTerms = flattenAdditive(node);
+    let hadPadding = false;
+    let modified = false;
 
-  if (node.op === '+') {
-    if (isConstValue(l.node, 0)) return { node: r.node, hadPadding: true };
-    if (isConstValue(r.node, 0)) return { node: l.node, hadPadding: true };
+    const cleanedTerms = rawTerms.map((t) => {
+      const inner = stripSurdPadding(t.node);
+      if (inner.hadPadding) hadPadding = true;
+      return { sign: t.sign, node: inner.node };
+    });
+
+    const nonZero = cleanedTerms.filter((t) => !isConstValue(t.node, 0));
+    if (nonZero.length < cleanedTerms.length) {
+      hadPadding = true;
+      modified = true;
+    }
+
+    const kept = [];
+    for (const t of nonZero) {
+      const oppIdx = kept.findIndex(
+        (k) => k.sign === -t.sign && sameNodeOrConstVal(k.node, t.node)
+      );
+      if (oppIdx !== -1) {
+        kept.splice(oppIdx, 1);
+        hadPadding = true;
+        modified = true;
+      } else {
+        kept.push(t);
+      }
+    }
+
+    if (!modified && !hadPadding) {
+      return { node, hadPadding: false };
+    }
+    return { node: buildAdditiveAst(kept), hadPadding };
   }
-  if (node.op === '-') {
-    if (isConstValue(r.node, 0)) return { node: l.node, hadPadding: true };
+
+  if (node.op === '*' || node.op === '/') {
+    const { num, den } = flattenMultiplicative(node);
+    let hadPadding = false;
+    let modified = false;
+
+    const cleanNum = num.map((f) => {
+      const inner = stripSurdPadding(f);
+      if (inner.hadPadding) hadPadding = true;
+      return inner.node;
+    });
+    const cleanDen = den.map((f) => {
+      const inner = stripSurdPadding(f);
+      if (inner.hadPadding) hadPadding = true;
+      return inner.node;
+    });
+
+    if (cleanNum.some((f) => isConstValue(f, 0))) {
+      return { node: { type: 'num', value: 0 }, hadPadding: true };
+    }
+
+    const keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
+    const keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
+    if (keptNum.length < cleanNum.length || keptDen.length < cleanDen.length) {
+      hadPadding = true;
+      modified = true;
+    }
+
+    for (let i = keptNum.length - 1; i >= 0; i--) {
+      const dIdx = keptDen.findIndex(
+        (d) => !isConstValue(d, 0) && sameNodeOrConstVal(keptNum[i], d)
+      );
+      if (dIdx !== -1) {
+        keptNum.splice(i, 1);
+        keptDen.splice(dIdx, 1);
+        hadPadding = true;
+        modified = true;
+      }
+    }
+
+    if (!modified && !hadPadding) {
+      return { node, hadPadding: false };
+    }
+    return { node: buildMultiplicativeAst({ num: keptNum, den: keptDen }), hadPadding };
   }
-  if (node.op === '*') {
-    if (isConstValue(l.node, 1)) return { node: r.node, hadPadding: true };
-    if (isConstValue(r.node, 1)) return { node: l.node, hadPadding: true };
-  }
-  if (node.op === '/') {
-    if (isConstValue(r.node, 1)) return { node: l.node, hadPadding: true };
-  }
+
   if (node.op === '^') {
-    if (isConstValue(r.node, 1)) return { node: l.node, hadPadding: true };
+    const l = stripSurdPadding(node.left);
+    const r = stripSurdPadding(node.right);
+    const hadPadding = l.hadPadding || r.hadPadding;
+
+    if (isConstValue(l.node, 1)) {
+      return { node: { type: 'num', value: 1 }, hadPadding: true };
+    }
+    if (isConstValue(l.node, 0) && isPositiveOnNonZeroProbes(r.node)) {
+      return { node: { type: 'num', value: 0 }, hadPadding: true };
+    }
+    if (isConstValue(r.node, 0) && !isConstValue(l.node, 0)) {
+      return { node: { type: 'num', value: 1 }, hadPadding: true };
+    }
+    if (isConstValue(r.node, 1)) {
+      return { node: l.node, hadPadding: true };
+    }
+
+    return {
+      node: { type: 'bin', op: '^', left: l.node, right: r.node },
+      hadPadding
+    };
   }
 
-  return {
-    node: { type: 'bin', op: node.op, left: l.node, right: r.node },
-    hadPadding
-  };
+  return { node, hadPadding: false };
 }
 
 function getSquareFreePart(n) {
@@ -3325,11 +3529,11 @@ function scoreSurdExpression(question, rawInput, exprAst, targetAst, norm) {
     n.arg.type === 'num' &&
     Math.abs(n.arg.value - targetN) < 1e-9;
 
-  if (!hadPadding && isBareTargetRoot(exprAst)) {
+  if (isBareTargetRoot(coreAst)) {
     return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
   }
 
-  if (matchesMathillionPattern(question, norm, coreStr)) {
+  if (!hadPadding && matchesMathillionPattern(question, norm, coreStr)) {
     return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
   }
 
@@ -3620,7 +3824,7 @@ function scoreExpression(question, rawInput) {
       return { rarity: 'miss', feedback: 'Your expression must contain the variable x.' };
     }
 
-    const testPoints = question.testPoints || [0.5, 1.5, 2.7, 4.2, 8.9];
+    const testPoints = question.testPoints || [-4.3, -1.7, 0.7, 2.3, 4.1, 8.9];
     let validPts = 0;
     for (const pt of testPoints) {
       const ev = evalAst(exprAst, pt);
@@ -3634,15 +3838,21 @@ function scoreExpression(question, rawInput) {
         }
       }
     }
-    if (validPts < 4) {
-      return { rarity: 'miss', feedback: 'Could not evaluate that expression across values of x.' };
+    if (validPts < testPoints.length) {
+      return {
+        rarity: 'miss',
+        feedback: 'Your expression must be defined for all values of x (including negative numbers).'
+      };
     }
 
-    if (matchesMathillionPattern(question, norm, cleanStr)) {
+    const mode3CleanExpr = stripNoOpPadding(exprAst, { preserveZeroPower: true });
+    const mode3CleanStr = astToString(mode3CleanExpr);
+
+    if (matchesMathillionPattern(question, norm, mode3CleanStr)) {
       return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
     }
 
-    if (!nodeHasVar(cleanExpr)) {
+    if (!nodeHasVar(mode3CleanExpr)) {
       const rawOps = countAstOps(exprAst);
       if (norm.includes('(') || norm.includes('^') || rawOps >= 3) {
         return applyTrigLogIdentityFloor(
@@ -3656,7 +3866,7 @@ function scoreExpression(question, rawInput) {
       );
     }
 
-    return classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });
+    return classifyCleanExpression(mode3CleanExpr, mode3CleanStr, { hadZeroOrUnitTrigLog });
   }
 
   // Mode 4: Target Number or Surd Builder (e.g. targetValue: 64 or targetExpression: "√(18)")
