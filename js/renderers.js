@@ -1924,7 +1924,7 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
 }
 
 /* =========================================
-   4. Spell-Check, Ambiguity Prompt, Retry Prompt & Rarity Escalator Reveal
+   4. Spell-Check, Ambiguity Prompt, Retry Prompt, Duplicate Prompt & Rarity Escalator Reveal
    ========================================= */
 export function renderSpellcheckSuggestion(suggestion) {
   if (!suggestion) return '';
@@ -1967,6 +1967,27 @@ export function renderRetryPrompt({ submittedText, result }) {
         <span class="muted" style="font-size:0.85rem;">“${formatMathHtml(submittedText)}”</span>
       </div>
       <p style="margin:0.45rem 0 0; font-size:0.9rem;">${escapeHtml(hint)}</p>
+    </div>
+  `;
+}
+
+export function renderDuplicatePrompt({ submittedText, question }) {
+  const previewHtml = submittedText
+    ? `<span class="muted" style="font-size:0.85rem;">“${formatSummaryAnswer(submittedText, question)}”</span>`
+    : '';
+
+  return `
+    <div class="feedback-box duplicate-box" role="status" aria-live="polite">
+      <div class="duplicate-header">
+        <span class="rarity-badge badge-duplicate">Already Found</span>
+        ${previewHtml}
+      </div>
+      <p class="duplicate-message">
+        You’ve already given this answer, why not try and think of a different one?
+      </p>
+      <p class="duplicate-subhint muted">
+        Change your answer to try something new, or tap <strong>Submit Anyway</strong> to lock it in.
+      </p>
     </div>
   `;
 }
