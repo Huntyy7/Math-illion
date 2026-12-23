@@ -1867,7 +1867,15 @@ export function isMathKeypadQuestion(question) {
   );
 }
 
-export function renderQuestion({ dayNumber, question, index, total, tiles = [], isTestMode = false }) {
+export function renderQuestion({
+  dayNumber,
+  question,
+  index,
+  total,
+  tiles = [],
+  isTestMode = false,
+  bestTier = null
+}) {
   let mechanicHtml = '';
 
   if (question.type === 'grid_hunt') {
@@ -1891,6 +1899,15 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
     mechanicHtml = vennHtml + renderLeadInStage(inputHtml, { compact: !usesMathPad });
   }
 
+  const isGridType =
+    question.type === 'grid_hunt' || question.type === 'visual_grid_hunt';
+  const rematchPillHtml =
+    bestTier && !isGridType
+      ? bestTier.rarity === 'mathillion'
+        ? '<span class="q-rematch-pill is-gold">★ Rematch · Math-illion</span>'
+        : `<span class="q-rematch-pill">↺ Rematch · Best: ${escapeHtml(bestTier.label)}</span>`
+      : '';
+
   return `
     <div class="floating-timer-pill" id="floating-timer-pill" aria-hidden="true">⏱ ${question.timeLimit}s</div>
     <section class="card">
@@ -1904,6 +1921,7 @@ export function renderQuestion({ dayNumber, question, index, total, tiles = [], 
 
       <div class="q-type-wrap">
         <span class="q-type-tag">${escapeHtml(getQuestionTypeLabel(question))}</span>
+        ${rematchPillHtml}
       </div>
       <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
 
