@@ -101,12 +101,11 @@
       "common": "Single-step linear simplification with 3 terms (e.g. 3x − x + 6, x + x + 6, 2x + 4 + 2)",
       "uncommon": "Factorised or scaled forms (e.g. 2(x + 3), (4x + 12) ÷ 2) or multi-step linear simplification with 4+ terms (e.g. 5x + 10 − 3x − 4)",
       "rare": "Expand-and-simplify bracketed expressions (e.g. 2(x + 1) + 4, 3(x + 2) − x), embedded numeric powers/roots (e.g. 2x + √36), or zero/unit trig/log identities (e.g. 2x + 6 + sin(0°))",
-      "epic": "Non-linear algebraic cancellation (e.g. (x + 2)² − (x + 1)² + 3) or single-concept trig, logs, factorials, or fractional/negative indices (e.g. 4x × sin(30°) + 6, 2x + 3!)",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. (2x² + 6x) ÷ x, (2x² + 8x + 6) ÷ (x + 1), 4x × sin(30°) + 3!)"
+      "epic": "Non-linear algebraic cancellation (e.g. (x + 2)² − (x + 1)² + 3, (2x² + 6x) ÷ x) or single-concept trig, logs, factorials, or fractional/negative indices (e.g. 4x × sin(30°) + 6, 2x + 3!)",
+      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. (2x² + 8x + 6) ÷ (x + 1), 4x × sin(30°) + 3!)"
     },
     "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion.",
     "mathillionPatterns": [
-      "(2x^2+6x)/x",
       "(2x^2+8x+6)/(x+1)",
       "4x*sin(30)+3!"
     ]
@@ -134,7 +133,13 @@
     "mathillionPatterns": [
       "x!+2^2",
       "2^2+x!",
-      "2^x+log(100)"
+      "2^x+log(100)",
+      "√(x^2+7)+2x",
+      "sqrt(x^2+7)+2x",
+      "sqrt(x^2+7)+2*x",
+      "2x+√(x^2+7)",
+      "2x+sqrt(x^2+7)",
+      "2*x+sqrt(x^2+7)"
     ]
   },
   {
@@ -161,7 +166,9 @@
       "sin(x)^2+cos(x)^2",
       "cos(x)^2+sin(x)^2",
       "(x^2-1)/((x-1)*(x+1))",
-      "(x^2-1)/((x+1)*(x-1))"
+      "(x^2-1)/((x+1)*(x-1))",
+      "tan(x)/(sin(x)/cos(x))",
+      "tan(x)*cos(x)/sin(x)"
     ]
   }
 ]
