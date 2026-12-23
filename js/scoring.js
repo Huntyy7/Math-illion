@@ -1217,75 +1217,6 @@ function stripZeroSumAdditiveSubsets(terms) {
   return { terms: list, removed };
 }
 
-function stripUnitRatioMultiplicativeSubsets(numItems, denItems) {
-  let nums = [...numItems];
-  let dens = [...denItems];
-  let removed = false;
-
-  // Pairwise matching factor cancellation (only if at least one factor survives overall)
-  let changed = true;
-  while (changed && nums.length > 0 && dens.length > 0 && nums.length + dens.length > 2) {
-    changed = false;
-    for (let i = 0; i < nums.length && !changed; i++) {
-      for (let j = 0; j < dens.length && !changed; j++) {
-        if (ratEqual(nums[i].val, dens[j].val)) {
-          nums.splice(i, 1);
-          dens.splice(j, 1);
-          removed = true;
-          changed = true;
-        }
-      }
-    }
-  }
-
-  // Exact proper-subset unit-ratio cancellation for up to 10 factors (e.g. ×2 ×3 ÷6)
-  while (
-    nums.length > 0 &&
-    dens.length > 0 &&
-    nums.length + dens.length > 2 &&
-    nums.length + dens.length <= 10
-  ) {
-    const numProducts = new Map();
-    const numTotal = 1 << nums.length;
-    for (let mask = 1; mask < numTotal; mask++) {
-      let prod = { num: 1n, den: 1n };
-      for (let b = 0; b < nums.length; b++) {
-        if (mask & (1 << b)) prod = ratMul(prod, nums[b].val);
-      }
-      const key = `${prod.num}/${prod.den}`;
-      if (!numProducts.has(key)) numProducts.set(key, mask);
-    }
-
-    let matchNumMask = 0;
-    let matchDenMask = 0;
-    const denTotal = 1 << dens.length;
-    for (let dMask = 1; dMask < denTotal && !matchNumMask; dMask++) {
-      let prod = { num: 1n, den: 1n };
-      for (let b = 0; b < dens.length; b++) {
-        if (dMask & (1 << b)) prod = ratMul(prod, dens[b].val);
-      }
-      const key = `${prod.num}/${prod.den}`;
-      const nMask = numProducts.get(key);
-      if (nMask) {
-        // Ensure at least one factor remains in num or den (proper subset)
-        const leavesSomething =
-          nMask !== numTotal - 1 || dMask !== denTotal - 1;
-        if (leavesSomething) {
-          matchNumMask = nMask;
-          matchDenMask = dMask;
-        }
-      }
-    }
-
-    if (!matchNumMask) break;
-    nums = nums.filter((_, idx) => !(matchNumMask & (1 << idx)));
-    dens = dens.filter((_, idx) => !(matchDenMask & (1 << idx)));
-    removed = true;
-  }
-
-  return { nums, dens, removed };
-}
-
 function stripNumberRackPadding(node) {
   if (!node) return { node, hadPadding: false };
 
@@ -1417,10 +1348,10 @@ function stripNumberRackPadding(node) {
       return { node: zeroItem.node, hadPadding: true };
     }
 
-    // Drop unit factors (× 1, ÷ 1, × 2^0, ÷ (3 − 2)) while keeping at least one factor.
-    // Preserve a sole numerator equal to 1 when dividing (e.g. 1 ÷ 2 or (4 − 3) ÷ 2).
-    let keptNum = numItems.filter((f) => !ratIsOne(f.val));
-    let keptDen = denItems.filter((f) => !ratIsOne(f.val));
+    // Drop literal unit factors (× 1, ÷ 1) while keeping at least one factor.
+    // Compound expressions that evaluate to 1 (e.g. (9 − 4) ÷ 5) are preserved.
+    let keptNum = numItems.filter((f) => !(f.node.type === 'num' && ratIsOne(f.val)));
+    let keptDen = denItems.filter((f) => !(f.node.type === 'num' && ratIsOne(f.val)));
     if (keptNum.length + keptDen.length === 0) {
       keptNum = numItems;
       keptDen = denItems;
@@ -1432,15 +1363,6 @@ function stripNumberRackPadding(node) {
         hadPadding = true;
         nodeModified = true;
       }
-    }
-
-    // Cancel proper unit-ratio subsets (e.g. ×5 ÷5, ×2 ×3 ÷6)
-    const ratioRes = stripUnitRatioMultiplicativeSubsets(keptNum, keptDen);
-    if (ratioRes.removed) {
-      keptNum = ratioRes.nums;
-      keptDen = ratioRes.dens;
-      hadPadding = true;
-      nodeModified = true;
     }
 
     if (!nodeModified && !hadPadding) {
