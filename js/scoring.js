@@ -4899,6 +4899,19 @@ export function updatePlayerIdentity(patch = {}) {
   return stats;
 }
 
+export function rerollPlayerName() {
+  const stats = loadStats();
+  const current = stats.playerName || '';
+  let nextName = current;
+
+  for (let i = 0; i < 10 && nextName === current; i++) {
+    nextName = generateUsername();
+  }
+
+  updatePlayerIdentity({ playerName: nextName });
+  return nextName;
+}
+
 export function resetLocalStats() {
   const fresh = createEmptyStats();
   saveStats(fresh);
@@ -5094,6 +5107,46 @@ export function cleanupLegacyFoundAnswers(questions = [], resolveTileSvg = null)
 
   if (dirty) saveStats(stats);
   return stats;
+}
+
+export function getBestFoundTier(stats, questionId, rarityMeta = null) {
+  const tiersObj = stats?.foundAnswers?.[questionId];
+  if (!tiersObj || typeof tiersObj !== 'object') return null;
+
+  for (const tier of TIER_ORDER) {
+    if (Array.isArray(tiersObj[tier]) && tiersObj[tier].length > 0) {
+      const label =
+        rarityMeta?.[tier]?.label ||
+        tier.charAt(0).toUpperCase() + tier.slice(1);
+      return { rarity: tier, label };
+    }
+  }
+  return null;
+}
+
+export function hasFoundAnswer(stats, questionId, answerDisplay, answerId = null) {
+  const tiersObj = stats?.foundAnswers?.[questionId];
+  if (!tiersObj || typeof tiersObj !== 'object') return false;
+
+  const candidateKeys = new Set();
+  if (answerId) {
+    const cleanId = String(answerId).trim();
+    if (cleanId) candidateKeys.add(normalizeFoundKey(cleanId));
+  }
+  if (answerDisplay) {
+    const cleanDisplay = String(answerDisplay).trim();
+    if (cleanDisplay) candidateKeys.add(normalizeFoundKey(cleanDisplay));
+  }
+  if (candidateKeys.size === 0) return false;
+
+  for (const tier of TIER_ORDER) {
+    const list = tiersObj[tier];
+    if (!Array.isArray(list)) continue;
+    if (list.some((item) => candidateKeys.has(normalizeFoundKey(item)))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function recordFoundAnswer({ questionId, rarity, answerDisplay, answerId = null }) {
