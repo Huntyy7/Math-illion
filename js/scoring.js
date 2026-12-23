@@ -3665,9 +3665,53 @@ function isScaledBracketLinearNode(node) {
   return isAdditiveWithX(node.left) || isAdditiveWithX(node.right);
 }
 
+function isSimpleMonomial(node) {
+  if (!node) return false;
+  if (node.type === 'var') return true;
+  if (node.type === 'unary' && node.op === '-') return isSimpleMonomial(node.arg);
+  if (node.type === 'bin' && node.op === '^') {
+    if (node.left.type !== 'var' || nodeHasVar(node.right)) return false;
+    const exp = evalAst(node.right, 0);
+    return Number.isInteger(exp) && exp >= 1;
+  }
+  if (node.type === 'bin' && node.op === '*') {
+    const lOk = !nodeHasVar(node.left)
+      ? Number.isFinite(evalAst(node.left, 0))
+      : isSimpleMonomial(node.left);
+    const rOk = !nodeHasVar(node.right)
+      ? Number.isFinite(evalAst(node.right, 0))
+      : isSimpleMonomial(node.right);
+    return lOk && rOk && (nodeHasVar(node.left) || nodeHasVar(node.right));
+  }
+  return false;
+}
+
+function isMonomialDivisionCombo(cleanExpr, activeConcepts) {
+  if (
+    activeConcepts.length !== 2 ||
+    !activeConcepts.includes('Powers & Roots') ||
+    !activeConcepts.includes('Algebraic Fractions')
+  ) {
+    return false;
+  }
+  const xDivNodes = [];
+  (function collect(n) {
+    if (!n) return;
+    if (n.type === 'bin') {
+      if (n.op === '/' && nodeHasVar(n.right)) xDivNodes.push(n);
+      collect(n.left);
+      collect(n.right);
+    } else if (n.arg) {
+      collect(n.arg);
+    }
+  })(cleanExpr);
+
+  return xDivNodes.length > 0 && xDivNodes.every((n) => isSimpleMonomial(n.right));
+}
+
 function classifyLinearEquivalence(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = false } = {}) {
   const activeConcepts = detectActiveConcepts([cleanExpr]);
-  if (activeConcepts.length >= 2) {
+  if (activeConcepts.length >= 2 && !isMonomialDivisionCombo(cleanExpr, activeConcepts)) {
     return {
       rarity: 'mathillion',
       feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
@@ -3770,8 +3814,14 @@ function scoreExpression(question, rawInput) {
         }
       }
     }
-    if (validPts < 4) {
-      return { rarity: 'miss', feedback: 'Could not evaluate that expression across values of x.' };
+    if (validPts < testPoints.length) {
+      const hasNegTest = testPoints.some((pt) => pt < 0);
+      return {
+        rarity: 'miss',
+        feedback: hasNegTest
+          ? 'Your expression must be defined for all values of x (including negative numbers).'
+          : 'Could not evaluate that expression across all values of x.'
+      };
     }
 
     const cleanTarget = stripNoOpPadding(targetAst);
