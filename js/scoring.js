@@ -1174,13 +1174,17 @@ function stripZeroSumAdditiveSubsets(terms) {
   let list = [...terms];
   let removed = false;
 
-  // Cancel only direct opposite pairs (e.g. +5 − 5), not multi-number zero sums (e.g. +2 + 3 − 5)
+  // Cancel only literal opposite pairs (e.g. +5 − 5), preserving constructed sums (e.g. +(2 + 5) − 7)
   let changed = true;
   while (changed && list.length >= 2) {
     changed = false;
     for (let i = 0; i < list.length && !changed; i++) {
       for (let j = i + 1; j < list.length && !changed; j++) {
-        if (ratIsZero(ratAdd(list[i].signedVal, list[j].signedVal))) {
+        if (
+          list[i].node.type === 'num' &&
+          list[j].node.type === 'num' &&
+          ratIsZero(ratAdd(list[i].signedVal, list[j].signedVal))
+        ) {
           list.splice(j, 1);
           list.splice(i, 1);
           removed = true;
@@ -1231,8 +1235,8 @@ function stripNumberRackPadding(node) {
 
     let nodeModified = false;
 
-    // Drop literal zero terms (including collapsed direct opposites like 9 − 9),
-    // while preserving multi-number zero expressions like (9 − 7 − 2)
+    // Drop literal zero terms (including collapsed literal opposites like 9 − 9),
+    // while preserving constructed zero expressions like (9 − 7 − 2) or (9 − (7 + 2))
     const nonZero = cleaned.filter((t) => !(t.node.type === 'num' && ratIsZero(t.val)));
     let working = cleaned;
     if (nonZero.length > 0 && nonZero.length < cleaned.length) {
@@ -1241,7 +1245,7 @@ function stripNumberRackPadding(node) {
       nodeModified = true;
     }
 
-    // Cancel direct opposite pairs (e.g. +5 − 5)
+    // Cancel literal opposite pairs (e.g. +5 − 5)
     const subsetRes = stripZeroSumAdditiveSubsets(working);
     if (subsetRes.removed) {
       working = subsetRes.terms;
@@ -1282,8 +1286,8 @@ function stripNumberRackPadding(node) {
       return { node, hadPadding };
     }
 
-    // Anything multiplied by 0 collapses to that 0 factor
-    const zeroItem = numItems.find((f) => ratIsZero(f.val));
+    // Anything multiplied by literal 0 collapses to that 0 factor
+    const zeroItem = numItems.find((f) => f.node.type === 'num' && ratIsZero(f.val));
     if (zeroItem && numItems.length + denItems.length > 1) {
       return { node: zeroItem.node, hadPadding: true };
     }
@@ -1358,6 +1362,28 @@ function collectNrOps(node, out = new Set()) {
     collectNrOps(node.right, out);
   }
   return out;
+}
+
+function nrAstHasIntermediateFraction(node, isRoot = true) {
+  if (!node || node.type === 'num') return false;
+
+  if (!isRoot) {
+    const evaluated = evalNumberRackAst(node);
+    if (evaluated.value && evaluated.value.den > 1n) {
+      return true;
+    }
+  }
+
+  if (node.type === 'unary') {
+    return nrAstHasIntermediateFraction(node.arg, false);
+  }
+  if (node.type === 'bin') {
+    return (
+      nrAstHasIntermediateFraction(node.left, false) ||
+      nrAstHasIntermediateFraction(node.right, false)
+    );
+  }
+  return false;
 }
 
 function nrAstContainsNumber(node, targetNumber) {
@@ -1753,6 +1779,7 @@ function scoreNumberRack(question, rawInput) {
 
   const opCount = activeOps.length;
   const hasPower = activeOps.includes('^');
+  const hasIntermediateFraction = nrAstHasIntermediateFraction(cleanAst);
   const totalAvailableOps = checklistOps.length;
 
   if (opCount === 0) {
@@ -1777,26 +1804,38 @@ function scoreNumberRack(question, rawInput) {
   }
 
   // Base ladder: 1 op -> Common (0), 2 -> Uncommon (1), 3 -> Rare (2), 4 -> Epic (3)
-  // Power Boost: surviving ^ bumps +1 tier (up to Epic)
+  // Power Boost & Intermediate Fraction Boost each bump +1 tier (up to Epic)
   let rank = Math.min(3, opCount - 1);
   if (hasPower) {
     rank = Math.min(3, rank + 1);
   }
+  if (hasIntermediateFraction) {
+    rank = Math.min(3, rank + 1);
+  }
 
   const rarity = NUMBER_RACK_RANK_TO_TIER[rank] || 'common';
+  const boostLabel =
+    hasPower && hasIntermediateFraction
+      ? 'Power & Intermediate Fraction Boost'
+      : hasPower
+        ? 'Power Boost'
+        : hasIntermediateFraction
+          ? 'Intermediate Fraction Boost'
+          : '';
+
   let feedback = 'Single-operation expression.';
 
   if (rarity === 'epic') {
-    feedback = hasPower
-      ? 'Multi-operation expression with a Power Boost.'
+    feedback = boostLabel
+      ? `Multi-operation expression with a ${boostLabel}.`
       : 'All 4 arithmetic operations combined.';
   } else if (rarity === 'rare') {
-    feedback = hasPower
-      ? 'Operations combined with a Power Boost.'
+    feedback = boostLabel
+      ? `Operations combined with a ${boostLabel}.`
       : 'Three distinct operations combined.';
   } else if (rarity === 'uncommon') {
-    feedback = hasPower
-      ? 'Power Boost applied.'
+    feedback = boostLabel
+      ? `${boostLabel} applied.`
       : 'Two distinct operations combined.';
   }
 
