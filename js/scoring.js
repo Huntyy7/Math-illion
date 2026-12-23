@@ -1275,6 +1275,23 @@ function stripNumberRackPadding(node) {
     if (inner.node.type === 'unary' && inner.node.op === '−') {
       return { node: inner.node.arg, hadPadding: true };
     }
+    // Cancel outer unary minus with an inner unary minus factor inside × / ÷
+    // (e.g. −(4 × (−6)) -> 4 × 6, −(24 ÷ (−1)) -> 24)
+    if (inner.node.type === 'bin' && (inner.node.op === '×' || inner.node.op === '÷')) {
+      const { num, den } = flattenNrMultiplicativeTop(inner.node);
+      const negNumIdx = num.findIndex((f) => f.type === 'unary' && f.op === '−');
+      if (negNumIdx !== -1) {
+        num[negNumIdx] = num[negNumIdx].arg;
+        const rebuilt = buildNrMultiplicative({ num, den });
+        return { node: stripNumberRackPadding(rebuilt).node, hadPadding: true };
+      }
+      const negDenIdx = den.findIndex((f) => f.type === 'unary' && f.op === '−');
+      if (negDenIdx !== -1) {
+        den[negDenIdx] = den[negDenIdx].arg;
+        const rebuilt = buildNrMultiplicative({ num, den });
+        return { node: stripNumberRackPadding(rebuilt).node, hadPadding: true };
+      }
+    }
     const innerVal = evalNumberRackAst(inner.node).value;
     if (innerVal && ratIsZero(innerVal)) {
       return { node: inner.node, hadPadding: true };
@@ -1377,15 +1394,21 @@ function stripNumberRackPadding(node) {
       return { node: zeroItem.node, hadPadding: true };
     }
 
-    // Drop unit factors (× 1, ÷ 1, × 2^0, ÷ (3 − 2)) while keeping at least one factor
+    // Drop unit factors (× 1, ÷ 1, × 2^0, ÷ (3 − 2)) while keeping at least one factor.
+    // Preserve a sole numerator equal to 1 when dividing (e.g. 1 ÷ 2 or (4 − 3) ÷ 2).
     let keptNum = numItems.filter((f) => !ratIsOne(f.val));
     let keptDen = denItems.filter((f) => !ratIsOne(f.val));
     if (keptNum.length + keptDen.length === 0) {
       keptNum = numItems;
       keptDen = denItems;
-    } else if (keptNum.length < numItems.length || keptDen.length < denItems.length) {
-      hadPadding = true;
-      nodeModified = true;
+    } else {
+      if (keptNum.length === 0 && keptDen.length > 0 && numItems.length > 0) {
+        keptNum = [numItems[0]];
+      }
+      if (keptNum.length < numItems.length || keptDen.length < denItems.length) {
+        hadPadding = true;
+        nodeModified = true;
+      }
     }
 
     // Cancel proper unit-ratio subsets (e.g. ×5 ÷5, ×2 ×3 ÷6)
@@ -2592,6 +2615,28 @@ function stripNoOpPadding(node, opts = {}) {
       return { type: 'num', value: 0 };
     }
 
+    // Cancel pairs of unary minus / constant -1 factors (e.g. (-1) * (-x) -> x)
+    const negSlots = [];
+    cleanNum.forEach((f, idx) => {
+      if ((f.type === 'unary' && f.op === '-') || isConstValue(f, -1)) {
+        negSlots.push({ arr: cleanNum, idx });
+      }
+    });
+    cleanDen.forEach((f, idx) => {
+      if ((f.type === 'unary' && f.op === '-') || isConstValue(f, -1)) {
+        negSlots.push({ arr: cleanDen, idx });
+      }
+    });
+    while (negSlots.length >= 2) {
+      const a = negSlots.pop();
+      const b = negSlots.pop();
+      for (const slot of [a, b]) {
+        const cur = slot.arr[slot.idx];
+        slot.arr[slot.idx] =
+          cur.type === 'unary' && cur.op === '-' ? cur.arg : { type: 'num', value: 1 };
+      }
+    }
+
     // Drop unit factors (* 1, * cos(0), * 1!, / 1)
     const keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
     const keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
@@ -2605,6 +2650,70 @@ function stripNoOpPadding(node, opts = {}) {
         keptNum.splice(i, 1);
         keptDen.splice(dIdx, 1);
       }
+    }
+
+    // Cancel proper constant unit-product / unit-ratio subsets
+    // (e.g. x * 2 * sin(30), x * 3! / 6, x * cos(180) * cos(180))
+    while (keptNum.length + keptDen.length >= 2) {
+      const constFactors = [];
+      for (let i = 0; i < keptNum.length; i++) {
+        if (!nodeHasVar(keptNum[i])) {
+          const val = evalAst(keptNum[i], 0);
+          if (Number.isFinite(val) && Math.abs(val) > 1e-12) {
+            constFactors.push({ side: 'num', idx: i, val });
+          }
+        }
+      }
+      for (let i = 0; i < keptDen.length; i++) {
+        if (!nodeHasVar(keptDen[i])) {
+          const val = evalAst(keptDen[i], 0);
+          if (Number.isFinite(val) && Math.abs(val) > 1e-12) {
+            constFactors.push({ side: 'den', idx: i, val });
+          }
+        }
+      }
+
+      if (constFactors.length < 2 || constFactors.length > 10) break;
+
+      const totalFactors = keptNum.length + keptDen.length;
+      const m = constFactors.length;
+      const totalMasks = 1 << m;
+      let removeMask = 0;
+
+      for (let mask = 1; mask < totalMasks; mask++) {
+        let count = 0;
+        let prod = 1;
+        for (let b = 0; b < m; b++) {
+          if (mask & (1 << b)) {
+            count++;
+            prod =
+              constFactors[b].side === 'num'
+                ? prod * constFactors[b].val
+                : prod / constFactors[b].val;
+          }
+        }
+        if (count >= 2 && count < totalFactors && Math.abs(prod - 1) < 1e-9) {
+          removeMask = mask;
+          break;
+        }
+      }
+
+      if (!removeMask) break;
+
+      const dropNum = new Set();
+      const dropDen = new Set();
+      for (let b = 0; b < m; b++) {
+        if (removeMask & (1 << b)) {
+          if (constFactors[b].side === 'num') dropNum.add(constFactors[b].idx);
+          else dropDen.add(constFactors[b].idx);
+        }
+      }
+      const nextNum = keptNum.filter((_, idx) => !dropNum.has(idx));
+      const nextDen = keptDen.filter((_, idx) => !dropDen.has(idx));
+      keptNum.length = 0;
+      keptNum.push(...nextNum);
+      keptDen.length = 0;
+      keptDen.push(...nextDen);
     }
 
     return buildMultiplicativeAst({ num: keptNum, den: keptDen });
@@ -3254,6 +3363,7 @@ function scoreEquation(question, rawInput) {
 
   const baseTestPoints = [
     -3.7, -1.3, 0.5, 2.3, 7.1, 11.4,
+    0, 1, 2, 3, 4, 6, 7, 8, 9,
     primaryTarget - 1.9,
     primaryTarget - 0.7,
     primaryTarget + 0.7,
@@ -3262,6 +3372,15 @@ function scoreEquation(question, rawInput) {
     primaryTarget + 5.1,
     primaryTarget + 8.7
   ];
+  if (Number.isInteger(primaryTarget)) {
+    baseTestPoints.push(
+      primaryTarget - 2,
+      primaryTarget - 1,
+      primaryTarget + 1,
+      primaryTarget + 2,
+      primaryTarget + 3
+    );
+  }
   const testPoints = [];
   for (const pt of baseTestPoints) {
     if (targets.some((t) => Math.abs(t - pt) < 1e-6)) continue;
