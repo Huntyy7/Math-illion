@@ -10,6 +10,21 @@ const NUMBER_RACK_DEFAULT_OPS = ['+', '−', '×', '÷', '^', '(', ')'];
 const NUMBER_RACK_BINARY_OPS = ['+', '−', '×', '÷', '^'];
 const NUMBER_RACK_RANK_TO_TIER = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
 
+const SUPERSCRIPT_MAP = {
+  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
+  '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
+  '⁺': '+', '⁻': '-'
+};
+
+function replaceSuperscripts(str) {
+  return String(str ?? '').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, (run) => {
+    const converted = [...run].map((ch) => SUPERSCRIPT_MAP[ch]).join('');
+    return converted.length === 1 && /^[0-9]$/.test(converted)
+      ? `^${converted}`
+      : `^(${converted})`;
+  });
+}
+
 /* =========================================
    1. Input Normalisation, Rack & Letter Constraint Validation & Spell-Checking
    ========================================= */
@@ -27,12 +42,14 @@ export function normalizeText(value) {
 function normalizeInput(raw, inputMode) {
   const str = String(raw ?? '').trim();
   if (inputMode === 'fraction' || inputMode === 'math' || inputMode === 'exponent') {
-    return str
+    return replaceSuperscripts(str)
+      .toLowerCase()
       .replace(/\s+/g, '')
       .replace(/÷/g, '/')
       .replace(/×/g, '*')
       .replace(/[−–—]/g, '-')
-      .replace(/\(([0-9a-zA-Z]+)\)/g, '$1');
+      .replace(/\^\(([+-]?[0-9a-z]+)\)/g, '^$1')
+      .replace(/\(([0-9a-z]+)\)/g, '$1');
   }
   if (inputMode === 'numeric') {
     const cleaned = str
@@ -599,7 +616,7 @@ function normalizeFoundKey(value) {
       .replace(/>\s+</g, '><')
       .trim();
   }
-  return str
+  return replaceSuperscripts(str)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
@@ -607,7 +624,8 @@ function normalizeFoundKey(value) {
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
     .replace(/[−–—]/g, '-')
-    .replace(/\s+/g, '');
+    .replace(/\s+/g, '')
+    .replace(/\^\(([+-]?[0-9a-z]+)\)/g, '^$1');
 }
 
 export function isAmbiguousAnswer(question, normInput) {
@@ -2053,6 +2071,9 @@ const FUNC_NAMES = new Set(['sin', 'cos', 'tan', 'sqrt', 'cbrt', 'log', 'ln', 'a
 const TRIG_FUNCS = new Set(['sin', 'cos', 'tan']);
 const LOG_FUNCS = new Set(['log', 'ln']);
 const TRIG_OR_LOG_FUNCS = new Set(['sin', 'cos', 'tan', 'log', 'ln']);
+const MATH_WORD_SYMBOLS = [
+  'sqrt', 'cbrt', 'sin', 'cos', 'tan', 'log', 'abs', 'ln', 'pi', 'x', 'e'
+];
 
 function tokenizeMath(expr) {
   const tokens = [];
@@ -2092,19 +2113,20 @@ function tokenizeMath(expr) {
     if (/[a-z]/.test(ch)) {
       let word = '';
       while (i < expr.length && /[a-z]/.test(expr[i])) word += expr[i++];
-      if (word === 'x') {
-        tokens.push({ type: 'var', value: 'x' });
-      } else if (word === 'pi') {
-        tokens.push({ type: 'num', value: Math.PI, isConst: true });
-      } else if (word === 'pix') {
-        tokens.push({ type: 'num', value: Math.PI, isConst: true });
-        tokens.push({ type: 'var', value: 'x' });
-      } else if (word === 'e') {
-        tokens.push({ type: 'num', value: Math.E, isConst: true });
-      } else if (FUNC_NAMES.has(word)) {
-        tokens.push({ type: 'func', value: word });
-      } else {
-        return null;
+      let wPos = 0;
+      while (wPos < word.length) {
+        const sym = MATH_WORD_SYMBOLS.find((s) => word.startsWith(s, wPos));
+        if (!sym) return null;
+        if (sym === 'x') {
+          tokens.push({ type: 'var', value: 'x' });
+        } else if (sym === 'pi') {
+          tokens.push({ type: 'num', value: Math.PI, isConst: true });
+        } else if (sym === 'e') {
+          tokens.push({ type: 'num', value: Math.E, isConst: true });
+        } else {
+          tokens.push({ type: 'func', value: sym });
+        }
+        wPos += sym.length;
       }
       continue;
     }
@@ -2271,6 +2293,31 @@ function parseAst(rawExpr) {
   return ast && pos === tokens.length ? ast : null;
 }
 
+function evalRealPower(base, exp) {
+  if (!Number.isFinite(base) || !Number.isFinite(exp)) return NaN;
+  if (Math.abs(base) < 1e-12 && Math.abs(exp) < 1e-12) return NaN;
+  if (base >= 0 || Number.isInteger(exp)) {
+    return Math.pow(base, exp);
+  }
+  // Support real odd-denominator rational powers of negative numbers (e.g. (-8)^(1/3), (-8)^(2/3))
+  for (let q = 3; q <= 99; q += 2) {
+    const p = Math.round(exp * q);
+    if (Math.abs(exp - p / q) < 1e-9) {
+      let a = Math.abs(p);
+      let b = q;
+      while (b !== 0) {
+        const t = a % b;
+        a = b;
+        b = t;
+      }
+      const redP = Math.abs(p) / a;
+      const mag = Math.pow(Math.abs(base), exp);
+      return redP % 2 === 0 ? mag : -mag;
+    }
+  }
+  return NaN;
+}
+
 function evalAst(node, xVal) {
   if (!node) return NaN;
   switch (node.type) {
@@ -2289,10 +2336,7 @@ function evalAst(node, xVal) {
       if (node.op === '-') return l - r;
       if (node.op === '*') return l * r;
       if (node.op === '/') return l / r;
-      if (node.op === '^') {
-        if (Math.abs(l) < 1e-12 && Math.abs(r) < 1e-12) return NaN;
-        return Math.pow(l, r);
-      }
+      if (node.op === '^') return evalRealPower(l, r);
       return NaN;
     }
     case 'func': {
@@ -3104,38 +3148,48 @@ function astToString(node) {
   }
 }
 
-const SUPERSCRIPT_MAP = {
-  '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
-  '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
-  '⁺': '+', '⁻': '-'
-};
-
 function normalizeEquationString(raw, { keepSpaces = false } = {}) {
-  const out = String(raw ?? '')
-    .toLowerCase()
+  const out = replaceSuperscripts(String(raw ?? '').toLowerCase())
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
     .replace(/[−–—]/g, '-')
-    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/g, (run) => {
-      const converted = [...run].map((ch) => SUPERSCRIPT_MAP[ch]).join('');
-      return converted.length === 1 && /^[0-9]$/.test(converted)
-        ? `^${converted}`
-        : `^(${converted})`;
-    })
     .replace(/°/g, '');
   return keepSpaces ? out.replace(/\s+/g, ' ').trim() : out.replace(/\s+/g, '');
 }
 
-function sideDependsOnX(sideAst) {
-  const vals = [-2.5, 1, 1.2, 2, 3, 3.7, 4, 5, 8.4]
+function buildDomainProbes(baseProbes, anchor = null) {
+  const probes = [...baseProbes];
+  if (Number.isFinite(anchor)) {
+    const offsets = [-3.4, -1.7, -0.6, 0, 0.6, 1.7, 3.4, 6.1];
+    for (const d of offsets) {
+      probes.push(anchor + d);
+    }
+    if (Number.isInteger(anchor)) {
+      probes.push(anchor - 1, anchor + 1, anchor + 2);
+    }
+  }
+  const unique = [];
+  for (const pt of probes) {
+    if (!Number.isFinite(pt)) continue;
+    if (!unique.some((u) => Math.abs(u - pt) < 1e-6)) {
+      unique.push(pt);
+    }
+  }
+  return unique;
+}
+
+function sideDependsOnX(sideAst, anchor = null) {
+  const probes = buildDomainProbes([-2.5, 1, 1.2, 2, 3, 3.7, 4, 5, 8.4], anchor);
+  const vals = probes
     .map((v) => evalAst(sideAst, v))
     .filter(Number.isFinite);
   if (vals.length < 2) return false;
   return Math.max(...vals) - Math.min(...vals) > 1e-6;
 }
 
-function isLinearFunction(fn) {
-  const pts = [-2.3, 0.7, 3.1, 7.9]
+function isLinearFunction(fn, anchor = null) {
+  const probes = buildDomainProbes([-2.3, 0.7, 3.1, 7.9], anchor);
+  const pts = probes
     .map((x) => ({ x, y: fn(x) }))
     .filter((p) => Number.isFinite(p.y));
   if (pts.length < 3) return false;
@@ -3145,6 +3199,22 @@ function isLinearFunction(fn) {
     if (Math.abs(slope - slope0) > 1e-5) return false;
   }
   return true;
+}
+
+function getLinearSlopeAndOffset(fn, anchor = null) {
+  const probes = buildDomainProbes([0, 1, 2, 3.1, 7.9], anchor);
+  const pts = [];
+  for (const x of probes) {
+    const y = fn(x);
+    if (Number.isFinite(y)) {
+      pts.push({ x, y });
+      if (pts.length === 2) break;
+    }
+  }
+  if (pts.length < 2) return null;
+  const slope = (pts[1].y - pts[0].y) / (pts[1].x - pts[0].x);
+  const offset = pts[0].y - slope * pts[0].x;
+  return { slope, offset };
 }
 
 function matchesMathillionPattern(question, normStr, cleanStr = '') {
@@ -3455,13 +3525,13 @@ function scoreEquation(question, rawInput) {
     return { rarity: 'epic', feedback: 'Fractional or negative index equation.' };
   }
 
-  const lhsUsesX = sideDependsOnX(cleanLhs);
-  const rhsUsesX = sideDependsOnX(cleanRhs);
+  const lhsUsesX = sideDependsOnX(cleanLhs, primaryTarget);
+  const rhsUsesX = sideDependsOnX(cleanRhs, primaryTarget);
   const hasBracketsWithX = /\([^()]*x[^()]*\)/.test(cleanNorm);
   const hasDiv = cleanNorm.includes('/');
   const diffFn = (x) => evalAst(cleanLhs, x) - evalAst(cleanRhs, x);
 
-  if (isLinearFunction(diffFn)) {
+  if (isLinearFunction(diffFn, primaryTarget)) {
     if (lhsUsesX && rhsUsesX && hasBracketsWithX && hasDiv) {
       return { rarity: 'epic', feedback: 'Multi-feature linear equation.' };
     }
@@ -3469,8 +3539,9 @@ function scoreEquation(question, rawInput) {
       return { rarity: 'rare', feedback: 'Linear equation with brackets or unknowns on both sides.' };
     }
     const xSideAst = lhsUsesX ? cleanLhs : cleanRhs;
-    const slope = evalAst(xSideAst, 2) - evalAst(xSideAst, 1);
-    const offset = evalAst(xSideAst, 0);
+    const params = getLinearSlopeAndOffset((x) => evalAst(xSideAst, x), primaryTarget);
+    const slope = params ? params.slope : evalAst(xSideAst, 2) - evalAst(xSideAst, 1);
+    const offset = params ? params.offset : evalAst(xSideAst, 0);
     if (Math.abs(Math.abs(slope) - 1) < 1e-6 || Math.abs(offset) < 1e-6) {
       if (activeConcepts.includes('Powers & Roots')) {
         return applyTrigLogIdentityFloor(
@@ -3516,11 +3587,12 @@ function scoreEquation(question, rawInput) {
       return { rarity: 'epic', feedback: 'Radical equation with x outside the root or multiple roots.' };
     }
     const innerFn = (x) => evalAst(rootsWithX[0].arg, x);
-    if (!isLinearFunction(innerFn)) {
+    if (!isLinearFunction(innerFn, primaryTarget)) {
       return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
     }
-    const a = innerFn(2) - innerFn(1);
-    const b = innerFn(0);
+    const innerParams = getLinearSlopeAndOffset(innerFn, primaryTarget);
+    const a = innerParams ? innerParams.slope : innerFn(2) - innerFn(1);
+    const b = innerParams ? innerParams.offset : innerFn(0);
     if (Math.abs(Math.abs(a) - 1) > 1e-6 && Math.abs(b) > 1e-6) {
       return { rarity: 'epic', feedback: 'Multi-step radical equation.' };
     }
@@ -4159,25 +4231,48 @@ function scoreExpression(question, rawInput) {
       return { rarity: 'miss', feedback: 'Your expression must contain the variable x.' };
     }
 
-    const testPoints = question.testPoints || [-4.3, -1.7, 0.4, 2.1, 4.8, 9.2];
-    let validPts = 0;
-    for (const pt of testPoints) {
-      const ev = evalAst(exprAst, pt);
-      const tv = evalAst(targetAst, pt);
-      if (Number.isFinite(ev) && Number.isFinite(tv)) {
-        validPts++;
-        if (Math.abs(ev - tv) > 1e-6) {
-          return { rarity: 'miss', feedback: 'That expression is not equivalent for all values of x.' };
+    const basePoints = question.testPoints || [-4.3, -1.7, 0.4, 2.1, 4.8, 9.2];
+    const probePoints = [...basePoints];
+    if (!question.testPoints) {
+      const baseFinite = basePoints.filter((pt) => Number.isFinite(evalAst(targetAst, pt))).length;
+      if (baseFinite < 4) {
+        for (const extra of [0.1, 1.3, 6.7, 12.5, 25.3, 50.7, -12.5, -25.3]) {
+          if (!probePoints.some((p) => Math.abs(p - extra) < 1e-6)) {
+            probePoints.push(extra);
+          }
         }
       }
     }
-    if (validPts < testPoints.length) {
-      const hasNegTest = testPoints.some((pt) => pt < 0);
+
+    let targetValidPts = 0;
+    let exprMissingPts = 0;
+    let missingNeg = false;
+
+    for (const pt of probePoints) {
+      const tv = evalAst(targetAst, pt);
+      if (!Number.isFinite(tv)) continue;
+      targetValidPts++;
+
+      const ev = evalAst(exprAst, pt);
+      if (!Number.isFinite(ev)) {
+        exprMissingPts++;
+        if (pt < 0) missingNeg = true;
+        continue;
+      }
+      if (Math.abs(ev - tv) > 1e-6) {
+        return { rarity: 'miss', feedback: 'That expression is not equivalent for all values of x.' };
+      }
+    }
+
+    if (targetValidPts < 2) {
+      return { rarity: 'miss', feedback: 'Could not evaluate that expression across the target domain.' };
+    }
+    if (exprMissingPts > 0) {
       return {
         rarity: 'miss',
-        feedback: hasNegTest
+        feedback: missingNeg
           ? 'Your expression must be defined for all values of x (including negative numbers).'
-          : 'Could not evaluate that expression across all values of x.'
+          : 'Your expression is not defined for all valid values of x.'
       };
     }
 
@@ -4203,7 +4298,7 @@ function scoreExpression(question, rawInput) {
 
   // Mode 2: Function Output at a Given x (e.g. evalAt: 3, targetValue: 10)
   if (question.evalAt !== undefined && question.evalAt !== null) {
-    if (!nodeHasVar(cleanExpr) || !sideDependsOnX(cleanExpr)) {
+    if (!nodeHasVar(cleanExpr) || !sideDependsOnX(cleanExpr, question.evalAt)) {
       return { rarity: 'miss', feedback: 'Your expression must depend on x (constants are not allowed).' };
     }
 
@@ -4518,11 +4613,18 @@ function createEmptyStats() {
   };
 }
 
+function toDayNumber(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 function ensureDayRecord(stats, day, date) {
-  const key = String(day);
+  const dayNum = toDayNumber(day) ?? day;
+  const key = String(dayNum);
   if (!stats.days[key]) {
     stats.days[key] = {
-      day,
+      day: dayNum,
       date,
       attempts: 0,
       completedRuns: 0,
@@ -4569,12 +4671,11 @@ export function getDayRecord(stats, day) {
 }
 
 export function getDisplayStreak(stats, latestDayNumber) {
-  if (!stats.lastStreakDay || !latestDayNumber) return 0;
-  if (
-    stats.lastStreakDay === latestDayNumber ||
-    stats.lastStreakDay === latestDayNumber - 1
-  ) {
-    return stats.currentStreak || 0;
+  const lastDay = toDayNumber(stats?.lastStreakDay);
+  const latestDay = toDayNumber(latestDayNumber);
+  if (lastDay === null || latestDay === null) return 0;
+  if (lastDay >= latestDay - 1) {
+    return Math.max(0, Number(stats.currentStreak) || 0);
   }
   return 0;
 }
@@ -4788,11 +4889,15 @@ export function recordRunComplete({
   }
 
   if (isToday) {
-    if (stats.lastStreakDay !== day) {
+    const dayNum = toDayNumber(day);
+    const lastDay = toDayNumber(stats.lastStreakDay);
+    if (dayNum !== null && (lastDay === null || dayNum > lastDay)) {
       stats.currentStreak =
-        stats.lastStreakDay === day - 1 ? (stats.currentStreak || 0) + 1 : 1;
-      stats.bestStreak = Math.max(stats.bestStreak || 0, stats.currentStreak);
-      stats.lastStreakDay = day;
+        lastDay !== null && lastDay === dayNum - 1
+          ? (Number(stats.currentStreak) || 0) + 1
+          : 1;
+      stats.bestStreak = Math.max(Number(stats.bestStreak) || 0, stats.currentStreak);
+      stats.lastStreakDay = dayNum;
     }
   }
 
