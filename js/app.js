@@ -35,6 +35,7 @@ import {
   renderSpellcheckSuggestion,
   renderAmbiguousPrompt,
   renderRetryPrompt,
+  renderDuplicatePrompt,
   renderFeedback,
   renderSummary
 } from './renderers.js';
@@ -92,6 +93,7 @@ const state = {
   nrKeyBuffer: '',
   nrKeyBufferTimer: null,
   locked: false,
+  pendingDuplicateKey: null,
   inLeadIn: false,
   leadInRaf: null,
   leadInQuestion: null,
@@ -915,6 +917,7 @@ function handleCalcBackspace() {
 
 function handleKeypadPress(key) {
   if (state.locked || state.inLeadIn) return;
+  if (key !== 'left' && key !== 'right') clearPendingDuplicate();
 
   if (key === 'C') {
     resetCalculator();
@@ -1172,6 +1175,8 @@ function handleRackLetter(letter) {
   const inputEl = document.getElementById('answer-input');
   if (!inputEl) return;
 
+  clearPendingDuplicate(question);
+
   const isGold =
     Boolean(question?.requiredLetter) &&
     normalizeText(letter).replace(/[^a-z0-9]/g, '') ===
@@ -1189,6 +1194,7 @@ function handleRackBackspace() {
   const inputEl = document.getElementById('answer-input');
   if (!inputEl || !inputEl.value) return;
 
+  clearPendingDuplicate(question);
   inputEl.value = inputEl.value.slice(0, -1);
   syncLetterRackUI(question);
 }
@@ -1199,6 +1205,7 @@ function handleRackClear() {
   const inputEl = document.getElementById('answer-input');
   if (!inputEl) return;
 
+  clearPendingDuplicate(question);
   inputEl.value = '';
   syncLetterRackUI(question);
 }
@@ -1251,6 +1258,7 @@ function resetNumberRack() {
 
 function clearRetryFeedbackIfUnlocked() {
   if (state.locked) return;
+  clearPendingDuplicate();
   const feedbackSlot = document.getElementById('feedback-slot');
   if (feedbackSlot && feedbackSlot.innerHTML) {
     feedbackSlot.innerHTML = '';
@@ -1650,6 +1658,8 @@ function handleNrDigitKey(digit) {
   const question = state.roundQuestions[state.currentIndex];
   if (!isNumberRackQuestion(question)) return;
 
+  clearPendingDuplicate(question);
+
   const tryMatchBuffer = (buf) => {
     const avail = getAvailableNrNumTiles();
     const exact = avail.find((btn) => String(btn.dataset.value) === buf) || null;
@@ -1759,6 +1769,7 @@ function showHome() {
   cancelLeadIn();
   cancelRevealAnimation();
   resetNumberRack();
+  state.pendingDuplicateKey = null;
   syncVisualViewport();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
@@ -1780,6 +1791,7 @@ function showArchive() {
   cancelLeadIn();
   cancelRevealAnimation();
   resetNumberRack();
+  state.pendingDuplicateKey = null;
   syncVisualViewport();
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
@@ -1885,6 +1897,7 @@ function showQuestion() {
   cancelRevealAnimation();
   const question = state.roundQuestions[state.currentIndex];
   state.locked = false;
+  state.pendingDuplicateKey = null;
   state.selectedTileIndex = null;
   resetCalculator();
   resetNumberRack();
@@ -1907,6 +1920,122 @@ function showQuestion() {
   renderMath(rootEl);
 
   startLeadIn(question);
+}
+
+/* =========================================
+   5b. Duplicate-Answer Check Helpers
+   ========================================= */
+function normalizeAnswerKey(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/\s+/g, '')
+    .trim();
+}
+
+function getDefaultSubmitLabel(question) {
+  if (!question) return 'Submit Answer';
+  if (isNumberRackQuestion(question) || question.type === 'dynamic_eval') {
+    return 'Lock in answer';
+  }
+  return 'Submit Answer';
+}
+
+function clearPendingDuplicate(question = state.roundQuestions[state.currentIndex]) {
+  if (!state.pendingDuplicateKey) return;
+  state.pendingDuplicateKey = null;
+
+  const submitBtn = document.getElementById('submit-btn');
+  if (submitBtn) {
+    submitBtn.classList.remove('is-confirm-duplicate');
+    submitBtn.textContent = getDefaultSubmitLabel(question);
+  }
+
+  const feedbackSlot = document.getElementById('feedback-slot');
+  if (feedbackSlot && feedbackSlot.querySelector('.duplicate-box')) {
+    feedbackSlot.innerHTML = '';
+  }
+}
+
+function getMathillionBankEntries(question) {
+  const container = question?.answers || question?.tiers || question?.pool;
+  if (!container) return [];
+  if (Array.isArray(container)) {
+    return container.filter((item) => item && item.rarity === 'mathillion');
+  }
+  return Array.isArray(container.mathillion) ? container.mathillion : [];
+}
+
+function getBankEntryKeys(entry) {
+  if (typeof entry === 'string' || typeof entry === 'number') {
+    const key = normalizeAnswerKey(entry);
+    return key ? [key] : [];
+  }
+  if (!entry || typeof entry !== 'object') return [];
+
+  const rawValues = [
+    entry.display,
+    entry.canonical,
+    entry.answer,
+    entry.value,
+    entry.word,
+    entry.text,
+    entry.label,
+    entry.id,
+    ...(Array.isArray(entry.aliases) ? entry.aliases : []),
+    ...(Array.isArray(entry.accepted) ? entry.accepted : [])
+  ];
+
+  return [...new Set(rawValues.map(normalizeAnswerKey).filter(Boolean))];
+}
+
+function hasFoundAllMathillions(question, stats) {
+  if (!question) return false;
+  if (question.type === 'dynamic_eval' || question.type === 'number_rack') {
+    return false;
+  }
+
+  const foundList = Array.isArray(stats?.foundAnswers?.[question.id]?.mathillion)
+    ? stats.foundAnswers[question.id].mathillion
+    : [];
+  if (!foundList.length) return false;
+
+  const foundKeys = new Set(foundList.map(normalizeAnswerKey).filter(Boolean));
+  const bankEntries = getMathillionBankEntries(question);
+  if (!bankEntries.length) return false;
+
+  return bankEntries.every((entry) => {
+    const entryKeys = getBankEntryKeys(entry);
+    return entryKeys.length > 0 && entryKeys.some((k) => foundKeys.has(k));
+  });
+}
+
+function checkDuplicateAnswer(question, result, answerDisplay) {
+  const stats = loadStats();
+  const foundList = Array.isArray(stats?.foundAnswers?.[question.id]?.[result.rarity])
+    ? stats.foundAnswers[question.id][result.rarity]
+    : [];
+  if (!foundList.length) {
+    return { isDuplicate: false, key: '' };
+  }
+
+  const foundKeys = new Set(foundList.map(normalizeAnswerKey).filter(Boolean));
+  const candidates = [result.matchedDisplay, answerDisplay]
+    .map(normalizeAnswerKey)
+    .filter(Boolean);
+
+  const matchedKey = candidates.find((k) => foundKeys.has(k));
+  if (!matchedKey) {
+    return { isDuplicate: false, key: '' };
+  }
+
+  if (result.rarity === 'mathillion' && hasFoundAllMathillions(question, stats)) {
+    return { isDuplicate: false, key: '' };
+  }
+
+  return { isDuplicate: true, key: `${result.rarity}:${matchedKey}` };
 }
 
 /* =========================================
@@ -2020,6 +2149,7 @@ function handleSubmission({ timedOut = false } = {}) {
   const spellcheckSlot = document.getElementById('spellcheck-slot');
 
   if (!timedOut && !isGridQuestion(question) && result.points === 0) {
+    clearPendingDuplicate(question);
     clearInputsForRetry(question);
 
     if (result.ambiguous) {
@@ -2044,6 +2174,32 @@ function handleSubmission({ timedOut = false } = {}) {
     }
     return;
   }
+
+  if (!timedOut && !isGridQuestion(question) && result.points > 0 && result.rarity !== 'miss') {
+    const dupCheck = checkDuplicateAnswer(question, result, answerDisplay);
+    if (dupCheck.isDuplicate && state.pendingDuplicateKey !== dupCheck.key) {
+      state.pendingDuplicateKey = dupCheck.key;
+      if (spellcheckSlot) spellcheckSlot.innerHTML = '';
+      if (feedbackSlot) {
+        feedbackSlot.innerHTML = renderDuplicatePrompt({
+          submittedText: answerDisplay,
+          question
+        });
+        renderMath(feedbackSlot);
+        requestAnimationFrame(() => {
+          feedbackSlot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      }
+      const submitBtn = document.getElementById('submit-btn');
+      if (submitBtn) {
+        submitBtn.textContent = 'Submit Anyway';
+        submitBtn.classList.add('is-confirm-duplicate');
+      }
+      return;
+    }
+  }
+
+  clearPendingDuplicate(question);
 
   state.locked = true;
   cancelLeadIn();
@@ -2129,6 +2285,7 @@ function handleSkipQuestion() {
   unlockAudio();
 
   state.locked = true;
+  state.pendingDuplicateKey = null;
   cancelLeadIn();
   clearNrKeyBuffer();
   timer.stop();
@@ -2157,6 +2314,7 @@ function handleSkipQuestion() {
 function applySpellingSuggestion(suggestion) {
   if (state.locked || state.inLeadIn) return;
   const question = state.roundQuestions[state.currentIndex];
+  clearPendingDuplicate(question);
   const inputEl = document.getElementById('answer-input');
   if (inputEl) {
     inputEl.value = suggestion;
@@ -2334,6 +2492,7 @@ rootEl.addEventListener('click', (event) => {
 rootEl.addEventListener('input', (event) => {
   if (event.target.id === 'answer-input') {
     const question = state.roundQuestions[state.currentIndex];
+    clearPendingDuplicate(question);
     if (isLetterRackQuestion(question)) {
       syncLetterRackUI(question);
     }
