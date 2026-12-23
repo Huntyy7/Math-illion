@@ -58,6 +58,14 @@ const ESCALATOR_POINTS = [10, 30, 60, 85, 100];
 // Ultra Dramatic pacing (ms pause before stepping onto each rung)
 const ULTRA_DRAMATIC_DELAYS = [220, 440, 720, 1050, 1480];
 
+const TIER_LABELS = {
+  common: 'Common',
+  uncommon: 'Uncommon',
+  rare: 'Rare',
+  epic: 'Epic',
+  mathillion: 'Math-illion'
+};
+
 const NR_KEY_TO_OP = {
   '+': '+',
   '-': '−',
@@ -1892,6 +1900,23 @@ function mountTestJumpBar() {
   rootEl.appendChild(bar);
 }
 
+function getBestFoundTier(question) {
+  if (!question || isGridQuestion(question)) return null;
+  const record = loadStats().foundAnswers?.[question.id];
+  if (!record) return null;
+
+  for (let i = ESCALATOR_ORDER.length - 1; i >= 0; i--) {
+    const rarity = ESCALATOR_ORDER[i];
+    const entries = record[rarity];
+    if (Array.isArray(entries) && entries.some(Boolean)) {
+      const label = state.config?.rarityMeta?.[rarity]?.label || TIER_LABELS[rarity];
+      return { rarity, label };
+    }
+  }
+
+  return null;
+}
+
 function showQuestion() {
   cancelLeadIn();
   cancelRevealAnimation();
@@ -1914,7 +1939,8 @@ function showQuestion() {
     index: state.currentIndex,
     total: state.roundQuestions.length,
     tiles: state.currentTiles,
-    isTestMode: state.isTestMode
+    isTestMode: state.isTestMode,
+    bestTier: getBestFoundTier(question)
   });
   mountTestJumpBar();
   renderMath(rootEl);
