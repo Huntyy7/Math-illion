@@ -1,17 +1,18 @@
 name: Auto-Schedule Daily Questions
 
 on:
-  # UNCOMMENT the schedule and push lines below when you launch to the public:
-  # schedule:
-  #   - cron: '5 0 * * *'
-  #
-  # push:
-  #   branches: [main]
-  #   paths:
-  #     - 'data/**'
-  #     - '!data/days.json'
-  #     - '!data/config.json'
-  #     - 'scripts/schedule-days.mjs'
+  # Tops up the queue every night
+  schedule:
+    - cron: '5 0 * * *'
+
+  # Also reschedules open days when the question banks or scheduler change
+  push:
+    branches: [main]
+    paths:
+      - 'data/**'
+      - '!data/days.json'
+      - '!data/config.json'
+      - 'scripts/schedule-days.mjs'
 
   # Clickable menu in the GitHub Actions tab (works from your phone)
   workflow_dispatch:

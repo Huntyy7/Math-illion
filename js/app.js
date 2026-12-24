@@ -7,6 +7,7 @@
  */
 
 import { createTimer, updateTimerUI } from './timer.js';
+import { findFractionStart, serializeCalcList } from './keypad.js';
 import {
   scoreAnswer,
   validateLetterRackInput,
@@ -104,6 +105,8 @@ const state = {
   days: [],
   activeDay: null,
   isTestMode: false,
+  // Fixed when the round starts, so finishing after midnight still counts for the streak
+  startedAsToday: false,
   currentAttempt: 0,
   roundQuestions: [],
   currentIndex: 0,
@@ -956,17 +959,7 @@ function handleKeypadPress(key) {
     moveCursorRight();
   } else if (key === 'frac') {
     const { list, index } = state.calcCursor;
-    let start = index;
-    while (start > 0) {
-      const tok = list[start - 1];
-      if (
-        tok.type === 'tok' &&
-        (['+', '−', '×', '÷', '='].includes(tok.val) || tok.val.endsWith('('))
-      ) {
-        break;
-      }
-      start -= 1;
-    }
+    const start = findFractionStart(list, index);
     const numNodes = list.splice(start, index - start);
     const fracNode = { type: 'frac', num: numNodes, den: [] };
     list.splice(start, 0, fracNode);
@@ -1024,40 +1017,6 @@ function renderCalcListHtml(list) {
   }
 
   return html;
-}
-
-function isSimpleAtom(str) {
-  return /^[0-9a-zA-Z.]+$/.test(str);
-}
-
-function serializeCalcList(list, forDisplay = false) {
-  return list
-    .map((node) => {
-      if (node.type === 'tok') return node.val;
-      if (node.type === 'frac') {
-        const n = serializeCalcList(node.num, forDisplay);
-        const d = serializeCalcList(node.den, forDisplay);
-        if (isSimpleAtom(n) && isSimpleAtom(d)) {
-          return `${n}/${d}`;
-        }
-        return forDisplay ? `(${n})/(${d})` : `((${n})/(${d}))`;
-      }
-      if (node.type === 'pow') {
-        const b = serializeCalcList(node.body, forDisplay);
-        return isSimpleAtom(b) ? `^${b}` : `^(${b})`;
-      }
-      if (node.type === 'sqrt') {
-        return `√(${serializeCalcList(node.body)})`;
-      }
-      if (node.type === 'cbrt') {
-        return `∛(${serializeCalcList(node.body)})`;
-      }
-      if (node.type === 'abs') {
-        return `abs(${serializeCalcList(node.body)})`;
-      }
-      return '';
-    })
-    .join('');
 }
 
 function renderStaticCalcHtml(list) {
@@ -2067,6 +2026,7 @@ function startDay(dayNumber) {
   });
 
   state.isTestMode = false;
+  state.startedAsToday = getTodayDay()?.day === dayEntry.day;
   state.activeDay = dayEntry;
   state.currentAttempt = attemptNumber;
   state.roundQuestions = resolvedQuestions;
@@ -2660,8 +2620,7 @@ function advanceRound() {
   }
 
   const mathillionsInRound = state.history.filter((item) => item.result.rarity === 'mathillion').length;
-  const todayDay = getTodayDay();
-  const isToday = Boolean(todayDay && state.activeDay.day === todayDay.day);
+  const isToday = state.startedAsToday;
 
   const { stats, dayRecord, isNewBest } = recordRunComplete({
     day: state.activeDay.day,
