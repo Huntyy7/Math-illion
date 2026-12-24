@@ -2105,6 +2105,7 @@ async function handleBackup(action, file) {
       link.download = `math-illion-backup-${getTodayKey()}.txt`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      setBackupView({ message: 'Backup file created. Keep it somewhere safe.' });
       break;
     }
     case 'import':

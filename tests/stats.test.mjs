@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
 import {
   applySeason,
   getDisplayStreak,
@@ -188,6 +189,14 @@ test('a new season clears progress once but keeps the username', () => {
 const encodePlain = (obj) =>
   `MTH0-${Buffer.from(JSON.stringify(obj)).toString('base64url')}`;
 
+// The one detail left out of codes, because the game never shows it
+const withoutLastPlayed = (stats) => ({
+  ...stats,
+  days: Object.fromEntries(
+    Object.entries(stats.days).map(([k, d]) => [k, { ...d, lastPlayedAt: null }])
+  )
+});
+
 test('a backup code restores everything except login details', async () => {
   applySeason(1);
   play(1, 100, { history: [entry('CR001', 'mathillion', 100)] });
@@ -195,12 +204,12 @@ test('a backup code restores everything except login details', async () => {
   saveRoundAnswer(2, entry('CR001'));
   const before = loadStats();
   const code = await createBackupCode({ ...before, authMode: 'account', sessionToken: 'secret-token' });
-  assert.match(code, /^MTH1-[\w-]+$/);
+  assert.match(code, /^MTH2-[\w-]+$/);
 
   resetLocalStats();
   const wrapped = code.replace(/(.{40})/g, '$1\n ');
   const { stats, savedAt } = await readBackupCode(wrapped, 1);
-  assert.deepEqual(stats, before);
+  assert.deepEqual(withoutLastPlayed(stats), withoutLastPlayed(before));
   assert.ok(savedAt);
 
   const plain = await readBackupCode(encodePlain({ ...before, authMode: 'account', sessionToken: 't' }), 1);
@@ -240,4 +249,74 @@ test('hand-edited backups cannot add markup, fake names or broken values', async
   assert.equal(stats.days[1].firstRunBreakdown[0].rarity, 'miss');
   assert.equal(stats.days[1].firstRunBreakdown[0].points, 0);
   assert.ok(isValidGeneratedUsername(stats.playerName));
+});
+
+/** A long, varied history: replays, skips, timeouts, untimed answers, gaps and odd scores. */
+function playLongHistory(days) {
+  const rarities = { common: 10, uncommon: 30, rare: 60, epic: 85, mathillion: 100, miss: 0 };
+  const names = Object.keys(rarities);
+  for (let day = 1; day <= days; day++) {
+    if (day % 9 === 0) continue;
+    for (let run = 0; run <= day % 3; run++) {
+      const date = new Date(Date.UTC(2027, 0, day)).toISOString().slice(0, 10);
+      const history = [0, 1, 2, 3, 4].map((i) => {
+        const question = questions[(day * 7 + i * 13) % questions.length];
+        const rarity = names[(day * 5 + i * 3 + run) % 6];
+        const miss = rarity === 'miss';
+        return {
+          question,
+          result: { rarity, points: rarities[rarity] + (day === 20 && i === 0 ? 5 : 0) },
+          skipped: miss && i % 2 === 0,
+          timedOut: miss && i % 2 === 1,
+          timeTakenSec: miss && i % 2 === 0 ? undefined : (day * 3 + i + run) % 30
+        };
+      });
+      const { attemptNumber } = recordRunStart({ day, date });
+      const total = history.reduce((sum, h) => sum + h.result.points, 0);
+      recordRunComplete({ day, date, score: total, attemptNumber, isToday: day % 7 !== 0, history });
+    }
+  }
+}
+
+test('a long history survives a backup, and the Stats page shows the same figures', async () => {
+  applySeason(1);
+  playLongHistory(100);
+  const before = loadStats();
+  const code = await createBackupCode(before);
+  const { stats } = await readBackupCode(code, 1);
+  assert.deepEqual(withoutLastPlayed(stats), withoutLastPlayed(before));
+  const { recentDays: _a, ...shown } = getStatsSummary(stats, { latestDayNumber: 100 });
+  const { recentDays: _b, ...expected } = getStatsSummary(before, { latestDayNumber: 100 });
+  assert.deepEqual(shown, expected);
+  assert.ok(code.length < 10000, `100 days took ${code.length} characters`);
+});
+
+test('codes made before the shorter format still work', async () => {
+  applySeason(1);
+  playLongHistory(10);
+  const before = loadStats();
+  const json = JSON.stringify({ ...before, savedAt: new Date().toISOString() });
+  for (const code of [
+    `MTH1-${gzipSync(json).toString('base64url')}`,
+    `MTH0-${Buffer.from(json).toString('base64url')}`
+  ]) {
+    assert.deepEqual((await readBackupCode(code, 1)).stats, before);
+  }
+});
+
+test('hand-edited short codes are checked too', async () => {
+  const evil = '<svg onload=alert(1)>';
+  const encode = (obj) => `MTH2-${Buffer.from(JSON.stringify(obj)).toString('base64url')}`;
+  const base = { season: 1, playerId: 'abcdefgh-1234', playerName: 'Rude-Name-1234', points: {}, foundAnswers: {} };
+  const { stats } = await readBackupCode(encode({
+    ...base,
+    labels: [evil],
+    questions: [['CR001', 0, 0, 0], [evil, 0, 0, 0]],
+    days: [[1, evil, 1, evil, 1, evil, 1e999, -4, '0,1', `99,${evil}|1`, `${evil}|1,2`]]
+  }), 1);
+  assert.ok(!JSON.stringify(stats).includes('<'));
+  assert.equal(stats.days[1].firstScore, 0);
+  for (const days of [undefined, 5, [null], [[1, 2, 1, 1, 1, 1, 1, 1, '0', '1|1|1']], [[1, 1e300]]]) {
+    await assert.rejects(readBackupCode(encode({ ...base, labels: [], questions: [], days }), 1), /damaged/);
+  }
 });
