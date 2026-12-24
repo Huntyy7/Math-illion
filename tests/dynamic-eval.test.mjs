@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreById } from './helpers.mjs';
+import { questions, score, scoreById } from './helpers.mjs';
 
 // Examples taken from each question's tierSummaries
 const EXAMPLES = {
@@ -74,4 +74,81 @@ test('0!, 1! and unit trig/logs do not earn concept tiers', () => {
 
 test('multiplying by 1 still counts as padding', () => {
   assert.equal(scoreById('DE003', '1×324^(1/4)'), 'uncommon');
+});
+
+const check = (cases) => {
+  for (const [id, answer, tier] of cases) assert.equal(scoreById(id, answer), tier, answer);
+};
+
+test('parts that are always 0 or 1 earn nothing', () => {
+  check([
+    ['DE001', 'x+sin(x)×(2x−x−x)=5', 'common'],
+    ['DE001', 'x+sin(x)×2^x×(2x−x−x)=5', 'common'],
+    ['DE001', 'x+2^(x+1)−2^x−2^x=5', 'common'],
+    ['DE001', 'x×(sin(x)²+cos(x)²)=5', 'common'],
+    ['DE001', 'x×2^(x+1)÷(2×2^x)=5', 'common'],
+    ['DE002', '8×8+sin(30)×(7−3−4)', 'common'],
+    ['DE004', '2x+6+sin(x)×(2x−x−x)', 'miss'],
+    ['DE006', '1+sin(x)×(2x−x−x)', 'uncommon']
+  ]);
+});
+
+test('parts that vanish at the solution earn nothing', () => {
+  check([
+    ['DE005', 'x+7+(x−3)×sin(x)×2^x', 'common'],
+    ['DE005', 'x+7+sin(x−3)+√(x−3)', 'common'],
+    ['DE001', '(x−5)×sin(x)×2^x=0', 'common'],
+    ['DE001', 'x+(x−5)²=5', 'rare'],
+    ['DE001', '(x−5)(x+2)=0', 'rare']
+  ]);
+});
+
+test('+ 3! − 6 is padding even when the answer already has a 6', () => {
+  check([
+    ['DE001', 'x+6+3!−6=11', 'common'],
+    ['DE001', 'x+3!+6=11+6', 'common'],
+    ['DE001', '6x×3!÷6=30', 'common'],
+    ['DE002', '60+6−2+3!−6', 'uncommon'],
+    ['DE002', '58+3!', 'epic']
+  ]);
+});
+
+test('nearly equal is not equal', () => {
+  check([
+    ['DE001', 'x=5.0000005', 'miss'],
+    ['DE001', 'x=5.00000000000000001', 'miss'],
+    ['DE001', '(log(2)+(x−7))/(9+x)!=0', 'miss'],
+    ['DE002', '10^1.80617997', 'miss'],
+    ['DE002', '10^1.806179973983887', 'miss'],
+    ['DE002', '64+10^(−30)', 'miss'],
+    ['DE003', '4.24264', 'miss'],
+    ['DE003', '4.242640687119285', 'miss'],
+    ['DE004', '2x+6+2^(x−999)', 'miss'],
+    ['DE005', 'x+7.0000005', 'miss'],
+    ['DE006', 'cos(x÷10^9)+2^(x−99)', 'miss'],
+    ['DE006', 'cos(x÷10^30)+2^(x−9999)', 'miss']
+  ]);
+});
+
+test('exact answers survive decimal rounding', () => {
+  check([
+    ['DE001', '0.1x+0.2=0.7', 'uncommon'],
+    ['DE001', 'x^20×7.1=677108764648437.5', 'rare'],
+    ['DE002', '0.1×640', 'common'],
+    ['DE002', '10^(log(64))', 'mathillion'],
+    ['DE002', '(6×sin(30))!+58', 'mathillion']
+  ]);
+});
+
+test('large factorials and cancelling fractions are accepted', () => {
+  check([
+    ['DE002', '20!÷19!+44', 'epic'],
+    ['DE001', 'x+15=20!÷19!', 'epic'],
+    ['DE005', '16!+(x−7)−20922789887986', 'epic'],
+    ['DE002', '3×(64÷3)', 'common'],
+    ['DE002', '64×1', 'miss'],
+    ['DE002', '64+0', 'miss']
+  ]);
+  const { feedback } = score(questions.find((q) => q.id === 'DE002'), '65!÷64!−1');
+  assert.match(feedback, /Factorials above 22!/);
 });

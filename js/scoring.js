@@ -1350,10 +1350,56 @@ function stripNumberRackPadding(node) {
   return { node, hadPadding: false };
 }
 
+/**
+ * Pulls minus signs out of an expression so only real operations are left to count:
+ * −(−(4 × 9)) and −4 × −9 become 4 × 9, 9 − (−4) becomes 9 + 4, and −3 + 9 becomes 9 − 3.
+ * Returns the overall sign and a node of the same size.
+ */
+function splitNrSign(node) {
+  if (node.type === 'num') return { sign: 1, node };
+  if (node.type === 'unary') {
+    const inner = splitNrSign(node.arg);
+    return { sign: -inner.sign, node: inner.node };
+  }
+
+  if (node.op === '+' || node.op === '−') {
+    const terms = flattenNrAdditiveTop(node).map((t) => {
+      const inner = splitNrSign(t.node);
+      return { sign: t.sign * inner.sign, node: inner.node };
+    });
+    const plus = terms.filter((t) => t.sign === 1);
+    const minus = terms.filter((t) => t.sign === -1);
+    if (!plus.length) {
+      return { sign: -1, node: buildNrAdditive(minus.map((t) => ({ ...t, sign: 1 }))) };
+    }
+    return { sign: 1, node: buildNrAdditive([...plus, ...minus]) };
+  }
+
+  const left = splitNrSign(node.left);
+  const right = splitNrSign(node.right);
+  if (node.op === '×' || node.op === '÷') {
+    return {
+      sign: left.sign * right.sign,
+      node: { ...node, left: left.node, right: right.node }
+    };
+  }
+
+  // Powers: an odd power keeps the sign of its base, an even power loses it
+  const exp = evalNumberRackAst(node.right).value;
+  const isOddPower = Boolean(exp && exp.num % 2n !== 0n);
+  return {
+    sign: left.sign === -1 && isOddPower ? -1 : 1,
+    node: {
+      ...node,
+      left: left.node,
+      right: right.sign === -1 ? { type: 'unary', op: '−', arg: right.node } : right.node
+    }
+  };
+}
+
 function collectNrOps(node, out = new Set()) {
   if (!node) return out;
-  if (node.type === 'unary' && node.op === '−') {
-    out.add('−');
+  if (node.type === 'unary') {
     collectNrOps(node.arg, out);
   } else if (node.type === 'bin') {
     out.add(node.op);
@@ -1673,10 +1719,8 @@ export function evalNumberRackPreview(question, input) {
   }
 
   const { node: cleanAst, hadPadding } = stripNumberRackPadding(parsed.ast);
-  const cleanOpSet = collectNrOps(cleanAst);
-  const activeOps = checklistOps.filter(
-    (op) => cleanOpSet.has(op) && rawOpSet.has(op)
-  );
+  const cleanOpSet = collectNrOps(splitNrSign(cleanAst).node);
+  const activeOps = checklistOps.filter((op) => cleanOpSet.has(op));
   const paddedOps = rawOps.filter((op) => !activeOps.includes(op));
   const equalsTarget = Boolean(targetRat && ratEqual(evaluated.value, targetRat));
   const requiredSurvived = !hasRequired || nrAstContainsNumber(cleanAst, requiredNumber);
@@ -1770,15 +1814,13 @@ function scoreNumberRack(question, rawInput) {
       ? question.operators.map(normalizeNrOpSymbol)
       : NUMBER_RACK_DEFAULT_OPS;
   const checklistOps = NUMBER_RACK_BINARY_OPS.filter((op) => allowedOps.includes(op));
-  const rawOpSet = collectNrOps(parsed.ast);
-  const cleanOpSet = collectNrOps(cleanAst);
-  const activeOps = checklistOps.filter(
-    (op) => cleanOpSet.has(op) && rawOpSet.has(op)
-  );
+  const unsignedAst = splitNrSign(cleanAst).node;
+  const cleanOpSet = collectNrOps(unsignedAst);
+  const activeOps = checklistOps.filter((op) => cleanOpSet.has(op));
 
   const opCount = activeOps.length;
   const hasPower = activeOps.includes('^');
-  const hasIntermediateFraction = nrAstHasIntermediateFraction(cleanAst);
+  const hasIntermediateFraction = nrAstHasIntermediateFraction(unsignedAst);
   const totalAvailableOps = checklistOps.length;
 
   if (opCount === 0) {
@@ -1965,11 +2007,15 @@ function checkEpicRule(ruleName, normValue) {
 /* =========================================
    3. Safe Scientific Math Parser, Anti-Cheese AST Cleaner & Concept-Combo Evaluator
    ========================================= */
+// 22! is the largest factorial a JavaScript number holds exactly
+const MAX_FACTORIAL = 22;
+
 function factorial(n) {
-  // Cap at 18 so every factorial stays exact inside Number.MAX_SAFE_INTEGER
-  if (!Number.isInteger(n) || n < 0 || n > 18) return NaN;
+  // Forgive floating-point noise, e.g. (6 × sin(30))! where 6 × sin(30) is 2.9999999999999996
+  const whole = Math.round(n);
+  if (!(Math.abs(n - whole) < 1e-9) || whole < 0 || whole > MAX_FACTORIAL) return NaN;
   let acc = 1;
-  for (let i = 2; i <= n; i++) acc *= i;
+  for (let i = 2; i <= whole; i++) acc *= i;
   return acc;
 }
 
@@ -1994,7 +2040,7 @@ function tokenizeMath(expr) {
       while (i < expr.length && /[0-9.]/.test(expr[i])) numStr += expr[i++];
       const val = Number(numStr);
       if (Number.isNaN(val)) return null;
-      tokens.push({ type: 'num', value: val });
+      tokens.push({ type: 'num', value: val, text: numStr });
       continue;
     }
 
@@ -2069,6 +2115,12 @@ function tokenizeMath(expr) {
   return expanded;
 }
 
+// Keeps the digits as typed, so long decimals are not rounded before the exact check
+function negateNum(node) {
+  const text = node.text && (node.text.startsWith('-') ? node.text.slice(1) : `-${node.text}`);
+  return { type: 'num', value: -node.value, text };
+}
+
 function parseAst(rawExpr) {
   const tokens = tokenizeMath(rawExpr);
   if (!tokens || tokens.length === 0) return null;
@@ -2110,7 +2162,7 @@ function parseAst(rawExpr) {
       const arg = parseUnary();
       if (!arg) return null;
       if (op === '+') return arg;
-      if (arg.type === 'num') return { type: 'num', value: -arg.value };
+      if (arg.type === 'num') return negateNum(arg);
       return { type: 'unary', op: '-', arg };
     }
     return parseImplicitMul();
@@ -2134,7 +2186,7 @@ function parseAst(rawExpr) {
       const arg = parseUnaryPower();
       if (!arg) return null;
       if (op === '+') return arg;
-      if (arg.type === 'num') return { type: 'num', value: -arg.value };
+      if (arg.type === 'num') return negateNum(arg);
       return { type: 'unary', op: '-', arg };
     }
     return parsePower();
@@ -2166,7 +2218,7 @@ function parseAst(rawExpr) {
     const tok = peek();
     if (!tok) return null;
 
-    if (tok.type === 'num') { eat(); return { type: 'num', value: tok.value }; }
+    if (tok.type === 'num') { eat(); return { type: 'num', value: tok.value, text: tok.text }; }
     if (tok.type === 'var') { eat(); return { type: 'var', value: 'x' }; }
 
     if (tok.type === 'func') {
@@ -2253,7 +2305,7 @@ function evalAst(node, xVal) {
       if (node.name === 'ln') return arg <= 0 ? NaN : Math.log(arg);
       if (node.name === 'abs') return Math.abs(arg);
 
-      const rad = (arg * Math.PI) / 180;
+      const rad = ((arg % 360) * Math.PI) / 180;
       if (node.name === 'sin') return Math.sin(rad);
       if (node.name === 'cos') return Math.cos(rad);
       if (node.name === 'tan') {
@@ -2265,6 +2317,382 @@ function evalAst(node, xVal) {
     default:
       return NaN;
   }
+}
+
+/* -----------------------------------------
+   Exact equality
+   Answers are compared with exact fractions where possible. Otherwise they must agree
+   to within the rounding error of the calculation itself, not a fixed tolerance.
+   ----------------------------------------- */
+const IRRATIONAL = 'irrational';
+const MAX_EXACT_BITS = 20000;
+
+function bigBits(n) {
+  return bigAbs(n).toString(16).length * 4;
+}
+
+function ratFromText(text) {
+  const match = String(text).match(/^(-?)(\d*)\.?(\d*)$/);
+  if (!match || !(match[2] || match[3])) return null;
+  const num = BigInt(`${match[2]}${match[3]}`);
+  return makeRational(match[1] ? -num : num, 10n ** BigInt(match[3].length));
+}
+
+function exactPower(base, exp) {
+  if (exp === IRRATIONAL) return null;
+  if (base === IRRATIONAL) {
+    if (exp.num === 0n) return makeRational(1n);
+    return exp.den === 1n && bigAbs(exp.num) === 1n ? IRRATIONAL : null;
+  }
+  if (base.num === 0n) return exp.num > 0n ? base : null;
+  if (exp.den > 1n) {
+    if (base.num < 0n && exp.den % 2n === 0n) return null;
+    // A fraction in lowest terms has a rational qth root only if its top and bottom both do
+    const root = (n) => {
+      if (n === 1n) return 1n;
+      return exp.den > BigInt(bigBits(n)) ? null : exactNthRoot(n, exp.den);
+    };
+    const num = root(bigAbs(base.num));
+    const den = root(base.den);
+    if (num === null || den === null) return IRRATIONAL;
+    base = { num: base.num < 0n ? -num : num, den };
+  }
+  const power = bigAbs(exp.num);
+  if (bigAbs(base.num) === 1n && base.den === 1n) {
+    return power % 2n === 0n ? makeRational(1n) : base;
+  }
+  if (power * BigInt(Math.max(bigBits(base.num), bigBits(base.den))) > MAX_EXACT_BITS) return null;
+  const num = base.num ** power;
+  const den = base.den ** power;
+  return exp.num < 0n ? makeRational(den, num) : makeRational(num, den);
+}
+
+function exactFunction(name, arg) {
+  if (name === 'sqrt') return exactPower(arg, makeRational(1n, 2n));
+  if (name === 'cbrt') return exactPower(arg, makeRational(1n, 3n));
+  if (arg === IRRATIONAL) return name === 'abs' ? IRRATIONAL : null;
+  if (name === 'abs') return { num: bigAbs(arg.num), den: arg.den };
+
+  if (LOG_FUNCS.has(name)) {
+    if (arg.num <= 0n) return null;
+    if (ratIsOne(arg)) return makeRational(0n);
+    if (name === 'ln') return IRRATIONAL;
+    const isWhole = arg.den === 1n;
+    const digits = (isWhole ? arg.num : arg.den).toString();
+    if ((!isWhole && arg.num !== 1n) || !/^10+$/.test(digits)) return IRRATIONAL;
+    const power = BigInt(digits.length - 1);
+    return makeRational(isWhole ? power : -power);
+  }
+
+  // The only rational values of sin and cos at rational degrees are 0, ±1/2 and ±1; for tan, 0 and ±1
+  if (arg.den !== 1n) return IRRATIONAL;
+  const deg = Number(((arg.num % 360n) + 360n) % 360n);
+  if (name === 'tan') {
+    if (deg % 180 === 90) return null;
+    if (deg % 45 !== 0) return IRRATIONAL;
+    return makeRational(deg % 180 === 0 ? 0n : deg % 180 === 45 ? 1n : -1n);
+  }
+  const halves = { 0: 0n, 30: 1n, 90: 2n, 150: 1n, 180: 0n, 210: -1n, 270: -2n, 330: -1n };
+  const value = halves[name === 'cos' ? (deg + 90) % 360 : deg];
+  return value === undefined ? IRRATIONAL : makeRational(value, 2n);
+}
+
+/** Exact value as a fraction, IRRATIONAL if it provably is, or null if this cannot tell. */
+function evalExact(node, x) {
+  switch (node.type) {
+    case 'num':
+      if (node.value === Math.PI || node.value === Math.E) return IRRATIONAL;
+      if (-node.value === Math.PI || -node.value === Math.E) return IRRATIONAL;
+      return ratFromText(node.text ?? node.value);
+    case 'var':
+      return x;
+    case 'unary': {
+      const arg = evalExact(node.arg, x);
+      return arg && arg !== IRRATIONAL ? ratNeg(arg) : arg;
+    }
+    case 'postfix': {
+      const arg = evalExact(node.arg, x);
+      if (!arg || arg === IRRATIONAL || arg.den !== 1n) return null;
+      if (arg.num < 0n || arg.num > BigInt(MAX_FACTORIAL)) return null;
+      let acc = 1n;
+      for (let i = 2n; i <= arg.num; i++) acc *= i;
+      return makeRational(acc);
+    }
+    case 'func': {
+      const arg = evalExact(node.arg, x);
+      return arg && exactFunction(node.name, arg);
+    }
+    case 'bin': {
+      const l = evalExact(node.left, x);
+      const r = evalExact(node.right, x);
+      if (!l || !r) return null;
+      if (node.op === '^') return exactPower(l, r);
+      if (l === IRRATIONAL && r === IRRATIONAL) return null;
+      if (l === IRRATIONAL || r === IRRATIONAL) {
+        if (node.op === '+' || node.op === '-') return IRRATIONAL;
+        const fraction = l === IRRATIONAL ? r : l;
+        if (!ratIsZero(fraction)) return IRRATIONAL;
+        return node.op === '/' && r === fraction ? null : fraction;
+      }
+      if (node.op === '+') return ratAdd(l, r);
+      if (node.op === '-') return ratSub(l, r);
+      return node.op === '*' ? ratMul(l, r) : ratDiv(l, r);
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Evaluates a node with a bound `e` on its rounding error. `lossy` marks a real but
+ * tiny quantity that rounding swallowed, e.g. 1 + 2^(x−99), so it cannot pass as equal.
+ */
+function evalWithError(node, x) {
+  const u = Number.EPSILON;
+  const isReal = (n) => Math.abs(n.v) > 8 * n.e;
+  switch (node.type) {
+    case 'num':
+      return { v: node.value, e: Number.isSafeInteger(node.value) ? 0 : u * Math.abs(node.value), lossy: false };
+    case 'var':
+      return { v: x, e: Number.isSafeInteger(x) ? 0 : u * Math.abs(x), lossy: false };
+    case 'unary': {
+      const a = evalWithError(node.arg, x);
+      return { ...a, v: -a.v };
+    }
+    case 'postfix': {
+      const a = evalWithError(node.arg, x);
+      const isWhole = Math.abs(a.v - Math.round(a.v)) <= 8 * a.e;
+      return { v: isWhole ? factorial(a.v) : NaN, e: 0, lossy: a.lossy };
+    }
+    case 'func': {
+      const a = evalWithError(node.arg, x);
+      const v = evalAst({ ...node, arg: { type: 'num', value: a.v } }, x);
+      if (node.name === 'abs') return { ...a, v };
+      if (node.name === 'sqrt') {
+        return { v, e: (a.v > a.e ? a.e / (2 * v) : Math.sqrt(a.e)) + u * v, lossy: a.lossy };
+      }
+      if (node.name === 'cbrt') {
+        const spread = Math.abs(a.v) > a.e ? a.e / (3 * v * v) : Math.cbrt(a.e);
+        return { v, e: spread + u * Math.abs(v), lossy: a.lossy };
+      }
+      if (LOG_FUNCS.has(node.name)) {
+        return { v, e: a.e / Math.abs(a.v) + 2 * u * Math.abs(v), lossy: a.lossy };
+      }
+      const angleError = ((a.e + 4 * u * Math.abs(a.v % 360)) * Math.PI) / 180;
+      if (node.name === 'tan') return { v, e: angleError * (1 + v * v) + u * Math.abs(v), lossy: a.lossy };
+      // Near ±1, a tiny change in angle disappears completely
+      const other = evalAst(
+        { type: 'func', name: node.name === 'sin' ? 'cos' : 'sin', arg: { type: 'num', value: a.v } },
+        x
+      );
+      const swallowed = Math.abs(other) > 8 * angleError && Math.abs(other) < 1e-6;
+      return { v, e: angleError + u * Math.abs(v), lossy: a.lossy || swallowed };
+    }
+    case 'bin': {
+      const a = evalWithError(node.left, x);
+      const b = evalWithError(node.right, x);
+      const absA = Math.abs(a.v);
+      const absB = Math.abs(b.v);
+      // A product, quotient or power of non-zero values can only be 0 by being too small to store
+      const vanished = (v) => v === 0 && absA > 0 && absB > 0;
+      const lossy = a.lossy || b.lossy;
+      if (node.op === '+' || node.op === '-') {
+        const v = node.op === '+' ? a.v + b.v : a.v - b.v;
+        const small = absA < absB ? a : b;
+        const swallowed = isReal(small) && Math.min(absA, absB) < 1e-13 * Math.max(absA, absB);
+        return { v, e: a.e + b.e + u * Math.abs(v), lossy: lossy || swallowed };
+      }
+      if (node.op === '*') {
+        const v = a.v * b.v;
+        return { v, e: absA * b.e + absB * a.e + u * Math.abs(v), lossy: lossy || vanished(v) };
+      }
+      if (node.op === '/') {
+        const v = a.v / b.v;
+        return {
+          v,
+          e: (a.e + Math.abs(v) * b.e) / absB + u * Math.abs(v),
+          lossy: lossy || vanished(v)
+        };
+      }
+      const v = evalRealPower(a.v, b.v);
+      if (a.v === 0) return { v, e: a.e, lossy };
+      const logA = Math.abs(Math.log(absA));
+      const relError = (absB * a.e) / absA + logA * b.e;
+      const change = absB * logA;
+      const swallowed = change > 8 * (relError + u * change) && change < 1e-12;
+      return { v, e: Math.abs(v) * (relError + 4 * u), lossy: lossy || swallowed || vanished(v) };
+    }
+    default:
+      return { v: NaN, e: 0, lossy: false };
+  }
+}
+
+function areEqualAt(lhs, rhs, xVal) {
+  const x = ratFromText(xVal);
+  const l = evalExact(lhs, x);
+  const r = l && evalExact(rhs, x);
+  if (l && r && !(l === IRRATIONAL && r === IRRATIONAL)) {
+    return l !== IRRATIONAL && r !== IRRATIONAL && ratEqual(l, r);
+  }
+
+  const a = evalWithError(lhs, xVal);
+  const b = evalWithError(rhs, xVal);
+  if (a.lossy || b.lossy) return false;
+  const error = 8 * (a.e + b.e);
+  if (!(error <= 1e-6 * Math.max(1, Math.abs(a.v)))) return false;
+  return Math.abs(a.v - b.v) <= error;
+}
+
+function hasTooLargeFactorial(node, xVal) {
+  return astMatches(node, (n) => n.type === 'postfix' && evalAst(n.arg, xVal) > MAX_FACTORIAL);
+}
+
+function unevaluableFeedback(kind, xVal, ...nodes) {
+  if (nodes.some((n) => hasTooLargeFactorial(n, xVal))) {
+    return `Factorials above ${MAX_FACTORIAL}! are too large to use.`;
+  }
+  return `Could not evaluate that ${kind} — check brackets and operators.`;
+}
+
+/* -----------------------------------------
+   Hidden padding: parts that never change the answer
+   ----------------------------------------- */
+const PADDING_PROBES = [-4.3, -1.7, 0.7, 2.3, 4.1, 8.9, 1, 3, 6, 12, 20];
+
+function isAlways(node, expected) {
+  if (!nodeHasVar(node)) return false;
+  const vals = PADDING_PROBES.map((x) => evalWithError(node, x)).filter(
+    (r) => Number.isFinite(r.v) && Number.isFinite(r.e)
+  );
+  return (
+    vals.length >= 3 &&
+    vals.every((r) => !r.lossy && r.e < 1e-6 && Math.abs(r.v - expected) <= 8 * r.e)
+  );
+}
+
+/** How much credit a node could earn. Padding drops the fanciest option, so 6 + 3! − 6 keeps the 6. */
+function nodeWeight(node) {
+  return countAstOps(node) + 2 * detectActiveConcepts([node]).length;
+}
+
+/** Repeatedly removes the fanciest pair (one from each list) that `matches`. */
+function cancelPairs(listA, listB, matches) {
+  let removed = false;
+  for (;;) {
+    let best = null;
+    listA.forEach((a, i) => {
+      listB.forEach((b, j) => {
+        if ((listA === listB && i >= j) || !matches(a, b)) return;
+        const weight = nodeWeight(a.node) + nodeWeight(b.node);
+        if (!best || weight > best.weight) best = { i, j, weight };
+      });
+    });
+    if (!best) return removed;
+    listB.splice(best.j, 1);
+    listA.splice(best.i, 1);
+    removed = true;
+  }
+}
+
+/**
+ * Removes a proper subset of concept terms that always adds to 0 (or factors that always
+ * multiply to 1) whatever x is, e.g. + 2^(x+1) − 2^x − 2^x.
+ */
+function dropNeutralSubset(items, identity) {
+  let list = items;
+  while (list.length >= 3 && list.length <= 10 && list.some((t) => nodeHasVar(t.node))) {
+    const vals = list.map((t) => PADDING_PROBES.map((x) => evalWithError(t.node, x)));
+    const hasVar = list.map((t) => nodeHasVar(t.node));
+    const weights = list.map((t) => nodeWeight(t.node));
+    let best = null;
+    for (let mask = 1; mask < (1 << list.length) - 1; mask++) {
+      const picked = list.map((_, i) => i).filter((i) => mask & (1 << i));
+      if (picked.length < 2 || !picked.some((i) => hasVar[i])) continue;
+      const weight = picked.reduce((sum, i) => sum + weights[i], 0);
+      if (best && weight <= best.weight) continue;
+      let checked = 0;
+      const isNeutral = PADDING_PROBES.every((_, p) => {
+        const parts = picked.map((i) => vals[i][p]);
+        if (!parts.every((r) => Number.isFinite(r.v) && Number.isFinite(r.e))) return true;
+        checked++;
+        if (identity === 1) {
+          const product = parts.reduce((acc, r, k) => acc * r.v ** list[picked[k]].side, 1);
+          return Math.abs(product - 1) < 1e-11;
+        }
+        const sum = parts.reduce((acc, r, k) => acc + list[picked[k]].sign * r.v, 0);
+        const error = parts.reduce((acc, r) => acc + r.e + Number.EPSILON * Math.abs(r.v), 0);
+        return Math.abs(sum) <= 8 * error;
+      });
+      if (!isNeutral || checked < 3) continue;
+      if (!detectActiveConcepts(picked.map((i) => list[i].node)).length) continue;
+      best = { mask, weight };
+    }
+    if (!best) break;
+    list = list.filter((_, i) => !(best.mask & (1 << i)));
+  }
+  return list;
+}
+
+/**
+ * Removes parts that vanish at the question's x, e.g. (x − 3) × sin(x) × 2^x when x = 3.
+ * In a product that is 0, the other concept factors do nothing. A concept term worth 0 is
+ * dropped too if x still appears elsewhere. Equations may keep one zero power or root term,
+ * because x + (x − 5)² = 5 is a real quadratic.
+ */
+function dropZeroPaddingAt(node, xVal, { isEquation = false, xElsewhere = false } = {}) {
+  const isZero = (n) => {
+    const { v, e } = evalWithError(n, xVal);
+    return Number.isFinite(v) && Math.abs(v) <= 8 * e;
+  };
+  const concepts = (n) => detectActiveConcepts([n]);
+
+  function walk(n, elsewhere = false) {
+    if (!nodeHasVar(n) || n.type === 'var') return { node: n, padded: false };
+    if (n.type !== 'bin') return { node: { ...n, arg: walk(n.arg).node }, padded: false };
+
+    if (n.op === '+' || n.op === '-') {
+      let terms = flattenAdditive(n).map((t) => ({ sign: t.sign, ...walk(t.node) }));
+      for (;;) {
+        const zeroTerms = terms.filter(
+          (t) => nodeHasVar(t.node) && isZero(t.node) && (t.padded || concepts(t.node).length)
+        );
+        const droppable = zeroTerms
+          .filter((t) => {
+            if (!isEquation || t.padded || zeroTerms.length > 1) return true;
+            return concepts(t.node).some((c) => c !== 'Powers & Roots' && c !== 'Algebraic Fractions');
+          })
+          .filter((t) => elsewhere || terms.some((o) => o !== t && nodeHasVar(o.node)))
+          .sort((a, b) => nodeWeight(b.node) - nodeWeight(a.node));
+        if (!droppable.length) break;
+        terms = terms.filter((t) => t !== droppable[0]);
+      }
+      return { node: buildAdditiveAst(terms), padded: false };
+    }
+
+    if (n.op === '*' || n.op === '/') {
+      const { num, den } = flattenMultiplicative(n);
+      const top = num.map((f) => walk(f).node);
+      const bottom = den.map((f) => walk(f).node);
+      const zero = top
+        .filter((f) => nodeHasVar(f) && isZero(f))
+        .sort((a, b) => nodeWeight(a) - nodeWeight(b))[0];
+      const keep = (f) => f === zero || !concepts(f).length;
+      if (!zero || (top.every(keep) && bottom.every(keep))) {
+        return { node: buildMultiplicativeAst({ num: top, den: bottom }), padded: false };
+      }
+      return {
+        node: buildMultiplicativeAst({ num: top.filter(keep), den: bottom.filter(keep) }),
+        padded: true
+      };
+    }
+
+    const left = walk(n.left).node;
+    const right = walk(n.right).node;
+    if (nodeHasVar(left) && nodeHasVar(right) && isZero(left)) return { node: left, padded: true };
+    return { node: { ...n, left, right }, padded: false };
+  }
+
+  return walk(node, xElsewhere).node;
 }
 
 function nodeHasVar(node) {
@@ -2478,6 +2906,12 @@ function isSimpleZeroPowerBase(node) {
 }
 
 function stripNoOpPadding(node, opts = {}) {
+  const clean = stripKnownPadding(node, opts);
+  // e.g. (2x − x − x), which is 0 whatever x is
+  return clean?.type === 'bin' && isAlways(clean, 0) ? { type: 'num', value: 0 } : clean;
+}
+
+function stripKnownPadding(node, opts = {}) {
   if (!node) return node;
 
   if (node.type === 'unary') {
@@ -2530,17 +2964,8 @@ function stripNoOpPadding(node, opts = {}) {
     const filtered = terms.filter((t) => !isConstValue(t.node, 0));
 
     // Cancel opposite pairs (e.g. + sin(9) - sin(9), + sin(x) - sin(x))
-    const kept = [];
-    for (const t of filtered) {
-      const oppIdx = kept.findIndex(
-        (k) => k.sign === -t.sign && sameNodeOrConstVal(k.node, t.node)
-      );
-      if (oppIdx !== -1) {
-        kept.splice(oppIdx, 1);
-      } else {
-        kept.push(t);
-      }
-    }
+    let kept = [...filtered];
+    cancelPairs(kept, kept, (p, q) => p.sign === -q.sign && sameNodeOrConstVal(p.node, q.node));
 
     // Cancel proper zero-sum subsets of 3..10 constant terms (e.g. +1 + 2 - 3)
     while (kept.length >= 3) {
@@ -2557,19 +2982,23 @@ function stripNoOpPadding(node, opts = {}) {
 
       const m = constIndices.length;
       const totalMasks = 1 << m;
+      const weights = constIndices.map((c) => nodeWeight(kept[c.idx].node));
       let removeMask = 0;
+      let bestWeight = -1;
       for (let mask = 1; mask < totalMasks; mask++) {
         let count = 0;
         let sum = 0;
+        let weight = 0;
         for (let b = 0; b < m; b++) {
           if (mask & (1 << b)) {
             count++;
             sum += constIndices[b].val;
+            weight += weights[b];
           }
         }
-        if (count >= 3 && count < kept.length && Math.abs(sum) < 1e-9) {
+        if (count >= 3 && count < kept.length && Math.abs(sum) < 1e-9 && weight > bestWeight) {
           removeMask = mask;
-          break;
+          bestWeight = weight;
         }
       }
       if (!removeMask) break;
@@ -2583,6 +3012,7 @@ function stripNoOpPadding(node, opts = {}) {
       kept.push(...nextKept);
     }
 
+    kept = dropNeutralSubset(kept, 0);
     return buildAdditiveAst(kept);
   }
 
@@ -2619,19 +3049,27 @@ function stripNoOpPadding(node, opts = {}) {
     }
 
     // Drop unit factors (* 1, * cos(0), * 1!, / 1)
-    const keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
-    const keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
+    let factors = [
+      ...cleanNum.map((f) => ({ side: 1, node: f })),
+      ...cleanDen.map((f) => ({ side: -1, node: f }))
+    ].filter((f) => !isConstValue(f.node, 1));
+
+    // Drop factors that are 1 whatever x is (e.g. * (sin(x)^2 + cos(x)^2)), unless nothing else is left
+    const changing = factors.filter((f) => !isAlways(f.node, 1));
+    if (changing.length) factors = changing;
+
+    const numFactors = factors.filter((f) => f.side === 1);
+    const denFactors = factors.filter((f) => f.side === -1);
 
     // Cancel matching numerator and denominator factors (e.g. x * sin(x) / sin(x))
-    for (let i = keptNum.length - 1; i >= 0; i--) {
-      const dIdx = keptDen.findIndex(
-        (d) => !isConstValue(d, 0) && sameNodeOrConstVal(keptNum[i], d)
-      );
-      if (dIdx !== -1) {
-        keptNum.splice(i, 1);
-        keptDen.splice(dIdx, 1);
-      }
-    }
+    cancelPairs(
+      numFactors,
+      denFactors,
+      (n, d) => !isConstValue(d.node, 0) && sameNodeOrConstVal(n.node, d.node)
+    );
+    factors = dropNeutralSubset([...numFactors, ...denFactors], 1);
+    const keptNum = factors.filter((f) => f.side === 1).map((f) => f.node);
+    const keptDen = factors.filter((f) => f.side === -1).map((f) => f.node);
 
     // Cancel proper constant unit-product / unit-ratio subsets
     // (e.g. x * 2 * sin(30), x * 3! / 6, x * cos(180) * cos(180))
@@ -2659,23 +3097,31 @@ function stripNoOpPadding(node, opts = {}) {
       const totalFactors = keptNum.length + keptDen.length;
       const m = constFactors.length;
       const totalMasks = 1 << m;
+      const weights = constFactors.map((c) =>
+        nodeWeight((c.side === 'num' ? keptNum : keptDen)[c.idx])
+      );
       let removeMask = 0;
+      let bestWeight = -1;
 
       for (let mask = 1; mask < totalMasks; mask++) {
         let count = 0;
         let prod = 1;
+        let weight = 0;
         for (let b = 0; b < m; b++) {
           if (mask & (1 << b)) {
             count++;
+            weight += weights[b];
             prod =
               constFactors[b].side === 'num'
                 ? prod * constFactors[b].val
                 : prod / constFactors[b].val;
           }
         }
-        if (count >= 2 && count < totalFactors && Math.abs(prod - 1) < 1e-9) {
+        if (
+          count >= 2 && count < totalFactors && Math.abs(prod - 1) < 1e-9 && weight > bestWeight
+        ) {
           removeMask = mask;
-          break;
+          bestWeight = weight;
         }
       }
 
@@ -2760,17 +3206,11 @@ function cancelSharedSideTerms(lhs, rhs) {
 
   const termsA = flattenAdditive(a);
   const termsB = flattenAdditive(b);
-  let changedAdd = false;
-  for (let i = termsA.length - 1; i >= 0; i--) {
-    const j = termsB.findIndex(
-      (tB) => tB.sign === termsA[i].sign && sameNodeOrConstVal(termsA[i].node, tB.node)
-    );
-    if (j !== -1) {
-      termsA.splice(i, 1);
-      termsB.splice(j, 1);
-      changedAdd = true;
-    }
-  }
+  const changedAdd = cancelPairs(
+    termsA,
+    termsB,
+    (p, q) => p.sign === q.sign && sameNodeOrConstVal(p.node, q.node)
+  );
   if (changedAdd) {
     a = buildAdditiveAst(termsA);
     b = buildAdditiveAst(termsB);
@@ -3297,8 +3737,7 @@ function detectActiveConcepts(nodes) {
 function hasZeroOrUnitTrigOrLog(node) {
   return astMatches(node, (n) => {
     if (n.type !== 'func' || !TRIG_OR_LOG_FUNCS.has(n.name)) return false;
-    if (nodeHasVar(n.arg)) return false;
-    return Number.isFinite(evalAst(n, 0));
+    return [0, 1, -1].some((value) => isConstValue(n, value));
   });
 }
 
@@ -3360,9 +3799,9 @@ function scoreEquation(question, rawInput) {
     const lhsVal = evalAst(lhsAst, t);
     const rhsVal = evalAst(rhsAst, t);
     if (!Number.isFinite(lhsVal) || !Number.isFinite(rhsVal)) {
-      return { rarity: 'miss', feedback: 'Could not evaluate that equation — check brackets and operators.' };
+      return { rarity: 'miss', feedback: unevaluableFeedback('equation', t, lhsAst, rhsAst) };
     }
-    if (Math.abs(lhsVal - rhsVal) > 1e-6) {
+    if (!areEqualAt(lhsAst, rhsAst, t)) {
       return { rarity: 'miss', feedback: `That equation is not true when x = ${t}.` };
     }
   }
@@ -3400,7 +3839,7 @@ function scoreEquation(question, rawInput) {
     const rv = evalAst(rhsAst, pt);
     if (Number.isFinite(lv) && Number.isFinite(rv)) {
       validPts++;
-      if (Math.abs(lv - rv) < 1e-6) equalPts++;
+      if (areEqualAt(lhsAst, rhsAst, pt)) equalPts++;
     }
   }
   if (validPts >= 2 && equalPts === validPts) {
@@ -3408,10 +3847,21 @@ function scoreEquation(question, rawInput) {
   }
 
   const hadZeroOrUnitTrigLog = hasZeroOrUnitTrigOrLog(lhsAst) || hasZeroOrUnitTrigOrLog(rhsAst);
-  const [cleanLhs, cleanRhs] = normalizeEquationSides(lhsAst, rhsAst, primaryTarget);
+  let [cleanLhs, cleanRhs] = normalizeEquationSides(lhsAst, rhsAst, primaryTarget);
   // Reject identities like x! = x! or √(x² − 24) = √(x² − 24) that bypassed testPoints
   if (!nodeHasVar(cleanLhs) && !nodeHasVar(cleanRhs)) {
     return { rarity: 'miss', feedback: 'Identities (true for every x) are not allowed.' };
+  }
+
+  if (targets.length === 1) {
+    cleanLhs = dropZeroPaddingAt(cleanLhs, primaryTarget, {
+      isEquation: true,
+      xElsewhere: nodeHasVar(cleanRhs)
+    });
+    cleanRhs = dropZeroPaddingAt(cleanRhs, primaryTarget, {
+      isEquation: true,
+      xElsewhere: nodeHasVar(cleanLhs)
+    });
   }
 
   const cleanLhsStr = astToString(cleanLhs);
@@ -4158,6 +4608,7 @@ function scoreExpression(question, rawInput) {
     return { rarity: 'miss', feedback: 'Could not evaluate that expression — check brackets and operators.' };
   }
 
+  const targetNum = { type: 'num', value: question.targetValue };
   const hadZeroOrUnitTrigLog = hasZeroOrUnitTrigOrLog(exprAst);
   const cleanExpr = stripNoOpPadding(exprAst);
   const cleanStr = astToString(cleanExpr);
@@ -4200,7 +4651,7 @@ function scoreExpression(question, rawInput) {
         if (pt < 0) missingNeg = true;
         continue;
       }
-      if (Math.abs(ev - tv) > 1e-6) {
+      if (!areEqualAt(exprAst, targetAst, pt)) {
         return { rarity: 'miss', feedback: 'That expression is not equivalent for all values of x.' };
       }
     }
@@ -4245,12 +4696,21 @@ function scoreExpression(question, rawInput) {
 
     const valAtX = evalAst(exprAst, question.evalAt);
     if (!Number.isFinite(valAtX)) {
-      return { rarity: 'miss', feedback: `Could not evaluate that expression at x = ${question.evalAt}.` };
-    }
-    if (Math.abs(valAtX - question.targetValue) > 1e-6) {
       return {
         rarity: 'miss',
-        feedback: `When x = ${question.evalAt}, your expression equals ${Number(valAtX.toFixed(4))}, not ${question.targetValue}.`
+        feedback: hasTooLargeFactorial(exprAst, question.evalAt)
+          ? unevaluableFeedback('expression', question.evalAt, exprAst)
+          : `Could not evaluate that expression at x = ${question.evalAt}.`
+      };
+    }
+    if (!areEqualAt(exprAst, targetNum, question.evalAt)) {
+      const shown = Number(valAtX.toFixed(4));
+      return {
+        rarity: 'miss',
+        feedback:
+          shown === question.targetValue
+            ? `When x = ${question.evalAt}, your expression is close to ${question.targetValue} but not exactly equal.`
+            : `When x = ${question.evalAt}, your expression equals ${shown}, not ${question.targetValue}.`
       };
     }
 
@@ -4258,7 +4718,8 @@ function scoreExpression(question, rawInput) {
       return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
     }
 
-    return classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });
+    const coreExpr = dropZeroPaddingAt(cleanExpr, question.evalAt);
+    return classifyCleanExpression(coreExpr, astToString(coreExpr), { hadZeroOrUnitTrigLog });
   }
 
   // Mode 3: Algebraic Identity / Constant Cancellation (e.g. requireVariable: true, targetValue: 1)
@@ -4273,7 +4734,7 @@ function scoreExpression(question, rawInput) {
       const ev = evalAst(exprAst, pt);
       if (Number.isFinite(ev)) {
         validPts++;
-        if (Math.abs(ev - question.targetValue) > 1e-6) {
+        if (!areEqualAt(exprAst, targetNum, pt)) {
           return {
             rarity: 'miss',
             feedback: `Your expression must always equal ${question.targetValue} (it failed at x = ${pt}).`
@@ -4321,10 +4782,16 @@ function scoreExpression(question, rawInput) {
   const val = evalAst(exprAst, 0);
 
   if (!Number.isFinite(val)) {
-    return { rarity: 'miss', feedback: 'Could not evaluate that expression — check brackets and operators.' };
+    return { rarity: 'miss', feedback: unevaluableFeedback('expression', 0, exprAst) };
   }
-  if (Math.abs(val - targetVal) > 1e-6) {
-    return { rarity: 'miss', feedback: 'That expression does not equal the target value.' };
+  if (!areEqualAt(exprAst, targetAst || targetNum, 0)) {
+    return {
+      rarity: 'miss',
+      feedback:
+        Math.abs(val - targetVal) < 1e-4
+          ? 'Very close, but not exactly equal to the target value.'
+          : 'That expression does not equal the target value.'
+    };
   }
 
   // Route irrational square-root targets (e.g. Q033: √(18)) to the dedicated surd evaluator
@@ -4339,6 +4806,14 @@ function scoreExpression(question, rawInput) {
     if (hadZeroOrUnitTrigLog) {
       return { rarity: 'rare', feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).' };
     }
+    // 3 × (64 ÷ 3) is a real calculation, even though its factors cancel back to 64
+    const isRealProduct =
+      exprAst.type === 'bin' &&
+      (exprAst.op === '*' || exprAst.op === '/') &&
+      ![exprAst.left, exprAst.right].some((n) =>
+        [0, 1, -1, targetVal, -targetVal].some((value) => isConstValue(n, value, 1e-9))
+      );
+    if (isRealProduct) return { rarity: 'common', feedback: 'Direct single-step expression.' };
     return { rarity: 'miss', feedback: 'Use an operation, power, or root rather than just the number itself.' };
   }
   if (targetAst && astEqual(cleanExpr, stripNoOpPadding(targetAst))) {
