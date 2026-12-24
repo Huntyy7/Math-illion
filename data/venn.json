@@ -23,12 +23,19 @@
         "Arrowhead", "Right-angled isosceles triangle", "Regular heptagon",
         "Ellipse", "Segment", "Annulus", "Regular nonagon",
         "Regular hendecagon", "Pentagram", "Heptagram", "Teardrop",
-        "Lens", "Reuleaux triangle"
+        "Lens", "Reuleaux triangle", "Cardioid", "Regular tridecagon",
+        "Regular pentadecagon"
       ],
       "mathillion": ["Sector"]
     },
     "aliases": {
       "circles": "common",
+      "half circle": "rare",
+      "crescent moon": "rare",
+      "regular triangle": "uncommon",
+      "regular septagon": "epic",
+      "regular enneagon": "epic",
+      "regular triskaidecagon": "epic",
       "kites": "common",
       "equilateral triangles": "uncommon",
       "isosceles triangles": "uncommon",
@@ -242,12 +249,18 @@
         "Chain", "Hundredweight", "Astronomical unit", "Peck", "Grain",
         "Dram", "Rod", "Perch", "Link", "Span", "Pace", "Ell",
         "Barleycorn", "Troy ounce", "Firkin", "Hogshead", "Slug",
-        "Cord", "Pennyweight", "Scruple", "Thou", "Parsec"
+        "Cord", "Pennyweight", "Scruple", "Thou", "Parsec",
+        "Dessertspoon"
       ],
       "mathillion": ["Teaspoon"]
     },
     "aliases": {
       "inches": "common",
+      "imperial pint": "uncommon",
+      "imperial gallon": "rare",
+      "us gallon": "rare",
+      "british ton": "rare",
+      "fluid oz": "epic",
       "in": "common",
       "miles": "common",
       "mi": "common",

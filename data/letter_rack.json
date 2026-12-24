@@ -27,7 +27,10 @@
       "common": [
         "Set",
         "Arc",
-        "Net"
+        "Net",
+        "One",
+        "Nine",
+        "Ten"
       ],
       "uncommon": [
         "Cone",
@@ -36,7 +39,18 @@
         "Area",
         "Rate",
         "Acre",
-        "Star"
+        "Star",
+        "Loss",
+        "Less",
+        "Class",
+        "Real",
+        "Coin",
+        "Tree",
+        "Cost",
+        "Sale",
+        "Least",
+        "Tile",
+        "Cell"
       ],
       "rare": [
         "Total",
@@ -48,7 +62,20 @@
         "Litre",
         "Trial",
         "Error",
-        "Tonne"
+        "Tonne",
+        "Increase",
+        "Statistics",
+        "Series",
+        "Corner",
+        "Interest",
+        "Certain",
+        "Trillion",
+        "Section",
+        "Slant",
+        "Rise",
+        "Loci",
+        "Lattice",
+        "Contain"
       ],
       "epic": [
         "Scatter",
@@ -76,7 +103,30 @@
         "Isosceles",
         "Rotation",
         "Translation",
-        "Constant"
+        "Constant",
+        "Strata",
+        "Calorie",
+        "Centilitre",
+        "Nanolitre",
+        "Acceleration",
+        "Resistance",
+        "Incentre",
+        "Incircle",
+        "Conic",
+        "Conical",
+        "Octant",
+        "Tesseract",
+        "Trisect",
+        "Trisection",
+        "Lateral",
+        "Iterate",
+        "Crescent",
+        "Tesla",
+        "Statistician",
+        "Relation",
+        "Carat",
+        "Stone",
+        "Ell"
       ],
       "mathillion": [
         "Tessellation"
@@ -128,7 +178,11 @@
       "Cointerior": "epic",
       "Intersect": "epic",
       "Orientation": "epic",
-      "Tessellations": "mathillion"
+      "Tessellations": "mathillion",
+      "Cot": "epic",
+      "Sec": "epic",
+      "Cosec": "epic",
+      "Nil": "uncommon"
     }
   },
   {
@@ -161,7 +215,11 @@
         "Net",
         "Add",
         "Odd",
-        "Dot"
+        "Dot",
+        "One",
+        "Nine",
+        "Ten",
+        "Addition"
       ],
       "uncommon": [
         "Time",
@@ -170,7 +228,10 @@
         "Rate",
         "Mass",
         "Side",
-        "Stem"
+        "Stem",
+        "Star",
+        "Tree",
+        "Item"
       ],
       "rare": [
         "Metre",
@@ -183,7 +244,17 @@
         "Trend",
         "Error",
         "Tonne",
-        "Data"
+        "Data",
+        "Diamond",
+        "Timer",
+        "Mirror",
+        "Remain",
+        "Addend",
+        "Rise",
+        "Strata",
+        "Test",
+        "Stone",
+        "Rod"
       ],
       "epic": [
         "Estimate",
@@ -210,7 +281,17 @@
         "Orientation",
         "Diameter",
         "Random",
-        "Median"
+        "Median",
+        "Tetromino",
+        "Domino",
+        "Astroid",
+        "Nanometre",
+        "Dram",
+        "Moment",
+        "Steradian",
+        "Toroid",
+        "Intermediate",
+        "Monotone"
       ],
       "mathillion": [
         "Denominator"
@@ -299,7 +380,10 @@
         "Pi",
         "Set",
         "Arc",
-        "Net"
+        "Net",
+        "One",
+        "Nine",
+        "Ten"
       ],
       "uncommon": [
         "Cone",
@@ -309,7 +393,15 @@
         "Rate",
         "Pint",
         "Pair",
-        "Acre"
+        "Acre",
+        "Coin",
+        "Tree",
+        "Pen",
+        "Star",
+        "Step",
+        "Spin",
+        "Recipe",
+        "Rise"
       ],
       "rare": [
         "Centre",
@@ -319,7 +411,20 @@
         "Percent",
         "Pence",
         "Point",
-        "Tonne"
+        "Tonne",
+        "Increase",
+        "Interest",
+        "Corner",
+        "Certain",
+        "Represent",
+        "Repeat",
+        "Span",
+        "Stone",
+        "Steep",
+        "Section",
+        "Receipt",
+        "Carat",
+        "Interpret"
       ],
       "epic": [
         "Intercept",
@@ -348,7 +453,23 @@
         "Spinner",
         "Opposite",
         "Proportion",
-        "Protractor"
+        "Protractor",
+        "Representation",
+        "Concentric",
+        "Crescent",
+        "Incentre",
+        "Trisect",
+        "Trisection",
+        "Tesseract",
+        "Conic",
+        "Octant",
+        "Iterate",
+        "Psi",
+        "Parsec",
+        "Resistance",
+        "Statistician",
+        "Appreciation",
+        "Proposition"
       ],
       "mathillion": [
         "Intersection"
@@ -408,7 +529,10 @@
       "Error": "epic",
       "Part": "epic",
       "Portion": "epic",
-      "Transpositions": "epic"
+      "Transpositions": "epic",
+      "Cot": "epic",
+      "Sec": "epic",
+      "Cosec": "epic"
     }
   },
   {
@@ -440,7 +564,9 @@
         "Set",
         "Net",
         "Add",
-        "Tan"
+        "Tan",
+        "Nine",
+        "Adding"
       ],
       "uncommon": [
         "Side",
@@ -451,7 +577,12 @@
         "Tens",
         "Star",
         "Ring",
-        "Rate"
+        "Rate",
+        "Gain",
+        "Sale",
+        "Trig",
+        "Tile",
+        "Large"
       ],
       "rare": [
         "Digit",
@@ -465,7 +596,17 @@
         "Real",
         "Edge",
         "Data",
-        "Litre"
+        "Litre",
+        "Tiling",
+        "Rearranging",
+        "Alternating",
+        "Interest",
+        "Standard",
+        "Rigid",
+        "Grade",
+        "Dial",
+        "Glide",
+        "Slide"
       ],
       "epic": [
         "Alternate",
@@ -490,7 +631,18 @@
         "Translate",
         "Triangle",
         "Integrand",
-        "Range"
+        "Range",
+        "Grain",
+        "Gill",
+        "Aggregate",
+        "Tesla",
+        "Ell",
+        "Ln",
+        "Trilateral",
+        "Tetrad",
+        "Digital",
+        "Rating",
+        "Dilate"
       ],
       "mathillion": [
         "Rearrange"
@@ -555,7 +707,12 @@
       "Addends": "epic",
       "Gradian": "epic",
       "Steradian": "epic",
-      "Integrands": "epic"
+      "Integrands": "epic",
+      "Larger": "uncommon",
+      "Largest": "uncommon",
+      "Greatest": "uncommon",
+      "Tessellating": "epic",
+      "Integrating": "epic"
     }
   },
   {
@@ -598,7 +755,8 @@
         "Less",
         "Odds",
         "Code",
-        "Acre"
+        "Acre",
+        "Sell"
       ],
       "rare": [
         "Order",
@@ -612,7 +770,13 @@
         "Cell",
         "Dice",
         "Dual",
-        "Dial"
+        "Dial",
+        "Rise",
+        "Rod",
+        "Calorie",
+        "Celsius",
+        "Radical",
+        "Scissors"
       ],
       "epic": [
         "Locus",
@@ -635,7 +799,12 @@
         "Loci",
         "Error",
         "Scale",
-        "Solid"
+        "Solid",
+        "Cardioid",
+        "Ell",
+        "Euclid",
+        "Residue",
+        "Closure"
       ],
       "mathillion": [
         "Isosceles"
@@ -727,7 +896,9 @@
         "Mean",
         "Limit",
         "Prism",
-        "Times"
+        "Times",
+        "Minimal",
+        "Lamina"
       ],
       "epic": [
         "Millilitre",
@@ -746,7 +917,17 @@
         "Lemma",
         "Perimeter",
         "Similar",
-        "Sample"
+        "Sample",
+        "Ampere",
+        "Milliampere",
+        "Semiprime",
+        "Minimise",
+        "Trimester",
+        "Instalment",
+        "Planimeter",
+        "Emirp",
+        "Laminar",
+        "Ammeter"
       ],
       "mathillion": [
         "Millimetre"
@@ -785,7 +966,10 @@
       "Terminates": "epic",
       "Terminals": "epic",
       "Mantissas": "epic",
-      "Lemmas": "epic"
+      "Lemmas": "epic",
+      "Simplest": "epic",
+      "Milliamp": "epic",
+      "Amp": "epic"
     }
   },
   {
@@ -823,7 +1007,8 @@
         "Ring",
         "Edge",
         "Trig",
-        "Long"
+        "Long",
+        "Gallon"
       ],
       "rare": [
         "Origin",
@@ -832,7 +1017,11 @@
         "Align",
         "Grade",
         "Range",
-        "Rigid"
+        "Rigid",
+        "Rearranging",
+        "Rearrange",
+        "Alternating",
+        "Integration"
       ],
       "epic": [
         "Region",
@@ -853,7 +1042,19 @@
         "Triangle",
         "Gradian",
         "Diagonal",
-        "Adding"
+        "Adding",
+        "Grain",
+        "Gill",
+        "Googol",
+        "Nonagonal",
+        "Legend",
+        "Integrand",
+        "Tiling",
+        "Generation",
+        "Trigonal",
+        "Tangential",
+        "Negation",
+        "Lagrange"
       ],
       "mathillion": [
         "Nonagon"
@@ -876,7 +1077,8 @@
       "Generating": "epic",
       "Generator": "epic",
       "Degenerate": "epic",
-      "Grad": "epic"
+      "Grad": "epic",
+      "Aligned": "rare"
     }
   },
   {
@@ -907,7 +1109,8 @@
     "tiers": {
       "common": [
         "Pi",
-        "Pie"
+        "Pie",
+        "Pen"
       ],
       "uncommon": [
         "Plot",
@@ -927,7 +1130,13 @@
         "Steep",
         "Spiral",
         "Triple",
-        "Polar"
+        "Polar",
+        "Operation",
+        "Operator",
+        "Proper",
+        "Proportional",
+        "Paper",
+        "Partial"
       ],
       "epic": [
         "Ellipse",
@@ -945,7 +1154,19 @@
         "Opposite",
         "Proportion",
         "Epsilon",
-        "Parallel"
+        "Parallel",
+        "Psi",
+        "Pentatope",
+        "Proposition",
+        "Interpret",
+        "Interpretation",
+        "Poisson",
+        "Septillion",
+        "Antiparallel",
+        "Potential",
+        "Repetition",
+        "Appropriation",
+        "Triplet"
       ],
       "mathillion": [
         "Interpolation"
@@ -995,7 +1216,9 @@
       "Poles": "epic",
       "Poll": "epic",
       "Per": "epic",
-      "Epsilons": "epic"
+      "Epsilons": "epic",
+      "Operate": "rare",
+      "Operational": "rare"
     }
   }
 ]
