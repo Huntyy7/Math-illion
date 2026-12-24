@@ -1855,6 +1855,8 @@ function renderNumberRack(question) {
       </div>
 
       <div class="nr-actions">
+        <button type="button" class="nr-action-btn" data-action="nr-left" aria-label="Move cursor left">◀</button>
+        <button type="button" class="nr-action-btn" data-action="nr-right" aria-label="Move cursor right">▶</button>
         <button type="button" class="nr-action-btn" data-action="nr-backspace">⌫ Delete</button>
         <button type="button" class="nr-action-btn" data-action="nr-shuffle">⇄ Shuffle</button>
         <button type="button" class="nr-action-btn" data-action="nr-clear">Clear</button>
