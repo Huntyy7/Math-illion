@@ -54,3 +54,9 @@ test('every number rack example hits its target', () => {
     }
   }
 });
+
+test('every question with listed answers has exactly one Mathillion', () => {
+  for (const q of questions.filter((item) => item.tiers)) {
+    assert.equal(q.tiers.mathillion?.length, 1, q.id);
+  }
+});
