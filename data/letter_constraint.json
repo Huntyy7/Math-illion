@@ -253,7 +253,7 @@
     "tier": "Foundation",
     "timeLimit": 30,
     "inputMode": "text",
-    "prompt": "Name a geometry word or shape that starts with the letter C",
+    "prompt": "Name a geometry word or term that starts with the letter C",
     "placeholder": "Starts with C...",
     "mathillionNote": "A four-sided shape whose vertices all lie on the circumference of a circle — a key Higher GCSE circle theorem states its opposite angles always add up to 180°.",
     "tiers": {
