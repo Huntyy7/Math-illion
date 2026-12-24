@@ -2546,9 +2546,7 @@ summary,
   min-width: 0;
   font-size: clamp(1rem, 4vw, 1.2rem);
   font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .stats-name-row button,
@@ -3111,7 +3109,77 @@ summary,
   gap: 0.45rem;
 }
 
+/* Backup & Privacy */
+.stats-backup-text,
+.stats-backup-status {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--stats-muted);
+}
+
+.stats-backup-status {
+  font-weight: 700;
+  color: #15803d;
+}
+
+.stats-backup-status:empty {
+  display: none;
+}
+
+.stats-backup-status.is-error {
+  color: var(--stats-danger);
+}
+
+.stats-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.stats-backup-actions .stats-btn.is-sm {
+  padding: 0.6rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.stats-backup-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1.5px solid var(--stats-border);
+  border-radius: 10px;
+  background: var(--stats-surface-alt);
+  color: var(--stats-text);
+  padding: 0.6rem 0.7rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  /* 16px stops iPhones zooming in when the box is tapped */
+  font-size: 16px;
+  word-break: break-all;
+}
+
+.stats-file-btn {
+  position: relative;
+}
+
+.stats-file-btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.stats-privacy {
+  margin: 0;
+  padding: 0 0.2rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--stats-muted);
+}
+
 /* Keyboard Focus */
+.stats-file-btn:focus-within,
+.stats-page textarea:focus-visible,
 .stats-page button:focus-visible,
 .stats-page input:focus-visible {
   outline: 2px solid var(--stats-accent);

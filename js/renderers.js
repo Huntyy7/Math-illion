@@ -625,6 +625,23 @@ export function renderError(message) {
   `;
 }
 
+function getPlayLabel(record, name) {
+  if (record?.round) return `Continue ${name}`;
+  return `${record?.completed ? 'Replay' : 'Play'} ${name}`;
+}
+
+function renderRoundNote(record) {
+  const round = record?.round;
+  if (!round) return '';
+  return `
+    <p class="muted" style="margin:0; font-size:0.85rem; text-align:center;">
+      You’re on question ${round.items.length + 1} of ${round.questionIds.length}.${
+        round.current ? ' Its timer keeps running while you’re away.' : ''
+      }
+    </p>
+  `;
+}
+
 export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsCount = 0 }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
   const todayFirstDisplay =
@@ -681,8 +698,9 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
           data-action="play-day"
           data-day="${todayDay.day}"
         >
-          ${todayRec?.attempts ? 'Replay Today’s Game' : 'Play Today’s Game'}
+          ${getPlayLabel(todayRec, 'Today’s Game')}
         </button>
+        ${renderRoundNote(todayRec)}
         ${archiveBtnHtml}
         <button
           class="btn btn-secondary"
@@ -746,8 +764,9 @@ export function renderArchive({ stats, previousDays, maxRoundScore }) {
                   data-action="play-day"
                   data-day="${entry.day}"
                 >
-                  Play Day ${entry.day}
+                  ${getPlayLabel(rec, `Day ${entry.day}`)}
                 </button>
+                ${renderRoundNote(rec)}
               </div>
             </details>
           `;
@@ -1465,20 +1484,33 @@ function pickStratified(tiles, count) {
   return picked;
 }
 
+function hydrateVisualTile(question, tile) {
+  if (!tile || typeof tile !== 'object') return tile;
+  const versioned = { archetypeVersion: question.archetypeVersion ?? 0, ...tile };
+  const svg = renderVisualTileSvg(versioned);
+  return svg ? { ...versioned, svg } : versioned;
+}
+
+export const getTileKey = (tile) => String(tile?.id ?? tile?.html ?? tile?.label ?? '');
+
+/** Rebuilds the exact grid dealt before a refresh, or returns null if a tile has gone. */
+export function restoreGridTiles(question, keys) {
+  if (!keys?.length || !Array.isArray(question?.tiles)) return null;
+  const byKey = new Map(question.tiles.map((tile) => [getTileKey(tile), tile]));
+  if (!keys.every((key) => byKey.has(key))) return null;
+  const tiles = keys.map((key) => byKey.get(key));
+  return question.type === 'visual_grid_hunt'
+    ? tiles.map((tile) => hydrateVisualTile(question, tile))
+    : tiles;
+}
+
 export function dealVisualGrid(question, gridSize = 12) {
   if (!question) return [];
   const cols = Number(question.gridCols) || 3;
   const rows = Number(question.gridRows) || 4;
   const targetSize = Number(question.gridSize) || cols * rows || gridSize || 12;
   const quota = question.dealQuota || VISUAL_DEAL_QUOTA;
-  const version = question.archetypeVersion ?? 0;
-
-  const hydrateTile = (tile) => {
-    if (!tile || typeof tile !== 'object') return tile;
-    const versioned = { archetypeVersion: version, ...tile };
-    const svg = renderVisualTileSvg(versioned);
-    return svg ? { ...versioned, svg } : versioned;
-  };
+  const hydrateTile = (tile) => hydrateVisualTile(question, tile);
 
   if (Array.isArray(question.tiles) && question.tiles.length > 0) {
     if (question.tiles.length <= targetSize) {
@@ -2466,6 +2498,72 @@ function renderBreakdownRows(rows, scope) {
   `;
 }
 
+function describeBackup(info) {
+  const days = `${info.days} ${info.days === 1 ? 'day' : 'days'} completed`;
+  return `<strong>${escapeHtml(info.name)}</strong> · ${days} · best streak ${info.bestStreak}`;
+}
+
+function renderBackupCard(backup) {
+  const { mode, draft = '', code = '', error = '', message = '', pending, current } = backup;
+  let body;
+
+  if (mode === 'confirm') {
+    body = `
+      <p class="stats-backup-text">Restoring will replace the stats and username on this device. This can’t be undone.</p>
+      <p class="stats-backup-text">Backup: ${describeBackup(pending)}${
+        pending.savedAt ? ` · saved ${fmtShortDate(getLocalDate(pending.savedAt))}` : ''
+      }</p>
+      <p class="stats-backup-text">This device: ${describeBackup(current)}</p>
+      <div class="stats-backup-actions">
+        <button type="button" class="stats-btn is-danger is-sm" data-action="backup-confirm">Replace my stats</button>
+        <button type="button" class="stats-btn is-ghost is-sm" data-action="backup-cancel">Cancel</button>
+      </div>
+    `;
+  } else if (mode === 'import') {
+    body = `
+      <label class="stats-backup-text" for="backup-input">Paste your backup code, or choose a backup file.</label>
+      <textarea id="backup-input" class="stats-backup-input" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MTH1-…">${escapeHtml(draft)}</textarea>
+      <div class="stats-backup-actions">
+        <button type="button" class="stats-btn is-primary is-sm" data-action="backup-check">Check code</button>
+        <label class="stats-btn is-sm stats-file-btn">
+          Choose file
+          <input type="file" id="backup-file" accept=".txt,text/plain">
+        </label>
+        <button type="button" class="stats-btn is-ghost is-sm" data-action="backup-cancel">Cancel</button>
+      </div>
+    `;
+  } else {
+    body = `
+      <p class="stats-backup-text">Your stats are only saved in this browser. Clearing its data, or not visiting for a while on some devices, can delete them. Keep a backup so you don’t lose your streak.</p>
+      ${
+        code
+          ? `<label class="stats-backup-text" for="backup-code">Copy all of this code and keep it somewhere safe:</label>
+             <textarea id="backup-code" class="stats-backup-input" rows="4" readonly>${escapeHtml(code)}</textarea>`
+          : ''
+      }
+      <div class="stats-backup-actions">
+        <button type="button" class="stats-btn is-primary is-sm" data-action="backup-copy">Copy backup code</button>
+        <button type="button" class="stats-btn is-sm" data-action="backup-download">Download file</button>
+        <button type="button" class="stats-btn is-sm" data-action="backup-import">Restore a backup</button>
+      </div>
+      <p class="stats-backup-text">Keep your code private. Anyone who has it can copy your stats and username.</p>
+    `;
+  }
+
+  return `
+    <section class="stats-card" id="stats-backup">
+      <div class="stats-card-head"><h3>Back Up Your Stats</h3></div>
+      ${body}
+      <p class="stats-backup-status ${error ? 'is-error' : ''}" role="status">${escapeHtml(error || message)}</p>
+    </section>
+  `;
+}
+
+function getLocalDate(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
 export function renderStats(container, summary, uiState = {}, handlers = {}) {
   if (!container || !summary) return;
 
@@ -2473,7 +2571,8 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
     scope = 'first',         // 'first' | 'all'
     groupBy = 'type',        // 'type' | 'strand' | 'tier'
     showAllDays = false,
-    confirmReset = false
+    confirmReset = false,
+    backup = {}
   } = uiState;
 
   const {
@@ -2485,7 +2584,8 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
     onRerollName,
     onRequestReset,
     onCancelReset,
-    onConfirmReset
+    onConfirmReset,
+    onBackup
   } = handlers;
 
   const { identity, overview, questions, discoveries, scoreBands, recentDays } = summary;
@@ -2529,7 +2629,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
             ${
               identity.lastSyncedAt
                 ? `<span class="stats-sync-note">Synced ${fmtShortDate(String(identity.lastSyncedAt).slice(0, 10))}</span>`
-                : `<span class="stats-sync-note">Stored on this device</span>`
+                : `<span class="stats-sync-note">Only saved on this device</span>`
             }
           </div>
         </div>
@@ -2790,11 +2890,13 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
           : ''
       }
 
+      ${renderBackupCard(backup)}
+
       <footer class="stats-danger-row">
         ${
           confirmReset
             ? `
-              <span class="stats-reset-warn">Clear all local stats and streaks on this device?</span>
+              <span class="stats-reset-warn">This deletes all stats, streaks and discoveries on this device and gives you a new username. This can’t be undone.</span>
               <div class="stats-reset-actions">
                 <button type="button" class="stats-btn is-danger is-sm" data-action="confirm-reset">Yes, reset</button>
                 <button type="button" class="stats-btn is-ghost is-sm" data-action="cancel-reset">Cancel</button>
@@ -2803,6 +2905,8 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
             : `<button type="button" class="stats-link-btn is-danger" data-action="request-reset">Reset local stats</button>`
         }
       </footer>
+
+      <p class="stats-privacy">Math-illion doesn’t ask for your name or email, and doesn’t use tracking cookies. Your stats stay in this browser unless you copy or download a backup.</p>
     </div>
   `;
 
@@ -2814,6 +2918,13 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
   container.querySelector('[data-action="request-reset"]')?.addEventListener('click', () => onRequestReset?.());
   container.querySelector('[data-action="cancel-reset"]')?.addEventListener('click', () => onCancelReset?.());
   container.querySelector('[data-action="confirm-reset"]')?.addEventListener('click', () => onConfirmReset?.());
+
+  for (const btn of container.querySelectorAll('[data-action^="backup-"]')) {
+    btn.addEventListener('click', () => onBackup?.(btn.dataset.action.slice('backup-'.length)));
+  }
+  container.querySelector('#backup-file')?.addEventListener('change', (event) => {
+    onBackup?.('file', event.target.files?.[0]);
+  });
 
   container.querySelectorAll('[data-scope]').forEach((btn) => {
     btn.addEventListener('click', () => onChangeScope?.(btn.dataset.scope));
