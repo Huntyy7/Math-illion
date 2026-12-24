@@ -112,7 +112,7 @@
     "id": "CR002",
     "type": "category_recall",
     "typeLabel": "Category Recall",
-    "strand": "Statistics",
+    "strand": "Probability & Statistics",
     "tier": "Foundation",
     "timeLimit": 30,
     "inputMode": "text",

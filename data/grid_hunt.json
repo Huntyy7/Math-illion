@@ -465,7 +465,7 @@
     "id": "GH008",
     "type": "grid_hunt",
     "typeLabel": "Grid Hunt",
-    "strand": "Statistics",
+    "strand": "Probability & Statistics",
     "tier": "Foundation / Crossover",
     "timeLimit": 30,
     "inputMode": "grid",

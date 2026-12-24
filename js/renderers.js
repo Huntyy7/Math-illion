@@ -2353,7 +2353,7 @@ export function renderSummary({
 }
 
 /* =========================================
-   6. Stats Page Renderer (uses getStatsSummary() from scoring.js)
+   6. Stats Page Renderer (uses getStatsSummary() from stats.js)
    ========================================= */
 const STATS_RARITY_META = [
   { key: 'mathillion', label: 'Math-illion' },
