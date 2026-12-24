@@ -1356,6 +1356,7 @@ summary,
   line-height: 1.38;
   color: var(--text, #111116);
   padding: 0.62rem 0 0.14rem;
+  cursor: text;
   scrollbar-width: none;
 }
 
@@ -1369,6 +1370,7 @@ summary,
   font-weight: 500;
   color: var(--text-muted, #52525b);
   text-align: center;
+  cursor: default;
 }
 
 .nr-tok-num {
@@ -1633,16 +1635,20 @@ summary,
 
 .nr-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.45rem;
+  grid-template-columns: repeat(2, 42px) repeat(3, minmax(0, 1fr));
+  gap: 0.38rem;
 }
 
 .nr-action-btn {
-  padding: 0.56rem 0.75rem;
+  min-width: 0;
+  padding: 0.56rem 0.45rem;
   min-height: 40px;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text, #111116);
   background: var(--surface-alt, #f7f7fa);
   border: 1px solid var(--border, #dcdce2);
@@ -1651,6 +1657,12 @@ summary,
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.nr-action-btn[data-action="nr-left"],
+.nr-action-btn[data-action="nr-right"] {
+  padding: 0;
+  font-size: 0.9rem;
 }
 
 .nr-action-btn:active:not(:disabled) {
@@ -2380,6 +2392,16 @@ summary,
     height: 40px;
     font-size: 1.02rem;
     border-radius: 9px;
+  }
+
+  .nr-actions {
+    grid-template-columns: repeat(2, 34px) repeat(3, minmax(0, 1fr));
+    gap: 0.28rem;
+  }
+
+  .nr-action-btn {
+    padding: 0.5rem 0.2rem;
+    font-size: 0.76rem;
   }
 
   .found-chip svg:not(.katex svg),
