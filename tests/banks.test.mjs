@@ -7,6 +7,14 @@ test('question IDs are unique', () => {
   assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
 });
 
+test('every question has a strand, tier and time limit', () => {
+  for (const q of questions) {
+    assert.ok(q.strand, `${q.id} has no strand`);
+    assert.ok(q.tier, `${q.id} has no tier`);
+    assert.ok(q.timeLimit > 0, `${q.id} has no time limit`);
+  }
+});
+
 test('every scheduled question exists', () => {
   const ids = new Set(questions.map((q) => q.id));
   for (const day of days) {

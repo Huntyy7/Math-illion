@@ -14,7 +14,9 @@ import {
   evalNumberRackPreview,
   formatNumberRackTokens,
   normalizeText,
-  normalizeFoundKey,
+  normalizeFoundKey
+} from './scoring.js';
+import {
   getTodayKey,
   loadStats,
   getDisplayStreak,
@@ -25,7 +27,7 @@ import {
   getStatsSummary,
   rerollPlayerName,
   resetLocalStats
-} from './scoring.js';
+} from './stats.js';
 import {
   escapeHtml,
   shuffle,
