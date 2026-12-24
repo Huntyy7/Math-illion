@@ -5,6 +5,8 @@
  * Player stats and saving live in stats.js.
  */
 
+import { REAL_WORDS } from './realWords.js';
+
 export const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 const NUMBER_RACK_DEFAULT_OPS = ['+', '−', '×', '÷', '^', '(', ')'];
@@ -56,14 +58,18 @@ function normalizeInput(raw, inputMode) {
     const cleaned = str
       .replace(/°|degrees?|deg/gi, '')
       .replace(/[−–—]/g, '-')
-      .replace(/[\s,]+/g, '')
+      .trim()
       .replace(/^\+/, '')
-      .trim();
+      // Commas and spaces only count as thousands separators: 1,000 but not 1,2,7
+      .replace(/^-?\d{1,3}(?:[\s,]\d{3})+(?!\d)/, (run) => run.replace(/[\s,]/g, ''))
+      // A full stop typed at the end of a whole number is harmless
+      .replace(/^(-?\d+)\.$/, '$1');
     if (/^-?\d+(?:\.\d+)?$/.test(cleaned)) {
       const num = Number(cleaned);
       return Object.is(num, -0) ? '0' : String(num);
     }
-    return normalizeText(str);
+    // Not a number: keep the punctuation, so .127 and 1.2.7 can never turn into 127
+    return cleaned.toLowerCase();
   }
   return normalizeText(str);
 }
@@ -636,72 +642,149 @@ export function isAmbiguousAnswer(question, normInput) {
   );
 }
 
-function levenshtein(a, b) {
-  if (a === b) return 0;
-  if (!a.length) return b.length;
-  if (!b.length) return a.length;
-
-  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  const curr = new Array(b.length + 1);
-
+/** Edits needed to turn a into b. Two swapped neighbouring letters count as one. */
+export function editDistance(a, b) {
+  let prev2 = [];
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
-    curr[0] = i;
+    const curr = [i];
     for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
       curr[j] = Math.min(
         prev[j] + 1,
         curr[j - 1] + 1,
-        prev[j - 1] + cost
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
       );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        curr[j] = Math.min(curr[j], prev2[j - 2] + 1);
+      }
     }
-    for (let j = 0; j <= b.length; j++) prev[j] = curr[j];
+    prev2 = prev;
+    prev = curr;
   }
   return prev[b.length];
 }
 
-function getMaxEditDistance(len) {
+export function getMaxEditDistance(len) {
   if (len < 4) return 0;
-  if (len <= 6) return 1;
-  if (len <= 11) return 2;
-  return 3;
+  return len <= 7 ? 1 : 2;
 }
 
-function findSpellingSuggestion(question, normInput) {
-  if (question.type === 'letter_rack' || question.type === 'number_rack') return null;
-  if (question.inputMode !== 'text' || normInput.length < 4) return null;
+const isRealWord = (word) => REAL_WORDS.has(word) || /^\d+$/.test(word);
 
-  const candidates = [];
-  for (const tierKey of [...TIER_ORDER].reverse()) {
-    for (const ans of question.tiers?.[tierKey] || []) {
-      candidates.push({ display: ans, norm: normalizeText(ans) });
-    }
+/** Edits between a mistyped answer and a listed one, or Infinity if it isn't an obvious typo. */
+function typoDistance(input, answer) {
+  const typed = input.split(' ');
+  const wanted = answer.split(' ');
+
+  if (typed.length !== wanted.length) {
+    const a = typed.join('');
+    const b = wanted.join('');
+    if (Math.min(a.length, b.length) < 8 || Math.abs(a.length - b.length) > 1) return Infinity;
+    const dist = editDistance(a, b);
+    return dist <= 1 ? dist : Infinity;
   }
-  if (question.aliases) {
-    for (const [alias, aliasEntry] of Object.entries(question.aliases)) {
-      const isObj = aliasEntry && typeof aliasEntry === 'object';
-      const display =
-        (isObj && aliasEntry.display) ||
-        alias.charAt(0).toUpperCase() + alias.slice(1);
-      candidates.push({ display, norm: normalizeText(alias) });
-    }
+
+  let total = 0;
+  for (let i = 0; i < typed.length; i++) {
+    if (typed[i] === wanted[i]) continue;
+    // A correctly spelled word is a different answer, not a typo
+    if (isRealWord(typed[i])) return Infinity;
+    const maxDist = getMaxEditDistance(Math.max(typed[i].length, wanted[i].length));
+    if (Math.abs(typed[i].length - wanted[i].length) > maxDist) return Infinity;
+    const dist = editDistance(typed[i], wanted[i]);
+    if (dist > maxDist) return Infinity;
+    total += dist;
   }
+  return total <= 2 ? total : Infinity;
+}
+
+/** "Did you mean…?" only catches obvious spelling mistakes, so it never hands out an answer. */
+function findSpellingSuggestion(question, normInput) {
+  if (question.type === 'letter_rack' || question.inputMode !== 'text') return null;
+  if (normInput.length < 4 || normInput.split(' ').every(isRealWord)) return null;
 
   let best = null;
   let bestDist = Infinity;
-
-  for (const cand of candidates) {
-    if (!cand.norm || cand.norm.length < 4) continue;
-    const maxDist = getMaxEditDistance(Math.max(normInput.length, cand.norm.length));
-    if (Math.abs(normInput.length - cand.norm.length) > maxDist) continue;
-
-    const dist = levenshtein(normInput, cand.norm);
-    if (dist > 0 && dist <= maxDist && dist < bestDist) {
+  // Lowest tier first, so a tie never points to the better answer
+  for (const { tier, display, norm } of lowestTierFirst(listAnswers(question))) {
+    const dist = Math.min(
+      typoDistance(normInput, norm),
+      // "circels" is a typo of "circle" too
+      /[^s]s$/.test(normInput) ? typoDistance(normInput.slice(0, -1), norm) : Infinity
+    );
+    // The top answer needs to be all but right before it is named
+    if (tier === 'mathillion' && norm.length < 12 && dist > 1) continue;
+    if (dist < bestDist) {
       bestDist = dist;
-      best = cand.display;
+      best = display;
     }
   }
-
   return best;
+}
+
+const lowestTierFirst = (answers) =>
+  [...answers].sort((a, b) => TIER_ORDER.indexOf(b.tier) - TIER_ORDER.indexOf(a.tier));
+
+const answerLists = new WeakMap();
+
+/** Every accepted answer and alias, best tier first. */
+function listAnswers(question) {
+  if (answerLists.has(question)) return answerLists.get(question);
+  const answers = [];
+  for (const tier of TIER_ORDER) {
+    for (const answer of question.tiers?.[tier] || []) {
+      answers.push({ tier, display: answer, norm: normalizeInput(answer, question.inputMode) });
+    }
+  }
+  const aliases = Object.entries(question.aliases || {}).map(([alias, entry]) => {
+    const isObj = entry && typeof entry === 'object';
+    const fallback =
+      question.inputMode === 'text' ? alias.charAt(0).toUpperCase() + alias.slice(1) : alias;
+    return {
+      tier: isObj ? entry.tier || entry.rarity : entry,
+      display: (isObj && entry.display) || fallback,
+      norm: normalizeInput(alias, question.inputMode)
+    };
+  });
+  const list = [...answers, ...aliases].sort(
+    (a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier)
+  );
+  answerLists.set(question, list);
+  return list;
+}
+
+/** The word itself plus its possible singular forms. */
+function singularForms(word) {
+  const forms = [word];
+  if (/[^aeiou]ies$/.test(word)) forms.push(word.replace(/ies$/, 'y'));
+  if (/(?:s|x|z|ch|sh)es$/.test(word)) forms.push(word.replace(/es$/, ''));
+  if (/ices$/.test(word)) forms.push(word.replace(/ices$/, 'ex'), word.replace(/ices$/, 'ix'));
+  if (/hedra$/.test(word)) forms.push(word.replace(/a$/, 'on'));
+  if (word.length > 3 && /[^su]s$/.test(word) && !/(?:is|as|os)$/.test(word)) {
+    forms.push(word.slice(0, -1));
+  }
+  // Plurals of words ending in a or o, such as areas and ratios
+  if (word.length > 4 && /[ao]s$/.test(word)) forms.push(word.slice(0, -1));
+  return forms;
+}
+
+function samePlural(a, b) {
+  return a === b || singularForms(a).includes(b) || singularForms(b).includes(a);
+}
+
+/** True if two answers differ only by a plural or by spacing, e.g. "pie charts" or "piechart". */
+function sameApartFromForm(input, answer) {
+  if (input.replace(/ /g, '') === answer.replace(/ /g, '')) return true;
+  const a = input.split(' ');
+  const b = answer.split(' ');
+  if (a.length !== b.length) return false;
+  const last = a.length - 1;
+  // "lines of symmetry" puts its plural on the first word
+  const pluralFirst = last > 0 && /^(?:of|in|on|at|around|to|from|per)$/.test(a[1]);
+  return a.every(
+    (word, i) =>
+      word === b[i] || ((i === last || (i === 0 && pluralFirst)) && samePlural(word, b[i]))
+  );
 }
 
 /* =========================================
@@ -4859,6 +4942,23 @@ function buildResult(
   };
 }
 
+/** Says what is wrong with a rejected fraction, or returns '' if there is nothing to add. */
+function explainFraction(norm, properOnly) {
+  const match = norm.match(/^\(?(-?\d+)\)?\/\(?(-?\d+)\)?$/);
+  if (!match) return '';
+  const num = Number(match[1]);
+  const den = Number(match[2]);
+  if (den === 0) return 'Denominator cannot be 0.';
+  if (num <= 0 || den < 0) return properOnly ? 'Enter a positive proper fraction.' : 'Enter a positive fraction.';
+  if (properOnly && num >= den) {
+    return 'Improper fraction — enter a proper fraction (numerator less than denominator).';
+  }
+  let a = num;
+  let b = den;
+  while (b !== 0) [a, b] = [b, a % b];
+  return a > 1 ? 'Not fully simplified — simplify your fraction first.' : '';
+}
+
 export function scoreAnswer(question, rawInput, rarityMeta) {
   const defaultNote = question.mathillionNote || '';
 
@@ -4925,29 +5025,17 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     }
   }
 
-  const norm = normalizeInput(trimmed, question.inputMode);
+  const isText = question.inputMode === 'text';
+  const answers = listAnswers(question);
+  let norm = normalizeInput(trimmed, question.inputMode);
+  let match = answers.find((answer) => answer.norm === norm);
 
-  for (const tierKey of TIER_ORDER) {
-    const list = question.tiers?.[tierKey] || [];
-    const matched = list.find((ans) => normalizeInput(ans, question.inputMode) === norm);
-    if (matched !== undefined) {
-      return buildResult(tierKey, rarityMeta, '', null, defaultNote, matched);
-    }
+  if (!match && isText && question.type !== 'letter_rack') {
+    norm = norm.replace(/^(?:a|an|the) (?=.)/, '');
+    match = answers.find((answer) => answer.norm === norm);
   }
-
-  if (question.aliases) {
-    for (const [alias, aliasEntry] of Object.entries(question.aliases)) {
-      if (normalizeInput(alias, question.inputMode) === norm) {
-        const isObj = aliasEntry && typeof aliasEntry === 'object';
-        const tierKey = isObj ? (aliasEntry.tier || aliasEntry.rarity) : aliasEntry;
-        const fallbackDisplay =
-          question.inputMode === 'text'
-            ? alias.charAt(0).toUpperCase() + alias.slice(1)
-            : alias;
-        const matchedDisplay = (isObj && aliasEntry.display) || fallbackDisplay;
-        return buildResult(tierKey, rarityMeta, '', null, defaultNote, matchedDisplay);
-      }
-    }
+  if (match) {
+    return buildResult(match.tier, rarityMeta, '', null, defaultNote, match.display);
   }
 
   if (question.epicRule && checkEpicRule(question.epicRule, norm)) {
@@ -4958,42 +5046,24 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     return buildResult('miss', rarityMeta, 'Be more specific.', null, '', '', true);
   }
 
-  if (question.inputMode === 'fraction' && question.properOnly) {
-    const fracMatch = norm.replace(/\s+/g, '').match(/^\(?(-?\d+)\)?\/\(?(-?\d+)\)?$/);
-    if (fracMatch) {
-      const num = Number(fracMatch[1]);
-      const den = Number(fracMatch[2]);
-      if (den === 0) {
-        return buildResult('miss', rarityMeta, 'Denominator cannot be 0.');
-      }
-      if (num <= 0 || den < 0) {
-        return buildResult('miss', rarityMeta, 'Enter a positive proper fraction.');
-      }
-      if (Math.abs(num) >= Math.abs(den)) {
-        return buildResult(
-          'miss',
-          rarityMeta,
-          'Improper fraction — enter a proper fraction (numerator less than denominator).'
-        );
-      }
-      let a = Math.abs(num);
-      let b = Math.abs(den);
-      while (b !== 0) {
-        [a, b] = [b, a % b];
-      }
-      if (a > 1) {
-        return buildResult(
-          'miss',
-          rarityMeta,
-          'Not fully simplified — simplify your fraction first.'
-        );
-      }
-    }
+  if (question.inputMode === 'fraction') {
+    const feedback = explainFraction(norm, question.properOnly);
+    if (feedback) return buildResult('miss', rarityMeta, feedback);
   }
 
-  const constraintCheck = validateLetterConstraint(question, trimmed, norm);
+  const constraintCheck = validateLetterConstraint(question, isText ? norm : trimmed, norm);
   if (!constraintCheck.valid) {
     return buildResult('miss', rarityMeta, constraintCheck.feedback);
+  }
+
+  if (isText) {
+    // If two answers fit, take the lower tier
+    const form = lowestTierFirst(answers).find((answer) =>
+      sameApartFromForm(norm, answer.norm)
+    );
+    if (form) {
+      return buildResult(form.tier, rarityMeta, '', null, defaultNote, form.display);
+    }
   }
 
   const suggestion = findSpellingSuggestion(question, norm);
