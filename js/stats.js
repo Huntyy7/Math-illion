@@ -4,9 +4,10 @@
  */
 
 import { TIER_ORDER, isSvgMarkup, normalizeFoundKey } from './scoring.js';
-import { generateUsername } from './usernames.js';
+import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 
 const STATS_KEY = 'mathillion_stats_v3';
+const STATS_VERSION = 4;
 
 /* =========================================
    1. Per-Day Stats, Streaks, Raw Question Tracking & Stats Aggregation
@@ -60,31 +61,23 @@ function createEmptyStatBucket() {
   };
 }
 
-function createEmptyQuestionStats() {
-  return {
-    totals: createEmptyStatBucket(),
-    firstRuns: createEmptyStatBucket(),
-    byType: {},
-    byStrand: {},
-    byTier: {}
-  };
-}
-
+/**
+ * Day records are the only thing saved about play. Streaks, totals and breakdowns are
+ * worked out from them, so records from two devices can be combined without double-counting.
+ */
 function createEmptyStats() {
   return {
-    version: 3,
+    version: STATS_VERSION,
+    season: null,
     playerId: generatePlayerId(),
     playerName: generateUsername(),
     authMode: 'guest',
     sessionToken: null,
     lastSyncedAt: null,
-    currentStreak: 0,
-    bestStreak: 0,
-    lastStreakDay: null,
-    mathillionCount: 0,
+    // Best streak carried over from saves made before day records stored `onTime`
+    bestStreakFloor: 0,
     days: {},
-    foundAnswers: {},
-    questionStats: createEmptyQuestionStats()
+    foundAnswers: {}
   };
 }
 
@@ -122,109 +115,178 @@ function normalizeStatBucket(raw) {
   return base;
 }
 
-function normalizeGroupedStatMap(rawMap) {
+const isPlainObject = (value) =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+const cleanLabel = (value, fallback) => {
+  const text = String(value ?? '').trim().slice(0, 60);
+  return text && !/[<>]/.test(text) ? text : fallback;
+};
+
+const cleanQuestionId = (value) =>
+  /^[A-Za-z]+\d+$/.test(String(value ?? '')) ? String(value) : null;
+
+const cleanTimestamp = (value) =>
+  typeof value === 'string' && Number.isFinite(Date.parse(value))
+    ? new Date(value).toISOString()
+    : null;
+
+function normalizeItem(raw) {
+  const time = toFiniteNumberOrNull(raw?.timeTakenSec);
+  return {
+    questionId: cleanQuestionId(raw?.questionId),
+    type: cleanLabel(raw?.type, 'unknown'),
+    strand: cleanLabel(raw?.strand, 'General'),
+    tier: cleanLabel(raw?.tier, 'Crossover'),
+    rarity: STAT_RARITIES.includes(raw?.rarity) ? raw.rarity : 'miss',
+    points: toSafeNonNegNum(raw?.points),
+    timedOut: Boolean(raw?.timedOut),
+    skipped: Boolean(raw?.skipped),
+    timeTakenSec: time !== null && time >= 0 ? Number(time.toFixed(1)) : null
+  };
+}
+
+function normalizeRound(raw) {
+  if (!isPlainObject(raw) || !Array.isArray(raw.questionIds)) return null;
+  const questionIds = raw.questionIds.map(cleanQuestionId);
+  if (!questionIds.length || questionIds.includes(null)) return null;
+
+  const items = (Array.isArray(raw.items) ? raw.items : [])
+    .slice(0, questionIds.length)
+    .map((item) => ({
+      ...normalizeItem(item),
+      answerDisplay: String(item?.answerDisplay ?? ''),
+      isNewDiscovery: Boolean(item?.isNewDiscovery)
+    }));
+  if (items.some((item, i) => item.questionId !== questionIds[i])) return null;
+
+  const startsAt = toFiniteNumberOrNull(raw.current?.startsAt);
+  return {
+    attempt: toSafeNonNegInt(raw.attempt) || 1,
+    startedAsToday: Boolean(raw.startedAsToday),
+    questionIds,
+    items,
+    current:
+      startsAt !== null && raw.current.index === items.length
+        ? {
+            index: items.length,
+            startsAt,
+            tiles: Array.isArray(raw.current.tiles) ? raw.current.tiles.map(String) : []
+          }
+        : null
+  };
+}
+
+function normalizeDay(raw, dayNum) {
+  const firstRun = Array.isArray(raw.firstRunBreakdown)
+    ? raw.firstRunBreakdown.filter(isPlainObject).map(normalizeItem)
+    : [];
+  const replays = {};
+  for (const [id, entry] of Object.entries(isPlainObject(raw.replays) ? raw.replays : {})) {
+    if (!cleanQuestionId(id) || !isPlainObject(entry)) continue;
+    const { type, strand, tier } = normalizeItem(entry);
+    replays[id] = { type, strand, tier, ...normalizeStatBucket(entry) };
+  }
+
+  const completed = Boolean(raw.completed);
+  const day = {
+    day: dayNum,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date ?? '')) ? raw.date : null,
+    attempts: toSafeNonNegInt(raw.attempts),
+    completedRuns: toSafeNonNegInt(raw.completedRuns),
+    completed,
+    // Finished on its own day, so it counts towards the streak
+    onTime: completed && Boolean(raw.onTime),
+    firstScore: completed ? toSafeNonNegInt(raw.firstScore) : null,
+    bestScore: toSafeNonNegInt(raw.bestScore),
+    bestScoreAttempt: toSafeNonNegInt(raw.bestScoreAttempt) || null,
+    hitMathillion: Boolean(raw.hitMathillion),
+    firstRunBreakdown: firstRun.length ? firstRun : null,
+    firstRunTimeSec: toFiniteNumberOrNull(raw.firstRunTimeSec),
+    replays,
+    lastPlayedAt: cleanTimestamp(raw.lastPlayedAt)
+  };
+
+  const round = completed ? null : normalizeRound(raw.round);
+  if (round) day.round = round;
+  return day;
+}
+
+function normalizeFoundAnswers(raw) {
   const out = {};
-  if (!rawMap || typeof rawMap !== 'object') return out;
-  for (const [key, entry] of Object.entries(rawMap)) {
-    const cleanKey = String(key ?? '').trim();
-    if (!cleanKey || !entry || typeof entry !== 'object') continue;
-    out[cleanKey] = {
-      all: normalizeStatBucket(entry.all),
-      first: normalizeStatBucket(entry.first)
-    };
+  for (const [id, tiers] of Object.entries(isPlainObject(raw) ? raw : {})) {
+    if (!cleanQuestionId(id) || !isPlainObject(tiers)) continue;
+    out[id] = {};
+    for (const tier of TIER_ORDER) {
+      if (!Array.isArray(tiers[tier])) continue;
+      out[id][tier] = tiers[tier]
+        .filter((v) => typeof v === 'string' || typeof v === 'number')
+        .map(String);
+    }
   }
   return out;
 }
 
-function normalizeQuestionStats(raw) {
-  const base = createEmptyQuestionStats();
-  if (!raw || typeof raw !== 'object') return base;
-  base.totals = normalizeStatBucket(raw.totals);
-  base.firstRuns = normalizeStatBucket(raw.firstRuns);
-  base.byType = normalizeGroupedStatMap(raw.byType);
-  base.byStrand = normalizeGroupedStatMap(raw.byStrand);
-  base.byTier = normalizeGroupedStatMap(raw.byTier);
-  return base;
+/** Checks every field of saved data and upgrades older saves. Returns null if it isn't stats. */
+function normalizeStats(saved) {
+  if (!isPlainObject(saved)) return null;
+  if (!(saved.version >= 2) && !isPlainObject(saved.days) && !isPlainObject(saved.foundAnswers)) {
+    return null;
+  }
+
+  const stats = createEmptyStats();
+  if (saved.season !== undefined) stats.season = saved.season;
+  if (typeof saved.playerId === 'string' && /^[\w-]{8,64}$/.test(saved.playerId)) {
+    stats.playerId = saved.playerId;
+  }
+  if (typeof saved.playerName === 'string' && saved.playerName.trim()) {
+    stats.playerName = saved.playerName.trim();
+  }
+  if (saved.authMode === 'account') stats.authMode = 'account';
+  if (typeof saved.sessionToken === 'string') stats.sessionToken = saved.sessionToken;
+  stats.lastSyncedAt = cleanTimestamp(saved.lastSyncedAt);
+  stats.bestStreakFloor = toSafeNonNegInt(saved.bestStreakFloor);
+
+  for (const [key, raw] of Object.entries(isPlainObject(saved.days) ? saved.days : {})) {
+    const dayNum = toDayNumber(key);
+    if (dayNum !== null && isPlainObject(raw)) stats.days[dayNum] = normalizeDay(raw, dayNum);
+  }
+  stats.foundAnswers = normalizeFoundAnswers(saved.foundAnswers);
+
+  // Saves before version 4 kept streaks as running totals
+  if (!(saved.version >= 4)) {
+    stats.bestStreakFloor = toSafeNonNegInt(saved.bestStreak);
+    const last = toDayNumber(saved.lastStreakDay);
+    for (let i = 0; last !== null && i < toSafeNonNegInt(saved.currentStreak); i++) {
+      const record = stats.days[last - i];
+      if (!record?.completed) break;
+      record.onTime = true;
+    }
+  }
+  return stats;
 }
 
-function migrateStats(saved) {
-  if (!saved || typeof saved !== 'object') {
-    return { stats: createEmptyStats(), migrated: true };
-  }
+/** Checks stats that came from outside this browser, such as a backup code. */
+export function normalizeImportedStats(raw) {
+  const stats = normalizeStats(raw);
+  if (!stats) return null;
 
-  // Only treat as valid existing stats if it has recognizable structure
-  const hasKnownShape =
-    saved.version >= 2 ||
-    (saved.days && typeof saved.days === 'object') ||
-    (saved.foundAnswers && typeof saved.foundAnswers === 'object');
+  // Only generated names, so a hand-edited backup can't bring in a rude or real one
+  if (!isValidGeneratedUsername(stats.playerName)) stats.playerName = generateUsername();
 
-  if (!hasKnownShape) {
-    return { stats: createEmptyStats(), migrated: true };
+  // Saved answers are shown on the page, so never accept markup from outside
+  const hasMarkup = (value) => /<\s*[a-z!/?]/i.test(value);
+  for (const tiers of Object.values(stats.foundAnswers)) {
+    for (const tier of Object.keys(tiers)) {
+      tiers[tier] = tiers[tier].filter((value) => !hasMarkup(value));
+    }
   }
-
-  let migrated = false;
-  const stats = { ...saved };
-
-  if (stats.version !== 3) {
-    stats.version = 3;
-    migrated = true;
+  for (const { round } of Object.values(stats.days)) {
+    for (const item of round?.items ?? []) {
+      if (hasMarkup(item.answerDisplay)) item.answerDisplay = '';
+    }
   }
-  if (!stats.playerId || typeof stats.playerId !== 'string') {
-    stats.playerId = generatePlayerId();
-    migrated = true;
-  }
-  if (!stats.playerName || typeof stats.playerName !== 'string' || !stats.playerName.trim()) {
-    stats.playerName = generateUsername();
-    migrated = true;
-  }
-  if (stats.authMode !== 'guest' && stats.authMode !== 'account') {
-    stats.authMode = 'guest';
-    migrated = true;
-  }
-  if (stats.sessionToken === undefined) {
-    stats.sessionToken = null;
-    migrated = true;
-  }
-  if (stats.lastSyncedAt === undefined) {
-    stats.lastSyncedAt = null;
-    migrated = true;
-  }
-  if (!Number.isFinite(Number(stats.currentStreak))) {
-    stats.currentStreak = 0;
-    migrated = true;
-  }
-  if (!Number.isFinite(Number(stats.bestStreak))) {
-    stats.bestStreak = 0;
-    migrated = true;
-  }
-  if (stats.lastStreakDay === undefined) {
-    stats.lastStreakDay = null;
-    migrated = true;
-  }
-  if (!Number.isFinite(Number(stats.mathillionCount))) {
-    stats.mathillionCount = 0;
-    migrated = true;
-  }
-  if (!stats.days || typeof stats.days !== 'object' || Array.isArray(stats.days)) {
-    stats.days = {};
-    migrated = true;
-  }
-  if (
-    !stats.foundAnswers ||
-    typeof stats.foundAnswers !== 'object' ||
-    Array.isArray(stats.foundAnswers)
-  ) {
-    stats.foundAnswers = {};
-    migrated = true;
-  }
-  if (!stats.questionStats || typeof stats.questionStats !== 'object') {
-    stats.questionStats = createEmptyQuestionStats();
-    migrated = true;
-  } else {
-    stats.questionStats = normalizeQuestionStats(stats.questionStats);
-  }
-
-  return { stats, migrated };
+  return { ...stats, authMode: 'guest', sessionToken: null, lastSyncedAt: null };
 }
 
 function toDayNumber(value) {
@@ -236,29 +298,7 @@ function toDayNumber(value) {
 function ensureDayRecord(stats, day, date) {
   const dayNum = toDayNumber(day) ?? day;
   const key = String(dayNum);
-  if (!stats.days[key]) {
-    stats.days[key] = {
-      day: dayNum,
-      date,
-      attempts: 0,
-      completedRuns: 0,
-      completed: false,
-      firstScore: null,
-      bestScore: 0,
-      bestScoreAttempt: null,
-      hitMathillion: false,
-      firstRunBreakdown: null,
-      firstRunTimeSec: null,
-      lastPlayedAt: null
-    };
-  } else {
-    if (stats.days[key].firstRunBreakdown === undefined) {
-      stats.days[key].firstRunBreakdown = null;
-    }
-    if (stats.days[key].firstRunTimeSec === undefined) {
-      stats.days[key].firstRunTimeSec = null;
-    }
-  }
+  stats.days[key] ??= normalizeDay({ date }, dayNum);
   return stats.days[key];
 }
 
@@ -273,9 +313,9 @@ function saveStats(stats) {
 export function loadStats() {
   try {
     const raw = JSON.parse(localStorage.getItem(STATS_KEY));
-    if (raw && typeof raw === 'object') {
-      const { stats, migrated } = migrateStats(raw);
-      if (migrated) saveStats(stats);
+    const stats = normalizeStats(raw);
+    if (stats) {
+      if (raw.version !== STATS_VERSION) saveStats(stats);
       return stats;
     }
   } catch {
@@ -286,10 +326,27 @@ export function loadStats() {
   return fresh;
 }
 
-export function saveStatsSnapshot(rawStats) {
-  const { stats } = migrateStats(rawStats);
+/** Replaces everything saved on this device, for example with an imported backup. */
+export function replaceStats(stats) {
   saveStats(stats);
   return stats;
+}
+
+/**
+ * Starts everyone afresh when `season` in data/config.json changes (used when the
+ * schedule restarts from Day 1). Players keep their username.
+ */
+export function applySeason(season) {
+  const stats = loadStats();
+  if (season === undefined || stats.season === season) return stats;
+
+  const isFirstSeason = stats.season === null;
+  const next = isFirstSeason
+    ? stats
+    : { ...stats, bestStreakFloor: 0, days: {}, foundAnswers: {} };
+  next.season = season;
+  saveStats(next);
+  return next;
 }
 
 export function updatePlayerIdentity(patch = {}) {
@@ -327,7 +384,7 @@ export function rerollPlayerName() {
 }
 
 export function resetLocalStats() {
-  const fresh = createEmptyStats();
+  const fresh = { ...createEmptyStats(), season: loadStats().season };
   saveStats(fresh);
   return fresh;
 }
@@ -336,14 +393,75 @@ export function getDayRecord(stats, day) {
   return stats.days?.[String(day)] || null;
 }
 
+/** Current and best streak, worked out from the days finished on time. */
+export function getStreaks(stats) {
+  const days = Object.values(stats?.days || {})
+    .filter((d) => d.onTime)
+    .map((d) => Number(d.day))
+    .sort((a, b) => a - b);
+
+  let current = 0;
+  let best = toSafeNonNegInt(stats?.bestStreakFloor);
+  days.forEach((day, i) => {
+    current = i > 0 && day === days[i - 1] + 1 ? current + 1 : 1;
+    best = Math.max(best, current);
+  });
+  return { current, best, lastDay: days.at(-1) ?? null };
+}
+
 export function getDisplayStreak(stats, latestDayNumber) {
-  const lastDay = toDayNumber(stats?.lastStreakDay);
+  const { current, lastDay } = getStreaks(stats);
   const latestDay = toDayNumber(latestDayNumber);
   if (lastDay === null || latestDay === null) return 0;
-  if (lastDay >= latestDay - 1) {
-    return Math.max(0, Number(stats.currentStreak) || 0);
+  return lastDay >= latestDay - 1 ? current : 0;
+}
+
+/** Math-illions hit on a day. Each question counts once, however often it is replayed. */
+function countDayMathillions(record) {
+  const ids = new Set();
+  for (const item of record.firstRunBreakdown || []) {
+    if (item.rarity === 'mathillion') ids.add(item.questionId);
   }
-  return 0;
+  for (const [id, entry] of Object.entries(record.replays || {})) {
+    if (entry.rarities.mathillion > 0) ids.add(id);
+  }
+  return Math.max(ids.size, record.hitMathillion ? 1 : 0);
+}
+
+function addBucket(target, source) {
+  for (const key of Object.keys(target)) {
+    if (key !== 'rarities') target[key] += source[key];
+  }
+  for (const key of STAT_RARITIES) target.rarities[key] += source.rarities[key];
+}
+
+/** Adds up question results across every day, in total and by type, strand and tier. */
+function buildQuestionStats(days) {
+  const newPair = () => ({ all: createEmptyStatBucket(), first: createEmptyStatBucket() });
+  const out = { totals: newPair(), byType: {}, byStrand: {}, byTier: {} };
+
+  const add = (scope, meta, bucket) => {
+    addBucket(out.totals[scope], bucket);
+    for (const [group, key] of [
+      [out.byType, meta.type],
+      [out.byStrand, meta.strand],
+      [out.byTier, meta.tier]
+    ]) {
+      group[key] ??= newPair();
+      addBucket(group[key][scope], bucket);
+    }
+  };
+
+  for (const record of days) {
+    for (const item of record.firstRunBreakdown || []) {
+      const bucket = createEmptyStatBucket();
+      applyEntryToBucket(bucket, item);
+      add('first', item, bucket);
+      add('all', item, bucket);
+    }
+    for (const entry of Object.values(record.replays || {})) add('all', entry, entry);
+  }
+  return out;
 }
 
 function applyEntryToBucket(bucket, item) {
@@ -366,40 +484,19 @@ function applyEntryToBucket(bucket, item) {
   }
 }
 
-function recordGroupStat(groupMap, key, item, isFirstCompletion) {
-  const cleanKey = String(key ?? '').trim();
-  if (!cleanKey) return;
-  if (!groupMap[cleanKey]) {
-    groupMap[cleanKey] = {
-      all: createEmptyStatBucket(),
-      first: createEmptyStatBucket()
-    };
-  }
-  applyEntryToBucket(groupMap[cleanKey].all, item);
-  if (isFirstCompletion) {
-    applyEntryToBucket(groupMap[cleanKey].first, item);
-  }
-}
-
 function normalizeHistoryItem(entry) {
-  const q = entry?.question || {};
-  const result = entry?.result || {};
-  const rarity = STAT_RARITIES.includes(result.rarity) ? result.rarity : 'miss';
-  const rawTime = toFiniteNumberOrNull(entry?.timeTakenSec);
-  const timeTakenSec =
-    rawTime !== null && rawTime >= 0 ? Number(rawTime.toFixed(1)) : null;
-
-  return {
-    questionId: q.id || entry?.questionId || null,
-    type: q.type || entry?.type || 'unknown',
-    strand: q.strand || entry?.strand || 'General',
-    tier: q.tier || entry?.tier || 'Crossover',
-    rarity,
-    points: toSafeNonNegNum(result.points ?? entry?.points),
-    timedOut: Boolean(entry?.timedOut),
-    skipped: Boolean(entry?.skipped),
-    timeTakenSec
-  };
+  const question = entry?.question || {};
+  return normalizeItem({
+    questionId: question.id,
+    type: question.type,
+    strand: question.strand,
+    tier: question.tier,
+    rarity: entry?.result?.rarity,
+    points: entry?.result?.points,
+    timedOut: entry?.timedOut,
+    skipped: entry?.skipped,
+    timeTakenSec: entry?.timeTakenSec
+  });
 }
 
 function collectQuestionVisualTiles(question) {
@@ -603,13 +700,70 @@ export function recordFoundAnswer({ questionId, rarity, answerDisplay, answerId 
   return { stats, isNewDiscovery: true };
 }
 
-export function recordRunStart({ day, date }) {
+/**
+ * Starts a day, or picks up its unfinished first attempt. Until that attempt is finished
+ * it is saved as `round`, so quitting or refreshing can't be used to start it again.
+ */
+export function recordRunStart({ day, date, questionIds = [], isToday = false }) {
   const stats = loadStats();
   const record = ensureDayRecord(stats, day, date);
+
+  if (record.round) {
+    // Coming back on a later day means it can no longer be finished on time
+    const isFullyAnswered = record.round.items.length === record.round.questionIds.length;
+    if (!isToday && !isFullyAnswered) record.round.startedAsToday = false;
+    saveStats(stats);
+    return { stats, attemptNumber: record.round.attempt, round: record.round };
+  }
+
   record.attempts += 1;
   record.lastPlayedAt = new Date().toISOString();
+  if (!record.completed && questionIds.length) {
+    record.round = {
+      attempt: record.attempts,
+      startedAsToday: isToday,
+      questionIds: [...questionIds],
+      items: [],
+      current: null
+    };
+  }
   saveStats(stats);
-  return { stats, attemptNumber: record.attempts };
+  return { stats, attemptNumber: record.attempts, round: record.round || null };
+}
+
+function updateRound(day, change) {
+  const stats = loadStats();
+  const round = stats.days[String(day)]?.round;
+  if (!round) return;
+  change(round);
+  saveStats(stats);
+}
+
+/** Saves when the current question's timer starts, and any tiles dealt for it. */
+export function saveRoundQuestion(day, { index, startsAt, tiles = [] }) {
+  updateRound(day, (round) => {
+    if (index === round.items.length) round.current = { index, startsAt, tiles };
+  });
+}
+
+/** Saves a finished question so it can't be answered again. */
+export function saveRoundAnswer(day, entry) {
+  updateRound(day, (round) => {
+    const item = normalizeHistoryItem(entry);
+    if (item.questionId !== round.questionIds[round.items.length]) return;
+    round.items.push({
+      ...item,
+      answerDisplay: String(entry.answerDisplay ?? ''),
+      isNewDiscovery: Boolean(entry.isNewDiscovery)
+    });
+    round.current = null;
+  });
+}
+
+export function discardRound(day) {
+  const stats = loadStats();
+  delete stats.days[String(day)]?.round;
+  saveStats(stats);
 }
 
 async function syncLeaderboardEntry(_payload) {
@@ -620,7 +774,6 @@ export function recordRunComplete({
   day,
   date,
   score,
-  mathillionsInRound = 0,
   attemptNumber,
   isToday = false,
   history = []
@@ -644,46 +797,29 @@ export function recordRunComplete({
     record.bestScore = Math.max(prevBest, score);
     record.bestScoreAttempt = attemptNumber ?? record.attempts;
   }
-  if (mathillionsInRound > 0) {
+  const items = (Array.isArray(history) ? history : []).map(normalizeHistoryItem);
+  if (items.some((item) => item.rarity === 'mathillion')) {
     record.hitMathillion = true;
-    stats.mathillionCount += mathillionsInRound;
   }
 
-  if (Array.isArray(history) && history.length > 0) {
-    const normalizedItems = history.map(normalizeHistoryItem);
-    const qs = stats.questionStats;
-
-    for (const item of normalizedItems) {
-      applyEntryToBucket(qs.totals, item);
-      if (isFirstCompletion) {
-        applyEntryToBucket(qs.firstRuns, item);
-      }
-      recordGroupStat(qs.byType, item.type, item, isFirstCompletion);
-      recordGroupStat(qs.byStrand, item.strand, item, isFirstCompletion);
-      recordGroupStat(qs.byTier, item.tier, item, isFirstCompletion);
-    }
-
-    if (isFirstCompletion) {
-      record.firstRunBreakdown = normalizedItems;
-      const timed = normalizedItems.filter((item) => item.timeTakenSec !== null);
+  if (isFirstCompletion) {
+    record.onTime = Boolean(isToday);
+    if (items.length) {
+      record.firstRunBreakdown = items;
+      const timed = items.filter((item) => item.timeTakenSec !== null);
       record.firstRunTimeSec = timed.length
         ? Number(timed.reduce((sum, item) => sum + item.timeTakenSec, 0).toFixed(1))
         : null;
     }
-  }
-
-  if (isToday) {
-    const dayNum = toDayNumber(day);
-    const lastDay = toDayNumber(stats.lastStreakDay);
-    if (dayNum !== null && (lastDay === null || dayNum > lastDay)) {
-      stats.currentStreak =
-        lastDay !== null && lastDay === dayNum - 1
-          ? (Number(stats.currentStreak) || 0) + 1
-          : 1;
-      stats.bestStreak = Math.max(Number(stats.bestStreak) || 0, stats.currentStreak);
-      stats.lastStreakDay = dayNum;
+  } else {
+    for (const item of items) {
+      if (!item.questionId) continue;
+      const { type, strand, tier } = item;
+      record.replays[item.questionId] ??= { type, strand, tier, ...createEmptyStatBucket() };
+      applyEntryToBucket(record.replays[item.questionId], item);
     }
   }
+  delete record.round;
 
   saveStats(stats);
 
@@ -864,14 +1000,13 @@ export function getStatsSummary(
   }
 
   const daysWithMathillion = completedDays.filter((d) => d.hitMathillion).length;
+  const streaks = getStreaks(stats);
   const currentStreak =
-    latestDayNumber !== null
-      ? getDisplayStreak(stats, latestDayNumber)
-      : toSafeNonNegInt(stats.currentStreak);
+    latestDayNumber !== null ? getDisplayStreak(stats, latestDayNumber) : streaks.current;
 
-  const qs = normalizeQuestionStats(stats.questionStats);
-  const allQ = summarizeBucket(qs.totals);
-  const firstQ = summarizeBucket(qs.firstRuns);
+  const qs = buildQuestionStats(completedDays);
+  const allQ = summarizeBucket(qs.totals.all);
+  const firstQ = summarizeBucket(qs.totals.first);
 
   return {
     identity: {
@@ -883,11 +1018,11 @@ export function getStatsSummary(
     },
     overview: {
       currentStreak,
-      bestStreak: toSafeNonNegInt(stats.bestStreak),
+      bestStreak: streaks.best,
       daysCompleted,
       totalCompletedRuns,
       totalAttempts,
-      totalMathillions: toSafeNonNegInt(stats.mathillionCount),
+      totalMathillions: completedDays.reduce((sum, d) => sum + countDayMathillions(d), 0),
       daysWithMathillion,
       avgFirstScore,
       avgBestScore,

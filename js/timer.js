@@ -22,11 +22,11 @@ export function createTimer({ urgentAt = 10, tickMs = 100 } = {}) {
     };
   }
 
-  function start(durationSeconds, { onTick, onExpire } = {}) {
+  function start(durationSeconds, { elapsedMs = 0, onTick, onExpire } = {}) {
     stop();
 
     totalMs = Math.max(1, durationSeconds) * 1000;
-    endTime = Date.now() + totalMs;
+    endTime = Date.now() + Math.max(0, totalMs - elapsedMs);
     running = true;
 
     const tick = () => {
@@ -49,9 +49,9 @@ export function createTimer({ urgentAt = 10, tickMs = 100 } = {}) {
       }
     };
 
-    // Emit initial state immediately so the bar starts full at 100%
+    // Emit initial state immediately. A resumed question may already be out of time
     tick();
-    intervalId = setInterval(tick, tickMs);
+    if (running) intervalId = setInterval(tick, tickMs);
   }
 
   function isRunning() {

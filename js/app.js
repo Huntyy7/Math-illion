@@ -20,19 +20,28 @@ import {
   getTodayKey,
   loadStats,
   getDisplayStreak,
+  getStreaks,
   cleanupLegacyFoundAnswers,
   recordFoundAnswer,
   recordRunStart,
   recordRunComplete,
   getStatsSummary,
   rerollPlayerName,
-  resetLocalStats
+  resetLocalStats,
+  applySeason,
+  replaceStats,
+  saveRoundQuestion,
+  saveRoundAnswer,
+  discardRound
 } from './stats.js';
+import { createBackupCode, readBackupCode } from './backup.js';
 import {
   escapeHtml,
   shuffle,
   isMathKeypadQuestion,
   dealVisualGrid,
+  restoreGridTiles,
+  getTileKey,
   renderVisualTileSummary,
   renderLoading,
   renderError,
@@ -95,8 +104,13 @@ const statsUiState = {
   scope: 'first',
   groupBy: 'type',
   showAllDays: false,
-  confirmReset: false
+  confirmReset: false,
+  backup: {}
 };
+
+// Made when the page opens, because Safari only allows copying straight after a tap
+let backupCode = null;
+let backupRequest = null;
 
 let statsReturnView = 'home';
 
@@ -107,6 +121,8 @@ const state = {
   days: [],
   activeDay: null,
   isTestMode: false,
+  // True while a first attempt is being saved question by question
+  isRoundSaved: false,
   // Fixed when the round starts, so finishing after midnight still counts for the streak
   startedAsToday: false,
   currentAttempt: 0,
@@ -493,7 +509,7 @@ function setLeadInControlsDisabled(disabled, question) {
   if (submitBtn) submitBtn.disabled = disabled;
 }
 
-function startRoundTimer(question) {
+function startRoundTimer(question, elapsedMs = 0) {
   const pillEl = document.getElementById('timer-pill');
   const fillEl = document.getElementById('timer-fill');
   const floatingPillEl = document.getElementById('floating-timer-pill');
@@ -501,9 +517,10 @@ function startRoundTimer(question) {
   if (pillEl) pillEl.classList.remove('is-primed');
   if (fillEl) fillEl.classList.remove('is-primed');
 
-  state.questionStartedAt = performance.now();
+  state.questionStartedAt = performance.now() - elapsedMs;
 
   timer.start(question.timeLimit, {
+    elapsedMs,
     onTick(tickState) {
       updateTimerUI(pillEl, fillEl, tickState);
       if (floatingPillEl && pillEl) {
@@ -517,7 +534,7 @@ function startRoundTimer(question) {
   });
 }
 
-function finishLeadIn({ byUserGesture = false } = {}) {
+function finishLeadIn({ byUserGesture = false, elapsedMs = 0 } = {}) {
   if (!state.inLeadIn) return;
 
   const question = state.leadInQuestion || state.roundQuestions[state.currentIndex];
@@ -549,7 +566,8 @@ function finishLeadIn({ byUserGesture = false } = {}) {
     syncNumberRackUI(question);
   }
   fitGridTiles();
-  startRoundTimer(question);
+  saveOpenQuestion(Date.now() - elapsedMs);
+  startRoundTimer(question, elapsedMs);
   syncVisualViewport();
 
   const inputEl = document.getElementById('answer-input');
@@ -561,6 +579,15 @@ function finishLeadIn({ byUserGesture = false } = {}) {
       requestAnimationFrame(() => inputEl.focus({ preventScroll: true }));
     }
   }
+}
+
+function saveOpenQuestion(startsAt) {
+  if (!state.isRoundSaved) return;
+  saveRoundQuestion(state.activeDay.day, {
+    index: state.currentIndex,
+    startsAt,
+    tiles: state.currentTiles.map(getTileKey)
+  });
 }
 
 function startLeadIn(question) {
@@ -1876,7 +1903,38 @@ function handleNrGlobalKeydown(event) {
 /* =========================================
    5. Screen Transitions
    ========================================= */
+/** Records any round whose last question was answered but whose results page was never reached. */
+function recordAnsweredRounds() {
+  for (const { day, date, round } of Object.values(loadStats().days)) {
+    if (!round || round.items.length < round.questionIds.length) continue;
+    const history = restoreHistory(round);
+    recordRunComplete({
+      day,
+      date,
+      score: getTotalScore(history),
+      attemptNumber: round.attempt,
+      isToday: round.startedAsToday,
+      history
+    });
+  }
+}
+
+const getTotalScore = (history) => history.reduce((sum, item) => sum + item.result.points, 0);
+
+function restoreHistory(round) {
+  return round.items.map((item) => {
+    const { label, css } = state.config.rarityMeta[item.rarity];
+    return {
+      ...item,
+      question: state.questionMap.get(item.questionId) || { ...item, id: item.questionId },
+      result: { rarity: item.rarity, points: item.points, label, css },
+      timeTakenSec: item.timeTakenSec ?? undefined
+    };
+  });
+}
+
 function showHome() {
+  recordAnsweredRounds();
   statsReturnView = 'home';
   timer.stop();
   cancelLeadIn();
@@ -1941,7 +1999,17 @@ function refreshStatsView() {
     questions: state.questions
   });
 
+  backupCode = null;
+  const latest = (backupRequest = createBackupCode(loadStats()));
+  latest.then(
+    (code) => {
+      if (latest === backupRequest) backupCode = code;
+    },
+    () => {}
+  );
+
   renderStats(rootEl, summary, statsUiState, {
+    onBackup: handleBackup,
     onBack: () => {
       statsUiState.confirmReset = false;
       if (statsReturnView === 'archive') {
@@ -1990,7 +2058,76 @@ function refreshStatsView() {
   });
 }
 
+const describeStats = (stats) => ({
+  name: stats.playerName,
+  days: Object.values(stats.days).filter((d) => d.completed).length,
+  bestStreak: getStreaks(stats).best
+});
+
+function setBackupView(view) {
+  statsUiState.backup = view;
+  refreshStatsView();
+  if (view.code) document.getElementById('backup-code')?.select();
+  if (view.mode === 'import') document.getElementById('backup-input')?.focus();
+}
+
+async function checkBackup(draft) {
+  try {
+    const { stats, savedAt } = await readBackupCode(draft, state.config.season);
+    setBackupView({
+      mode: 'confirm',
+      stats,
+      pending: { ...describeStats(stats), savedAt },
+      current: describeStats(loadStats())
+    });
+  } catch (err) {
+    setBackupView({ mode: 'import', draft, error: err.message });
+  }
+}
+
+async function handleBackup(action, file) {
+  switch (action) {
+    case 'copy': {
+      const code = backupCode ?? (await createBackupCode(loadStats()));
+      try {
+        await navigator.clipboard.writeText(code);
+        setBackupView({ message: 'Copied. Paste it somewhere safe, such as your notes.' });
+      } catch {
+        // Copying is blocked in some browsers, so show the code to copy by hand
+        setBackupView({ code });
+      }
+      break;
+    }
+    case 'download': {
+      const code = backupCode ?? (await createBackupCode(loadStats()));
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
+      link.download = `math-illion-backup-${getTodayKey()}.txt`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      break;
+    }
+    case 'import':
+      setBackupView({ mode: 'import' });
+      break;
+    case 'check':
+      await checkBackup(document.getElementById('backup-input')?.value ?? '');
+      break;
+    case 'file':
+      if (file) await checkBackup(await file.text());
+      break;
+    case 'confirm':
+      replaceStats(statsUiState.backup.stats);
+      setBackupView({ message: 'Your backup has been restored.' });
+      break;
+    case 'cancel':
+      setBackupView({});
+      break;
+  }
+}
+
 function showStats(returnView = statsReturnView) {
+  recordAnsweredRounds();
   statsReturnView = returnView === 'archive' ? 'archive' : 'home';
 
   timer.stop();
@@ -2005,6 +2142,7 @@ function showStats(returnView = statsReturnView) {
   syncVisualViewport();
 
   statsUiState.confirmReset = false;
+  statsUiState.backup = {};
   refreshStatsView();
   window.scrollTo({ top: 0 });
 }
@@ -2022,20 +2160,35 @@ function startDay(dayNumber) {
 
   if (!resolvedQuestions.length) return;
 
-  const { attemptNumber } = recordRunStart({
+  const savedRound = loadStats().days[dayEntry.day]?.round;
+  if (savedRound && !savedRound.questionIds.every((id) => state.questionMap.has(id))) {
+    discardRound(dayEntry.day);
+  }
+
+  const isToday = getTodayDay()?.day === dayEntry.day;
+  const { attemptNumber, round } = recordRunStart({
     day: dayEntry.day,
-    date: dayEntry.date
+    date: dayEntry.date,
+    questionIds: resolvedQuestions.map((q) => q.id),
+    isToday
   });
 
   state.isTestMode = false;
-  state.startedAsToday = getTodayDay()?.day === dayEntry.day;
+  state.isRoundSaved = Boolean(round);
+  state.startedAsToday = round ? round.startedAsToday : isToday;
   state.activeDay = dayEntry;
   state.currentAttempt = attemptNumber;
-  state.roundQuestions = resolvedQuestions;
-  state.currentIndex = 0;
-  state.history = [];
+  state.roundQuestions = round
+    ? round.questionIds.map((id) => state.questionMap.get(id))
+    : resolvedQuestions;
+  state.history = round ? restoreHistory(round) : [];
+  state.currentIndex = state.history.length;
 
-  showQuestion();
+  if (state.currentIndex >= state.roundQuestions.length) {
+    finishRound();
+    return;
+  }
+  showQuestion(round?.current);
 }
 
 function startAllQuestionsTest() {
@@ -2045,6 +2198,7 @@ function startAllQuestionsTest() {
   if (!state.questions.length) return;
 
   state.isTestMode = true;
+  state.isRoundSaved = false;
   state.activeDay = {
     day: 0,
     date: getTodayKey(),
@@ -2112,7 +2266,8 @@ function getBestFoundTier(question) {
   return null;
 }
 
-function showQuestion() {
+/** `saved` is set when returning to a question that was already open. */
+function showQuestion(saved = null) {
   cancelLeadIn();
   cancelRevealAnimation();
   state.questionStartedAt = null;
@@ -2123,11 +2278,12 @@ function showQuestion() {
   resetCalculator();
   resetNumberRack();
   state.currentTiles =
-    question.type === 'visual_grid_hunt'
+    restoreGridTiles(question, saved?.tiles) ??
+    (question.type === 'visual_grid_hunt'
       ? dealVisualGrid(question)
       : question.type === 'grid_hunt'
         ? dealGridHuntTiles(question)
-        : [];
+        : []);
 
   rootEl.innerHTML = renderQuestion({
     dayNumber: state.activeDay.day,
@@ -2142,6 +2298,12 @@ function showQuestion() {
   renderMath(rootEl);
 
   startLeadIn(question);
+  if (saved) {
+    // The clock kept running while the player was away
+    finishLeadIn({ elapsedMs: Math.max(0, Date.now() - saved.startsAt) });
+  } else {
+    saveOpenQuestion(Date.now() + LEAD_IN_MS);
+  }
 }
 
 /* =========================================
@@ -2499,6 +2661,7 @@ function handleSubmission({ timedOut = false } = {}) {
     isNewDiscovery,
     timeTakenSec
   });
+  if (state.isRoundSaved) saveRoundAnswer(state.activeDay.day, state.history.at(-1));
 
   if (feedbackSlot) {
     feedbackSlot.innerHTML = renderFeedback({
@@ -2550,6 +2713,7 @@ function handleSkipQuestion() {
     isNewDiscovery: false,
     timeTakenSec: undefined
   });
+  if (state.isRoundSaved) saveRoundAnswer(state.activeDay.day, state.history.at(-1));
 
   advanceRound();
 }
@@ -2601,8 +2765,11 @@ function advanceRound() {
     showQuestion();
     return;
   }
+  finishRound();
+}
 
-  const totalScore = state.history.reduce((sum, item) => sum + item.result.points, 0);
+function finishRound() {
+  const totalScore = getTotalScore(state.history);
 
   if (state.isTestMode) {
     const stats = loadStats();
@@ -2621,14 +2788,12 @@ function advanceRound() {
     return;
   }
 
-  const mathillionsInRound = state.history.filter((item) => item.result.rarity === 'mathillion').length;
   const isToday = state.startedAsToday;
 
   const { stats, dayRecord, isNewBest } = recordRunComplete({
     day: state.activeDay.day,
     date: state.activeDay.date,
     score: totalScore,
-    mathillionsInRound,
     attemptNumber: state.currentAttempt,
     isToday,
     history: state.history
@@ -2862,6 +3027,7 @@ async function init() {
     }
 
     state.questionMap = new Map(state.questions.map((q) => [q.id, q]));
+    applySeason(state.config.season);
     cleanupLegacyFoundAnswers(state.questions, renderVisualTileSummary);
     showHome();
   } catch (err) {

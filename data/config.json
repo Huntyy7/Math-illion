@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "season": 1,
   "days": "data/days.json",
   "rarityMeta": {
     "common":     { "label": "Common",               "points": 10,  "css": "common" },
