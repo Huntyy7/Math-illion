@@ -112,6 +112,7 @@ const state = {
   calcRoot: [],
   calcCursor: null,
   nrTokens: [],
+  nrCursor: 0,
   nrKeyBuffer: '',
   nrKeyBufferTimer: null,
   locked: false,
@@ -1288,6 +1289,11 @@ function clearNrKeyBuffer() {
 function resetNumberRack() {
   clearNrKeyBuffer();
   state.nrTokens = [];
+  state.nrCursor = 0;
+}
+
+function clampNrCursor() {
+  state.nrCursor = Math.max(0, Math.min(state.nrCursor, state.nrTokens.length));
 }
 
 function clearRetryFeedbackIfUnlocked() {
@@ -1328,20 +1334,33 @@ function findNrExponentEnd(tokens, startIdx, endIdx) {
   return i;
 }
 
+function renderNrCaretHtml(opts) {
+  if (opts.isStatic || opts.caretPlaced) return '';
+  opts.caretPlaced = true;
+  const pendingHtml = opts.keyBuffer
+    ? `<span class="nr-tok-pending">${escapeHtml(opts.keyBuffer)}</span>`
+    : '';
+  return `${pendingHtml}<span class="math-cursor nr-cursor"></span>`;
+}
+
 function renderNrSliceHtml(tokens, startIdx, endIdx, opts) {
   let html = '';
-  const { isStatic, requiredNumber } = opts;
+  const { isStatic, requiredNumber, cursor } = opts;
   const hasRequired = requiredNumber !== undefined && requiredNumber !== null;
   const reqNum = hasRequired ? Number(requiredNumber) : null;
 
   let i = startIdx;
   while (i < endIdx) {
+    if (!isStatic && cursor === i) {
+      html += renderNrCaretHtml(opts);
+    }
+
     const tok = tokens[i];
     const prev = i > startIdx ? tokens[i - 1] : null;
 
     if (tok.type === 'num') {
       const goldCls = hasRequired && Number(tok.value) === reqNum ? ' is-gold' : '';
-      html += `<span class="nr-tok-num${goldCls}">${escapeHtml(String(tok.value))}</span>`;
+      html += `<span class="nr-tok-num${goldCls}" data-nr-idx="${i}">${escapeHtml(String(tok.value))}</span>`;
       i += 1;
       continue;
     }
@@ -1352,7 +1371,7 @@ function renderNrSliceHtml(tokens, startIdx, endIdx, opts) {
       const hasValidBase =
         prev && (prev.type === 'num' || (prev.type === 'op' && prev.value === ')'));
       if (!hasValidBase) {
-        html += '<span class="nr-tok-op">^</span>';
+        html += `<span class="nr-tok-op" data-nr-idx="${i}">^</span>`;
         i += 1;
         continue;
       }
@@ -1362,11 +1381,12 @@ function renderNrSliceHtml(tokens, startIdx, endIdx, opts) {
 
       if (expEnd === expStart) {
         if (expStart === endIdx) {
+          const caretInSlot = !isStatic && cursor === expStart ? renderNrCaretHtml(opts) : '';
           html += isStatic
-            ? '<span class="nr-tok-op">^</span>'
-            : '<sup class="nr-tok-sup"><span class="nr-exp-slot">□</span></sup>';
+            ? `<span class="nr-tok-op" data-nr-idx="${i}">^</span>`
+            : `<sup class="nr-tok-sup" data-nr-idx="${i}">${caretInSlot}<span class="nr-exp-slot">□</span></sup>`;
         } else {
-          html += '<span class="nr-tok-op">^</span>';
+          html += `<span class="nr-tok-op" data-nr-idx="${i}">^</span>`;
         }
         i += 1;
         continue;
@@ -1391,7 +1411,7 @@ function renderNrSliceHtml(tokens, startIdx, endIdx, opts) {
     }
 
     if (op === '(' || op === ')') {
-      html += `<span class="nr-tok-paren">${escapeHtml(op)}</span>`;
+      html += `<span class="nr-tok-paren" data-nr-idx="${i}">${escapeHtml(op)}</span>`;
       i += 1;
       continue;
     }
@@ -1400,9 +1420,9 @@ function renderNrSliceHtml(tokens, startIdx, endIdx, opts) {
       op === '−' && (!prev || (prev.type === 'op' && prev.value !== ')'));
 
     if (isUnaryMinus) {
-      html += '<span class="nr-tok-unary">−</span>';
+      html += `<span class="nr-tok-unary" data-nr-idx="${i}">−</span>`;
     } else {
-      html += `<span class="nr-tok-op"> ${escapeHtml(op)} </span>`;
+      html += `<span class="nr-tok-op" data-nr-idx="${i}"> ${escapeHtml(op)} </span>`;
     }
     i += 1;
   }
@@ -1410,14 +1430,23 @@ function renderNrSliceHtml(tokens, startIdx, endIdx, opts) {
   return html;
 }
 
-function renderNumberRackTokensHtml(tokens, { isStatic = false, requiredNumber = null } = {}) {
-  if (!Array.isArray(tokens) || !tokens.length) return '';
-  return renderNrSliceHtml(tokens, 0, tokens.length, { isStatic, requiredNumber });
+function renderNumberRackTokensHtml(
+  tokens,
+  { isStatic = false, requiredNumber = null, cursor = tokens.length, keyBuffer = '' } = {}
+) {
+  if (!Array.isArray(tokens) || (!tokens.length && !keyBuffer)) return '';
+  const opts = { isStatic, requiredNumber, cursor, keyBuffer, caretPlaced: false };
+  let html = renderNrSliceHtml(tokens, 0, tokens.length, opts);
+  if (!isStatic && !opts.caretPlaced && cursor >= tokens.length) {
+    html += renderNrCaretHtml(opts);
+  }
+  return html;
 }
 
 function syncNumberRackUI(question) {
   if (!isNumberRackQuestion(question)) return;
 
+  clampNrCursor();
   const preview = evalNumberRackPreview(question, state.nrTokens);
   const barEl = document.getElementById('nr-expression-bar');
   const displayEl = document.getElementById('nr-expression-display');
@@ -1438,14 +1467,12 @@ function syncNumberRackUI(question) {
       displayEl.textContent = displayEl.dataset.emptyLabel || 'Tap tiles to build an expression…';
       displayEl.classList.add('is-empty');
     } else {
-      const exprHtml = renderNumberRackTokensHtml(state.nrTokens, {
+      displayEl.innerHTML = renderNumberRackTokensHtml(state.nrTokens, {
         isStatic: state.locked,
-        requiredNumber: question.requiredNumber
+        requiredNumber: question.requiredNumber,
+        cursor: state.nrCursor,
+        keyBuffer: state.nrKeyBuffer
       });
-      const pendingHtml = state.nrKeyBuffer
-        ? `<span class="nr-tok-pending">${escapeHtml(state.nrKeyBuffer)}</span>`
-        : '';
-      displayEl.innerHTML = exprHtml + pendingHtml;
       displayEl.classList.remove('is-empty');
     }
   }
@@ -1493,6 +1520,11 @@ function syncNumberRackUI(question) {
   rootEl.querySelectorAll('#nr-op-grid .nr-op-tile, .nr-action-btn').forEach((btn) => {
     btn.disabled = state.locked || state.inLeadIn;
   });
+
+  const leftBtn = rootEl.querySelector('[data-action="nr-left"]');
+  const rightBtn = rootEl.querySelector('[data-action="nr-right"]');
+  if (leftBtn) leftBtn.disabled = state.locked || state.inLeadIn || state.nrCursor <= 0;
+  if (rightBtn) rightBtn.disabled = state.locked || state.inLeadIn || state.nrCursor >= state.nrTokens.length;
 
   // Sync operator rarity checklist pills
   rootEl.querySelectorAll('#nr-op-checklist .nr-op-chip').forEach((chip) => {
@@ -1552,6 +1584,16 @@ function syncNumberRackUI(question) {
   }
 }
 
+function handleNrMoveCursor(delta) {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question)) return;
+
+  flushNrKeyBuffer();
+  state.nrCursor = Math.max(0, Math.min(state.nrTokens.length, state.nrCursor + delta));
+  syncNumberRackUI(question);
+}
+
 function handleNrNumber(tileId, value) {
   if (state.locked || state.inLeadIn) return;
   const question = state.roundQuestions[state.currentIndex];
@@ -1572,6 +1614,7 @@ function handleNrNumber(tileId, value) {
 
   clearNrKeyBuffer();
   clearRetryFeedbackIfUnlocked();
+  clampNrCursor();
 
   const isGold =
     question.requiredNumber !== undefined &&
@@ -1579,7 +1622,8 @@ function handleNrNumber(tileId, value) {
     numVal === Number(question.requiredNumber);
 
   playRackClick({ isGold });
-  state.nrTokens.push({ type: 'num', value: numVal, tileId: cleanId });
+  state.nrTokens.splice(state.nrCursor, 0, { type: 'num', value: numVal, tileId: cleanId });
+  state.nrCursor += 1;
   syncNumberRackUI(question);
 }
 
@@ -1589,9 +1633,10 @@ function handleNrOp(op) {
   if (!isNumberRackQuestion(question)) return false;
 
   flushNrKeyBuffer();
+  clampNrCursor();
 
   if (op === '^') {
-    const prev = state.nrTokens[state.nrTokens.length - 1];
+    const prev = state.nrCursor > 0 ? state.nrTokens[state.nrCursor - 1] : null;
     const hasValidBase =
       prev && (prev.type === 'num' || (prev.type === 'op' && prev.value === ')'));
     if (!hasValidBase) return false;
@@ -1599,7 +1644,8 @@ function handleNrOp(op) {
 
   clearRetryFeedbackIfUnlocked();
   playNrOpClick();
-  state.nrTokens.push({ type: 'op', value: op });
+  state.nrTokens.splice(state.nrCursor, 0, { type: 'op', value: op });
+  state.nrCursor += 1;
   syncNumberRackUI(question);
   return true;
 }
@@ -1616,9 +1662,24 @@ function handleNrBackspace() {
     return;
   }
 
-  if (!state.nrTokens.length) return;
+  clampNrCursor();
+  if (state.nrCursor <= 0) return;
   clearRetryFeedbackIfUnlocked();
-  state.nrTokens.pop();
+  state.nrTokens.splice(state.nrCursor - 1, 1);
+  state.nrCursor -= 1;
+  syncNumberRackUI(question);
+}
+
+function handleNrDeleteForward() {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question)) return;
+
+  flushNrKeyBuffer();
+  clampNrCursor();
+  if (state.nrCursor >= state.nrTokens.length) return;
+  clearRetryFeedbackIfUnlocked();
+  state.nrTokens.splice(state.nrCursor, 1);
   syncNumberRackUI(question);
 }
 
@@ -1630,6 +1691,35 @@ function handleNrClear() {
   clearNrKeyBuffer();
   clearRetryFeedbackIfUnlocked();
   state.nrTokens = [];
+  state.nrCursor = 0;
+  syncNumberRackUI(question);
+}
+
+function handleNrDisplayClick(event) {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  if (!isNumberRackQuestion(question) || !state.nrTokens.length) return;
+
+  flushNrKeyBuffer();
+
+  const tokEl = event.target.closest('[data-nr-idx]');
+  if (tokEl) {
+    const idx = Number(tokEl.dataset.nrIdx);
+    const rect = tokEl.getBoundingClientRect();
+    const after = event.clientX >= rect.left + rect.width / 2;
+    state.nrCursor = after ? idx + 1 : idx;
+  } else {
+    const displayEl = document.getElementById('nr-expression-display');
+    const tokEls = displayEl ? Array.from(displayEl.querySelectorAll('[data-nr-idx]')) : [];
+    if (!tokEls.length) {
+      state.nrCursor = state.nrTokens.length;
+    } else {
+      const firstRect = tokEls[0].getBoundingClientRect();
+      state.nrCursor = event.clientX < firstRect.left ? 0 : state.nrTokens.length;
+    }
+  }
+
+  clampNrCursor();
   syncNumberRackUI(question);
 }
 
@@ -1769,6 +1859,36 @@ function handleNrGlobalKeydown(event) {
   if (event.key === 'Backspace') {
     event.preventDefault();
     handleNrBackspace();
+    return;
+  }
+
+  if (event.key === 'Delete') {
+    event.preventDefault();
+    handleNrDeleteForward();
+    return;
+  }
+
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    handleNrMoveCursor(-1);
+    return;
+  }
+
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    handleNrMoveCursor(1);
+    return;
+  }
+
+  if (event.key === 'Home') {
+    event.preventDefault();
+    handleNrMoveCursor(-state.nrTokens.length);
+    return;
+  }
+
+  if (event.key === 'End') {
+    event.preventDefault();
+    handleNrMoveCursor(state.nrTokens.length);
     return;
   }
 
@@ -2571,6 +2691,11 @@ function advanceRound() {
    7. Root Event Delegation & Bootstrap
    ========================================= */
 rootEl.addEventListener('click', (event) => {
+  if (event.target.closest('#nr-expression-display')) {
+    handleNrDisplayClick(event);
+    return;
+  }
+
   const target = event.target.closest('[data-action]');
   if (!target) return;
 
@@ -2622,6 +2747,12 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'nr-op':
       handleNrOp(target.dataset.op);
+      break;
+    case 'nr-left':
+      handleNrMoveCursor(-1);
+      break;
+    case 'nr-right':
+      handleNrMoveCursor(1);
       break;
     case 'nr-backspace':
       handleNrBackspace();
