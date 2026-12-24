@@ -84,7 +84,8 @@ test('answers that do not fit their question are refused', () => {
     assert.equal(scoreById('CR018', answer), 'miss', answer);
   }
   assert.equal(scoreById('CR020', 'Bulgarian lev'), 'miss');
-  assert.equal(scoreById('CR016', 'hyperbola'), 'mathillion');
+  assert.equal(scoreById('CR016', 'hyperbola'), 'epic');
+  assert.equal(scoreById('CR016', 'inverse proportion'), 'mathillion');
 });
 
 test('CR016 (graphs and curves) shares no answers with CR002 (data diagrams)', () => {

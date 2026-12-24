@@ -2635,7 +2635,7 @@
     "inputMode": "text",
     "prompt": "Name a type of graph or curve, not including statistical charts (e.g. Linear)",
     "placeholder": "Type a graph or curve type...",
-    "mathillionNote": "The two-branch curve made by a reciprocal graph such as y = 1/x — each branch gets closer and closer to its asymptotes without ever touching them.",
+    "mathillionNote": "A curve showing that as one quantity doubles, the other halves — such as speed and journey time over a fixed distance. Its equation is y = k/x.",
     "tiers": {
       "common": [
         "Straight line",
@@ -2702,7 +2702,7 @@
         "Constant function",
         "Identity line",
         "Direct proportion graph",
-        "Inverse proportion graph",
+        "Hyperbola",
         "Reciprocal",
         "Exponential",
         "Sine",
@@ -2732,7 +2732,7 @@
         "Odd function"
       ],
       "mathillion": [
-        "Hyperbola"
+        "Inverse proportion graph"
       ]
     },
     "aliases": {
@@ -2819,11 +2819,14 @@
       "Cosine curve": "epic",
       "Tangent curve": "epic",
       "Cosine wave": "epic",
-      "Hyperbolic": "mathillion",
-      "Hyperbolic curve": "mathillion",
-      "Rectangular hyperbola": "mathillion",
+      "Hyperbolic": "epic",
+      "Hyperbolic curve": "epic",
+      "Rectangular hyperbola": "epic",
       "Direct proportion": "epic",
-      "Inverse proportion": "epic"
+      "Inverse proportion": "mathillion",
+      "Inverse proportion curve": "mathillion",
+      "Inversely proportional graph": "mathillion",
+      "Inversely proportional": "mathillion"
     }
   },
   {

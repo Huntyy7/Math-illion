@@ -2141,7 +2141,7 @@
     "tier": "Foundation",
     "timeLimit": 30,
     "inputMode": "text",
-    "prompt": "Name a geometry or measures word or shape that starts with the letter T",
+    "prompt": "Name a geometry or measures word or term that starts with the letter T",
     "placeholder": "Starts with T...",
     "mathillionNote": "A line that cuts across two or more other lines — when it crosses parallel lines, it creates the alternate, corresponding, and co-interior angles tested at GCSE.",
     "tiers": {
