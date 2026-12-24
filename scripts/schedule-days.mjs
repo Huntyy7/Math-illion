@@ -30,9 +30,9 @@ const CONFIG = {
   // Keep 14 upcoming days queued in data/days.json
   queueDaysAhead: 14,
 
-  // Lock any day on or before (todayUTC + 2 days) to safely cover
-  // UTC+14 local midnights plus browser/CDN caching
-  freezeHorizonDays: 2,
+  // Lock today and the next 3 days (UTC) so players in every time zone,
+  // and anyone with a cached copy, get the same questions
+  freezeHorizonDays: 3,
 
   // With 8 active buckets and 5 slots/day, no bucket goes longer than 4 days
   maxTypeDroughtDays: 4,
@@ -264,7 +264,7 @@ function saveDaysFile(daysPath, days) {
 /* =========================================
    CORE SCHEDULER ALGORITHM
    ========================================= */
-function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, reset }) {
+export function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, reset }) {
   const questionById = new Map(questions.map((q) => [q.id.trim(), q]));
 
   // Group active (non-retired) questions into the 8 scheduling buckets
@@ -333,6 +333,9 @@ function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, r
     }
   };
 
+  // -1 means never used, which sorts ahead of every real day number
+  const lastUsed = (qId) => qLastUsedDay.get(qId) ?? -1;
+
   const isNearFuturePin = (qId, dayNum) => {
     const pinDays = pinnedDaysByQuestion.get(qId);
     if (!pinDays) return false;
@@ -352,23 +355,20 @@ function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, r
       const bPinnedSoon = isNearFuturePin(bId, dayNum) ? 1 : 0;
       if (aPinnedSoon !== bPinnedSoon) return aPinnedSoon - bPinnedSoon;
 
-      // 2. Lowest useCount first (all 0s before 1s, all 1s before 2s)
-      const aUses = qUseCount.get(aId) || 0;
-      const bUses = qUseCount.get(bId) || 0;
-      if (aUses !== bUses) return aUses - bUses;
-
-      // 3. Longest rest since this question was last used (LRU)
-      const aLast = qLastUsedDay.get(aId) ?? -1;
-      const bLast = qLastUsedDay.get(bId) ?? -1;
+      // 2. Never-used questions first, then the longest rest since last use.
+      //    Use counts are deliberately ignored: a question added later would
+      //    otherwise repeat day after day until it caught up with the others.
+      const aLast = lastUsed(aId);
+      const bLast = lastUsed(bId);
       if (aLast !== bLast) return aLast - bLast;
 
-      // 4. Inside grouped buckets (grid_hunt/visual_grid_hunt, letter_rack/number_rack),
+      // 3. Inside grouped buckets (grid_hunt/visual_grid_hunt, letter_rack/number_rack),
       //    prefer the sub-type that was used less recently so they alternate smoothly
       const aRawLast = rawTypeLastUsedDay.get(a.type.trim()) ?? -1;
       const bRawLast = rawTypeLastUsedDay.get(b.type.trim()) ?? -1;
       if (aRawLast !== bRawLast) return aRawLast - bRawLast;
 
-      // 5. Deterministic pseudo-random tie-breaker
+      // 4. Deterministic pseudo-random tie-breaker
       return (
         hashString(`pick:${dayNum}:${bucketName}:${aId}`) -
         hashString(`pick:${dayNum}:${bucketName}:${bId}`)
@@ -381,20 +381,21 @@ function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, r
   const chooseQuestionsForDay = (dayNum, dateStr) => {
     const stats = activeBucketNames.map((bucket) => {
       const pool = buckets.get(bucket);
-      let minUseCount = Infinity;
+      // Day the bucket's longest-rested question was last used (-1 if it has an unused one)
+      let oldestUse = Infinity;
       let unusedCount = 0;
 
       for (const q of pool) {
-        const uses = qUseCount.get(q.id.trim()) || 0;
-        if (uses < minUseCount) minUseCount = uses;
-        if (uses === 0) unusedCount += 1;
+        const last = lastUsed(q.id.trim());
+        if (last < oldestUse) oldestUse = last;
+        if (last === -1) unusedCount += 1;
       }
 
       const lastDay = bucketLastUsedDay.get(bucket) ?? 0;
       const droughtAge = dayNum - lastDay;
       const isOverdue = droughtAge >= CONFIG.maxTypeDroughtDays;
 
-      return { bucket, minUseCount, unusedCount, lastDay, droughtAge, isOverdue };
+      return { bucket, oldestUse, unusedCount, lastDay, droughtAge, isOverdue };
     });
 
     // Stage 1: Mandatory rescue slots for any bucket hitting the drought cap
@@ -402,7 +403,7 @@ function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, r
       .filter((s) => s.isOverdue)
       .sort((a, b) => {
         if (b.droughtAge !== a.droughtAge) return b.droughtAge - a.droughtAge;
-        if (a.minUseCount !== b.minUseCount) return a.minUseCount - b.minUseCount;
+        if (a.oldestUse !== b.oldestUse) return a.oldestUse - b.oldestUse;
         if (b.unusedCount !== a.unusedCount) return b.unusedCount - a.unusedCount;
         return hashString(`drought:${dayNum}:${a.bucket}`) - hashString(`drought:${dayNum}:${b.bucket}`);
       });
@@ -410,16 +411,12 @@ function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, r
     const selectedBuckets = overdue.slice(0, CONFIG.questionsPerDay);
     const chosenSet = new Set(selectedBuckets.map((s) => s.bucket));
 
-    // Stage 2: Fill remaining slots (New-First -> lowest cycle -> least recently used bucket -> largest backlog)
+    // Stage 2: Fill remaining slots (new questions -> longest-rested question -> least recently used bucket -> largest backlog)
     if (selectedBuckets.length < CONFIG.questionsPerDay) {
       const remaining = stats
         .filter((s) => !chosenSet.has(s.bucket))
         .sort((a, b) => {
-          const aHasNew = a.minUseCount === 0 ? 0 : 1;
-          const bHasNew = b.minUseCount === 0 ? 0 : 1;
-          if (aHasNew !== bHasNew) return aHasNew - bHasNew;
-
-          if (a.minUseCount !== b.minUseCount) return a.minUseCount - b.minUseCount;
+          if (a.oldestUse !== b.oldestUse) return a.oldestUse - b.oldestUse;
           if (a.lastDay !== b.lastDay) return a.lastDay - b.lastDay;
           if (b.unusedCount !== a.unusedCount) return b.unusedCount - a.unusedCount;
 
@@ -577,7 +574,10 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`Scheduler failed: ${err.message}`);
-  process.exit(1);
-});
+// Only run when started from the command line, so the tests can import buildSchedule
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error(`Scheduler failed: ${err.message}`);
+    process.exit(1);
+  });
+}
