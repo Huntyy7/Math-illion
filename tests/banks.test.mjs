@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validateLetterConstraint } from '../js/scoring.js';
+import { days, questions, score, TIERS } from './helpers.mjs';
+
+test('question IDs are unique', () => {
+  assert.equal(new Set(questions.map((q) => q.id)).size, questions.length);
+});
+
+test('every scheduled question exists', () => {
+  const ids = new Set(questions.map((q) => q.id));
+  for (const day of days) {
+    for (const id of day.questions) assert.ok(ids.has(id), `day ${day.day}: ${id}`);
+  }
+});
+
+test('every listed answer and alias scores at its tier and obeys its letter rule', () => {
+  for (const q of questions.filter((item) => item.tiers)) {
+    const listed = [
+      ...TIERS.flatMap((tier) => (q.tiers[tier] || []).map((answer) => [answer, tier])),
+      ...Object.entries(q.aliases || {}).map(([alias, entry]) => [
+        alias,
+        entry?.tier || entry?.rarity || entry
+      ])
+    ];
+    for (const [answer, tier] of listed) {
+      assert.equal(score(q, answer).rarity, tier, `${q.id}: ${answer}`);
+      assert.ok(validateLetterConstraint(q, answer).valid, `${q.id}: ${answer} breaks its rule`);
+    }
+  }
+});
+
+test('every number rack example hits its target', () => {
+  for (const q of questions.filter((item) => item.type === 'number_rack')) {
+    for (const answer of q.curated) {
+      assert.notEqual(score(q, answer).rarity, 'miss', `${q.id}: ${answer}`);
+    }
+  }
+});

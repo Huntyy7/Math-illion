@@ -2427,6 +2427,33 @@ function sameNodeOrConstVal(a, b) {
   return false;
 }
 
+/**
+ * Folds constant factorials, trig and logs worth 0 or ±1 (0!, 1!, sin(90), log(10))
+ * to a plain number, so they cannot earn concept tiers as a disguised "+ 1".
+ */
+function foldUnitConstant(node) {
+  const isFactorial = node.type === 'postfix' && node.op === '!';
+  const isTrigOrLog = node.type === 'func' && TRIG_OR_LOG_FUNCS.has(node.name);
+  if (!isFactorial && !isTrigOrLog) return node;
+  for (const value of [0, 1, -1]) {
+    if (isConstValue(node, value)) return { type: 'num', value };
+  }
+  return node;
+}
+
+function foldUnitConstantsDeep(node) {
+  if (!node) return node;
+  if (node.type === 'bin') {
+    return {
+      ...node,
+      left: foldUnitConstantsDeep(node.left),
+      right: foldUnitConstantsDeep(node.right)
+    };
+  }
+  if (node.arg) return foldUnitConstant({ ...node, arg: foldUnitConstantsDeep(node.arg) });
+  return node;
+}
+
 function isPositiveOnNonZeroProbes(node) {
   if (!nodeHasVar(node)) {
     const v = evalAst(node, 0);
@@ -2464,7 +2491,11 @@ function stripNoOpPadding(node, opts = {}) {
   }
 
   if (node.type === 'postfix') {
-    return { type: 'postfix', op: node.op, arg: stripNoOpPadding(node.arg, opts) };
+    return foldUnitConstant({
+      type: 'postfix',
+      op: node.op,
+      arg: stripNoOpPadding(node.arg, opts)
+    });
   }
 
   if (node.type === 'func') {
@@ -2485,7 +2516,7 @@ function stripNoOpPadding(node, opts = {}) {
       return arg.left;
     }
 
-    return { type: 'func', name: node.name, arg };
+    return foldUnitConstant({ type: 'func', name: node.name, arg });
   }
 
   if (node.type !== 'bin') return node;
@@ -3751,7 +3782,12 @@ function stripSurdPadding(node) {
 
     let keptNum = cleanNum.filter((f) => !isConstValue(f, 1));
     let keptDen = cleanDen.filter((f) => !isConstValue(f, 1));
-    if (keptNum.length < cleanNum.length || keptDen.length < cleanDen.length) {
+    // The 1 in a reciprocal such as 1/4 is its numerator, not padding
+    const numeratorOnes = keptNum.length === 0 && keptDen.length > 0 ? 1 : 0;
+    if (
+      keptNum.length + numeratorOnes < cleanNum.length ||
+      keptDen.length < cleanDen.length
+    ) {
       hadPadding = true;
       modified = true;
     }
@@ -3886,7 +3922,7 @@ function scoreSurdExpression(
 ) {
   const targetN = Math.round(evalAst(targetAst.arg, 0));
   const sqFree = getSquareFreePart(targetN);
-  const { node: coreAst, hadPadding } = stripSurdPadding(exprAst);
+  const { node: coreAst, hadPadding } = stripSurdPadding(foldUnitConstantsDeep(exprAst));
   const coreStr = astToString(coreAst);
 
   // Reject exact copy of √N with no padding/operations
