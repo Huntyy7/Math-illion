@@ -2521,8 +2521,8 @@ function renderBackupCard(backup) {
     `;
   } else if (mode === 'import') {
     body = `
-      <label class="stats-backup-text" for="backup-input">Paste your backup code, or choose a backup file.</label>
-      <textarea id="backup-input" class="stats-backup-input" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MTH1-…">${escapeHtml(draft)}</textarea>
+      <label class="stats-backup-text" for="backup-input">Choose your backup file, or paste a backup code.</label>
+      <textarea id="backup-input" class="stats-backup-input" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MTH2-…">${escapeHtml(draft)}</textarea>
       <div class="stats-backup-actions">
         <button type="button" class="stats-btn is-primary is-sm" data-action="backup-check">Check code</button>
         <label class="stats-btn is-sm stats-file-btn">
@@ -2542,11 +2542,11 @@ function renderBackupCard(backup) {
           : ''
       }
       <div class="stats-backup-actions">
-        <button type="button" class="stats-btn is-primary is-sm" data-action="backup-copy">Copy backup code</button>
-        <button type="button" class="stats-btn is-sm" data-action="backup-download">Download file</button>
+        <button type="button" class="stats-btn is-primary is-sm" data-action="backup-download">Download backup</button>
+        <button type="button" class="stats-btn is-sm" data-action="backup-copy">Copy as code</button>
         <button type="button" class="stats-btn is-sm" data-action="backup-import">Restore a backup</button>
       </div>
-      <p class="stats-backup-text">Keep your code private. Anyone who has it can copy your stats and username.</p>
+      <p class="stats-backup-text">Keep your backup private. Anyone who has it can copy your stats and username.</p>
     `;
   }
 
