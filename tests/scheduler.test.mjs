@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildSchedule } from '../scripts/schedule-days.mjs';
+import { days as savedDays, questions } from './helpers.mjs';
+
+const START = '2030-01-01';
+const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);
+
+const run = (bank, existingDays, todayUTC, reset = false) =>
+  buildSchedule({
+    questions: bank,
+    existingDays,
+    todayUTC,
+    startDateOverride: reset ? todayUTC : null,
+    reset
+  }).days;
+
+const makeNew = (type, count) => {
+  const base = questions.find((q) => q.type === type);
+  return Array.from({ length: count }, (_, i) => ({ ...base, id: `NEW${i + 1}` }));
+};
+
+/** Runs the scheduler every night, adding `extra` to the banks on night `addOn`. */
+function simulate({ nights, addOn = Infinity, extra = [] }) {
+  let days = run(questions, [], START, true);
+  for (let n = 1; n <= nights; n++) {
+    days = run(n >= addOn ? [...questions, ...extra] : questions, days, addDays(START, n));
+  }
+  return days;
+}
+
+function daysUsed(days) {
+  const used = new Map();
+  for (const d of days) {
+    for (const id of d.questions) used.set(id, [...(used.get(id) ?? []), d.day]);
+  }
+  return used;
+}
+
+const mature = simulate({ nights: 120 });
+
+test('past days, today and the next 3 days are locked, and nothing later is', () => {
+  const today = addDays(START, 120);
+  for (const d of mature) assert.equal(d.locked, d.date <= addDays(today, 3), d.date);
+});
+
+test('adding questions never changes a locked day, but does change the open queue', () => {
+  const today = addDays(START, 120);
+  const cutoff = addDays(today, 3);
+  const after = run([...questions, ...makeNew('venn', 3)], mature, today);
+  const locked = (days) => days.filter((d) => d.date <= cutoff);
+  const open = (days) => days.filter((d) => d.date > cutoff);
+  assert.deepEqual(locked(after), locked(mature));
+  assert.notDeepEqual(open(after), open(mature));
+});
+
+test('a new question of any type goes on the first open day once the rest have been used', () => {
+  const today = addDays(START, 120);
+  for (const type of new Set(questions.map((q) => q.type))) {
+    const after = run([...questions, ...makeNew(type, 1)], mature, today);
+    const first = after.find((d) => d.questions.includes('NEW1'));
+    assert.equal(first?.date, addDays(today, 4), type);
+  }
+});
+
+test('several new questions of one type are all shown before that type repeats', () => {
+  const today = addDays(START, 120);
+  const after = run([...questions, ...makeNew('letter_constraint', 5)], mature, today);
+  const shown = after
+    .filter((d) => d.date > addDays(today, 3))
+    .flatMap((d) => d.questions)
+    .filter((id) => /^(LC|NEW)/.test(id));
+  assert.deepEqual(shown.slice(0, 5).sort(), ['NEW1', 'NEW2', 'NEW3', 'NEW4', 'NEW5']);
+});
+
+test('questions added later join the normal rotation instead of repeating early', () => {
+  for (const [type, count] of [['letter_constraint', 1], ['letter_constraint', 5], ['counterexample', 1]]) {
+    const used = daysUsed(simulate({ nights: 200, addOn: 100, extra: makeNew(type, count) }));
+    assert.ok(used.get('NEW1').length > 1, 'the new question should come round again');
+    for (const [id, list] of used) {
+      list.slice(1).forEach((day, i) => {
+        assert.ok(day - list[i] >= 10, `${id} repeated after ${day - list[i]} days (${count} ${type})`);
+      });
+    }
+  }
+});
+
+test('each day has 5 different question types', () => {
+  const typeOf = new Map(questions.map((q) => [q.id, q.type]));
+  for (const d of mature) {
+    assert.equal(new Set(d.questions.map((id) => typeOf.get(id))).size, 5, d.date);
+  }
+});
+
+test('running the scheduler twice on the same day changes nothing', () => {
+  const today = addDays(START, 120);
+  assert.deepEqual(run(questions, mature, today), mature);
+});
+
+test('pinned days are kept', () => {
+  const today = addDays(START, 120);
+  const target = addDays(today, 10);
+  const special = ['CR001', 'LC001', 'NG001', 'V001', 'DE001'];
+  const pinned = mature.map((d) => (d.date === target ? { ...d, pinned: true, questions: special } : d));
+  const after = run([...questions, ...makeNew('venn', 3)], pinned, today);
+  assert.deepEqual(after.find((d) => d.date === target).questions, special);
+});
+
+test('the saved schedule only uses questions that exist', () => {
+  const ids = new Set(questions.map((q) => q.id));
+  for (const d of savedDays) for (const id of d.questions) assert.ok(ids.has(id), `day ${d.day}: ${id}`);
+});
