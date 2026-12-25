@@ -5,24 +5,33 @@ import { getTodayKey, isAccountOpen, loadGuestStats, loadPendingRounds, loadStat
 import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 import { escapeHtml } from './renderers.js';
 
-const field = (id, label, attributes, hint = '') => `
+const field = (name, label, attributes, hint = '', id = name) => `
   <div class="account-field">
     <label for="${id}">${label}</label>
-    <input id="${id}" name="${id}" class="account-input" required ${attributes}>
+    <input id="${id}" name="${name}" class="account-input" required ${attributes}>
     ${hint ? `<p class="account-hint">${hint}</p>` : ''}
   </div>`;
 
-const passwordField = (id, label, isNew) =>
+const passwordField = (name, label, isNew) =>
   field(
-    id,
+    name,
     label,
     `type="password" autocomplete="${isNew ? 'new' : 'current'}-password" maxlength="200" ${
       isNew ? `minlength="${account.MIN_PASSWORD_LENGTH}"` : ''
     }`,
     isNew
       ? `At least ${account.MIN_PASSWORD_LENGTH} characters. Don’t use one you use anywhere else.`
-      : ''
+      : '',
+    // Phones use this name to tell an existing password from a new one
+    `${isNew ? 'new' : 'current'}-password`
   );
+
+/** Phones only offer a saved password when they can see which account it's for. */
+const accountNameField = () => `
+  <div class="account-field">
+    <label for="username">Username</label>
+    <input id="username" type="text" class="account-input" readonly autocomplete="username" value="${escapeHtml(loadStats().playerName)}">
+  </div>`;
 
 const usernameField = (value = '') =>
   field(
@@ -241,7 +250,7 @@ const VIEWS = {
     body: () => `
       <p>This logs out your other devices. Your recovery code stays the same.</p>
       <form>
-        <input type="hidden" autocomplete="username" value="${escapeHtml(loadStats().playerName)}">
+        ${accountNameField()}
         ${passwordField('password', 'Current password', false)}
         ${passwordField('newPassword', 'New password', true)}
         ${showPassword}
@@ -258,7 +267,8 @@ const VIEWS = {
     body: () => `
       <p>This deletes your account, scores, streaks and discoveries straight away. <strong>It can’t be undone.</strong></p>
       <form>
-        ${passwordField('password', 'Enter your password to confirm', false)}
+        ${accountNameField()}
+        ${passwordField('password', 'Your password', false)}
         ${showPassword}
         ${submit('Delete my account', 'is-danger')}
       </form>`,
