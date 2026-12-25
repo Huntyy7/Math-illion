@@ -98,7 +98,7 @@ test('a recovery code works once, sets a new password and logs out other devices
   const { signUp, logIn, call } = await setUp();
   const { token, recoveryCode } = await signUp();
   const recover = (code) =>
-    call('recover', { username: NAME, recoveryCode: code, authKey: OTHER, deviceSalt: '34'.repeat(16) });
+    call('recover', { recoveryCode: code, authKey: OTHER, deviceSalt: '34'.repeat(16) });
   for (const bad of ['', null, 'AAAAA-AAAAA-AAAAA-AAAAA']) assert.equal((await recover(bad)).status, 403);
   const result = await recover(recoveryCode.toLowerCase().replaceAll('-', ' '));
   assert.equal(result.status, 200);

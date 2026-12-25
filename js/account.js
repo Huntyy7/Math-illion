@@ -66,11 +66,11 @@ export async function logIn({ username, password, staySignedIn, season }) {
   start(await request('login', { body: { username: name, authKey, staySignedIn } }), staySignedIn, season);
 }
 
-export async function recover({ username, recoveryCode, password, staySignedIn, season }) {
+export async function recover({ recoveryCode, password, staySignedIn, season }) {
   const deviceSalt = createSalt();
   const authKey = await deriveAuthKey(password, deviceSalt);
   const reply = await request('recover', {
-    body: { username: tidyUsername(username), recoveryCode, authKey, deviceSalt, staySignedIn }
+    body: { recoveryCode, authKey, deviceSalt, staySignedIn }
   });
   start(reply, staySignedIn, season);
   return reply.recoveryCode;

@@ -48,9 +48,12 @@ const findByName = (db, username) =>
   db.prepare('SELECT * FROM players WHERE username = ?').bind(cleanName(username)).first();
 
 /** Counts an attempt and refuses it if there have been too many. Keys are scrambled. */
+const getAttemptKey = (secret, name, value) =>
+  hmac(secret, `${name}:${cleanName(value).toLowerCase()}`);
+
 export async function countAttempt({ db, now }, secret, name, value) {
   const { max, window } = LIMITS[name];
-  const key = await hmac(secret, `${name}:${cleanName(value).toLowerCase()}`);
+  const key = await getAttemptKey(secret, name, value);
   const row = await db
     .prepare(
       `INSERT INTO login_attempts (key, count, resets_at) VALUES (?1, 1, ?2)
@@ -192,19 +195,22 @@ export async function logIn(ctx) {
   return { username: player.username, ...session.reply };
 }
 
-/** Swaps a one-time recovery code for a new password and a new code. */
+/**
+ * Swaps a one-time recovery code for a new password and a new code. The code is random
+ * enough to find the account by itself, so a forgotten username can be recovered too.
+ */
 export async function recover(ctx) {
   const { db, body, now, network } = ctx;
   checkCredentials(body);
   const secret = await getSecret(db);
   await countAttempt(ctx, secret, 'loginByNetwork', network);
-  const nameKey = await countAttempt(ctx, secret, 'loginByName', body.username);
 
-  const player = await findByName(db, body.username);
   const codeHash = await hashRecoveryCode(body.recoveryCode);
-  if (!player?.recovery_hash || !isSame(codeHash, player.recovery_hash)) {
-    throw new ApiError(403, 'wrong_recovery');
-  }
+  const player = await db
+    .prepare('SELECT id, username FROM players WHERE recovery_hash = ?')
+    .bind(codeHash)
+    .first();
+  if (!player) throw new ApiError(403, 'wrong_recovery');
 
   const recoveryCode = createRecoveryCode();
   const serverSalt = randomHex(16);
@@ -224,7 +230,7 @@ export async function recover(ctx) {
   const session = await createSession(ctx, player.id, body.staySignedIn);
   await db.batch([
     db.prepare('DELETE FROM sessions WHERE player_id = ?').bind(player.id),
-    clearAttempts(db, nameKey),
+    clearAttempts(db, await getAttemptKey(secret, 'loginByName', player.username)),
     session.statement
   ]);
   return { username: player.username, recoveryCode, ...session.reply };
