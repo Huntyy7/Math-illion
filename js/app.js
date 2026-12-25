@@ -7,7 +7,8 @@
  */
 
 import { showAccountView } from './accountView.js';
-import { sync } from './account.js';
+import { isMergeOffered, sync } from './account.js';
+import { getFirstScoreWarning, showLeaderboard, showPlace } from './leaderboardView.js';
 import { createTimer, updateTimerUI } from './timer.js';
 import { findFractionStart, serializeCalcList } from './keypad.js';
 import {
@@ -1936,6 +1937,13 @@ function restoreHistory(round) {
   });
 }
 
+function getHomeNote({ day }, stats) {
+  if (!isAccountOpen() && !stats.days[day]) {
+    return 'Have an account? Log in first if you want this game to count for the leaderboard.';
+  }
+  return getFirstScoreWarning(day, 'Today’s game');
+}
+
 function showHome() {
   recordAnsweredRounds();
   statsReturnView = 'home';
@@ -1960,6 +1968,8 @@ function showHome() {
     streak,
     todayDay,
     previousDaysCount,
+    isMergeOffered: isMergeOffered(state.config.season),
+    note: getHomeNote(todayDay, stats),
     totalQuestionsCount: state.questions.length
   });
 }
@@ -1986,7 +1996,8 @@ function showArchive() {
   rootEl.innerHTML = renderArchive({
     stats,
     previousDays,
-    maxRoundScore
+    maxRoundScore,
+    getNote: ({ day }) => getFirstScoreWarning(day, `Day ${day}`)
   });
 }
 
@@ -2151,11 +2162,13 @@ function showStats(returnView = statsReturnView) {
   window.scrollTo({ top: 0 });
 }
 
-function showAccount() {
+function showAccount(page) {
   const isFromStats = Boolean(rootEl.querySelector('.stats-page'));
   recordAnsweredRounds();
   showAccountView(rootEl, {
+    page,
     season: state.config.season,
+    onUpdate: redrawStats,
     onBack: () => {
       // Logging in or out may have switched to stats from before a launch reset
       applySeason(state.config.season);
@@ -2169,7 +2182,11 @@ function showAccount() {
 async function syncAccount({ reload = false } = {}) {
   if (!isAccountOpen()) return;
   await sync({ season: state.config.season, reload });
-  // Only redraw a page that shows stats and isn't being used for anything else
+  redrawStats();
+}
+
+/** Only redraws a page that shows stats and isn't being used for anything else. */
+function redrawStats() {
   if (rootEl.querySelector('.today-card')) showHome();
   else if (rootEl.querySelector('.stats-identity-card')) refreshStatsView();
 }
@@ -2845,7 +2862,7 @@ function finishRound() {
     rarityMeta: state.config.rarityMeta
   });
   renderMath(rootEl);
-  syncAccount();
+  showPlace(document.getElementById('place-slot'), { day: state.activeDay.day, record: dayRecord });
 }
 
 /* =========================================
@@ -2872,6 +2889,13 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'open-account':
       showAccount();
+      break;
+    case 'open-leaderboard':
+      recordAnsweredRounds();
+      showLeaderboard(rootEl, { days: getLiveDays(), day: Number(target.dataset.day) });
+      break;
+    case 'offer-merge':
+      showAccount('merge');
       break;
     case 'open-stats':
       showStats(statsReturnView);

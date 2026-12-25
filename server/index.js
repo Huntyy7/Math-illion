@@ -7,6 +7,7 @@ import { config, questionMap } from './questions.js';
 import { scoreAnswer } from '../js/scoring.js';
 import * as accounts from './accounts.js';
 import { ApiError, MAX_BODY_LENGTH, addCorsHeaders, json, readBody } from './http.js';
+import { getLeaderboard, setJoined } from './leaderboard.js';
 import * as progress from './progress.js';
 import { updateSchema } from './schema.js';
 
@@ -53,7 +54,9 @@ const ROUTES = {
   'POST /api/account/delete': accounts.deleteAccount,
   'GET /api/stats': progress.getStats,
   'POST /api/rounds': progress.saveRound,
-  'POST /api/merge': progress.mergeGuestStats
+  'POST /api/merge': progress.mergeGuestStats,
+  'GET /api/leaderboard': getLeaderboard,
+  'POST /api/leaderboard': setJoined
 };
 
 const MERGE_BODY_LENGTH = 200000;
@@ -61,7 +64,7 @@ const MERGE_BODY_LENGTH = 200000;
 const KNOWN_PATHS = new Set(Object.keys(ROUTES).map((route) => route.split(' ')[1]));
 
 async function handle(request, env) {
-  const { pathname } = new URL(request.url);
+  const { pathname, searchParams: query } = new URL(request.url);
   const { method } = request;
   if (pathname === '/' || pathname === '/api/health') {
     if (method !== 'GET') throw new ApiError(405, 'method_not_allowed');
@@ -79,6 +82,7 @@ async function handle(request, env) {
   const reply = await route({
     db: env.DB,
     body,
+    query,
     now: Date.now(),
     signUpsOpen: env.SIGN_UPS_OPEN === 'yes',
     testCode: env.TEST_CODE,

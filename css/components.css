@@ -3199,6 +3199,14 @@ summary,
 }
 
 /* Account Pages */
+.home-notice {
+  margin-bottom: 1rem;
+}
+
+.home-notice p {
+  margin: 0 0 0.75rem;
+}
+
 .account-page p {
   margin: 0;
   line-height: 1.5;
@@ -3418,4 +3426,119 @@ a.header-home-btn {
     gap: 0.3rem;
     font-size: 0.8rem;
   }
+}
+
+/* Leaderboard */
+.home-play-note,
+.place-slot {
+  margin: 0;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.place-slot:not(:empty) {
+  margin-top: 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.leaderboard-page p,
+.leaderboard-page h3 {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.leaderboard-page [aria-live] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.leaderboard-page .account-hint {
+  font-size: 0.84rem;
+  color: var(--stats-muted);
+}
+
+.leaderboard-toggle {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: var(--stats-surface-alt);
+  border: 1px solid var(--stats-border);
+}
+
+.leaderboard-toggle button {
+  flex: 1;
+  border: 0;
+  border-radius: 9px;
+  padding: 0.6rem 0.5rem;
+  background: none;
+  color: var(--stats-text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.leaderboard-toggle button[aria-pressed='true'] {
+  background: var(--stats-accent);
+  color: #ffffff;
+}
+
+.leaderboard-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.leaderboard-nav .stats-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.leaderboard-nav .stats-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.leaderboard-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 1.8rem minmax(0, 1fr) auto 2.8rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.4rem;
+  border-bottom: 1px solid var(--stats-border);
+}
+
+.leaderboard-row.is-you {
+  background: var(--stats-surface-alt);
+  border-radius: 8px;
+}
+
+.leaderboard-place {
+  font-weight: 800;
+  color: var(--stats-muted);
+}
+
+.leaderboard-name {
+  overflow-wrap: anywhere;
+  font-size: 0.92rem;
+}
+
+.leaderboard-detail {
+  font-size: 0.75rem;
+  color: var(--stats-muted);
+}
+
+.leaderboard-score {
+  text-align: right;
+  font-weight: 800;
 }

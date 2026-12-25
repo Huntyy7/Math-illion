@@ -642,7 +642,7 @@ function renderRoundNote(record) {
   `;
 }
 
-export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsCount = 0 }) {
+export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsCount = 0, isMergeOffered = false, note = '' }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
   const todayFirstDisplay =
     todayRec && todayRec.firstScore !== null && todayRec.firstScore !== undefined
@@ -664,6 +664,14 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
     : '';
 
   return `
+    ${
+      isMergeOffered
+        ? `<section class="card home-notice">
+            <p>This device has stats from playing without an account.</p>
+            <button type="button" class="btn btn-secondary" data-action="offer-merge">Choose what to do with them</button>
+          </section>`
+        : ''
+    }
     <section class="card today-card">
       <div class="today-header">
         <span class="q-type-tag" style="margin-bottom:0;">Day ${todayDay.day} · Today’s Game</span>
@@ -701,7 +709,11 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
           ${getPlayLabel(todayRec, 'Today’s Game')}
         </button>
         ${renderRoundNote(todayRec)}
+        ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
         ${archiveBtnHtml}
+        <button class="btn btn-secondary" type="button" data-action="open-leaderboard">
+          Leaderboard
+        </button>
         <button
           class="btn btn-secondary"
           type="button"
@@ -719,7 +731,7 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
   `;
 }
 
-export function renderArchive({ stats, previousDays, maxRoundScore }) {
+export function renderArchive({ stats, previousDays, maxRoundScore, getNote = () => '' }) {
   const rowsHtml = previousDays.length
     ? previousDays
         .map((entry) => {
@@ -731,6 +743,7 @@ export function renderArchive({ stats, previousDays, maxRoundScore }) {
               : '—';
           const bestScoreDisplay = hasCompleted ? `${rec.bestScore}` : '—';
           const mathillionsDisplay = countDayMathillions(stats, entry);
+          const note = getNote(entry);
 
           const headerScorePill = hasCompleted
             ? `<span class="status-pill status-done">Best: ${rec.bestScore} / ${maxRoundScore}</span>`
@@ -771,6 +784,7 @@ export function renderArchive({ stats, previousDays, maxRoundScore }) {
                   ${getPlayLabel(rec, `Day ${entry.day}`)}
                 </button>
                 ${renderRoundNote(rec)}
+                ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
               </div>
             </details>
           `;
@@ -2367,6 +2381,7 @@ export function renderSummary({
         <span class="q-type-tag">${isTestMode ? 'Test Mode · All Questions' : `Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}`}</span>
         <div class="score-big">${totalScore} <span class="muted" style="font-size:1rem; font-weight:700;">/ ${maxScore}</span></div>
         ${personalBestHtml}
+        ${isTestMode ? '' : '<p id="place-slot" class="place-slot" role="status"></p>'}
       </div>
 
       <div class="review-list">${reviewItemsHtml}</div>
@@ -2380,6 +2395,11 @@ export function renderSummary({
         >
           ${replayLabel}
         </button>
+        ${
+          isTestMode
+            ? ''
+            : `<button class="btn btn-secondary" type="button" data-action="open-leaderboard" data-day="${dayEntry.day}">Leaderboard</button>`
+        }
         <button class="btn btn-secondary" type="button" data-action="go-home">
           Return Home
         </button>

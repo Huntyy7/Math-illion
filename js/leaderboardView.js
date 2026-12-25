@@ -1,0 +1,252 @@
+/** The leaderboard page, and the line on the results page saying where a score comes. */
+
+import { sync } from './account.js';
+import { request } from './api.js';
+import { escapeHtml } from './renderers.js';
+import { getGuestTries, isAccountOpen, loadStats } from './stats.js';
+
+const BOARD_SIZE = 20;
+
+const load = (params) =>
+  request(`leaderboard?${new URLSearchParams(params)}`, { token: loadStats().sessionToken });
+
+/** The Monday that starts a date's week. */
+export function getWeek(date) {
+  const monday = new Date(`${date}T00:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return monday.toISOString().slice(0, 10);
+}
+
+export function getOrdinal(n) {
+  const isTeen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${(!isTeen && { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10]) || 'th'}`;
+}
+
+const formatDate = (date) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', timeZone: 'UTC'
+  });
+
+const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+
+/** Where a guest's score would come, or null if it's outside the part everyone can see. */
+export function getGuestPlace(entries, { score, tries = 0 }) {
+  const ahead = entries.filter(
+    (entry) => entry.score > score || (entry.score === score && entry.tries < tries)
+  ).length;
+  return ahead < BOARD_SIZE ? ahead + 1 : null;
+}
+
+const view = {
+  root: null,
+  days: [],
+  weeks: [],
+  type: 'first',
+  period: 'day',
+  dayIndex: 0,
+  weekIndex: 0,
+  request: 0,
+  reply: null
+};
+
+const isOpen = () => Boolean(view.root?.querySelector('.leaderboard-page'));
+
+const getDetail = (row) =>
+  view.period === 'week'
+    ? plural(row.games, 'game')
+    : view.type === 'best'
+      ? plural(row.tries, 'try', 'tries')
+      : row.onTime ? '' : 'Played later';
+
+const renderRow = (row, name, isYou) => `
+  <li class="leaderboard-row ${isYou ? 'is-you' : ''}">
+    <span class="leaderboard-place">${row.place}</span>
+    <span class="leaderboard-name">${name}${isYou ? ' <strong>(you)</strong>' : ''}</span>
+    <span class="leaderboard-detail">${getDetail(row)}</span>
+    <span class="leaderboard-score">${row.score}</span>
+  </li>`;
+
+function renderBoard({ entries, you, isJoined }) {
+  const isListed = entries.some((entry) => entry.isYou);
+  return `
+    ${
+      entries.length
+        ? `<ol class="leaderboard-list">
+            ${entries.map((row) => renderRow(row, escapeHtml(row.username), row.isYou)).join('')}
+          </ol>`
+        : '<p>No scores here yet.</p>'
+    }
+    ${
+      you && isJoined && !isListed
+        ? `<p>You’re ${getOrdinal(you.place)} with ${you.score}. Only you can see this.</p>`
+        : ''
+    }
+    ${you && !isJoined ? `<p>If you joined, you’d be ${getOrdinal(you.place)} with ${you.score}.</p>` : ''}`;
+}
+
+function renderJoin({ isLoggedIn, isJoined }) {
+  if (!isLoggedIn) {
+    return `
+      <p>You need an account to be on the leaderboard. Anyone can look at it.</p>
+      <button type="button" class="stats-btn" data-action="open-account">Log in or create an account</button>`;
+  }
+  const name = `<strong>${escapeHtml(loadStats().playerName)}</strong>`;
+  return isJoined
+    ? `<p>You’re on the leaderboard as ${name}.</p>
+       <button type="button" class="stats-btn" data-join="false">Leave the leaderboard</button>`
+    : `<p>You’re not on the leaderboard. If you join, anyone can see your username, ${name}, and your scores, including from days you’ve already played. You can leave at any time.</p>
+       <button type="button" class="stats-btn" data-join="true">Join the leaderboard</button>`;
+}
+
+const toggle = (label, options, current, name) => `
+  <div class="leaderboard-toggle" role="group" aria-label="${label}">
+    ${options
+      .map(
+        ([value, text]) =>
+          `<button type="button" data-${name}="${value}" aria-pressed="${value === current}">${text}</button>`
+      )
+      .join('')}
+  </div>`;
+
+const RULES = {
+  first: 'Your first try at the day. Days you play later are marked.',
+  best: 'Your best score, however many tries it takes. If scores are equal, fewer tries comes first.',
+  week: 'First scores from games played on the day, added up from Monday to Sunday.'
+};
+
+function draw(status = '') {
+  const isWeek = view.period === 'week';
+  const list = isWeek ? view.weeks : view.days;
+  const index = isWeek ? view.weekIndex : view.dayIndex;
+  const isLatest = index === list.length - 1;
+  const title = isWeek
+    ? isLatest ? 'This week' : `Week of ${formatDate(list[index])}`
+    : `Day ${list[index].day}${isLatest ? ' · Today' : ` · ${formatDate(list[index].date)}`}`;
+
+  view.root.innerHTML = `
+    <div class="stats-page leaderboard-page">
+      <header class="stats-header">
+        <button type="button" class="stats-back-btn" data-action="go-home">← Back</button>
+        <h2 class="stats-title">Leaderboard</h2>
+        <span class="stats-header-spacer" aria-hidden="true"></span>
+      </header>
+      <section class="stats-card">
+        ${toggle('Show', [['day', 'Day'], ['week', 'Week']], view.period, 'period')}
+        <div class="leaderboard-nav">
+          <button type="button" class="stats-btn" data-step="-1" aria-label="Earlier" ${index === 0 ? 'disabled' : ''}>←</button>
+          <h3>${title}</h3>
+          <button type="button" class="stats-btn" data-step="1" aria-label="Later" ${isLatest ? 'disabled' : ''}>→</button>
+        </div>
+        ${isWeek ? '' : toggle('Score', [['first', 'First score'], ['best', 'Best score']], view.type, 'type')}
+        <p class="account-hint">${RULES[isWeek ? 'week' : view.type]}</p>
+        <div aria-live="polite">${view.reply ? renderBoard(view.reply) : `<p>${escapeHtml(status)}</p>`}</div>
+      </section>
+      ${view.reply ? `<section class="stats-card">${renderJoin(view.reply)}</section>` : ''}
+    </div>`;
+}
+
+async function refresh() {
+  const id = ++view.request;
+  view.reply = null;
+  draw('Loading…');
+  const isCurrent = () => id === view.request && isOpen();
+  try {
+    await sync();
+    const reply = await load(
+      view.period === 'week'
+        ? { type: 'week', week: view.weeks[view.weekIndex] }
+        : { type: view.type, day: view.days[view.dayIndex].day }
+    );
+    if (!isCurrent()) return;
+    view.reply = reply;
+    draw();
+  } catch (error) {
+    if (isCurrent()) draw(error.message);
+  }
+}
+
+async function setJoined(button) {
+  button.disabled = true;
+  try {
+    await request('leaderboard', {
+      body: { join: button.dataset.join === 'true' }, token: loadStats().sessionToken
+    });
+    if (isOpen()) await refresh();
+  } catch (error) {
+    if (!isOpen()) return;
+    button.disabled = false;
+    button.insertAdjacentHTML(
+      'beforebegin', `<p class="account-status is-error" role="alert">${escapeHtml(error.message)}</p>`
+    );
+  }
+}
+
+function handleClick(event) {
+  const button = event.target.closest('.leaderboard-page button');
+  if (!button) return;
+  const { period, type, step, join } = button.dataset;
+  if (join) {
+    setJoined(button);
+    return;
+  }
+  if (period) view.period = period;
+  else if (type) view.type = type;
+  else if (step) view[view.period === 'week' ? 'weekIndex' : 'dayIndex'] += Number(step);
+  else return;
+  refresh();
+}
+
+/** `days` are the days open so far, oldest first. Opens on `day`, or on today. */
+export function showLeaderboard(root, { days, day, type = 'first' }) {
+  if (view.root !== root) root.addEventListener('click', handleClick);
+  const index = days.findIndex((entry) => entry.day === day);
+  const weeks = [...new Set(days.map(({ date }) => getWeek(date)))];
+  Object.assign(view, {
+    root, days, weeks, type, period: 'day',
+    dayIndex: index === -1 ? days.length - 1 : index,
+    weekIndex: weeks.length - 1
+  });
+  draw();
+  window.scrollTo({ top: 0 });
+  refresh();
+}
+
+/**
+ * Says where a finished game comes. A guest's score is compared here on the device, so it
+ * is never sent.
+ */
+export async function showPlace(slot, { day, record }) {
+  const isFirst = record.completedRuns === 1;
+  const type = isFirst ? 'first' : 'best';
+  const label = isFirst ? 'first' : 'best';
+  try {
+    await sync();
+    const { entries, you, isJoined, isLoggedIn } = await load({ type, day });
+    if (!slot.isConnected || isLoggedIn !== isAccountOpen()) return;
+    if (isLoggedIn) {
+      if (you) {
+        slot.textContent = isJoined
+          ? `You’re ${getOrdinal(you.place)} for ${label} score.`
+          : `You’d be ${getOrdinal(you.place)} for ${label} score if you joined the leaderboard.`;
+      }
+      return;
+    }
+    const place = getGuestPlace(
+      entries,
+      isFirst
+        ? { score: record.firstScore }
+        : { score: record.bestScore, tries: record.bestScoreAttempt || record.completedRuns }
+    );
+    if (place) {
+      slot.textContent = `You’d be ${getOrdinal(place)} for ${label} score. You need an account to be on the leaderboard.`;
+    }
+  } catch {
+    // It's only a bonus, so leave it out if the server can't be reached
+  }
+}
+
+/** Why an account's first try at a day won't count, or '' if it will. */
+export function getFirstScoreWarning(day, name) {
+  if (!isAccountOpen() || loadStats().days[day]?.completed || !getGuestTries(day)) return '';
+  return `${name} has already been played on this device without an account, so your first score won’t count for the leaderboard. Your best score still will.`;
+}

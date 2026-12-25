@@ -1,0 +1,136 @@
+/**
+ * Leaderboards. Only accounts that have joined appear. Guests never do, and only the player
+ * is told their own place.
+ */
+
+import { requirePlayer } from './accounts.js';
+import { ApiError } from './http.js';
+import { config, days as schedule } from './questions.js';
+import { getUkTime } from './rounds.js';
+
+const BOARD_SIZE = 20;
+
+/** The Monday that starts a date's week. */
+export function getWeek(date) {
+  const monday = new Date(`${date}T00:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return monday.toISOString().slice(0, 10);
+}
+
+/** Adds up the player's first scores from games played on the day that week. */
+export function updateWeek(db, playerId, date) {
+  const week = getWeek(date);
+  const days = schedule.filter((entry) => getWeek(entry.date) === week).map(({ day }) => day);
+  return db
+    .prepare(
+      `INSERT INTO week_totals (player_id, season, week, total, games)
+       SELECT ?1, ?2, ?3, SUM(board_first), COUNT(*) FROM day_results
+       WHERE player_id = ?1 AND season = ?2 AND day IN (SELECT value FROM json_each(?4))
+         AND on_time = 1 AND board_first IS NOT NULL
+       HAVING COUNT(*) > 0
+       ON CONFLICT DO UPDATE SET total = excluded.total, games = excluded.games`
+    )
+    .bind(playerId, config.season, week, JSON.stringify(days));
+}
+
+// `better` finds scores that beat the player's own: ?3 is their score and ?4 their tries
+const BOARDS = {
+  first: {
+    table: 'day_results', period: 'day',
+    columns: 'board_first AS score, on_time AS onTime, 0 AS tries',
+    counts: 'board_first IS NOT NULL',
+    order: 'board_first DESC',
+    better: 'board_first > ?3 AND ?4 = 0'
+  },
+  best: {
+    table: 'day_results', period: 'day',
+    columns: 'board_best AS score, 1 AS onTime, board_tries AS tries',
+    counts: 'board_best IS NOT NULL',
+    order: 'board_best DESC, board_tries',
+    better: '(board_best > ?3 OR (board_best = ?3 AND board_tries < ?4))'
+  },
+  week: {
+    table: 'week_totals', period: 'week',
+    columns: 'total AS score, games, 0 AS tries',
+    counts: 'total IS NOT NULL',
+    order: 'total DESC',
+    better: 'total > ?3 AND ?4 = 0'
+  }
+};
+
+function getPeriod(type, query, now) {
+  const today = getUkTime(new Date(now)).date;
+  if (type === 'week') {
+    const week = query.get('week');
+    if (!schedule.some(({ date }) => date <= today && getWeek(date) === week)) {
+      throw new ApiError(400, 'unknown_week');
+    }
+    return week;
+  }
+  const entry = schedule.find(({ day }) => day === Number(query.get('day')));
+  if (!entry) throw new ApiError(400, 'unknown_day');
+  if (entry.date > today) throw new ApiError(400, 'day_not_open');
+  return entry.day;
+}
+
+async function getOptionalPlayer(ctx) {
+  try {
+    return ctx.token ? await requirePlayer(ctx) : null;
+  } catch (error) {
+    if (error.code === 'not_logged_in') return null;
+    throw error;
+  }
+}
+
+export async function getLeaderboard(ctx) {
+  const { db, query, now } = ctx;
+  const type = query.get('type');
+  if (!Object.hasOwn(BOARDS, type)) throw new ApiError(400, 'bad_request');
+  const { table, period, columns, counts, order, better } = BOARDS[type];
+  const value = getPeriod(type, query, now);
+  const player = await getOptionalPlayer(ctx);
+  const isJoined = player?.show_on_leaderboard === 1;
+
+  // CROSS JOIN makes the database start from the scores, which are already in order
+  const joined = `FROM ${table} CROSS JOIN players ON players.id = player_id
+    WHERE season = ?1 AND ${period} = ?2 AND ${counts} AND show_on_leaderboard = 1`;
+  const { results } = await db
+    .prepare(`SELECT player_id, username, ${columns} ${joined} ORDER BY ${order} LIMIT ${BOARD_SIZE}`)
+    .bind(config.season, value)
+    .all();
+
+  const isTied = (a, b) => a.score === b.score && a.tries === b.tries;
+  let place = 0;
+  const entries = results.map(({ player_id: id, ...row }, i) => {
+    if (i === 0 || !isTied(row, results[i - 1])) place = i + 1;
+    return { place, ...row, isYou: isJoined && id === player.id };
+  });
+
+  const mine = player && await db
+    .prepare(
+      `SELECT ${columns} FROM ${table}
+       WHERE player_id = ?3 AND season = ?1 AND ${period} = ?2 AND ${counts}`
+    )
+    .bind(config.season, value, player.id)
+    .first();
+  let you = null;
+  if (mine) {
+    const { ahead } = await db
+      .prepare(`SELECT COUNT(*) AS ahead ${joined} AND ${better}`)
+      .bind(config.season, value, mine.score, mine.tries)
+      .first();
+    you = { place: ahead + 1, ...mine };
+  }
+  return { isLoggedIn: Boolean(player), isJoined, entries, you };
+}
+
+/** Joining shows scores the server has already checked. Leaving hides them straight away. */
+export async function setJoined(ctx) {
+  const player = await requirePlayer(ctx);
+  if (typeof ctx.body.join !== 'boolean') throw new ApiError(400, 'bad_request');
+  await ctx.db
+    .prepare('UPDATE players SET show_on_leaderboard = ? WHERE id = ?')
+    .bind(Number(ctx.body.join), player.id)
+    .run();
+  return { isJoined: ctx.body.join };
+}

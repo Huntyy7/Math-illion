@@ -167,3 +167,37 @@ test('an ended login keeps rounds until the same player logs back in', async () 
   assert.equal(stats.loadPendingRounds().length, 0);
   assert.equal(server.all('SELECT * FROM day_results').length, 1);
 });
+
+test('guest stats are offered until the player answers', async () => {
+  const { name } = await signUp();
+  assert.equal(account.isMergeOffered(season), false);
+  await account.logOut();
+  play();
+  assert.equal(account.isMergeOffered(season), false);
+  await account.logIn({ username: name, password, season });
+  assert.equal(account.isMergeOffered(season), true);
+  stats.keepGuestSeparate();
+  assert.equal(account.isMergeOffered(season), false);
+  await account.logOut();
+  await account.logIn({ username: name, password, season });
+  assert.equal(account.isMergeOffered(season), true);
+});
+
+test('a new season reaches guest stats while someone is logged in', async () => {
+  play();
+  await signUp();
+  stats.applySeason(season + 1);
+  assert.equal(stats.loadStats().season, season + 1);
+  assert.deepEqual([stats.loadGuestStats().season, stats.loadGuestStats().days], [season + 1, {}]);
+});
+
+test('rounds say if the day was started here as a guest, even after a reset', async () => {
+  stats.recordRunStart({ day: day.day, date: day.date, questionIds: day.questions, isToday: false });
+  stats.resetLocalStats();
+  await signUp();
+  play();
+  assert.equal(stats.loadPendingRounds()[0].guestTries, 1);
+  await account.sync({ season });
+  const [row] = server.all('SELECT board_first, board_tries FROM day_results');
+  assert.deepEqual([row.board_first, row.board_tries], [null, 2]);
+});

@@ -79,6 +79,33 @@ export const MIGRATIONS = [
   [
     // A recovery code finds the account by itself, in case the username is forgotten too
     `CREATE UNIQUE INDEX players_recovery ON players (recovery_hash)`
+  ],
+  [
+    // Leaderboard scores. board_first is empty if the first try doesn't count, and
+    // board_tries is how many tries it took to reach board_best.
+    'ALTER TABLE day_results ADD COLUMN board_first INTEGER',
+    'ALTER TABLE day_results ADD COLUMN board_best INTEGER',
+    'ALTER TABLE day_results ADD COLUMN board_tries INTEGER',
+    'ALTER TABLE day_results ADD COLUMN board_runs INTEGER NOT NULL DEFAULT 0',
+    `UPDATE day_results SET board_first = first_score, board_best = best_score,
+       board_tries = MAX(1, details ->> 'completedRuns'),
+       board_runs = MAX(1, details ->> 'completedRuns') WHERE server_scored = 1`,
+    'DROP INDEX day_results_leaderboard',
+    `CREATE INDEX day_results_first ON day_results (season, day, board_first DESC)
+      WHERE board_first IS NOT NULL`,
+    `CREATE INDEX day_results_best ON day_results (season, day, board_best DESC, board_tries)
+      WHERE board_best IS NOT NULL`,
+
+    // Running totals, so showing a week doesn't mean adding up everyone's games each time
+    `CREATE TABLE week_totals (
+      player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      season INTEGER NOT NULL,
+      week TEXT NOT NULL,
+      total INTEGER NOT NULL,
+      games INTEGER NOT NULL,
+      PRIMARY KEY (player_id, season, week)
+    ) STRICT, WITHOUT ROWID`,
+    'CREATE INDEX week_totals_board ON week_totals (season, week, total DESC)'
   ]
 ];
 
