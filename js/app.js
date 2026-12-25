@@ -7,7 +7,7 @@
  */
 
 import { showAccountView } from './accountView.js';
-import { sync } from './account.js';
+import { isMergeOffered, sync } from './account.js';
 import { createTimer, updateTimerUI } from './timer.js';
 import { findFractionStart, serializeCalcList } from './keypad.js';
 import {
@@ -1960,6 +1960,7 @@ function showHome() {
     streak,
     todayDay,
     previousDaysCount,
+    isMergeOffered: isMergeOffered(state.config.season),
     totalQuestionsCount: state.questions.length
   });
 }
@@ -2151,11 +2152,13 @@ function showStats(returnView = statsReturnView) {
   window.scrollTo({ top: 0 });
 }
 
-function showAccount() {
+function showAccount(page) {
   const isFromStats = Boolean(rootEl.querySelector('.stats-page'));
   recordAnsweredRounds();
   showAccountView(rootEl, {
+    page,
     season: state.config.season,
+    onUpdate: redrawStats,
     onBack: () => {
       // Logging in or out may have switched to stats from before a launch reset
       applySeason(state.config.season);
@@ -2169,7 +2172,11 @@ function showAccount() {
 async function syncAccount({ reload = false } = {}) {
   if (!isAccountOpen()) return;
   await sync({ season: state.config.season, reload });
-  // Only redraw a page that shows stats and isn't being used for anything else
+  redrawStats();
+}
+
+/** Only redraws a page that shows stats and isn't being used for anything else. */
+function redrawStats() {
   if (rootEl.querySelector('.today-card')) showHome();
   else if (rootEl.querySelector('.stats-identity-card')) refreshStatsView();
 }
@@ -2872,6 +2879,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'open-account':
       showAccount();
+      break;
+    case 'offer-merge':
+      showAccount('merge');
       break;
     case 'open-stats':
       showStats(statsReturnView);

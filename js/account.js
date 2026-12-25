@@ -6,6 +6,7 @@
 import { request } from './api.js';
 import {
   applyServerDay, applyServerStats, closeAccount, finishGuestMerge, isAccountOpen,
+  isGuestKeptSeparate,
   loadGuestStats, loadPendingRounds, loadStats, openAccount, savePendingRounds,
   updatePlayerIdentity
 } from './stats.js';
@@ -170,6 +171,10 @@ export function getMergeableGuest(season) {
   const guest = loadGuestStats();
   return guest.season === season && isWorthMerging(guest) ? guest : null;
 }
+
+/** Whether to ask about guest stats, until the player has answered. */
+export const isMergeOffered = (season) =>
+  isAccountOpen() && !isGuestKeptSeparate() && getMergeableGuest(season) !== null;
 
 /** Splits long histories so each request stays small. */
 export function splitForMerge(guest) {

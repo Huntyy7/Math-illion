@@ -642,7 +642,7 @@ function renderRoundNote(record) {
   `;
 }
 
-export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsCount = 0 }) {
+export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsCount = 0, isMergeOffered = false }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
   const todayFirstDisplay =
     todayRec && todayRec.firstScore !== null && todayRec.firstScore !== undefined
@@ -664,6 +664,14 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
     : '';
 
   return `
+    ${
+      isMergeOffered
+        ? `<section class="card home-notice">
+            <p>This device has stats from playing without an account.</p>
+            <button type="button" class="btn btn-secondary" data-action="offer-merge">Choose what to do with them</button>
+          </section>`
+        : ''
+    }
     <section class="card today-card">
       <div class="today-header">
         <span class="q-type-tag" style="margin-bottom:0;">Day ${todayDay.day} · Today’s Game</span>

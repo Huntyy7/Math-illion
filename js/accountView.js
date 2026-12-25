@@ -1,7 +1,9 @@
 /** The account screens: sign up, log in, recovery and managing an account. */
 
 import * as account from './account.js';
-import { getTodayKey, isAccountOpen, loadGuestStats, loadPendingRounds, loadStats } from './stats.js';
+import {
+  getTodayKey, isAccountOpen, keepGuestSeparate, loadGuestStats, loadPendingRounds, loadStats
+} from './stats.js';
 import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 import { escapeHtml } from './renderers.js';
 
@@ -316,7 +318,10 @@ const ACTIONS = {
     await account.mergeGuest(view.season);
     view.show('account', { message: 'Your guest stats have been added.' });
   },
-  'keep-separate': () => view.show('account'),
+  'keep-separate': () => {
+    keepGuestSeparate();
+    view.show('account');
+  },
   download: async () => {
     const data = await account.downloadData();
     saveFile(`math-illion-data-${getTodayKey()}.json`, JSON.stringify(data, null, 2), 'application/json');
@@ -384,7 +389,9 @@ const view = {
   /** After logging in: load saved stats, then offer to add any guest stats. */
   async enter() {
     const isLoaded = await account.sync({ season: this.season, reload: true });
-    if (account.getMergeableGuest(this.season)) this.show('merge');
+    // They may have tapped away, so the page they're on needs the new stats
+    if (!this.isOpen()) this.onUpdate();
+    else if (account.isMergeOffered(this.season)) this.show('merge');
     else this.show('account', isLoaded ? {} : { message: 'Your saved stats couldn’t be loaded yet. They’ll appear when you’re back online.' });
   },
 
@@ -469,12 +476,12 @@ function handleSubmit(event) {
 }
 
 /** Opens the account screens inside `root`. */
-export function showAccountView(root, { season, onBack }) {
+export function showAccountView(root, { season, onBack, onUpdate, page }) {
   if (view.root !== root) {
     root.addEventListener('click', handleClick);
     root.addEventListener('submit', handleSubmit);
   }
-  Object.assign(view, { root, season, onBack });
+  Object.assign(view, { root, season, onBack, onUpdate });
   root.innerHTML = '<div class="account-page"></div>';
-  view.show(isAccountOpen() ? 'account' : 'guest');
+  view.show(page ?? (isAccountOpen() ? 'account' : 'guest'));
 }

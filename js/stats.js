@@ -9,6 +9,7 @@ import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 const STATS_KEY = 'mathillion_stats_v3';
 const ACCOUNT_KEY = 'mathillion_account_v1';
 const PENDING_KEY = 'mathillion_pending_v1';
+const GUEST_KEPT_KEY = 'mathillion_guest_kept_v1';
 const STATS_VERSION = 4;
 
 /* =========================================
@@ -389,11 +390,20 @@ export function closeAccount() {
     try {
       getStore().removeItem(ACCOUNT_KEY);
       getStore().removeItem(PENDING_KEY);
+      getStore().removeItem(GUEST_KEPT_KEY);
     } catch {
       // Storage is blocked or missing
     }
   }
 }
+
+/** The player chose to keep guest stats separate, so don't ask again until they next log in. */
+export function keepGuestSeparate() {
+  const store = getAccountStore();
+  if (store) writeStats(store, GUEST_KEPT_KEY, true);
+}
+
+export const isGuestKeptSeparate = () => Boolean(getAccountStore()?.getItem(GUEST_KEPT_KEY));
 
 export function loadPendingRounds() {
   try {
@@ -459,7 +469,14 @@ export function replaceStats(stats) {
  * schedule restarts from Day 1). Players keep their username.
  */
 export function applySeason(season) {
-  const stats = loadStats();
+  // Guest stats need it too, as they come back when the player logs out
+  if (isAccountOpen()) saveGuestStats(moveToSeason(loadGuestStats(), season));
+  const stats = moveToSeason(loadStats(), season);
+  saveStats(stats);
+  return stats;
+}
+
+function moveToSeason(stats, season) {
   if (season === undefined || stats.season === season) return stats;
 
   const isFirstSeason = stats.season === null;
@@ -467,7 +484,6 @@ export function applySeason(season) {
     ? stats
     : { ...stats, bestStreakFloor: 0, days: {}, foundAnswers: {} };
   next.season = season;
-  saveStats(next);
   return next;
 }
 

@@ -3199,6 +3199,14 @@ summary,
 }
 
 /* Account Pages */
+.home-notice {
+  margin-bottom: 1rem;
+}
+
+.home-notice p {
+  margin: 0 0 0.75rem;
+}
+
 .account-page p {
   margin: 0;
   line-height: 1.5;
