@@ -651,5 +651,119 @@
         "444"
       ]
     }
+  },
+  {
+    "id": "NG016",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Ratio & Proportion",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number (less than 1,000) that is still a whole number after a 12% increase",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "625 = 5⁴. A 12% increase adds 75, giving 700.",
+    "tiers": {
+      "common": ["100", "200"],
+      "uncommon": ["50", "300", "400", "500"],
+      "rare": ["25", "75", "150", "250", "600", "700", "800", "900"],
+      "epic": ["125", "175", "225", "275", "325", "350", "375", "425", "450", "475", "525", "550", "575", "650", "675", "725", "750", "775", "825", "850", "875", "925", "950", "975"],
+      "mathillion": ["625"]
+    }
+  },
+  {
+    "id": "NG017",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Probability & Statistics",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "A bag holds only red and blue counters. The probability of picking red is 3/8. Write a possible total number of counters (less than 300)",
+    "placeholder": "Enter a total",
+    "mathillionNote": "256 = 2⁸. The bag would hold 96 red and 160 blue counters.",
+    "tiers": {
+      "common": ["8", "16"],
+      "uncommon": ["24", "32", "40", "80"],
+      "rare": ["48", "56", "64", "72", "88", "96", "160", "240"],
+      "epic": ["104", "112", "120", "128", "136", "144", "152", "168", "176", "184", "192", "200", "208", "216", "224", "232", "248", "264", "272", "280", "288", "296"],
+      "mathillion": ["256"]
+    }
+  },
+  {
+    "id": "NG018",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a term in the geometric sequence 3, 6, 12, 24, ... (less than 100,000)",
+    "placeholder": "Enter a term",
+    "mathillionNote": "49,152 = 3 × 2¹⁴, the 15th term of the sequence.",
+    "tiers": {
+      "common": ["3", "6", "12", "24"],
+      "uncommon": ["48", "96"],
+      "rare": ["192", "384", "768"],
+      "epic": ["1536", "3072", "6144", "12288", "24576", "98304"],
+      "mathillion": ["49152"]
+    }
+  },
+  {
+    "id": "NG019",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Geometry & Measures",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "All three sides of a right-angled triangle are whole numbers. Write a possible length for the hypotenuse (less than 100)",
+    "placeholder": "Enter a length",
+    "mathillionNote": "65 is the hypotenuse of four different whole-number triangles: 16-63-65, 25-60-65, 33-56-65 and 39-52-65.",
+    "tiers": {
+      "common": ["5", "10", "13"],
+      "uncommon": ["15", "20", "25", "50"],
+      "rare": ["17", "26", "30", "35", "40", "39"],
+      "epic": ["29", "34", "37", "41", "45", "51", "52", "53", "55", "58", "60", "61", "68", "70", "73", "74", "75", "78", "80", "82", "85", "87", "89", "90", "91", "95", "97"],
+      "mathillion": ["65"]
+    }
+  },
+  {
+    "id": "NG020",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Ratio & Proportion",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "A car travels 240 km at a constant speed in a whole number of hours. Write a possible whole-number speed in km/h",
+    "placeholder": "Enter a speed in km/h",
+    "mathillionNote": "At 16 km/h, the car would take 15 hours to travel 240 km.",
+    "tiers": {
+      "common": ["60", "120", "80"],
+      "uncommon": ["40", "30", "240"],
+      "rare": ["20", "24", "48", "10"],
+      "epic": ["1", "2", "3", "4", "5", "6", "8", "12", "15"],
+      "mathillion": ["16"]
+    }
+  },
+  {
+    "id": "NG021",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number (less than 200) whose highest common factor with 30 is 6",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "162 = 2 × 3⁴ and 30 = 2 × 3 × 5. They share one 2 and one 3, so the highest common factor is 6.",
+    "tiers": {
+      "common": ["6", "12"],
+      "uncommon": ["18", "24", "36"],
+      "rare": ["42", "48", "54", "66", "72"],
+      "epic": ["78", "84", "96", "102", "108", "114", "126", "132", "138", "144", "156", "168", "174", "186", "192", "198"],
+      "mathillion": ["162"]
+    }
   }
 ]

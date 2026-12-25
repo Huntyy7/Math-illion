@@ -526,5 +526,983 @@
       { "html": "$8^{\\frac{2}{3}}, 27^{\\frac{2}{3}}$", "rarity": "miss" },
       { "html": "$1^{2}, 2^{2}, 3^{2}, 4^{2}$", "rarity": "miss" }
     ]
+  },
+  {
+    "id": "GH009",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Probability & Statistics",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap a data set with a median of $5$",
+    "tiles": [
+      {
+        "html": "$4, 5, 6$",
+        "rarity": "common"
+      },
+      {
+        "html": "$1, 5, 9$",
+        "rarity": "common"
+      },
+      {
+        "html": "$5, 5, 5$",
+        "rarity": "common"
+      },
+      {
+        "html": "$2, 5, 7$",
+        "rarity": "common"
+      },
+      {
+        "html": "$3, 5, 10$",
+        "rarity": "common"
+      },
+      {
+        "html": "$5, 1, 8$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$9, 2, 5$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$4, 6$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$3, 7$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$1, 4, 6, 9$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$7, 5, 1, 9, 2$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$2, 3, 7, 20$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$5, 0, 5, 12$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$8, 5, 2, 1, 6$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$0, 1, 9, 10$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$9, 1, 8, 2$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$-3, 5, 40$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$4.5, 5.5$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$12, 3, -2, 7$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$6, 0, 4, 100$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$2^{2}, \\sqrt{36}, 0, 3^{2}$",
+        "rarity": "mathillion",
+        "mathillionNote": "The values are 4, 6, 0 and 9. In order, the middle two are 4 and 6, so the median is 5."
+      },
+      {
+        "html": "$1, 2, \\dots, 9$",
+        "rarity": "mathillion",
+        "mathillionNote": "There are 9 values in order, so the median is the 5th one, which is 5."
+      },
+      {
+        "html": "$\\sqrt{25}, 2^{3}, 10^{0}$",
+        "rarity": "mathillion",
+        "mathillionNote": "The values are 5, 8 and 1. In order they are 1, 5, 8, so the median is 5."
+      },
+      {
+        "html": "$1, 2, 5$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$8, 5, 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$4, 7$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$5, 6, 7$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$1, 5, 2, 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$3, 6, 6$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2, 5, 8, 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$5, 2, 3$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$0, 4, 6, 6, 7$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$4, 5, 5, 6, 8, 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$10, 5, 6$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$1, 2, \\dots, 10$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2^{3}, 5, \\sqrt{49}$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$\\sqrt{25}, 2^{2}, 1^{5}$",
+        "rarity": "miss"
+      }
+    ]
+  },
+  {
+    "id": "GH010",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Probability & Statistics",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap a data set with a range of $8$",
+    "tiles": [
+      {
+        "html": "$1, 5, 9$",
+        "rarity": "common"
+      },
+      {
+        "html": "$2, 6, 10$",
+        "rarity": "common"
+      },
+      {
+        "html": "$0, 4, 8$",
+        "rarity": "common"
+      },
+      {
+        "html": "$3, 7, 11$",
+        "rarity": "common"
+      },
+      {
+        "html": "$10, 15, 18$",
+        "rarity": "common"
+      },
+      {
+        "html": "$9, 3, 1$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$5, 12, 4$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$7, 15, 9$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$20, 12, 16$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$6, 2, 10, 4$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$-3, 0, 5$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$-4, 4$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$-8, -5, 0$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$13, 6, 14, 9$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$31, 25, 33$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$-1, 7, 3$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$-10, -2, -6$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$1.5, 9.5, 4$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$0.2, 3, 8.2$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$-7, 1, -5, 0$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$3^{2}, 10^{0}, \\sqrt{16}$",
+        "rarity": "mathillion",
+        "mathillionNote": "The values are 9, 1 and 4, so the range is 9 − 1 = 8."
+      },
+      {
+        "html": "$2^{-1}, 5, 8.5$",
+        "rarity": "mathillion",
+        "mathillionNote": "2⁻¹ is one half, so the range is 8.5 − 0.5 = 8."
+      },
+      {
+        "html": "$\\sqrt[3]{-27}, 5$",
+        "rarity": "mathillion",
+        "mathillionNote": "The cube root of −27 is −3, so the range is 5 − (−3) = 8."
+      },
+      {
+        "html": "$8, 8, 8$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$1, 4, 8$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2, 8, 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$0, 8, 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$-2, 3, 8$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$-8, 8$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$8, 12, 18$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$-4, 2, 5$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$10, 3, 12$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$5, 7, 14$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$1.5, 6, 8.5$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2^{3}, 3^{2}, 1, 0$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$\\sqrt{64}, 1, 4$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2^{-1}, 3, 8$",
+        "rarity": "miss"
+      }
+    ]
+  },
+  {
+    "id": "GH011",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Ratio & Proportion",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap an amount equal to £24",
+    "tiles": [
+      {
+        "html": "10% of £240",
+        "rarity": "common"
+      },
+      {
+        "html": "50% of £48",
+        "rarity": "common"
+      },
+      {
+        "html": "Half of £48",
+        "rarity": "common"
+      },
+      {
+        "html": "25% of £96",
+        "rarity": "common"
+      },
+      {
+        "html": "£12 × 2",
+        "rarity": "common"
+      },
+      {
+        "html": "20% of £120",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "£20 + 20%",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "£30 − 20%",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$\\frac{1}{3}$ of £72",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "75% of £32",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "5% of £480",
+        "rarity": "rare"
+      },
+      {
+        "html": "£40 − 40%",
+        "rarity": "rare"
+      },
+      {
+        "html": "£16 + 50%",
+        "rarity": "rare"
+      },
+      {
+        "html": "$\\frac{3}{5}$ of £40",
+        "rarity": "rare"
+      },
+      {
+        "html": "30% of £80",
+        "rarity": "rare"
+      },
+      {
+        "html": "15% of £160",
+        "rarity": "epic"
+      },
+      {
+        "html": "£32 − 25%",
+        "rarity": "epic"
+      },
+      {
+        "html": "$\\frac{2}{7}$ of £84",
+        "rarity": "epic"
+      },
+      {
+        "html": "2.5% of £960",
+        "rarity": "epic"
+      },
+      {
+        "html": "£60 − 60%",
+        "rarity": "epic"
+      },
+      {
+        "html": "$33\\frac{1}{3}$% of £72",
+        "rarity": "mathillion",
+        "mathillionNote": "33⅓% is exactly one third, and £72 ÷ 3 = £24."
+      },
+      {
+        "html": "240% of £10",
+        "rarity": "mathillion",
+        "mathillionNote": "240% means 2.4 times as much: £10 × 2.4 = £24."
+      },
+      {
+        "html": "$\\frac{8}{5}$ of £15",
+        "rarity": "mathillion",
+        "mathillionNote": "One fifth of £15 is £3, and 8 × £3 = £24. A fraction greater than 1 gives an answer bigger than the £15 you started with."
+      },
+      {
+        "html": "10% of £24",
+        "rarity": "miss"
+      },
+      {
+        "html": "20% of £100",
+        "rarity": "miss"
+      },
+      {
+        "html": "25% of £100",
+        "rarity": "miss"
+      },
+      {
+        "html": "£20 + 10%",
+        "rarity": "miss"
+      },
+      {
+        "html": "£30 − 10%",
+        "rarity": "miss"
+      },
+      {
+        "html": "£24 + 10%",
+        "rarity": "miss"
+      },
+      {
+        "html": "$\\frac{1}{4}$ of £84",
+        "rarity": "miss"
+      },
+      {
+        "html": "5% of £240",
+        "rarity": "miss"
+      },
+      {
+        "html": "£20 + 24%",
+        "rarity": "miss"
+      },
+      {
+        "html": "$\\frac{2}{3}$ of £48",
+        "rarity": "miss"
+      },
+      {
+        "html": "75% of £36",
+        "rarity": "miss"
+      },
+      {
+        "html": "£40 − 24%",
+        "rarity": "miss"
+      },
+      {
+        "html": "240% of £1",
+        "rarity": "miss"
+      },
+      {
+        "html": "£32 − 20%",
+        "rarity": "miss"
+      }
+    ]
+  },
+  {
+    "id": "GH012",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap an equation with a solution of $x = 4$",
+    "tiles": [
+      {
+        "html": "$x + 3 = 7$",
+        "rarity": "common"
+      },
+      {
+        "html": "$2x = 8$",
+        "rarity": "common"
+      },
+      {
+        "html": "$x - 1 = 3$",
+        "rarity": "common"
+      },
+      {
+        "html": "$10 - x = 6$",
+        "rarity": "common"
+      },
+      {
+        "html": "$5x = 20$",
+        "rarity": "common"
+      },
+      {
+        "html": "$2x + 1 = 9$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$3x - 2 = 10$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$\\frac{x}{2} = 2$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$20 - 3x = 8$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$\\frac{12}{x} = 3$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$3(x - 2) = 6$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$5x = 3x + 8$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$x^{2} = 16$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$\\frac{x + 6}{5} = 2$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$x^{3} = 64$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$x! = 24$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$\\sqrt{x} = 2$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$x^{2} = 4x$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$x^{2} - 3x = 4$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$\\frac{20}{x + 1} = x$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$2^{x} = 16$",
+        "rarity": "mathillion",
+        "mathillionNote": "2 × 2 × 2 × 2 = 16, so x = 4."
+      },
+      {
+        "html": "$x^{-1} = 0.25$",
+        "rarity": "mathillion",
+        "mathillionNote": "x⁻¹ means 1 ÷ x, and 1 ÷ 4 = 0.25."
+      },
+      {
+        "html": "$x^{\\frac{3}{2}} = 8$",
+        "rarity": "mathillion",
+        "mathillionNote": "The power 3/2 means square root, then cube: √4 = 2 and 2³ = 8."
+      },
+      {
+        "html": "$x + 4 = 0$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2x = 6$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$x - 4 = 4$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$3x + 1 = 12$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$\\frac{x}{4} = 4$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2x - 8 = 8$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$5 - x = 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2(x + 1) = 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$x^{2} = 8$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$x^{2} = -4x$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$\\sqrt{x} = 16$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$4^{x} = 16$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$\\frac{x}{8} = 2$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$x^{-1} = -4$",
+        "rarity": "miss"
+      }
+    ]
+  },
+  {
+    "id": "GH013",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap an expression that equals $12$ when $x = -2$",
+    "tiles": [
+      {
+        "html": "$x + 14$",
+        "rarity": "common"
+      },
+      {
+        "html": "$10 - x$",
+        "rarity": "common"
+      },
+      {
+        "html": "$-6x$",
+        "rarity": "common"
+      },
+      {
+        "html": "$16 + 2x$",
+        "rarity": "common"
+      },
+      {
+        "html": "$8 - 2x$",
+        "rarity": "common"
+      },
+      {
+        "html": "$3x^{2}$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$x^{2} + 8$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$2 - 5x$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$16 - x^{2}$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$4(x + 5)$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$x^{2} - 4x$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$2x^{2} + 4$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$4 - x^{3}$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$\\frac{-24}{x}$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$x^{3} + 20$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$x^{4} - 4$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$x(x - 4)$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$(x - 1)^{2} + 3$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$48 \\times 2^{x}$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$x^{2} - x^{3}$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$48x^{-2}$",
+        "rarity": "mathillion",
+        "mathillionNote": "x⁻² means 1 ÷ x². When x = −2, that is 1/4, and 48 ÷ 4 = 12."
+      },
+      {
+        "html": "$3 \\times 2^{-x}$",
+        "rarity": "mathillion",
+        "mathillionNote": "−x = 2, so this is 3 × 2² = 12."
+      },
+      {
+        "html": "$\\sqrt{140 - 2x}$",
+        "rarity": "mathillion",
+        "mathillionNote": "140 − 2 × (−2) = 144, and √144 = 12."
+      },
+      {
+        "html": "$6x$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$10 + x$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$14 - x$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$-3x^{2}$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$8 - x^{2}$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$x^{2} - 8$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$8 + 2x$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2 + 5x$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$x^{3} + 4$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$x^{2} + 4x$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$\\frac{24}{x}$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$(3x)^{2}$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$x(x + 4)$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$3 \\times 2^{x}$",
+        "rarity": "miss"
+      }
+    ]
+  },
+  {
+    "id": "GH014",
+    "type": "grid_hunt",
+    "typeLabel": "Grid Hunt",
+    "strand": "Geometry & Measures",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "grid",
+    "prompt": "Tap three side lengths that make a right-angled triangle",
+    "tiles": [
+      {
+        "html": "$3, 4, 5$",
+        "rarity": "common"
+      },
+      {
+        "html": "$6, 8, 10$",
+        "rarity": "common"
+      },
+      {
+        "html": "$5, 12, 13$",
+        "rarity": "common"
+      },
+      {
+        "html": "$30, 40, 50$",
+        "rarity": "common"
+      },
+      {
+        "html": "$9, 12, 15$",
+        "rarity": "common"
+      },
+      {
+        "html": "$8, 15, 17$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$12, 16, 20$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$15, 20, 25$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$10, 24, 26$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$300, 400, 500$",
+        "rarity": "uncommon"
+      },
+      {
+        "html": "$7, 24, 25$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$0.3, 0.4, 0.5$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$1.5, 2, 2.5$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$18, 24, 30$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$15, 36, 39$",
+        "rarity": "rare"
+      },
+      {
+        "html": "$9, 40, 41$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$20, 21, 29$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$2.5, 6, 6.5$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$11, 60, 61$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$12, 35, 37$",
+        "rarity": "epic"
+      },
+      {
+        "html": "$1, 1, \\sqrt{2}$",
+        "rarity": "mathillion",
+        "mathillionNote": "1² + 1² = 2, so the hypotenuse is √2. This is half of a unit square."
+      },
+      {
+        "html": "$1, \\sqrt{3}, 2$",
+        "rarity": "mathillion",
+        "mathillionNote": "1² + (√3)² = 1 + 3 = 4 = 2². This triangle has angles of 30°, 60° and 90°."
+      },
+      {
+        "html": "$2, 3, \\sqrt{13}$",
+        "rarity": "mathillion",
+        "mathillionNote": "2² + 3² = 4 + 9 = 13, so the hypotenuse is √13."
+      },
+      {
+        "html": "$4, 5, 6$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$6, 7, 8$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$5, 5, 5$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$5, 10, 15$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$8, 12, 15$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$7, 8, 9$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$10, 12, 13$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$9, 16, 25$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$6, 9, 12$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$1, 2, 3$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$12, 15, 18$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$1, 2, \\sqrt{6}$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$1, 1, 2$",
+        "rarity": "miss"
+      },
+      {
+        "html": "$2, 3, \\sqrt{12}$",
+        "rarity": "miss"
+      }
+    ]
   }
 ]

@@ -413,5 +413,131 @@
       ],
       "mathillion": ["91"]
     }
+  },
+  {
+    "id": "V011",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Probability & Statistics",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 45,
+    "inputMode": "fraction",
+    "prompt": "Write a fully simplified probability, with a denominator of 12 or less, that fits in the intersection",
+    "placeholder": "Enter a simplified fraction",
+    "leftLabel": "More likely than rolling a 6 on a fair dice",
+    "rightLabel": "Less likely than getting heads on a fair coin",
+    "mathillionNote": "5/12 is only 1/12 below an even chance.",
+    "tiers": {
+      "common": ["1/3", "1/4"],
+      "uncommon": ["1/5", "2/5"],
+      "rare": ["3/8", "3/10", "2/7", "2/9"],
+      "epic": ["3/7", "4/9", "2/11", "3/11", "4/11", "5/11"],
+      "mathillion": ["5/12"]
+    }
+  },
+  {
+    "id": "V012",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Ratio & Proportion",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 400 that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Can be shared in the ratio 2 : 3 with whole-number parts",
+    "rightLabel": "25% of it is a whole number",
+    "mathillionNote": "Sharing 340 in the ratio 2 : 3 gives 136 : 204, and 25% of 340 is 85.",
+    "tiers": {
+      "common": ["20", "40", "100"],
+      "uncommon": ["60", "80", "200"],
+      "rare": ["120", "140", "160", "300"],
+      "epic": ["180", "220", "240", "260", "280", "320", "360", "380"],
+      "mathillion": ["340"]
+    }
+  },
+  {
+    "id": "V013",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Algebra",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 300 that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Term in the sequence 3n + 2",
+    "rightLabel": "Term in the sequence 5n − 1",
+    "mathillionNote": "149 is the 49th term of 3n + 2 and the 30th term of 5n − 1. It is also prime.",
+    "tiers": {
+      "common": ["14", "29"],
+      "uncommon": ["44", "59"],
+      "rare": ["74", "89", "104", "119"],
+      "epic": ["134", "164", "179", "194", "209", "224", "239", "254", "269", "284", "299"],
+      "mathillion": ["149"]
+    }
+  },
+  {
+    "id": "V014",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Geometry & Measures",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a number of sides that fits in the intersection",
+    "placeholder": "Enter a number of sides",
+    "leftLabel": "Regular polygon with a whole-number exterior angle",
+    "rightLabel": "Its interior angle is more than 150°",
+    "mathillionNote": "A regular 72-sided polygon has exterior angles of 5° and interior angles of 175°.",
+    "tiers": {
+      "common": ["20", "36"],
+      "uncommon": ["15", "18", "30", "360"],
+      "rare": ["24", "40", "60", "180"],
+      "epic": ["45", "90", "120"],
+      "mathillion": ["72"]
+    }
+  },
+  {
+    "id": "V015",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number between 1 and 1,000 that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "One less than a square number",
+    "rightLabel": "Multiple of 5",
+    "mathillionNote": "960 = 31² − 1. By the difference of two squares, that is 30 × 32.",
+    "tiers": {
+      "common": ["15", "35"],
+      "uncommon": ["80", "120"],
+      "rare": ["195", "255", "360", "440"],
+      "epic": ["575", "675", "840"],
+      "mathillion": ["960"]
+    }
+  },
+  {
+    "id": "V016",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Probability & Statistics",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 200 that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Added to the data 2, 5, 8, 9, it makes the mean a whole number",
+    "rightLabel": "Prime number",
+    "mathillionNote": "2 + 5 + 8 + 9 + 191 = 215, and 215 ÷ 5 = 43. The mean is prime too.",
+    "tiers": {
+      "common": ["11"],
+      "uncommon": ["31", "41"],
+      "rare": ["61", "71", "101"],
+      "epic": ["131", "151", "181"],
+      "mathillion": ["191"]
+    }
   }
 ]

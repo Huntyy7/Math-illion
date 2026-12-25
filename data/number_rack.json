@@ -361,5 +361,27 @@
       "(2 ^ 3 − 5) ÷ 6",
       "(5 ^ 2 + 3 − 4) ÷ (6 × 8)"
     ]
+  },
+  {
+    "id": "NR009",
+    "type": "number_rack",
+    "typeLabel": "Number Rack",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 60,
+    "inputMode": "number_rack",
+    "prompt": "Make the target number",
+    "placeholder": "Tap tiles to build an expression…",
+    "target": {
+      "n": 3,
+      "d": 4
+    },
+    "targetValue": 0.75,
+    "targetDisplay": "3/4",
+    "numbers": [2,3,4,5,6,8,9,12],
+    "operators": ["+", "−", "×", "÷", "^", "(", ")"],
+    "allowReuse": false,
+    "mathillionNote": "All five operations used, incredible!",
+    "curated": ["3 ÷ 4", "9 ÷ 12", "6 ÷ (3 + 5)", "(12 − 9) ÷ 4", "(5 − 2) ÷ (12 − 8)", "3 ^ 2 ÷ 12", "(2 ^ 3 + 4 − 9) × 5 ÷ (8 + 12)"]
   }
 ]

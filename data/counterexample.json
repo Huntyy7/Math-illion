@@ -103,5 +103,138 @@
       "epic": [],
       "mathillion": ["253"]
     }
+  },
+  {
+    "id": "CE006",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every number that is a multiple of both 4 and 6 is a multiple of 24.”</em> (under 500)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "444 = 4 × 111 = 6 × 74, but 444 ÷ 24 = 18.5. The lowest common multiple of 4 and 6 is 12, not 24.",
+    "tiers": {
+      "common": ["12", "36"],
+      "uncommon": ["60", "84", "108"],
+      "rare": ["132", "156", "180", "204", "300"],
+      "epic": ["228", "252", "276", "324", "348", "372", "396", "420", "468", "492"],
+      "mathillion": ["444"]
+    }
+  },
+  {
+    "id": "CE007",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every odd number that isn’t a multiple of 3 or 5 is prime.”</em> (under 300)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "289 = 17². Its only factors are 1, 17 and 289, so it is easy to mistake for a prime.",
+    "tiers": {
+      "common": ["49", "77"],
+      "uncommon": ["1", "91", "121"],
+      "rare": ["119", "133", "143", "161", "169"],
+      "epic": ["187", "203", "209", "217", "221", "247", "253", "259", "287", "299"],
+      "mathillion": ["289"]
+    }
+  },
+  {
+    "id": "CE008",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“n² + n + 11 is prime for every whole number n.”</em> (enter a value of n under 50)",
+    "placeholder": "Enter a value of n",
+    "mathillionNote": "When n = 35, n² + n + 11 = 1,271 = 31 × 41. It looks prime because nothing smaller than 31 divides it.",
+    "tiers": {
+      "common": ["11", "10"],
+      "uncommon": ["22", "21", "33"],
+      "rare": ["32", "44", "43"],
+      "epic": ["14", "19", "24", "26", "27", "31", "36", "37", "40", "42", "46", "48", "49"],
+      "mathillion": ["35"]
+    }
+  },
+  {
+    "id": "CE009",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Geometry & Measures",
+    "tier": "Crossover",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every regular polygon has a whole number of degrees in each interior angle.”</em> (enter a number of sides under 50)",
+    "placeholder": "Enter a number of sides",
+    "mathillionNote": "A regular 48-sided polygon has exterior angles of 360° ÷ 48 = 7.5°, so each interior angle is 172.5°.",
+    "tiers": {
+      "common": ["7", "11"],
+      "uncommon": ["13", "14", "16"],
+      "rare": ["17", "19", "21", "22", "25"],
+      "epic": ["23", "26", "27", "28", "29", "31", "32", "33", "34", "35", "37", "38", "39", "41", "42", "43", "44", "46", "47", "49"],
+      "mathillion": ["48"]
+    }
+  },
+  {
+    "id": "CE010",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“If the digits of a number add up to 6, the number is a multiple of 6.”</em> (under 1,000)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "231 = 3 × 7 × 11. Its digits add up to 6, but it is odd, so it can’t be a multiple of 6. It is also the 21st triangular number.",
+    "tiers": {
+      "common": ["15", "33"],
+      "uncommon": ["51", "105"],
+      "rare": ["123", "141", "303", "501"],
+      "epic": ["213", "321", "411"],
+      "mathillion": ["231"]
+    }
+  },
+  {
+    "id": "CE011",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every number that ends in 4 is a multiple of 4.”</em> (under 300)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "Only the last two digits matter when testing for multiples of 4, and 74 isn’t a multiple of 4. So 274 can’t be either.",
+    "tiers": {
+      "common": ["14", "34"],
+      "uncommon": ["54", "74", "94"],
+      "rare": ["114", "134", "154", "214"],
+      "epic": ["174", "194", "234", "254", "294"],
+      "mathillion": ["274"]
+    }
+  },
+  {
+    "id": "CE012",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Halving an even number always gives another even number.”</em> (under 100)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "Half of 74 is 37, which is prime. That makes 74 a semiprime: the product of exactly two primes.",
+    "tiers": {
+      "common": ["2", "6", "10"],
+      "uncommon": ["14", "18", "22", "30", "50"],
+      "rare": ["26", "34", "38", "42", "46"],
+      "epic": ["54", "58", "62", "66", "70", "78", "82", "86", "90", "94", "98"],
+      "mathillion": ["74"]
+    }
   }
 ]
