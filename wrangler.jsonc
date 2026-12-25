@@ -3,5 +3,13 @@
   "name": "math-illion-server",
   "main": "server/index.js",
   "compatibility_date": "2026-09-01",
-  "workers_dev": true
+  "workers_dev": true,
+  // Not a secret: the ID is no use without access to the Cloudflare account
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "math-illion",
+      "database_id": "e48da72f-ebc0-4142-8af5-2fb1a202229f"
+    }
+  ]
 }
