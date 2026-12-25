@@ -25,9 +25,10 @@ function prepareDatabase(db) {
 }
 
 async function health(env) {
-  let database = 'ok';
+  // Pull request previews have no database
+  let database = env.DB ? 'ok' : 'not_connected';
   try {
-    await prepareDatabase(env.DB);
+    if (env.DB) await prepareDatabase(env.DB);
   } catch (error) {
     console.error('Database check failed', error);
     database = 'error';

@@ -11,5 +11,7 @@
       "database_name": "math-illion",
       "database_id": "e48da72f-ebc0-4142-8af5-2fb1a202229f"
     }
-  ]
+  ],
+  // Pull request previews get no database, so they can never touch players' data
+  "previews": {}
 }

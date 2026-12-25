@@ -176,3 +176,17 @@ test('new players are off the leaderboard, and deleting one deletes all their da
     assert.equal(count(db, table), 1, table);
   }
 });
+
+test('the health page reports a working, missing or broken database', async () => {
+  const { default: server } = await import('../server/index.js');
+  const check = async (env) => {
+    const response = await server.fetch(new Request('https://example.com/api/health'), env);
+    return [response.status, (await response.json()).database];
+  };
+  assert.deepEqual(await check({}), [503, 'not_connected']);
+  const { error } = console;
+  console.error = () => {};
+  assert.deepEqual(await check({ DB: { prepare: () => { throw new Error('down'); } } }), [503, 'error']);
+  console.error = error;
+  assert.deepEqual(await check({ DB: createDb() }), [200, 'ok']);
+});
