@@ -9,6 +9,7 @@ import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 const STATS_KEY = 'mathillion_stats_v3';
 const ACCOUNT_KEY = 'mathillion_account_v1';
 const PENDING_KEY = 'mathillion_pending_v1';
+const GUEST_DAYS_KEY = 'mathillion_guest_days_v1';
 const GUEST_KEPT_KEY = 'mathillion_guest_kept_v1';
 const STATS_VERSION = 4;
 
@@ -395,6 +396,31 @@ export function closeAccount() {
       // Storage is blocked or missing
     }
   }
+}
+
+/**
+ * How often each day was started on this device without an account. It outlasts resets and
+ * merges, because a first try on an account isn't fair once the questions have been seen.
+ */
+function loadGuestDays(season) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GUEST_DAYS_KEY));
+    if (saved?.season === season && saved.days) return saved;
+  } catch {
+    // Storage is blocked, or nothing is saved
+  }
+  return { season, days: {} };
+}
+
+export const getGuestTries = (day) => {
+  const tries = loadGuestDays(loadStats().season).days[day];
+  return Number.isInteger(tries) && tries > 0 ? Math.min(tries, 1000) : 0;
+};
+
+function rememberGuestTry(day, season) {
+  const saved = loadGuestDays(season);
+  saved.days[day] = (Number(saved.days[day]) || 0) + 1;
+  writeStats(localStorage, GUEST_DAYS_KEY, saved);
 }
 
 /** The player chose to keep guest stats separate, so don't ask again until they next log in. */
@@ -854,6 +880,7 @@ export function recordRunStart({ day, date, questionIds = [], isToday = false })
     return { stats, attemptNumber: record.round.attempt, round: record.round };
   }
 
+  if (!isAccountOpen()) rememberGuestTry(record.day, stats.season);
   record.attempts += 1;
   record.lastPlayedAt = new Date().toISOString();
   if (!record.completed && questionIds.length) {
@@ -998,6 +1025,7 @@ export function recordRunComplete({
         roundId: generatePlayerId(),
         day: record.day,
         startedAsToday: Boolean(isToday),
+        guestTries: getGuestTries(record.day),
         // Wrong answers are never sent, because a player could have typed anything
         answers: history.map((item) => ({
           questionId: item.question.id,

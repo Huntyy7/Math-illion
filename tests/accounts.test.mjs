@@ -129,7 +129,7 @@ test('players can download their data, and only their own', async () => {
   const { token } = await signUp();
   await signUp(NAME_2);
   for (const { id, username } of all('SELECT id, username FROM players')) {
-    db.sqlite.exec(`INSERT INTO day_results VALUES ('${id}', 1, 1, 50, 60, 0, 1, 1, '["${username}"]', 1, 1)`);
+    db.sqlite.exec(`INSERT INTO day_results (player_id, season, day, first_score, best_score, hit_mathillion, on_time, server_scored, details, finished_at, updated_at) VALUES ('${id}', 1, 1, 50, 60, 0, 1, 1, '["${username}"]', 1, 1)`);
     db.sqlite.exec(`INSERT INTO found_answers VALUES ('${id}', 1, 'LC001', 'common', '${username}')`);
   }
   const data = await call('account/data', null, { token });

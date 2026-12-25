@@ -5,6 +5,7 @@ import {
 } from '../js/stats.js';
 import { countAttempt, getSecret, requirePlayer } from './accounts.js';
 import { ApiError, jsonText } from './http.js';
+import { updateWeek } from './leaderboard.js';
 import { config, days as schedule, questionMap } from './questions.js';
 import { getUkTime, scoreRound } from './rounds.js';
 
@@ -14,6 +15,7 @@ const MAX_SYNC_ANSWERS = 1000;
 const MAX_ANSWER_LENGTH = 200;
 const MAX_ROUND_SCORE = 500;
 const REMEMBERED_ROUNDS = 5;
+const MAX_GUEST_TRIES = 1000;
 
 function checkSeason(season) {
   if (season !== config.season) throw new ApiError(409, 'old_season');
@@ -25,29 +27,49 @@ const getDay = async (db, playerId, day) =>
     .bind(playerId, config.season, day)
     .first();
 
-const insertDay = (db, playerId, record, { serverScored, onTime, now }) =>
+const NO_BOARD = { first: null, best: null, tries: null, runs: 0 };
+
+/**
+ * What a new score means for the leaderboards. A first try only counts if nobody started
+ * the day as a guest on the same device, but guest tries do count towards the best score's.
+ */
+function getBoard(row, record, score, guestTries) {
+  const runs = (row?.board_runs ?? 0) + 1;
+  const isBest = !(row?.board_best >= score);
+  return {
+    first: guestTries ? null : score,
+    best: isBest ? score : null,
+    tries: isBest ? Math.max(runs + guestTries, record.completedRuns) : null,
+    runs
+  };
+}
+
+const insertDay = (db, playerId, record, { serverScored, onTime, board = NO_BOARD, now }) =>
   db
     .prepare(
       `INSERT INTO day_results (player_id, season, day, first_score, best_score, hit_mathillion,
-         on_time, server_scored, details, finished_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
+         on_time, server_scored, details, finished_at, updated_at,
+         board_first, board_best, board_tries, board_runs)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
     )
     .bind(
       playerId, config.season, record.day, record.firstScore, record.bestScore,
       Number(record.hitMathillion), Number(onTime), Number(serverScored),
-      JSON.stringify(record), now, now
+      JSON.stringify(record), now, now, board.first, board.best, board.tries, board.runs
     );
 
 /** Only saves if nothing else changed the day since it was read. The first score never changes. */
-const updateDay = (db, playerId, record, { previous, now }) =>
+const updateDay = (db, playerId, record, { previous, board, now }) =>
   db
     .prepare(
-      `UPDATE day_results SET best_score = ?, hit_mathillion = ?, details = ?, updated_at = ?
+      `UPDATE day_results SET best_score = ?, hit_mathillion = ?, details = ?, updated_at = ?,
+         board_best = COALESCE(?, board_best), board_tries = COALESCE(?, board_tries),
+         board_runs = COALESCE(?, board_runs)
        WHERE player_id = ? AND season = ? AND day = ? AND details = ?`
     )
     .bind(
       record.bestScore, Number(record.hitMathillion), JSON.stringify(record), now,
-      playerId, config.season, record.day, previous
+      board?.best ?? null, board?.tries ?? null, board?.runs ?? null, playerId, config.season, record.day, previous
     );
 
 /** One statement however many answers there are, to stay inside the free plan's limits. */
@@ -68,6 +90,10 @@ export async function saveRound(ctx) {
   const player = await requirePlayer(ctx);
   checkSeason(body.season);
   if (typeof body.roundId !== 'string' || !/^[\w-]{8,64}$/.test(body.roundId)) {
+    throw new ApiError(400, 'bad_request');
+  }
+  const { guestTries = 0 } = body;
+  if (!Number.isInteger(guestTries) || guestTries < 0 || guestTries > MAX_GUEST_TRIES) {
     throw new ApiError(400, 'bad_request');
   }
   await countAttempt(ctx, await getSecret(db), 'roundsByPlayer', player.id);
@@ -96,11 +122,13 @@ export async function saveRound(ctx) {
     record.lastPlayedAt = new Date(now).toISOString();
     record.roundIds = [...roundIds, body.roundId].slice(-REMEMBERED_ROUNDS);
 
+    const board = getBoard(row, record, result.score, guestTries);
     const [{ meta }] = await db.batch([
       row
-        ? updateDay(db, player.id, record, { previous: row.details, now })
-        : insertDay(db, player.id, record, { serverScored: true, onTime: result.onTime, now }),
-      insertFound(db, player.id, result.found)
+        ? updateDay(db, player.id, record, { previous: row.details, board, now })
+        : insertDay(db, player.id, record, { serverScored: true, onTime: result.onTime, board, now }),
+      insertFound(db, player.id, result.found),
+      ...(!row && result.onTime ? [updateWeek(db, player.id, result.date)] : [])
     ]);
     if (meta.changes) return reply(isNewBest);
   }

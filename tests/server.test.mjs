@@ -144,7 +144,7 @@ test('new players are off the leaderboard, and deleting one deletes all their da
     run(`INSERT INTO players (id, username, device_salt, server_salt, password_hash, created_at, last_login_at)
       VALUES ('${id}', 'Prime-Vector-100${id}', 's', 's', 'h', 1, 1)`);
     run(`INSERT INTO sessions VALUES ('t${id}', '${id}', 1, 2, 0)`);
-    run(`INSERT INTO day_results VALUES ('${id}', 1, 1, 50, 50, 0, 1, 1, '[]', 1, 1)`);
+    run(`INSERT INTO day_results (player_id, season, day, first_score, best_score, hit_mathillion, on_time, server_scored, details, finished_at, updated_at) VALUES ('${id}', 1, 1, 50, 50, 0, 1, 1, '[]', 1, 1)`);
     run(`INSERT INTO found_answers VALUES ('${id}', 1, 'LC001', 'common', 'x')`);
   }
   assert.equal(db.sqlite.prepare('SELECT SUM(show_on_leaderboard) AS n FROM players').get().n, 0);

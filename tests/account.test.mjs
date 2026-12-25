@@ -190,3 +190,14 @@ test('a new season reaches guest stats while someone is logged in', async () => 
   assert.equal(stats.loadStats().season, season + 1);
   assert.deepEqual([stats.loadGuestStats().season, stats.loadGuestStats().days], [season + 1, {}]);
 });
+
+test('rounds say if the day was started here as a guest, even after a reset', async () => {
+  stats.recordRunStart({ day: day.day, date: day.date, questionIds: day.questions, isToday: false });
+  stats.resetLocalStats();
+  await signUp();
+  play();
+  assert.equal(stats.loadPendingRounds()[0].guestTries, 1);
+  await account.sync({ season });
+  const [row] = server.all('SELECT board_first, board_tries FROM day_results');
+  assert.deepEqual([row.board_first, row.board_tries], [null, 2]);
+});
