@@ -12,9 +12,9 @@ Do both together, so old scores don't appear against the new Day 1.
 - KaTeX 0.16.11 (the maths display code) is kept in `lib/katex`, so players' browsers contact only the site's own host. A test fails if a page loads anything from another site.
 
 ## Server
-Cloudflare deploys the server from this repository when `main` changes, using `wrangler.jsonc` and `server/`. The game doesn't use it yet.
+Cloudflare deploys the server from this repository when `main` changes, using `wrangler.jsonc` and `server/`. In the game, `js/account.js` handles accounts and `js/accountView.js` draws their screens.
 - `server/rounds.js` scores rounds with the game's own `js/scoring.js`, from answers rather than points.
-- `server/accounts.js` handles sign up, log in, recovery codes, data download and account deletion. Passwords never reach the server. Sign-ups stay closed until `SIGN_UPS_OPEN` in `wrangler.jsonc` is `yes`.
+- `server/accounts.js` handles sign up, log in, recovery codes, data download and account deletion. Passwords never reach the server. Sign-ups stay closed until `SIGN_UPS_OPEN` in `wrangler.jsonc` is `yes`. Until then, only someone with the private test code can sign up. It's a secret called `TEST_CODE` in Cloudflare, to delete at launch.
 - `server/progress.js` saves rounds to accounts and merges in guest stats, using the day rules in `js/stats.js`.
 - `server/schema.js` is the database layout. The server applies new steps itself, so add steps to the end and never edit live ones.
 - `server/questions.js` lists the question banks. A new bank file must be added there as well as in `data/config.json`; a test fails if it's missed.

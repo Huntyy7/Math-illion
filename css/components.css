@@ -3187,10 +3187,138 @@ summary,
   font-size: 0.85rem;
 }
 
-.home-footer a {
+.home-footer-link {
   display: inline-block;
   padding: 0.5rem 0.9rem;
+  border: 0;
+  background: none;
+  font: inherit;
   color: var(--text-muted, #52525b);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Account Pages */
+.account-page p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.account-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.account-field label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.account-input {
+  width: 100%;
+  min-width: 0;
+  border: 1.5px solid var(--stats-border);
+  border-radius: 10px;
+  background: var(--stats-surface);
+  color: var(--stats-text);
+  padding: 0.7rem 0.8rem;
+  font-family: inherit;
+  /* 16px stops iPhones zooming in when the box is tapped */
+  font-size: 16px;
+}
+
+.account-input[readonly] {
+  background: var(--stats-surface-alt);
+  font-weight: 700;
+}
+
+.account-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.account-row .stats-btn {
+  flex-shrink: 0;
+}
+
+.account-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+}
+
+.account-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--stats-accent);
+}
+
+.account-page .account-hint {
+  font-size: 0.84rem;
+  color: var(--stats-muted);
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* Equal choices, so neither is pushed */
+.account-actions .stats-btn {
+  flex: 1 1 10rem;
+}
+
+.account-name {
+  overflow-wrap: anywhere;
+}
+
+.account-page .account-code {
+  padding: 0.9rem;
+  border: 1.5px dashed var(--stats-border);
+  border-radius: 10px;
+  background: var(--stats-surface-alt);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+  user-select: all;
+}
+
+.account-menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.account-menu .stats-link-btn {
+  padding: 0.6rem 0;
+}
+
+.account-page .account-status {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.account-status:empty {
+  display: none;
+}
+
+.account-page .account-status.is-error {
+  color: var(--stats-danger);
 }
 
 /* Privacy Page */

@@ -14,7 +14,7 @@ export const GAME = 'https://huntyy7.github.io';
 export async function setUp() {
   const db = createDb();
   await updateSchema(db);
-  const call = async (path, body, { token, ip = '1.1.1.1', open = 'yes', method = body ? 'POST' : 'GET', origin } = {}) => {
+  const call = async (path, body, { token, ip = '1.1.1.1', open = 'yes', testCode, method = body ? 'POST' : 'GET', origin } = {}) => {
     const response = await server.fetch(
       new Request(`https://example.com/api/${path}`, {
         method,
@@ -25,7 +25,7 @@ export async function setUp() {
         },
         body: body && JSON.stringify(body)
       }),
-      { DB: db, SIGN_UPS_OPEN: open }
+      { DB: db, SIGN_UPS_OPEN: open, TEST_CODE: testCode }
     );
     const text = await response.text();
     return { status: response.status, headers: response.headers, ...(text ? JSON.parse(text) : {}) };

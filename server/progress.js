@@ -89,7 +89,10 @@ export async function saveRound(ctx) {
     if (roundIds.includes(body.roundId)) return reply(false);
 
     record.attempts += 1;
-    const isNewBest = addRunToDay(record, { score: result.score, isToday: result.onTime, history });
+    // The player's own streak trusts the device, in case the round was sent late. The
+    // leaderboard uses the on_time column, which only trusts the server's clock.
+    const isToday = result.onTime || body.startedAsToday === true;
+    const isNewBest = addRunToDay(record, { score: result.score, isToday, history });
     record.lastPlayedAt = new Date(now).toISOString();
     record.roundIds = [...roundIds, body.roundId].slice(-REMEMBERED_ROUNDS);
 

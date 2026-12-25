@@ -81,6 +81,7 @@ async function handle(request, env) {
     body,
     now: Date.now(),
     signUpsOpen: env.SIGN_UPS_OPEN === 'yes',
+    testCode: env.TEST_CODE,
     token: request.headers.get('authorization')?.replace(/^Bearer /, '') ?? '',
     network: request.headers.get('cf-connecting-ip') ?? 'unknown'
   });
