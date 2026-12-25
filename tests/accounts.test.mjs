@@ -1,45 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDb } from './db.mjs';
-import server from '../server/index.js';
+import { GAME, NAME, NAME_2, OTHER, PASSWORD, SALT, setUp } from './test-server.mjs';
 import { cleanUp, requirePlayer } from '../server/accounts.js';
-import { updateSchema } from '../server/schema.js';
-import { USERNAME_ADJECTIVES, USERNAME_NOUNS } from '../js/usernames.js';
 
 const DAY = 86400000;
-const PASSWORD = 'ab'.repeat(32);
-const OTHER = 'cd'.repeat(32);
-const SALT = '12'.repeat(16);
-const NAME = `${USERNAME_ADJECTIVES[0]}-${USERNAME_NOUNS[0]}-1234`;
-const NAME_2 = `${USERNAME_ADJECTIVES[1]}-${USERNAME_NOUNS[1]}-5678`;
-const GAME = 'https://huntyy7.github.io';
-
-async function setUp() {
-  const db = createDb();
-  await updateSchema(db);
-  const call = async (path, body, { token, ip = '1.1.1.1', open = 'yes', method = body ? 'POST' : 'GET', origin } = {}) => {
-    const response = await server.fetch(
-      new Request(`https://example.com/api/${path}`, {
-        method,
-        headers: {
-          'cf-connecting-ip': ip,
-          ...(token && { authorization: `Bearer ${token}` }),
-          ...(origin && { origin })
-        },
-        body: body && JSON.stringify(body)
-      }),
-      { DB: db, SIGN_UPS_OPEN: open }
-    );
-    const text = await response.text();
-    return { status: response.status, headers: response.headers, ...(text ? JSON.parse(text) : {}) };
-  };
-  const signUp = (username = NAME, extra = {}) =>
-    call('signup', { username, authKey: PASSWORD, deviceSalt: SALT, ...extra });
-  const logIn = (authKey = PASSWORD, extra = {}, options) =>
-    call('login', { username: NAME, authKey, ...extra }, options);
-  const all = (sql) => db.sqlite.prepare(sql).all();
-  return { db, call, signUp, logIn, all };
-}
 
 test('sign up, log in from another device, and log out', async () => {
   const { call, signUp, logIn } = await setUp();
