@@ -1,0 +1,7 @@
+{
+  // Settings for the Cloudflare server. The game itself stays on GitHub Pages.
+  "name": "math-illion-server",
+  "main": "server/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true
+}
