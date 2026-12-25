@@ -712,6 +712,7 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
         </button>
       </div>
     </section>
+    <p class="home-footer"><a href="privacy.html">Privacy</a></p>
   `;
 }
 
@@ -2906,7 +2907,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
         }
       </footer>
 
-      <p class="stats-privacy">Math-illion doesn’t ask for your name or email, and doesn’t use tracking cookies. Your stats stay in this browser unless you copy or download a backup.</p>
+      <p class="stats-privacy">Math-illion doesn’t ask for your name or email, and doesn’t use tracking cookies. Your stats stay in this browser unless you copy or download a backup. <a href="privacy.html">Read the privacy notice</a>.</p>
     </div>
   `;
 
