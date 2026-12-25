@@ -770,19 +770,14 @@ async function syncLeaderboardEntry(_payload) {
   // Phase 3: POST to Cloudflare Worker /api/sync
 }
 
-export function recordRunComplete({
-  day,
-  date,
-  score,
-  attemptNumber,
-  isToday = false,
-  history = []
-}) {
-  const stats = loadStats();
-  const record = ensureDayRecord(stats, day, date);
+export const createDayRecord = (day, date) => normalizeDay({ date }, day);
 
-  const wasCompleted = Boolean(record.completed);
-  const isFirstCompletion = !wasCompleted;
+/**
+ * Adds a finished run to a day's record and returns whether it's a new best. The server
+ * uses this too, so saved accounts follow the same rules as this device.
+ */
+export function addRunToDay(record, { score, attemptNumber, isToday = false, history = [] }) {
+  const isFirstCompletion = !record.completed;
   const prevBest = record.bestScore;
   const isNewBest = score > 0 && (isFirstCompletion || score > prevBest);
 
@@ -820,6 +815,43 @@ export function recordRunComplete({
     }
   }
   delete record.round;
+  return isNewBest;
+}
+
+/**
+ * Combines an account's record of a day with one played as a guest. The account's first
+ * attempt stands. Taking the higher counts, not the sum, means doing it twice is harmless.
+ */
+export function mergeDayRecords(account, guest) {
+  const merged = {
+    ...account,
+    attempts: Math.max(account.attempts, guest.attempts),
+    completedRuns: Math.max(account.completedRuns, guest.completedRuns),
+    onTime: account.onTime || guest.onTime,
+    hitMathillion: account.hitMathillion || guest.hitMathillion,
+    replays: { ...guest.replays, ...account.replays }
+  };
+  if (guest.bestScore > account.bestScore) {
+    merged.bestScore = guest.bestScore;
+    merged.bestScoreAttempt = guest.bestScoreAttempt;
+  }
+  if ((guest.lastPlayedAt ?? '') > (account.lastPlayedAt ?? '')) {
+    merged.lastPlayedAt = guest.lastPlayedAt;
+  }
+  return merged;
+}
+
+export function recordRunComplete({
+  day,
+  date,
+  score,
+  attemptNumber,
+  isToday = false,
+  history = []
+}) {
+  const stats = loadStats();
+  const record = ensureDayRecord(stats, day, date);
+  const isNewBest = addRunToDay(record, { score, attemptNumber, isToday, history });
 
   saveStats(stats);
 

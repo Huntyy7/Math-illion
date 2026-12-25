@@ -2,6 +2,7 @@
 
 import { isValidGeneratedUsername } from '../js/usernames.js';
 import { ApiError } from './http.js';
+import { config } from './questions.js';
 import {
   createRecoveryCode, hashAuthKey, hashRecoveryCode, hmac, isSame, randomHex, sha256
 } from './secrets.js';
@@ -18,7 +19,9 @@ const UNUSED_ACCOUNT_MONTHS = 24;
 const LIMITS = {
   loginByName: { max: 10, window: 15 * MINUTE },
   loginByNetwork: { max: 300, window: 15 * MINUTE },
-  signUpByNetwork: { max: 200, window: HOUR }
+  signUpByNetwork: { max: 200, window: HOUR },
+  roundsByPlayer: { max: 120, window: HOUR },
+  mergesByPlayer: { max: 100, window: HOUR }
 };
 
 const isHex = (value, bytes) =>
@@ -35,7 +38,7 @@ function checkUsername(username) {
   return username.trim();
 }
 
-const getSecret = async (db) =>
+export const getSecret = async (db) =>
   (await db.prepare('SELECT value FROM server_secret WHERE id = 1').first()).value;
 
 const cleanName = (username) => String(username ?? '').trim().slice(0, 64);
@@ -44,7 +47,7 @@ const findByName = (db, username) =>
   db.prepare('SELECT * FROM players WHERE username = ?').bind(cleanName(username)).first();
 
 /** Counts an attempt and refuses it if there have been too many. Keys are scrambled. */
-async function countAttempt({ db, now }, secret, name, value) {
+export async function countAttempt({ db, now }, secret, name, value) {
   const { max, window } = LIMITS[name];
   const key = await hmac(secret, `${name}:${cleanName(value).toLowerCase()}`);
   const row = await db
@@ -314,6 +317,8 @@ export async function cleanUp(db, now = Date.now()) {
   await db.batch([
     db.prepare('DELETE FROM players WHERE last_login_at < ?').bind(cutoff.getTime()),
     db.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),
-    db.prepare('DELETE FROM login_attempts WHERE resets_at <= ?').bind(now)
+    db.prepare('DELETE FROM login_attempts WHERE resets_at <= ?').bind(now),
+    db.prepare('DELETE FROM day_results WHERE season < ?').bind(config.season),
+    db.prepare('DELETE FROM found_answers WHERE season < ?').bind(config.season)
   ]);
 }

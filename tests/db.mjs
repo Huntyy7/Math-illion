@@ -13,8 +13,10 @@ export function createDb() {
   const batch = async (statements) => {
     sqlite.exec('BEGIN');
     try {
-      for (const statement of statements) await statement.run();
+      const results = [];
+      for (const statement of statements) results.push(await statement.run());
       sqlite.exec('COMMIT');
+      return results;
     } catch (error) {
       sqlite.exec('ROLLBACK');
       throw error;

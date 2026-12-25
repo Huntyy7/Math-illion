@@ -1,12 +1,13 @@
 /**
- * Math-illion server. It handles accounts and reports whether it is working. Saving
- * scores comes next.
+ * Math-illion server. It handles accounts, scores and saves rounds, and reports
+ * whether it is working.
  */
 
 import { config, questionMap } from './questions.js';
 import { scoreAnswer } from '../js/scoring.js';
 import * as accounts from './accounts.js';
-import { ApiError, addCorsHeaders, json, readBody } from './http.js';
+import { ApiError, MAX_BODY_LENGTH, addCorsHeaders, json, readBody } from './http.js';
+import * as progress from './progress.js';
 import { updateSchema } from './schema.js';
 
 let schemaReady = null;
@@ -49,8 +50,13 @@ const ROUTES = {
   'POST /api/username': accounts.changeUsername,
   'GET /api/account': accounts.getAccount,
   'GET /api/account/data': accounts.downloadData,
-  'POST /api/account/delete': accounts.deleteAccount
+  'POST /api/account/delete': accounts.deleteAccount,
+  'GET /api/stats': progress.getStats,
+  'POST /api/rounds': progress.saveRound,
+  'POST /api/merge': progress.mergeGuestStats
 };
+
+const MERGE_BODY_LENGTH = 200000;
 
 const KNOWN_PATHS = new Set(Object.keys(ROUTES).map((route) => route.split(' ')[1]));
 
@@ -67,18 +73,18 @@ async function handle(request, env) {
   if (!route) throw new ApiError(405, 'method_not_allowed');
   if (!env.DB) throw new ApiError(503, 'not_connected');
 
-  const body = method === 'POST' ? await readBody(request) : {};
+  const maxLength = pathname === '/api/merge' ? MERGE_BODY_LENGTH : MAX_BODY_LENGTH;
+  const body = method === 'POST' ? await readBody(request, maxLength) : {};
   await prepareDatabase(env.DB);
-  return json(
-    await route({
-      db: env.DB,
-      body,
-      now: Date.now(),
-      signUpsOpen: env.SIGN_UPS_OPEN === 'yes',
-      token: request.headers.get('authorization')?.replace(/^Bearer /, '') ?? '',
-      network: request.headers.get('cf-connecting-ip') ?? 'unknown'
-    })
-  );
+  const reply = await route({
+    db: env.DB,
+    body,
+    now: Date.now(),
+    signUpsOpen: env.SIGN_UPS_OPEN === 'yes',
+    token: request.headers.get('authorization')?.replace(/^Bearer /, '') ?? '',
+    network: request.headers.get('cf-connecting-ip') ?? 'unknown'
+  });
+  return reply instanceof Response ? reply : json(reply);
 }
 
 export default {
