@@ -6,3 +6,7 @@ GCSE maths game based on Krillion
 2. In GitHub Actions, run **Auto-Schedule Daily Questions** with `reset_apply` and the new start date.
 
 Do both together, so old scores don't appear against the new Day 1.
+
+## Privacy
+- `privacy.html` is the public privacy notice. Update it, and its date, before collecting any new data or using a new outside service.
+- KaTeX 0.16.11 (the maths display code) is kept in `lib/katex`, so players' browsers contact only the site's own host. A test fails if a page loads anything from another site.
