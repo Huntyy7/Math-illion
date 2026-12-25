@@ -35,7 +35,7 @@ const NO_BOARD = { first: null, best: null, tries: null, runs: 0 };
  */
 function getBoard(row, record, score, guestTries) {
   const runs = (row?.board_runs ?? 0) + 1;
-  const isBest = !(row?.board_best >= score);
+  const isBest = score > (row?.board_best ?? -1);
   return {
     first: guestTries ? null : score,
     best: isBest ? score : null,

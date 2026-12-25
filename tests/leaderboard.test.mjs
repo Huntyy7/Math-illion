@@ -137,6 +137,14 @@ test('a day seen as a guest only counts for best score, with the guest tries add
   }
 });
 
+test('replaying a merged day counts even with a score of 0', async () => {
+  const { addPlayer, board } = await setUpBoard();
+  const a = await addPlayer();
+  await a.merge(first);
+  await a.play(first, 0);
+  assert.equal((await board('best', first, a)).you.score, 0);
+});
+
 test('the board stops at 20, but players still see their own place', async () => {
   const { addPlayer, board } = await setUpBoard();
   for (let i = 0; i < 21; i++) await (await addPlayer()).play(first, 2);
