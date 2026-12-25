@@ -1,0 +1,92 @@
+/**
+ * Database layout. The server brings the database up to date itself, so there are no
+ * commands to run. Never edit a step that is live: add a new one to the end instead.
+ *
+ * No real names, emails or IP addresses are stored. Deleting a player deletes everything
+ * linked to them.
+ */
+
+export const MIGRATIONS = [
+  [
+    `CREATE TABLE IF NOT EXISTS players (
+      id TEXT PRIMARY KEY,
+      username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      device_salt TEXT NOT NULL,
+      server_salt TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      recovery_hash TEXT,
+      show_on_leaderboard INTEGER NOT NULL DEFAULT 0 CHECK (show_on_leaderboard IN (0, 1)),
+      best_streak_floor INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      last_login_at INTEGER NOT NULL
+    ) STRICT`,
+    // Accounts unused for 24 months are deleted
+    `CREATE INDEX IF NOT EXISTS players_last_login ON players (last_login_at)`,
+
+    `CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL
+    ) STRICT`,
+    `CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player_id)`,
+    `CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions (expires_at)`,
+
+    // server_scored is 0 for days copied in from guest play, which never count for the leaderboard
+    `CREATE TABLE IF NOT EXISTS day_results (
+      player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      season INTEGER NOT NULL,
+      day INTEGER NOT NULL,
+      first_score INTEGER NOT NULL,
+      best_score INTEGER NOT NULL,
+      hit_mathillion INTEGER NOT NULL CHECK (hit_mathillion IN (0, 1)),
+      on_time INTEGER NOT NULL CHECK (on_time IN (0, 1)),
+      server_scored INTEGER NOT NULL CHECK (server_scored IN (0, 1)),
+      details TEXT NOT NULL,
+      finished_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (player_id, season, day)
+    ) STRICT, WITHOUT ROWID`,
+    `CREATE INDEX IF NOT EXISTS day_results_leaderboard
+      ON day_results (season, day, first_score DESC) WHERE server_scored = 1 AND on_time = 1`,
+
+    `CREATE TABLE IF NOT EXISTS found_answers (
+      player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      season INTEGER NOT NULL,
+      question_id TEXT NOT NULL,
+      rarity TEXT NOT NULL,
+      answer TEXT NOT NULL,
+      PRIMARY KEY (player_id, season, question_id, answer)
+    ) STRICT, WITHOUT ROWID`,
+
+    `CREATE TABLE IF NOT EXISTS login_attempts (
+      key TEXT PRIMARY KEY,
+      count INTEGER NOT NULL,
+      resets_at INTEGER NOT NULL
+    ) STRICT, WITHOUT ROWID`
+  ]
+];
+
+/** Applies any steps the database hasn't had yet, and returns its version. */
+export async function updateSchema(db, migrations = MIGRATIONS) {
+  await db.prepare('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY)').run();
+  const row = await db.prepare('SELECT MAX(version) AS version FROM schema_version').first();
+  let version = row?.version ?? 0;
+
+  for (; version < migrations.length; version++) {
+    try {
+      // A batch is all or nothing. If two requests race, the version's key stops the second.
+      await db.batch([
+        db.prepare('INSERT INTO schema_version (version) VALUES (?)').bind(version + 1),
+        ...migrations[version].map((sql) => db.prepare(sql))
+      ]);
+    } catch (error) {
+      const applied = await db
+        .prepare('SELECT 1 AS found FROM schema_version WHERE version = ?')
+        .bind(version + 1)
+        .first();
+      if (!applied) throw error;
+    }
+  }
+  return version;
+}
