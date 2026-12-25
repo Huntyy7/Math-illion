@@ -712,7 +712,10 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
         </button>
       </div>
     </section>
-    <p class="home-footer"><a href="privacy.html">Privacy</a></p>
+    <p class="home-footer">
+      <button type="button" class="home-footer-link" data-action="open-account">Account</button>
+      <a href="privacy.html" class="home-footer-link">Privacy</a>
+    </p>
   `;
 }
 
@@ -2606,7 +2609,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
     : recentDays.slice(0, STATS_RECENT_DAYS_LIMIT);
   const hasHiddenDays = recentDays.length > STATS_RECENT_DAYS_LIMIT;
 
-  const badgeText = identity.isLoggedIn ? 'Synced account' : 'Guest';
+  const badgeText = identity.isLoggedIn ? 'Account' : 'Guest';
   const badgeClass = identity.isLoggedIn ? 'is-account' : 'is-guest';
 
   container.innerHTML = `
@@ -2623,15 +2626,26 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
         <div class="stats-identity-main">
           <div class="stats-name-row">
             <span class="stats-player-name">${escapeHtml(identity.playerName)}</span>
-            <button type="button" class="stats-link-btn" data-action="reroll-name">🎲 Reroll name</button>
+            ${
+              identity.isLoggedIn
+                ? ''
+                : '<button type="button" class="stats-link-btn" data-action="reroll-name">🎲 Reroll name</button>'
+            }
           </div>
           <div class="stats-identity-meta">
             <span class="stats-badge ${badgeClass}">${badgeText}</span>
             ${
-              identity.lastSyncedAt
-                ? `<span class="stats-sync-note">Synced ${fmtShortDate(String(identity.lastSyncedAt).slice(0, 10))}</span>`
+              identity.isLoggedIn
+                ? `<span class="stats-sync-note">${
+                    identity.lastSyncedAt
+                      ? `Saved ${fmtShortDate(getLocalDate(identity.lastSyncedAt))}`
+                      : 'Not saved yet'
+                  }</span>`
                 : `<span class="stats-sync-note">Only saved on this device</span>`
             }
+            <button type="button" class="stats-link-btn" data-action="open-account">${
+              identity.isLoggedIn ? 'Manage account' : 'Account'
+            }</button>
           </div>
         </div>
       </section>
@@ -2891,9 +2905,12 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
           : ''
       }
 
-      ${renderBackupCard(backup)}
+      ${identity.isLoggedIn ? '' : renderBackupCard(backup)}
 
-      <footer class="stats-danger-row">
+      ${
+        identity.isLoggedIn
+          ? ''
+          : `<footer class="stats-danger-row">
         ${
           confirmReset
             ? `
@@ -2905,9 +2922,14 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
             `
             : `<button type="button" class="stats-link-btn is-danger" data-action="request-reset">Reset local stats</button>`
         }
-      </footer>
+      </footer>`
+      }
 
-      <p class="stats-privacy">Math-illion doesn’t ask for your name or email, and doesn’t use tracking cookies. Your stats stay in this browser unless you copy or download a backup. <a href="privacy.html">Read the privacy notice</a>.</p>
+      <p class="stats-privacy">Math-illion doesn’t ask for your name or email, and doesn’t use tracking cookies. ${
+        identity.isLoggedIn
+          ? 'Your stats are saved to your account.'
+          : 'Your stats stay in this browser unless you copy or download a backup.'
+      } <a href="privacy.html">Read the privacy notice</a>.</p>
     </div>
   `;
 

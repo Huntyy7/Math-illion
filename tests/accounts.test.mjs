@@ -204,3 +204,20 @@ test('nobody can sign up until sign-ups are opened', async () => {
   }
   assert.equal(all('SELECT * FROM players').length, 0);
 });
+
+test('before launch, signing up needs the private test code', async () => {
+  const { call } = await setUp();
+  const body = { username: NAME, authKey: PASSWORD, deviceSalt: SALT };
+  const closed = { open: 'no', testCode: 'private code' };
+  assert.equal((await call('signup', body, closed)).error, 'sign_ups_closed');
+  assert.equal((await call('signup', { ...body, testCode: 'guess' }, closed)).error, 'wrong_test_code');
+  // With no code saved in Cloudflare, nothing gets in
+  for (const testCode of ['', 'undefined', 'private code']) {
+    assert.equal((await call('signup', { ...body, testCode }, { open: 'no' })).error, 'sign_ups_closed');
+  }
+  assert.equal((await call('signup', { ...body, testCode: ' private code ' }, closed)).status, 200);
+  for (let i = 0; i < 30; i++) await call('signup', { ...body, testCode: 'guess' }, { ...closed, ip: `9.9.9.${i}` });
+  assert.equal(
+    (await call('signup', { ...body, testCode: 'private code' }, closed)).error, 'too_many_attempts'
+  );
+});

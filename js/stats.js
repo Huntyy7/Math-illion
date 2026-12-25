@@ -7,6 +7,8 @@ import { TIER_ORDER, isSvgMarkup, normalizeFoundKey } from './scoring.js';
 import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 
 const STATS_KEY = 'mathillion_stats_v3';
+const ACCOUNT_KEY = 'mathillion_account_v1';
+const PENDING_KEY = 'mathillion_pending_v1';
 const STATS_VERSION = 4;
 
 /* =========================================
@@ -155,6 +157,7 @@ function normalizeRound(raw) {
     .slice(0, questionIds.length)
     .map((item) => ({
       ...normalizeItem(item),
+      answer: String(item?.answer ?? ''),
       answerDisplay: String(item?.answerDisplay ?? ''),
       isNewDiscovery: Boolean(item?.isNewDiscovery)
     }));
@@ -284,6 +287,7 @@ export function normalizeImportedStats(raw) {
   for (const { round } of Object.values(stats.days)) {
     for (const item of round?.items ?? []) {
       if (hasMarkup(item.answerDisplay)) item.answerDisplay = '';
+      if (hasMarkup(item.answer)) item.answer = '';
     }
   }
   return { ...stats, authMode: 'guest', sessionToken: null, lastSyncedAt: null };
@@ -302,28 +306,146 @@ function ensureDayRecord(stats, day, date) {
   return stats.days[key];
 }
 
-function saveStats(stats) {
+/**
+ * Where a logged-in account is kept: this tab only, unless the player chose to stay signed
+ * in. Guest stats are kept separately, so logging out brings them back.
+ */
+function getAccountStore() {
   try {
-    localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    if (sessionStorage.getItem(ACCOUNT_KEY)) return sessionStorage;
+    if (localStorage.getItem(ACCOUNT_KEY)) return localStorage;
+  } catch {
+    // Storage is blocked or missing
+  }
+  return null;
+}
+
+function writeStats(store, key, stats) {
+  try {
+    store.setItem(key, JSON.stringify(stats));
   } catch {
     // Ignore quota/storage restrictions silently
   }
 }
 
-export function loadStats() {
+function readStats(store, key) {
   try {
-    const raw = JSON.parse(localStorage.getItem(STATS_KEY));
+    const raw = JSON.parse(store.getItem(key));
     const stats = normalizeStats(raw);
-    if (stats) {
-      if (raw.version !== STATS_VERSION) saveStats(stats);
-      return stats;
-    }
+    if (stats && raw.version !== STATS_VERSION) writeStats(store, key, stats);
+    return stats;
   } catch {
-    // Ignore storage read errors
+    return null;
   }
+}
+
+const saveGuestStats = (stats) => {
+  if (typeof localStorage !== 'undefined') writeStats(localStorage, STATS_KEY, stats);
+};
+
+function saveStats(stats) {
+  const store = getAccountStore();
+  if (store) writeStats(store, ACCOUNT_KEY, stats);
+  else saveGuestStats(stats);
+}
+
+/** Stats played without an account on this device, even while someone is logged in. */
+export function loadGuestStats() {
+  const stats = typeof localStorage !== 'undefined' && readStats(localStorage, STATS_KEY);
+  if (stats) return stats;
   const fresh = createEmptyStats();
-  saveStats(fresh);
+  saveGuestStats(fresh);
   return fresh;
+}
+
+/** The logged-in account's stats, or the guest's. */
+export function loadStats() {
+  const store = getAccountStore();
+  return (store && readStats(store, ACCOUNT_KEY)) || loadGuestStats();
+}
+
+/* Accounts on this device */
+export const isAccountOpen = () => getAccountStore() !== null;
+
+/** Opens an account on this device, keeping any rounds of theirs still waiting to be sent. */
+export function openAccount({ username, token, staySignedIn, season }) {
+  const current = isAccountOpen() ? loadStats() : null;
+  const isSamePlayer = current?.playerName.toLowerCase() === username.toLowerCase();
+  const pending = isSamePlayer ? loadPendingRounds() : [];
+  const stats = {
+    ...(isSamePlayer ? current : { ...createEmptyStats(), season }),
+    playerName: username,
+    authMode: 'account',
+    sessionToken: token
+  };
+  closeAccount();
+  writeStats(staySignedIn ? localStorage : sessionStorage, ACCOUNT_KEY, stats);
+  savePendingRounds(pending);
+}
+
+/** Removes every trace of the account from this device. */
+export function closeAccount() {
+  for (const getStore of [() => sessionStorage, () => localStorage]) {
+    try {
+      getStore().removeItem(ACCOUNT_KEY);
+      getStore().removeItem(PENDING_KEY);
+    } catch {
+      // Storage is blocked or missing
+    }
+  }
+}
+
+export function loadPendingRounds() {
+  try {
+    const rounds = JSON.parse(getAccountStore()?.getItem(PENDING_KEY));
+    return Array.isArray(rounds) ? rounds : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePendingRounds(rounds) {
+  const store = getAccountStore();
+  if (store) writeStats(store, PENDING_KEY, rounds);
+}
+
+/** Replaces one day with the server's record of it. */
+export function applyServerDay(record) {
+  const stats = loadStats();
+  const day = toDayNumber(record?.day);
+  if (day === null) return;
+  stats.days[day] = normalizeDay(record, day);
+  stats.lastSyncedAt = new Date().toISOString();
+  saveStats(stats);
+}
+
+/** Replaces the account's stats with the server's, keeping any round still being played here. */
+export function applyServerStats(saved) {
+  const current = loadStats();
+  const next = normalizeStats({ ...saved, version: STATS_VERSION });
+  for (const [key, { round, ...record }] of Object.entries(current.days)) {
+    if (round && !next.days[key]?.completed) next.days[key] = { ...record, round };
+  }
+  saveStats({
+    ...current,
+    playerName: saved.username,
+    bestStreakFloor: next.bestStreakFloor,
+    days: next.days,
+    foundAnswers: next.foundAnswers,
+    lastSyncedAt: new Date().toISOString()
+  });
+}
+
+/** Empties guest stats once they've been added to an account. */
+export function finishGuestMerge() {
+  const guest = loadGuestStats();
+  const stats = loadStats();
+  // An unfinished guest round carries on in the account, unless that day is already done
+  for (const [key, record] of Object.entries(guest.days)) {
+    if (record.round && !stats.days[key]) stats.days[key] = record;
+  }
+  saveStats(stats);
+  saveGuestStats({ ...createEmptyStats(), season: guest.season });
 }
 
 /** Replaces everything saved on this device, for example with an imported backup. */
@@ -753,6 +875,7 @@ export function saveRoundAnswer(day, entry) {
     if (item.questionId !== round.questionIds[round.items.length]) return;
     round.items.push({
       ...item,
+      answer: String(entry.answer ?? ''),
       answerDisplay: String(entry.answerDisplay ?? ''),
       isNewDiscovery: Boolean(entry.isNewDiscovery)
     });
@@ -764,10 +887,6 @@ export function discardRound(day) {
   const stats = loadStats();
   delete stats.days[String(day)]?.round;
   saveStats(stats);
-}
-
-async function syncLeaderboardEntry(_payload) {
-  // Phase 3: POST to Cloudflare Worker /api/sync
 }
 
 export const createDayRecord = (day, date) => normalizeDay({ date }, day);
@@ -855,18 +974,25 @@ export function recordRunComplete({
 
   saveStats(stats);
 
-  syncLeaderboardEntry({
-    playerId: stats.playerId,
-    playerName: stats.playerName,
-    day: record.day,
-    date: record.date,
-    bestScore: record.bestScore,
-    firstScore: record.firstScore,
-    bestScoreAttempt: record.bestScoreAttempt,
-    attempts: record.attempts,
-    hitMathillion: record.hitMathillion,
-    updatedAt: record.lastPlayedAt
-  });
+  if (isAccountOpen()) {
+    savePendingRounds([
+      ...loadPendingRounds(),
+      {
+        season: stats.season,
+        roundId: generatePlayerId(),
+        day: record.day,
+        startedAsToday: Boolean(isToday),
+        // Wrong answers are never sent, because a player could have typed anything
+        answers: history.map((item) => ({
+          questionId: item.question.id,
+          answer: item.result.points > 0 ? item.answer || item.answerDisplay : '',
+          skipped: Boolean(item.skipped),
+          timedOut: Boolean(item.timedOut),
+          timeTakenSec: item.timeTakenSec ?? null
+        }))
+      }
+    ]);
+  }
 
   return { stats, dayRecord: record, isNewBest };
 }

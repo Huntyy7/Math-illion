@@ -20,6 +20,7 @@ const LIMITS = {
   loginByName: { max: 10, window: 15 * MINUTE },
   loginByNetwork: { max: 300, window: 15 * MINUTE },
   signUpByNetwork: { max: 200, window: HOUR },
+  testCode: { max: 30, window: HOUR },
   roundsByPlayer: { max: 120, window: HOUR },
   mergesByPlayer: { max: 100, window: HOUR }
 };
@@ -123,9 +124,23 @@ export async function getSalt({ db, body }) {
   return { deviceSalt: (await hmac(await getSecret(db), `salt:${name}`)).slice(0, 32) };
 }
 
+/**
+ * Before launch, only someone with the private test code can sign up. It's saved as a
+ * secret called TEST_CODE in Cloudflare, never in this public repository.
+ */
+async function checkTestCode(ctx) {
+  const { db, body, testCode } = ctx;
+  if (!testCode || !body.testCode) throw new ApiError(403, 'sign_ups_closed');
+  await countAttempt(ctx, await getSecret(db), 'testCode', 'all');
+  // Comparing hashes hides how long the real code is
+  if (!isSame(await sha256(String(body.testCode).trim()), await sha256(testCode.trim()))) {
+    throw new ApiError(403, 'wrong_test_code');
+  }
+}
+
 export async function signUp(ctx) {
   const { db, body, now, network } = ctx;
-  if (!ctx.signUpsOpen) throw new ApiError(403, 'sign_ups_closed');
+  if (!ctx.signUpsOpen) await checkTestCode(ctx);
   const username = checkUsername(body.username);
   checkCredentials(body);
   await countAttempt(ctx, await getSecret(db), 'signUpByNetwork', network);

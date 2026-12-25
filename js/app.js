@@ -6,6 +6,8 @@
  * Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
+import { showAccountView } from './accountView.js';
+import { sync } from './account.js';
 import { createTimer, updateTimerUI } from './timer.js';
 import { findFractionStart, serializeCalcList } from './keypad.js';
 import {
@@ -18,6 +20,7 @@ import {
 } from './scoring.js';
 import {
   getTodayKey,
+  isAccountOpen,
   loadStats,
   getDisplayStreak,
   getStreaks,
@@ -2148,6 +2151,29 @@ function showStats(returnView = statsReturnView) {
   window.scrollTo({ top: 0 });
 }
 
+function showAccount() {
+  const isFromStats = Boolean(rootEl.querySelector('.stats-page'));
+  recordAnsweredRounds();
+  showAccountView(rootEl, {
+    season: state.config.season,
+    onBack: () => {
+      // Logging in or out may have switched to stats from before a launch reset
+      applySeason(state.config.season);
+      if (isFromStats) showStats();
+      else showHome();
+    }
+  });
+}
+
+/** Sends finished rounds and picks up anything played on another device. */
+async function syncAccount({ reload = false } = {}) {
+  if (!isAccountOpen()) return;
+  await sync({ season: state.config.season, reload });
+  // Only redraw a page that shows stats and isn't being used for anything else
+  if (rootEl.querySelector('.today-card')) showHome();
+  else if (rootEl.querySelector('.stats-identity-card')) refreshStatsView();
+}
+
 function startDay(dayNumber) {
   unlockAudio();
   cancelLeadIn();
@@ -2485,12 +2511,15 @@ function handleSubmission({ timedOut = false } = {}) {
   const usesNumberRack = isNumberRackQuestion(question);
   let rawInput = null;
   let answerDisplay = '';
+  // The answer as text, which is what the server scores
+  let answer = '';
 
   if (isGridQuestion(question)) {
     if (!timedOut && state.selectedTileIndex === null) return;
     const pickedTile =
       state.selectedTileIndex !== null ? state.currentTiles[state.selectedTileIndex] : null;
     rawInput = pickedTile;
+    answer = pickedTile ? getTileKey(pickedTile) : '';
     answerDisplay = !pickedTile
       ? ''
       : question.type === 'visual_grid_hunt'
@@ -2501,10 +2530,12 @@ function handleSubmission({ timedOut = false } = {}) {
     if (!timedOut && state.nrTokens.length === 0) return;
     rawInput = [...state.nrTokens];
     answerDisplay = formatNumberRackTokens(rawInput);
+    answer = answerDisplay;
   } else if (usesMathPad) {
     const expr = serializeCalcList(state.calcRoot, false).trim();
     if (!timedOut && !expr) return;
     rawInput = expr;
+    answer = expr;
     answerDisplay = serializeCalcList(state.calcRoot, true).trim();
   } else {
     const inputEl = document.getElementById('answer-input');
@@ -2517,6 +2548,7 @@ function handleSubmission({ timedOut = false } = {}) {
     }
     rawInput = val;
     answerDisplay = val;
+    answer = val;
   }
 
   const result = scoreAnswer(question, rawInput, state.config.rarityMeta);
@@ -2655,6 +2687,7 @@ function handleSubmission({ timedOut = false } = {}) {
 
   state.history.push({
     question,
+    answer,
     answerDisplay: savedDisplay || answerDisplay,
     result,
     timedOut: finalTimedOut,
@@ -2812,6 +2845,7 @@ function finishRound() {
     rarityMeta: state.config.rarityMeta
   });
   renderMath(rootEl);
+  syncAccount();
 }
 
 /* =========================================
@@ -2835,6 +2869,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'open-archive':
       showArchive();
+      break;
+    case 'open-account':
+      showAccount();
       break;
     case 'open-stats':
       showStats(statsReturnView);
@@ -2984,6 +3021,9 @@ if (window.visualViewport) {
   window.visualViewport.addEventListener('resize', syncVisualViewport);
   window.visualViewport.addEventListener('scroll', syncVisualViewport);
 }
+window.addEventListener('online', () => {
+  if (state.config) syncAccount();
+});
 window.addEventListener('scroll', syncVisualViewport, { passive: true });
 window.addEventListener('resize', fitGridTiles);
 
@@ -3031,6 +3071,7 @@ async function init() {
     applySeason(state.config.season);
     cleanupLegacyFoundAnswers(state.questions, renderVisualTileSummary);
     showHome();
+    syncAccount({ reload: true });
   } catch (err) {
     rootEl.innerHTML = renderError(err.message || 'Unexpected error loading game data.');
   }
