@@ -3283,7 +3283,9 @@ summary,
   overflow-wrap: anywhere;
 }
 
-.account-page .account-code {
+.account-code {
+  display: flex;
+  flex-direction: column;
   padding: 0.9rem;
   border: 1.5px dashed var(--stats-border);
   border-radius: 10px;
@@ -3292,7 +3294,26 @@ summary,
   font-size: 1.15rem;
   font-weight: 700;
   text-align: center;
-  user-select: all;
+  user-select: text;
+}
+
+.account-code-label {
+  font-family: system-ui, sans-serif;
+  font-size: 0.8rem;
+  color: var(--stats-muted);
+}
+
+.account-code-label:not(:first-child) {
+  margin-top: 0.7rem;
+}
+
+.account-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  line-height: 1.45;
 }
 
 .account-menu {

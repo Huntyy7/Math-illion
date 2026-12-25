@@ -5,24 +5,33 @@ import { getTodayKey, isAccountOpen, loadGuestStats, loadPendingRounds, loadStat
 import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 import { escapeHtml } from './renderers.js';
 
-const field = (id, label, attributes, hint = '') => `
+const field = (name, label, attributes, hint = '', id = name) => `
   <div class="account-field">
     <label for="${id}">${label}</label>
-    <input id="${id}" name="${id}" class="account-input" required ${attributes}>
+    <input id="${id}" name="${name}" class="account-input" required ${attributes}>
     ${hint ? `<p class="account-hint">${hint}</p>` : ''}
   </div>`;
 
-const passwordField = (id, label, isNew) =>
+const passwordField = (name, label, isNew) =>
   field(
-    id,
+    name,
     label,
     `type="password" autocomplete="${isNew ? 'new' : 'current'}-password" maxlength="200" ${
       isNew ? `minlength="${account.MIN_PASSWORD_LENGTH}"` : ''
     }`,
     isNew
       ? `At least ${account.MIN_PASSWORD_LENGTH} characters. Don’t use one you use anywhere else.`
-      : ''
+      : '',
+    // Phones use this name to tell an existing password from a new one
+    `${isNew ? 'new' : 'current'}-password`
   );
+
+/** Phones only offer a saved password when they can see which account it's for. */
+const accountNameField = () => `
+  <div class="account-field">
+    <label for="username">Username</label>
+    <input id="username" type="text" class="account-input" readonly autocomplete="username" value="${escapeHtml(loadStats().playerName)}">
+  </div>`;
 
 const usernameField = (value = '') =>
   field(
@@ -105,7 +114,7 @@ const VIEWS = {
         ${staySignedIn}
         ${submit('Log in')}
       </form>
-      <p>${go('recover', 'I’ve forgotten my password')}</p>
+      <p>${go('recover', 'I’ve forgotten my username or password')}</p>
       <p>${go('signup', 'Create an account')}</p>`,
     submit: async (form, view) => {
       await account.logIn({ ...form, season: view.season });
@@ -114,18 +123,17 @@ const VIEWS = {
   },
 
   recover: {
-    title: 'Use your recovery code',
-    body: ({ username = '' }) => `
-      <p>Enter the recovery code you saved when you made your account, then choose a new password. This logs out your other devices.</p>
+    title: 'Get back in',
+    body: () => `
+      <p>Enter your recovery code and choose a new password. We’ll show you your username, and log out your other devices.</p>
       <form>
-        ${usernameField(username)}
         ${field('recoveryCode', 'Recovery code', 'autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"')}
         ${passwordField('password', 'New password', true)}
         ${showPassword}
         ${staySignedIn}
         ${submit('Set new password')}
       </form>
-      <p class="account-hint">Without your password or recovery code, there’s no way back into your account. We don’t have an email address to check it’s you.</p>
+      <p class="account-hint"><strong>No recovery code?</strong> Then you need both your username and password to log in. If your browser saved them, look in its saved passwords. We don’t have your email, so there’s no other way back in.</p>
       <p>${go('login', 'Back to log in')}</p>`,
     submit: async (form, view) => {
       const code = await account.recover({ ...form, season: view.season });
@@ -134,22 +142,30 @@ const VIEWS = {
   },
 
   code: {
-    title: 'Save your recovery code',
+    title: 'Save your details',
     noBack: true,
     body: ({ code, isNew }) => `
-      <p><strong>This is the only way back in if you forget your password.</strong> ${
-        isNew
-          ? 'We don’t have your email, so we can’t reset it for you.'
-          : 'Your old code no longer works. This is your new one.'
+      <p><strong>Save both of these now.</strong> We don’t have your email, so we can’t send them to you later.${
+        isNew ? '' : ' Your old recovery code no longer works.'
       }</p>
-      <p class="account-code" id="recovery-code">${escapeHtml(code)}</p>
+      <div class="account-code">
+        <span class="account-code-label">Username</span>
+        <span>${escapeHtml(loadStats().playerName)}</span>
+        <span class="account-code-label">Recovery code</span>
+        <span id="recovery-code">${escapeHtml(code)}</span>
+      </div>
       <div class="account-actions">
-        ${act('copy-code', 'Copy')}
+        ${act('copy-code', 'Copy both')}
         ${act('save-code', 'Download')}
       </div>
-      <p class="account-hint">You won’t see it again. Take a screenshot, write it down or keep it in your notes, and don’t share it.</p>
+      <ul class="account-list">
+        <li>You need your <strong>username</strong> and password to log in.</li>
+        <li>If you forget either one, your <strong>recovery code</strong> gets you back in.</li>
+        <li>If you lose the code as well, <strong>your account can’t be recovered</strong>.</li>
+      </ul>
+      <p class="account-hint">You won’t see this code again. Take a screenshot or keep it in your notes, and don’t share it.</p>
       <form>
-        <label class="account-check"><input type="checkbox" name="saved" required> I’ve saved my recovery code</label>
+        <label class="account-check"><input type="checkbox" name="saved" required> I’ve saved my username and recovery code</label>
         ${submit('Continue')}
       </form>`,
     submit: (form, view) => view.enter()
@@ -210,7 +226,7 @@ const VIEWS = {
   username: {
     title: 'Change username',
     body: ({ username }) => `
-      <p>You’ll use the new name to log in, so make a note of it.</p>
+      <p>You’ll need the new name to log in, so save it with your recovery code. The code itself stays the same.</p>
       <form>
         <div class="account-row">
           <input id="username" name="username" class="account-input" readonly aria-label="New username" value="${escapeHtml(username)}">
@@ -225,7 +241,7 @@ const VIEWS = {
         if (error.code === 'username_taken') view.data.username = generateUsername();
         throw error;
       }
-      view.show('account', { message: 'Your username has been changed.' });
+      view.show('account', { message: `Your username is now ${loadStats().playerName}. Save it, as you’ll need it to log in.` });
     }
   },
 
@@ -234,7 +250,7 @@ const VIEWS = {
     body: () => `
       <p>This logs out your other devices. Your recovery code stays the same.</p>
       <form>
-        <input type="hidden" autocomplete="username" value="${escapeHtml(loadStats().playerName)}">
+        ${accountNameField()}
         ${passwordField('password', 'Current password', false)}
         ${passwordField('newPassword', 'New password', true)}
         ${showPassword}
@@ -251,7 +267,8 @@ const VIEWS = {
     body: () => `
       <p>This deletes your account, scores, streaks and discoveries straight away. <strong>It can’t be undone.</strong></p>
       <form>
-        ${passwordField('password', 'Enter your password to confirm', false)}
+        ${accountNameField()}
+        ${passwordField('password', 'Your password', false)}
         ${showPassword}
         ${submit('Delete my account', 'is-danger')}
       </form>`,
@@ -270,6 +287,13 @@ function saveFile(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
+const getDetails = () =>
+  `Math-illion account (keep this private)\nUsername: ${loadStats().playerName}\nRecovery code: ${view.data.code}\n`;
+
+/** Shown once, straight after logging out, as people are likely to have forgotten it. */
+const getLogOutMessage = (username, where = '') =>
+  `You’ve logged out${where}. To log in again, you’ll need your username: ${username}`;
+
 const ACTIONS = {
   'new-name': () => {
     view.data.username = generateUsername();
@@ -277,20 +301,15 @@ const ACTIONS = {
   },
   'copy-code': async () => {
     try {
-      await navigator.clipboard.writeText(view.data.code);
+      await navigator.clipboard.writeText(getDetails());
       view.setStatus('Copied. Paste it somewhere safe, such as your notes.');
     } catch {
-      getSelection()?.selectAllChildren(view.root.querySelector('#recovery-code'));
-      view.setStatus('Your browser blocked copying. The code is selected, so you can copy it yourself.');
+      getSelection()?.selectAllChildren(view.root.querySelector('.account-code'));
+      view.setStatus('Your browser blocked copying. Your details are selected, so you can copy them yourself.');
     }
   },
   'save-code': () => {
-    const { playerName } = loadStats();
-    saveFile(
-      'math-illion-recovery-code.txt',
-      `Math-illion recovery code\n\nUsername: ${playerName}\nCode: ${view.data.code}\n\nKeep this private.\n`,
-      'text/plain'
-    );
+    saveFile('math-illion-account.txt', getDetails(), 'text/plain');
     view.setStatus('File created. Keep it somewhere safe.');
   },
   merge: async () => {
@@ -306,18 +325,21 @@ const ACTIONS = {
   logout: async () => {
     await account.sync();
     if (loadPendingRounds().length) return view.show('logout');
+    const { playerName } = loadStats();
     await account.logOut();
-    view.show('guest', { message: 'You’ve logged out. Your account’s stats are no longer on this device.' });
+    view.show('guest', { message: getLogOutMessage(playerName) });
   },
   'logout-anyway': async () => {
+    const { playerName } = loadStats();
     await account.logOut();
-    view.show('guest', { message: 'You’ve logged out.' });
+    view.show('guest', { message: getLogOutMessage(playerName) });
   },
   'logout-everywhere': async () => {
     await account.sync();
     if (loadPendingRounds().length) return view.show('logout');
+    const { playerName } = loadStats();
     await account.logOut({ everywhere: true });
-    view.show('guest', { message: 'You’ve logged out on all devices.' });
+    view.show('guest', { message: getLogOutMessage(playerName, ' on all devices') });
   }
 };
 

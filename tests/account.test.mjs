@@ -138,8 +138,10 @@ test('recover, change password and username, then delete', async () => {
   await account.logOut();
   await assert.rejects(account.logIn({ username: name, password: 'wrong one', season }), { code: 'wrong_login' });
   const next = 'another password';
-  const newCode = await account.recover({ username: name, recoveryCode: code.toLowerCase(), password: next, season });
+  const newCode = await account.recover({ recoveryCode: code.toLowerCase(), password: next, season });
   assert.notEqual(newCode, code);
+  // The code alone brings back a forgotten username
+  assert.equal(stats.loadStats().playerName, name);
   await assert.rejects(account.changePassword({ password, newPassword: 'x'.repeat(9) }), { code: 'wrong_password' });
   await account.changePassword({ password: next, newPassword: password });
   const renamed = generateUsername();

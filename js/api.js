@@ -11,7 +11,7 @@ const MESSAGES = {
   not_logged_in: 'You’ve been logged out. Please log in again.',
   wrong_login: 'That username or password isn’t right.',
   wrong_password: 'That password isn’t right.',
-  wrong_recovery: 'That username or recovery code isn’t right.',
+  wrong_recovery: 'That recovery code isn’t right.',
   username_taken: 'Someone already has that username. Here’s another one.',
   wrong_test_code: 'That test code isn’t right.',
   sign_ups_closed: 'Sign-ups aren’t open yet. If you have a test code, enter it below.',

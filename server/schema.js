@@ -75,6 +75,10 @@ export const MIGRATIONS = [
     `INSERT INTO server_secret (id, value) VALUES (1, lower(hex(randomblob(32))))`,
     // Whether the player ticked "Stay signed in"
     `ALTER TABLE sessions ADD COLUMN stay_signed_in INTEGER NOT NULL DEFAULT 0`
+  ],
+  [
+    // A recovery code finds the account by itself, in case the username is forgotten too
+    `CREATE UNIQUE INDEX players_recovery ON players (recovery_hash)`
   ]
 ];
 
