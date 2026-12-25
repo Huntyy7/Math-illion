@@ -66,7 +66,18 @@ const renderRow = (row, name, isYou) => `
     <span class="leaderboard-score">${row.score}</span>
   </li>`;
 
-function renderBoard({ entries, you, isJoined }) {
+/** Why a day the player has finished isn't on the board. */
+function getMissingReason({ isLoggedIn, you }) {
+  if (view.period === 'week' || !isLoggedIn || you) return '';
+  if (!loadStats().days[view.days[view.dayIndex].day]?.completed) return '';
+  return view.type === 'first'
+    ? 'Your first score isn’t on this board, because this day was first played without an account. You can still replay it to get on the best score board.'
+    : 'Your score isn’t on this board, because this day was played without an account. Replay it to get on.';
+}
+
+function renderBoard(reply) {
+  const { entries, you, isJoined } = reply;
+  const missingReason = getMissingReason(reply);
   const isListed = entries.some((entry) => entry.isYou);
   return `
     ${
@@ -81,6 +92,7 @@ function renderBoard({ entries, you, isJoined }) {
         ? `<p>You’re ${getOrdinal(you.place)} with ${you.score}. Only you can see this.</p>`
         : ''
     }
+    ${missingReason ? `<p>${missingReason}</p>` : ''}
     ${you && !isJoined ? `<p>If you joined, you’d be ${getOrdinal(you.place)} with ${you.score}.</p>` : ''}`;
 }
 

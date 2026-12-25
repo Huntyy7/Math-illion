@@ -3429,6 +3429,10 @@ a.header-home-btn {
 }
 
 /* Leaderboard */
+.day-accordion-body .home-play-note {
+  margin: 0.65rem 0;
+}
+
 .home-play-note,
 .place-slot {
   margin: 0;

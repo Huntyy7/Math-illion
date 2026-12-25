@@ -7,7 +7,7 @@
  */
 
 import { showAccountView } from './accountView.js';
-import { isMergeOffered, sync } from './account.js';
+import { getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showLeaderboard, showPlace } from './leaderboardView.js';
 import { createTimer, updateTimerUI } from './timer.js';
 import { findFractionStart, serializeCalcList } from './keypad.js';
@@ -1990,6 +1990,7 @@ function showArchive() {
   const todayDay = liveDays[liveDays.length - 1];
   const previousDays = liveDays.slice(0, -1).reverse();
   const stats = loadStats();
+  const guest = isAccountOpen() ? getMergeableGuest(state.config.season) : null;
   const maxRoundScore =
     (todayDay?.questions.length || 5) * (state.config.rarityMeta.mathillion?.points || 100);
 
@@ -1997,7 +1998,8 @@ function showArchive() {
     stats,
     previousDays,
     maxRoundScore,
-    getNote: ({ day }) => getFirstScoreWarning(day, `Day ${day}`)
+    getNote: ({ day }) => getFirstScoreWarning(day, `Day ${day}`),
+    canAddGuestDay: ({ day }) => Boolean(guest?.days[day]?.completed && !stats.days[day]?.completed)
   });
 }
 

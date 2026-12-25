@@ -731,7 +731,7 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
   `;
 }
 
-export function renderArchive({ stats, previousDays, maxRoundScore, getNote = () => '' }) {
+export function renderArchive({ stats, previousDays, maxRoundScore, getNote = () => '', canAddGuestDay = () => false }) {
   const rowsHtml = previousDays.length
     ? previousDays
         .map((entry) => {
@@ -785,6 +785,11 @@ export function renderArchive({ stats, previousDays, maxRoundScore, getNote = ()
                 </button>
                 ${renderRoundNote(rec)}
                 ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
+                ${
+                  canAddGuestDay(entry)
+                    ? '<button class="btn btn-secondary" type="button" data-action="offer-merge">Add the guest score to my account</button>'
+                    : ''
+                }
               </div>
             </details>
           `;
