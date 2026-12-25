@@ -2,8 +2,9 @@
  * Database layout. The server brings the database up to date itself, so there are no
  * commands to run. Never edit a step that is live: add a new one to the end instead.
  *
- * No real names, emails or IP addresses are stored. Deleting a player deletes everything
- * linked to them.
+ * No real names, emails or IP addresses are stored. `login_attempts` keeps scrambled
+ * usernames and IP addresses to slow down password guessing, and is cleared every night.
+ * Deleting a player deletes everything linked to them.
  */
 
 export const MIGRATIONS = [
@@ -64,6 +65,16 @@ export const MIGRATIONS = [
       count INTEGER NOT NULL,
       resets_at INTEGER NOT NULL
     ) STRICT, WITHOUT ROWID`
+  ],
+  [
+    // A random key only the server knows, made once by the database itself
+    `CREATE TABLE server_secret (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      value TEXT NOT NULL
+    ) STRICT`,
+    `INSERT INTO server_secret (id, value) VALUES (1, lower(hex(randomblob(32))))`,
+    // Whether the player ticked "Stay signed in"
+    `ALTER TABLE sessions ADD COLUMN stay_signed_in INTEGER NOT NULL DEFAULT 0`
   ]
 ];
 

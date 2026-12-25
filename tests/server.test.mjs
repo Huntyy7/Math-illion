@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
 import { config, days, questions, score } from './helpers.mjs';
+import { createDb } from './db.mjs';
 import * as bundled from '../server/questions.js';
 import { getUkTime, scoreRound } from '../server/rounds.js';
 import { MIGRATIONS, updateSchema } from '../server/schema.js';
@@ -118,28 +118,6 @@ test('a round counts as on time that day, or just after midnight if already star
   assert.equal(onTime('2027-01-12T00:05:00Z', true), false);
 });
 
-/** Just enough of Cloudflare's database interface to run the real SQL. */
-function createDb() {
-  const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec('PRAGMA foreign_keys = ON');
-  const prepare = (sql, args = []) => ({
-    bind: (...values) => prepare(sql, values),
-    run: async () => sqlite.prepare(sql).run(...args),
-    first: async () => sqlite.prepare(sql).get(...args) ?? null
-  });
-  const batch = async (statements) => {
-    sqlite.exec('BEGIN');
-    try {
-      for (const statement of statements) await statement.run();
-      sqlite.exec('COMMIT');
-    } catch (error) {
-      sqlite.exec('ROLLBACK');
-      throw error;
-    }
-  };
-  return { sqlite, prepare, batch };
-}
-
 const count = (db, table) => db.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 
 test('the database is set up once, and later steps are added on top', async () => {
@@ -165,7 +143,7 @@ test('new players are off the leaderboard, and deleting one deletes all their da
   for (const id of ['a', 'b']) {
     run(`INSERT INTO players (id, username, device_salt, server_salt, password_hash, created_at, last_login_at)
       VALUES ('${id}', 'Prime-Vector-100${id}', 's', 's', 'h', 1, 1)`);
-    run(`INSERT INTO sessions VALUES ('t${id}', '${id}', 1, 2)`);
+    run(`INSERT INTO sessions VALUES ('t${id}', '${id}', 1, 2, 0)`);
     run(`INSERT INTO day_results VALUES ('${id}', 1, 1, 50, 50, 0, 1, 1, '[]', 1, 1)`);
     run(`INSERT INTO found_answers VALUES ('${id}', 1, 'LC001', 'common', 'x')`);
   }
