@@ -17,21 +17,22 @@ test('each Math-illion answer belongs to only one question', () => {
   }
 });
 
-test('every picture grid has one right tile and enough look-alike misses at each level', () => {
+test('every picture grid deals 7 right tiles and one miss from each level', () => {
+  const HITS = { common: 1, uncommon: 2, rare: 2, epic: 1, mathillion: 1 };
   for (const q of visuals) {
     assert.equal(new Set(q.tiles.map((t) => t.id)).size, q.tiles.length, `${q.id} has a repeated tile id`);
+    const missesSeen = new Set();
     for (let i = 0; i < 300; i++) {
       const dealt = dealVisualGrid(q);
       assert.equal(new Set(dealt.map((t) => t.id)).size, 12, q.id);
       for (const level of LEVELS) {
         const hits = dealt.filter((t) => t.rarity === level);
         const misses = dealt.filter((t) => t.rarity === 'miss' && t.camoRarity === level);
-        assert.equal(hits.length, 1, `${q.id} ${level} hits`);
-        assert.equal(misses.length, level === 'epic' || level === 'mathillion' ? 2 : 1, `${q.id} ${level} misses`);
-        for (const miss of misses) {
-          assert.equal(miss.camoFamily, hits[0].camoFamily, `${q.id}: ${miss.id} should look like ${hits[0].id}`);
-        }
+        assert.equal(hits.length, HITS[level], `${q.id} ${level} hits`);
+        assert.equal(misses.length, 1, `${q.id} ${level} misses`);
+        missesSeen.add(misses[0].id);
       }
     }
+    assert.equal(missesSeen.size, q.tiles.filter((t) => t.rarity === 'miss').length, `${q.id}: every miss can be dealt`);
   }
 });
