@@ -485,7 +485,7 @@ function setLeadInControlsDisabled(disabled, question) {
 
   if (isMathKeypadQuestion(question)) {
     rootEl.querySelectorAll('.key-btn').forEach((btn) => {
-      btn.disabled = disabled;
+      btn.disabled = disabled || btn.hasAttribute('data-banned');
     });
     const submitBtn = document.getElementById('submit-btn');
     if (submitBtn) submitBtn.disabled = disabled;

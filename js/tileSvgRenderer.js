@@ -500,10 +500,10 @@ function hexHighlightSidesSvg({ sides }) {
   `);
 }
 
-function interlockLSvg() {
+function interlockLSvg({ second = 'M 96,76 H 42 V 62 H 82 V 34 H 96 Z' } = {}) {
   return wrapSvg(`
     <path d="M 24,20 H 78 V 34 H 38 V 62 H 24 Z" fill="${FILL_STRONG}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
-    <path d="M 96,76 H 42 V 62 H 82 V 34 H 96 Z" fill="${FILL_STRONG}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="${second}" fill="${FILL_STRONG}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
   `);
 }
 
@@ -799,7 +799,47 @@ function geoProbTriSvg({ rectW, rectH, triBase, triHeight }) {
 /* =========================================
    Archetype Registry & Public Dispatcher
    ========================================= */
+/* =========================================
+   General drawing: a tile described as a list of simple parts
+   ['poly', points, fill] · ['rect', x, y, w, h, fill] · ['circle', cx, cy, r, fill]
+   ['sector', cx, cy, r, from, to, fill] · ['arc', cx, cy, r, from, to, style]
+   ['line', x1, y1, x2, y2, style] · ['path', d, style] · ['text', x, y, text, size, colour]
+   ========================================= */
+const DRAW_FILLS = { red: RED_FILL, grey: '#d4d4d8', pale: GREY_FILL, tint: FILL, blue: FILL_BLUE, white: '#ffffff', none: 'none' };
+const DRAW_STROKES = {
+  thin: `stroke="${HELPER}" stroke-width="0.6" stroke-opacity="0.45"`,
+  axis: `stroke="${STROKE}" stroke-width="1.6"`,
+  dash: `stroke="${CRIMSON}" stroke-width="1.6" stroke-dasharray="3.5 2.5"`,
+  red: `stroke="${CRIMSON}" stroke-width="2.4"`,
+  tick: `stroke="${STROKE}" stroke-width="1.5"`
+};
+const DRAW_TEXT = { red: '#be123c', grey: '#52525b' };
+
+const escapeDrawText = (text) =>
+  String(text).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+
+function drawingSvg({ parts = [] }) {
+  const fillOf = (key) => DRAW_FILLS[key] ?? DRAW_FILLS.tint;
+  const strokeOf = (key) => DRAW_STROKES[key] ?? `stroke="${STROKE}" stroke-width="2"`;
+  const edge = `stroke="${STROKE}" stroke-width="1.7" stroke-linejoin="round"`;
+  const draw = {
+    poly: (pts, fill) => `<polygon points="${pts}" fill="${fillOf(fill)}" ${edge}/>`,
+    rect: (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fillOf(fill)}" ${edge}/>`,
+    circle: (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fillOf(fill)}" ${edge}/>`,
+    dot: (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="2.6" fill="${CRIMSON}"/>`,
+    sector: (cx, cy, r, from, to, fill) => `<path d="${sectorPath(cx, cy, r, from, to)}" fill="${fillOf(fill)}" ${edge}/>`,
+    arc: (cx, cy, r, from, to, style) => `<path d="${arcPath(cx, cy, r, from, to)}" fill="none" ${strokeOf(style)}/>`,
+    line: (x1, y1, x2, y2, style) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${strokeOf(style)} stroke-linecap="round"/>`,
+    path: (d, style) => `<path d="${d}" fill="none" ${strokeOf(style)}/>`,
+    text: (x, y, text, size = 13, colour = '') =>
+      haloText(x, y, escapeDrawText(text), { size, fill: DRAW_TEXT[colour] ?? '#111116' })
+  };
+  return wrapSvg(parts.map(([kind, ...args]) => (draw[kind] ? draw[kind](...args) : '')).join(''));
+}
+
 const ARCHETYPES = {
+  'drawing': drawingSvg,
   // VQ001 Area
   'rect': rectSvg,
   'right-tri': rightTriSvg,

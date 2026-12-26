@@ -954,6 +954,12 @@ summary,
   transform: scale(0.96);
 }
 
+.key-btn[data-banned] {
+  opacity: 0.3;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
 .key-btn.key-fn {
   font-size: 0.8rem;
   background: #ececf1;

@@ -1507,6 +1507,11 @@ function pickStratified(tiles, count) {
   return picked;
 }
 
+/** Deals one miss from each level of difficulty, whatever the correct tiles on the board look like. */
+function pickMissPerLevel(misses) {
+  return REVIEW_TIERS.flatMap((level) => shuffle(misses.filter((t) => t.camoRarity === level)).slice(0, 1));
+}
+
 function hydrateVisualTile(question, tile) {
   if (!tile || typeof tile !== 'object') return tile;
   const versioned = { archetypeVersion: question.archetypeVersion ?? 0, ...tile };
@@ -1559,7 +1564,10 @@ export function dealVisualGrid(question, gridSize = 12) {
     const used = new Set();
 
     for (const [rarity, count] of Object.entries(quota)) {
-      const chosen = pickStratified(byRarity[rarity], count);
+      const chosen =
+        rarity === 'miss' && !question.dealQuota && byRarity.miss.some((t) => t.camoRarity)
+          ? pickMissPerLevel(byRarity.miss)
+          : pickStratified(byRarity[rarity], count);
       for (const tile of chosen) {
         picked.push(tile);
         used.add(tile);
@@ -1679,10 +1687,14 @@ function renderMathKeypad(question) {
     ? 'Lock in answer'
     : 'Submit Answer';
 
+  const banned = Array.isArray(question.bannedOps) ? question.bannedOps : [];
+  const isBanned = (key) => banned.includes(key === '×' ? '*' : key);
+
   const buttons = keySet.map(
     (item) => `
       <button
         type="button"
+        ${isBanned(item.key) ? 'disabled data-banned aria-label="Not allowed in this question"' : ''}
         class="key-btn ${item.cls}"
         data-action="key-press"
         data-key="${escapeHtml(item.key)}"

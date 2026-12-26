@@ -250,5 +250,88 @@
       "mathillion": "Combine 2 or more distinct GCSE concepts from Powers & Roots, Trigonometry, Logarithms, and Factorials (e.g. tan(30)^2, log(100) ÷ 3!, sin(30)^2 + 1 ÷ 12)"
     },
     "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion."
+  },
+  {
+    "id": "DE011",
+    "type": "dynamic_eval",
+    "typeLabel": "Dynamic Evaluation",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "expression",
+    "placeholder": "Use √ to make 24…",
+    "prompt": "Make 24. You must use a square root (√)",
+    "targetValue": 24,
+    "mustUse": "sqrt",
+    "tierSummaries": {
+      "common": "One square root with up to one more step (e.g. √16 + 20, √9 × 8, √576)",
+      "uncommon": "A square root with two more steps (e.g. √16 × 5 + 4)",
+      "rare": "More than one root, or a calculation inside the root (e.g. √16 + √400, √(25 − 9) × 6)",
+      "epic": "A square root combined with another power (e.g. √36 × 2²)",
+      "mathillion": "A square root combined with trigonometry, logarithms or factorials (e.g. √16!, (√25)! ÷ 5)"
+    },
+    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion."
+  },
+  {
+    "id": "DE012",
+    "type": "dynamic_eval",
+    "typeLabel": "Dynamic Evaluation",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "expression",
+    "placeholder": "Build a calculation between 7 and 8…",
+    "prompt": "Write a calculation with an answer between 7 and 8",
+    "targetRange": [7,8],
+    "tierSummaries": {
+      "common": "Single-step arithmetic (e.g. 15 ÷ 2, 5 + 2.5)",
+      "uncommon": "Two-step arithmetic, π, or a single square or square root (e.g. √55, 3π − 2)",
+      "rare": "Multi-step powers, roots or brackets (e.g. √40 + 1, √50 + 0.1)",
+      "epic": "Fractional indices, or a single use of trig, logs or factorials (e.g. 20^(2/3), 7 + sin(30))",
+      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. √(4! + 30))"
+    },
+    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion."
+  },
+  {
+    "id": "DE013",
+    "type": "dynamic_eval",
+    "typeLabel": "Dynamic Evaluation",
+    "strand": "Number",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "expression",
+    "placeholder": "Make 50 with no + or ×…",
+    "prompt": "Make 50 without using + or ×",
+    "targetValue": 50,
+    "bannedOps": ["+", "*"],
+    "tierSummaries": {
+      "common": "Single-step arithmetic (e.g. 100 ÷ 2, 60 − 10)",
+      "uncommon": "Two-step arithmetic or a single root (e.g. 200 ÷ 2 − 50, √2500)",
+      "rare": "Multi-step powers, roots or brackets (e.g. 8² − 14, √10000 ÷ 2)",
+      "epic": "Fractional indices, or a single use of trig, logs or factorials (e.g. 5! − 70, 100 ÷ log(100))",
+      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. 10² ÷ log(100))"
+    },
+    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion."
+  },
+  {
+    "id": "DE014",
+    "type": "dynamic_eval",
+    "typeLabel": "Dynamic Evaluation",
+    "strand": "Algebra",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "equation",
+    "prompt": "Write an equation that works for both x = 3 and x = −3",
+    "targetVariable": "x",
+    "targetValues": [3,-3],
+    "keys": ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "-", "x", "0", "=", "+", "(", ")", "^", "√", ".", "!", "⌫", "C"],
+    "tierSummaries": {
+      "common": "x² written as another square (e.g. x² = 3²)",
+      "uncommon": "A single square with simple numbers (e.g. x² = 9, x² = 10 − 1)",
+      "rare": "Multi-step powers, roots or brackets (e.g. x² + 1 = 10, (x − 3)(x + 3) = 0)",
+      "epic": "x on both sides or a multi-step root (e.g. x ÷ 3 = 3 ÷ x, √(x² + 16) = 5)",
+      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. x² + 3! = 15, 2^(x²) = 512)"
+    },
+    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion."
   }
 ]
