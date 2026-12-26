@@ -185,6 +185,8 @@ test('only the game site can read replies, and odd requests are refused', async 
     (await call('account', null, { origin, ...options })).headers.get('access-control-allow-origin');
   assert.equal(await allowed(GAME), GAME);
   assert.equal(await allowed(GAME, { method: 'OPTIONS' }), GAME);
+  assert.equal(await allowed('https://obsurd.co.uk'), 'https://obsurd.co.uk');
+  assert.equal(await allowed('http://obsurd.co.uk'), null);
   assert.equal(await allowed('https://evil.example'), null);
   assert.equal(await allowed(`${GAME}.evil.example`), null);
 
