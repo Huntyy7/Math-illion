@@ -3513,7 +3513,7 @@ body[data-view='play'] .app-shell {
 }
 
 .today-tile-back {
-  border: 1px solid #111116;
+  border: 1.5px solid;
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -3528,16 +3528,26 @@ body[data-view='play'] .app-shell {
   visibility: hidden;
 }
 
-.today-tile-back.is-common, .discovery-tiers .is-common { background: #6b7280; }
-.today-tile-back.is-uncommon, .discovery-tiers .is-uncommon { background: #15803d; }
-.today-tile-back.is-rare, .discovery-tiers .is-rare { background: #2563eb; }
-.today-tile-back.is-epic, .discovery-tiers .is-epic { background: #9333ea; }
+/* Tiles match the rarity ladder shown after each question */
+.today-tile-back.is-common,
+.discovery-tiers .is-common { border-color: #6b7280; background: rgba(107, 114, 128, 0.14); color: #374151; }
+.today-tile-back.is-uncommon,
+.discovery-tiers .is-uncommon { border-color: #16a34a; background: rgba(22, 163, 74, 0.15); color: #166534; }
+.today-tile-back.is-rare,
+.discovery-tiers .is-rare { border-color: #2563eb; background: rgba(37, 99, 235, 0.15); color: #1d4ed8; }
+.today-tile-back.is-epic,
+.discovery-tiers .is-epic { border-color: #9333ea; background: rgba(147, 51, 234, 0.16); color: #7e22ce; }
+.today-tile-back.is-miss { border-color: #dc143c; background: rgba(220, 20, 60, 0.1); color: #be123c; }
 .today-tile-back.is-mathillion,
 .discovery-tiers .is-mathillion:not(.is-missing) {
-  background: linear-gradient(160deg, #ffe27a, #f5b915 55%, #dd9a00) border-box;
-  color: #111116;
+  border-color: #b45309;
+  background: linear-gradient(110deg, #f5b301 42%, #fff3b0 50%, #f5b301 58%) 100% 0 / 300% 100%;
+  color: #451a03;
 }
-.today-tile-back.is-miss { background: #3f3f46; }
+
+.today-tile-back.is-mathillion {
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .today-tile:not(.is-played) {
@@ -3551,6 +3561,22 @@ body[data-view='play'] .app-shell {
   .is-animated .today-tile-back {
     animation: tile-turn-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) calc(0.6s + var(--i) * 0.12s) both;
   }
+
+  .today-tile-back.is-mathillion,
+  .discovery-tiers .is-mathillion:not(.is-missing) {
+    animation: tile-shimmer 2.6s ease-in-out infinite;
+  }
+
+  .is-animated .today-tile-back.is-mathillion {
+    animation:
+      tile-turn-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) calc(0.6s + var(--i) * 0.12s) both,
+      tile-shimmer 2.6s ease-in-out 1.4s infinite;
+  }
+}
+
+@keyframes tile-shimmer {
+  0% { background-position: 100% 0; }
+  70%, 100% { background-position: 0 0; }
 }
 
 @keyframes tile-bob {

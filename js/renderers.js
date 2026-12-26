@@ -737,8 +737,8 @@ const DISCOVERY_TIERS = () => [...STATS_DISCOVERY_META].reverse();
 const DISCOVERY_PAGE_SIZE = 15;
 const DISCOVERY_SORTS = {
   newest: { label: 'Newest first', compare: (a, b) => b.day - a.day },
-  fewest: { label: 'Fewest found first', compare: (a, b) => a.total - b.total || b.day - a.day },
-  most: { label: 'Most found first', compare: (a, b) => b.total - a.total || b.day - a.day }
+  fewest: { label: 'Fewest found', compare: (a, b) => a.total - b.total || b.day - a.day },
+  most: { label: 'Most found', compare: (a, b) => b.total - a.total || b.day - a.day }
 };
 
 export const DEFAULT_DISCOVERY_FILTERS = { type: '', strand: '', rarity: '', sort: 'newest', limit: DISCOVERY_PAGE_SIZE };
