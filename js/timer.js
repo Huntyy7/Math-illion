@@ -1,5 +1,5 @@
 /**
- * Math-illion Countdown Timer Engine
+ * Obsurd Countdown Timer Engine
  * Drift-free countdown supporting 20s / 30s / 45s timers and a 10s urgent state.
  */
 

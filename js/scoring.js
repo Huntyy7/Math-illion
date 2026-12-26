@@ -1,5 +1,5 @@
 /**
- * Math-illion Scoring, Spell-Check, Equation & Expression Evaluator
+ * Obsurd Scoring, Spell-Check, Equation & Expression Evaluator
  * & Number Rack Exact Rational Engine.
  * Pure ES module with no browser APIs, so a server can re-check answers with it.
  * Player stats and saving live in stats.js.
@@ -1887,7 +1887,7 @@ function scoreNumberRack(question, rawInput) {
   if (matchesMathillionPattern(question, rawNorm, cleanNorm)) {
     return {
       rarity: 'mathillion',
-      feedback: question.mathillionNote || 'One in a Math-illion!',
+      feedback: question.mathillionNote || 'Absolutely Obsurd!',
       display
     };
   }
@@ -1921,8 +1921,8 @@ function scoreNumberRack(question, rawInput) {
       feedback:
         question.mathillionNote ||
         (totalAvailableOps === 5
-          ? 'All 5 operations (+ − × ÷ xʸ) — One in a Math-illion!'
-          : `All ${totalAvailableOps} operations combined — One in a Math-illion!`),
+          ? 'All 5 operations (+ − × ÷ xʸ) — Absolutely Obsurd!'
+          : `All ${totalAvailableOps} operations combined — Absolutely Obsurd!`),
       display
     };
   }
@@ -3954,7 +3954,7 @@ function scoreEquation(question, rawInput) {
   if (matchesMathillionPattern(question, norm, cleanNorm)) {
     return {
       rarity: 'mathillion',
-      feedback: question.mathillionNote || 'Signature Math-illion equation!'
+      feedback: question.mathillionNote || 'Signature Obsurd equation!'
     };
   }
 
@@ -3965,12 +3965,12 @@ function scoreEquation(question, rawInput) {
     );
   }
 
-  // Concept-Combo rule: combining 2 or more active non-linear GCSE concepts earns Math-illion
+  // Concept-Combo rule: combining 2 or more active non-linear GCSE concepts earns Absolutely Obsurd
   const activeConcepts = detectActiveConcepts([cleanLhs, cleanRhs]);
   if (activeConcepts.length >= 2 && !isMonomialDivisionCombo([cleanLhs, cleanRhs], activeConcepts)) {
     return {
       rarity: 'mathillion',
-      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
+      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — Absolutely Obsurd!`
     };
   }
 
@@ -4113,7 +4113,7 @@ function classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog = f
   if (activeConcepts.length >= 2 && !isMonomialDivisionCombo([cleanExpr], activeConcepts)) {
     return {
       rarity: 'mathillion',
-      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
+      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — Absolutely Obsurd!`
     };
   }
 
@@ -4472,7 +4472,7 @@ function scoreSurdExpression(
   }
 
   if (!hadPadding && matchesMathillionPattern(question, norm, coreStr)) {
-    return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+    return { rarity: 'mathillion', feedback: question.mathillionNote || 'Absolutely Obsurd!' };
   }
 
   const isRoot = (n) => n.type === 'func' && (n.name === 'sqrt' || n.name === 'cbrt');
@@ -4576,7 +4576,7 @@ function scoreSurdExpression(
 
   if (hasLog || hasReciprocalTrig || hasSurdConjugateDenom) {
     tier = 'mathillion';
-    feedback = 'Cross-topic exact surd identity — One in a Math-illion!';
+    feedback = 'Cross-topic exact surd identity — Absolutely Obsurd!';
   } else if (hasNestedRoot || hasFact || hasTrig) {
     tier = 'epic';
     feedback = 'Nested root, factorial, or exact trig surd expression.';
@@ -4616,7 +4616,7 @@ function classifyLinearEquivalence(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog =
   if (activeConcepts.length >= 2 && !isMonomialDivisionCombo([cleanExpr], activeConcepts)) {
     return {
       rarity: 'mathillion',
-      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — One in a Math-illion!`
+      feedback: `Concept Combo (${activeConcepts.join(' + ')}) — Absolutely Obsurd!`
     };
   }
 
@@ -4868,7 +4868,7 @@ function scoreExpressionForm(question, rawInput) {
     }
 
     if (matchesMathillionPattern(question, norm, cleanStr)) {
-      return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+      return { rarity: 'mathillion', feedback: question.mathillionNote || 'Absolutely Obsurd!' };
     }
 
     // Route linear targets (e.g. Q034: 2x + 6) to the dedicated linear equivalence classifier
@@ -4906,7 +4906,7 @@ function scoreExpressionForm(question, rawInput) {
     }
 
     if (matchesMathillionPattern(question, norm, cleanStr)) {
-      return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+      return { rarity: 'mathillion', feedback: question.mathillionNote || 'Absolutely Obsurd!' };
     }
 
     const coreExpr = dropZeroPaddingAt(cleanExpr, question.evalAt);
@@ -4944,7 +4944,7 @@ function scoreExpressionForm(question, rawInput) {
     const mode3CleanStr = astToString(mode3CleanExpr);
 
     if (matchesMathillionPattern(question, norm, mode3CleanStr)) {
-      return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+      return { rarity: 'mathillion', feedback: question.mathillionNote || 'Absolutely Obsurd!' };
     }
 
     if (!nodeHasVar(mode3CleanExpr)) {
@@ -5049,7 +5049,7 @@ function scoreExpressionForm(question, rawInput) {
   }
 
   if (matchesMathillionPattern(question, norm, cleanStr)) {
-    return { rarity: 'mathillion', feedback: question.mathillionNote || 'One in a Math-illion!' };
+    return { rarity: 'mathillion', feedback: question.mathillionNote || 'Absolutely Obsurd!' };
   }
 
   return classifyCleanExpression(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog });

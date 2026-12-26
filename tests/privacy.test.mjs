@@ -36,7 +36,7 @@ test('stylesheets load nothing from other sites, and their fonts exist', () => {
 test('the privacy notice is linked from the game and has its key details', () => {
   assert.equal(read('js/renderers.js').split('href="privacy.html"').length - 1, 2);
   const notice = read('privacy.html');
-  for (const detail of ['Jordan Hunt', 'mathilliongame@gmail.com', 'right to object', 'ico.org.uk/make-a-complaint']) {
+  for (const detail of ['Jordan Hunt', 'obsurd.support@gmail.com', 'right to object', 'ico.org.uk/make-a-complaint']) {
     assert.ok(notice.includes(detail), detail);
   }
   assert.doesNotMatch(notice, /\[[^\]]+\]/, 'unfilled placeholder');

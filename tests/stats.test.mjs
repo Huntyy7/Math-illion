@@ -120,7 +120,7 @@ test('a round fully answered on its own day still counts if results open later',
   assert.equal(start(1, false).round.startedAsToday, true);
 });
 
-test('replaying a day counts the same Math-illion once', () => {
+test('replaying a day counts the same Absolutely Obsurd answer once', () => {
   const history = [entry('CR001', 'mathillion', 100), entry('LC001', 'mathillion', 100)];
   for (let i = 0; i < 5; i++) play(1, 200, { history });
   assert.equal(getStatsSummary().overview.totalMathillions, 2);
@@ -128,7 +128,7 @@ test('replaying a day counts the same Math-illion once', () => {
   assert.equal(getStatsSummary().overview.totalMathillions, 3);
 });
 
-test('a Math-illion first found on a replay counts', () => {
+test('an Absolutely Obsurd answer first found on a replay counts', () => {
   play(1, 10, { history: [entry('CR001')] });
   play(1, 100, { history: [entry('CR001', 'mathillion', 100)] });
   assert.equal(getStatsSummary().overview.totalMathillions, 1);
@@ -223,7 +223,7 @@ test('damaged, foreign and old-season codes are refused with a clear message', a
   const code = await createBackupCode(loadStats());
   const swapped = code.slice(0, 60) + (code[60] === 'A' ? 'B' : 'A') + code.slice(61);
   await assert.rejects(readBackupCode('', 1), /Paste a backup code/);
-  await assert.rejects(readBackupCode('hello', 1), /isn’t a Math-illion/);
+  await assert.rejects(readBackupCode('hello', 1), /isn’t an Obsurd/);
   await assert.rejects(readBackupCode(code.slice(0, -20), 1), /incomplete or damaged/);
   await assert.rejects(readBackupCode(swapped, 1), /incomplete or damaged/);
   await assert.rejects(readBackupCode(encodePlain([1, 2]), 1), /incomplete or damaged/);

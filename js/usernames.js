@@ -1,5 +1,5 @@
 /**
- * Math-illion Maths Username Generator
+ * Obsurd Maths Username Generator
  * Pure ES module (shared by frontend & Cloudflare Worker).
  * 100 adjectives × 100 nouns × 9,000 numbers ≈ 89.7M clean combinations.
  */

@@ -140,7 +140,7 @@ export function renderGuide(questions, type) {
 export function renderHowToPlay(questions, rarityMeta) {
   const types = getTypes(questions);
   const tiles = ['common', 'uncommon', 'rare', 'epic', 'mathillion']
-    .map((key) => `<li class="is-${key}"><strong>${rarityMeta[key].points}</strong>${key === 'mathillion' ? 'Math-illion' : escapeHtml(rarityMeta[key].label)}</li>`)
+    .map((key) => `<li class="is-${key}"><strong>${rarityMeta[key].points}</strong>${key === 'mathillion' ? 'Obsurd' : escapeHtml(rarityMeta[key].label)}</li>`)
     .join('');
 
   return `
@@ -149,7 +149,7 @@ export function renderHowToPlay(questions, rarityMeta) {
       <section class="stats-card guide-card">
         <p>Answer <strong class="is-crimson">5 questions</strong> a day. The <strong class="is-epic">more obscure</strong> your answer, the more points you get.</p>
         <ul class="discovery-tiers">${tiles}</ul>
-        <p>The <strong class="is-mathillion">One in a Math-illion</strong> is <span class="no-break">hand-picked</span>. It’s not always the most obscure answer, but it usually comes with an interesting fact!</p>
+        <p>The <strong class="is-mathillion">Absolutely Obsurd</strong> answer is <span class="no-break">hand-picked</span>. It’s not always the most obscure answer, but it usually comes with an interesting fact!</p>
         <p>Once your answer’s in, you can’t change it. A wrong answer, a skip or running out of time scores 0.</p>
       </section>
       <section class="stats-card guide-card">

@@ -1,5 +1,5 @@
 /**
- * Math-illion Main Application Controller
+ * Obsurd Main Application Controller
  * Manages daily schedule, archive page, 16-of-37 Grid Hunt & Visual Grid Hunt deals,
  * Letter Rack & Number Rack tile input, keyboard shortcuts & shuffle, single-tile reveal,
  * 5s question lead-in countdown with tap-to-start skip, math keypad,
@@ -79,7 +79,7 @@ const TIER_LABELS = {
   uncommon: 'Uncommon',
   rare: 'Rare',
   epic: 'Epic',
-  mathillion: 'Math-illion'
+  mathillion: 'Obsurd'
 };
 
 const NR_KEY_TO_OP = {
@@ -2129,7 +2129,7 @@ async function handleBackup(action, file) {
       const code = backupCode ?? (await createBackupCode(loadStats()));
       const link = document.createElement('a');
       link.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
-      link.download = `math-illion-backup-${getTodayKey()}.txt`;
+      link.download = `obsurd-backup-${getTodayKey()}.txt`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10000);
       setBackupView({ message: 'Backup file created. Keep it somewhere safe.' });

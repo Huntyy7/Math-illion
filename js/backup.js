@@ -1,5 +1,5 @@
 /**
- * Math-illion Backup Codes
+ * Obsurd Backup Codes
  * Turns this device's stats into a text code, and checks codes before they are restored.
  *
  * MTH2- = the packed form below, gzipped where the browser can (gzip also detects damage).
@@ -238,10 +238,10 @@ export async function readBackupCode(input, season) {
   if (!code) throw new Error('Paste a backup code first.');
 
   const match = code.length <= MAX_CODE_LENGTH && code.match(/^MTH(\d+)-([\w-]+)$/i);
-  if (!match) throw new Error('That isn’t a Math-illion backup code. They start with “MTH”.');
+  if (!match) throw new Error('That isn’t an Obsurd backup code. They start with “MTH”.');
   const format = Number(match[1]);
   if (format > 2) {
-    throw new Error('That code is from a newer version of Math-illion. Refresh the page and try again.');
+    throw new Error('That code is from a newer version of Obsurd. Refresh the page and try again.');
   }
 
   let bytes;
