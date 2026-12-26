@@ -40,6 +40,9 @@ const CONFIG = {
   // Avoid scheduling a question within ±5 days of a future pinned day that uses it
   pinnedProximityBuffer: 5,
 
+  // How far down each bucket's list to look for a question on a different topic
+  topicSearchDepth: 8,
+
   // Grouped buckets (10 raw types -> 8 scheduling buckets)
   typeAliases: {
     visual_grid_hunt: 'grid_hunt',
@@ -262,6 +265,40 @@ function saveDaysFile(daysPath, days) {
 }
 
 /* =========================================
+   SIMILAR QUESTIONS
+   ========================================= */
+const getTopics = (question) => (Array.isArray(question.topics) ? question.topics : []);
+
+/**
+ * Takes one ranked list per bucket and picks one question from each, staying as close to the
+ * top of every list as it can without two questions sharing a topic. If that is impossible,
+ * it picks the day with the fewest shared topics.
+ */
+export function pickWithoutSharedTopics(rankedLists) {
+  const CLASH_COST = 1000;
+  const lists = rankedLists.map((list) => list.slice(0, CONFIG.topicSearchDepth));
+  let best = null;
+  let bestCost = Infinity;
+
+  const search = (index, picked, topics, cost) => {
+    if (cost >= bestCost) return;
+    if (index === lists.length) {
+      best = picked;
+      bestCost = cost;
+      return;
+    }
+    lists[index].forEach((question, rank) => {
+      const own = getTopics(question);
+      const clashes = own.filter((topic) => topics.includes(topic)).length;
+      search(index + 1, [...picked, question], [...topics, ...own], cost + rank + clashes * CLASH_COST);
+    });
+  };
+
+  search(0, [], [], 0);
+  return best;
+}
+
+/* =========================================
    CORE SCHEDULER ALGORITHM
    ========================================= */
 export function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, reset }) {
@@ -344,9 +381,9 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
     );
   };
 
-  const pickBestQuestionInBucket = (bucketName, dayNum) => {
+  const rankQuestionsInBucket = (bucketName, dayNum) => {
     const pool = buckets.get(bucketName) || [];
-    const ranked = [...pool].sort((a, b) => {
+    return [...pool].sort((a, b) => {
       const aId = a.id.trim();
       const bId = b.id.trim();
 
@@ -374,8 +411,6 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
         hashString(`pick:${dayNum}:${bucketName}:${bId}`)
       );
     });
-
-    return ranked[0];
   };
 
   const chooseQuestionsForDay = (dayNum, dateStr) => {
@@ -427,7 +462,9 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       selectedBuckets.push(...remaining.slice(0, needed));
     }
 
-    const pickedIds = selectedBuckets.map((s) => pickBestQuestionInBucket(s.bucket, dayNum).id.trim());
+    const pickedIds = pickWithoutSharedTopics(
+      selectedBuckets.map((s) => rankQuestionsInBucket(s.bucket, dayNum))
+    ).map((q) => q.id.trim());
 
     // Consistent random order for every user on this day
     return seededShuffle(pickedIds, `mathillion-order:${dayNum}:${dateStr}`);

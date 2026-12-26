@@ -649,6 +649,12 @@ summary,
   white-space: nowrap;
 }
 
+/* KaTeX draws fraction lines as a border thinner than 1px, which iPhones can round away.
+   The line box is always at least 1px tall, so filling it keeps the line visible. */
+.katex .mfrac .frac-line {
+  background: currentColor;
+}
+
 /* Visual Grid Hunt Tiles (SVGs, diagrams & geometric shapes — 120x96 / 5:4) */
 .visual-grid-tile {
   width: 100%;
