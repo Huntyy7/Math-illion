@@ -220,3 +220,33 @@ test('DE014: the equation must work for x = 3 and x = −3', () => {
     ['DE014', 'x²+x=12', 'miss']
   ]);
 });
+
+test('trig and logs that cancel by value are accepted and earn Epic', () => {
+  for (const [id, answer] of [
+    ['DE007', '100(sin(10)^2+cos(10)^2)'],
+    ['DE007', '100×2×sin(30)'],
+    ['DE010', 'sin(30)÷3cos(60)'],
+    ['DE010', '(sin(30))/(3cos(60))'],
+    ['DE010', '(2sin(30))/3'],
+    ['DE003', '√(18)×(sin(10)^2+cos(10)^2)'],
+    ['DE004', '(2x+6)(sin(x)^2+cos(x)^2)'],
+    ['DE005', '(x+7)(sin(x)^2+cos(x)^2)']
+  ]) {
+    assert.equal(scoreById(id, answer), 'epic', `${id}: ${answer}`);
+  }
+});
+
+test('trig that does nothing earns nothing extra', () => {
+  for (const [answer, rarity] of [
+    ['100+sin(9)−sin(9)', 'miss'],
+    ['100+0×sin(30)', 'miss'],
+    ['100×sin(30)^0', 'miss'],
+    ['100+2sin(9)−sin(9)×2', 'miss'],
+    ['100×sin(9)÷sin(9)', 'common'],
+    ['100×sin(9)^2÷sin(9)÷sin(9)', 'common'],
+    ['50×2+sin(9)−sin(9)', 'common'],
+    ['100(sin(10)^2+cos(20)^2)', 'miss']
+  ]) {
+    assert.equal(scoreById('DE007', answer), rarity, answer);
+  }
+});

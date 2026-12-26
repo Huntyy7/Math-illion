@@ -4468,7 +4468,7 @@ function scoreSurdExpression(
     if (hadZeroOrUnitTrigLog) {
       return { rarity: 'common', feedback: 'Valid zero/unit trig or log identity.' };
     }
-    return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
+    return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.', isPlainCopy: true };
   }
 
   if (!hadPadding && matchesMathillionPattern(question, norm, coreStr)) {
@@ -4721,7 +4721,73 @@ function classifyRequiredRoot(cleanExpr) {
   return null;
 }
 
+/**
+ * Removes only parts that do nothing by themselves: + 0, × 1, × 0, and matching pieces
+ * such as sin(9) ÷ sin(9). Unlike stripNoOpPadding, it keeps parts that are only equal
+ * by value, such as sin(30) ÷ cos(60) or sin²(10) + cos²(10).
+ */
+function dropPlainPadding(node) {
+  if (node.type === 'num' || node.type === 'var') return node;
+  if (node.type !== 'bin') return foldUnitConstant({ ...node, arg: dropPlainPadding(node.arg) });
+
+  const isZero = (n) => isConstValue(n, 0) || isAlways(n, 0);
+  const isOne = (n) => n.type === 'num' && n.value === 1;
+
+  if (node.op === '+' || node.op === '-') {
+    const terms = flattenAdditive(node)
+      .map((t) => ({ sign: t.sign, node: dropPlainPadding(t.node) }))
+      .filter((t) => !isZero(t.node));
+    cancelPairs(terms, terms, (p, q) => p.sign === -q.sign && astEqual(p.node, q.node));
+    return buildAdditiveAst(terms);
+  }
+
+  if (node.op === '*' || node.op === '/') {
+    // sin²(9) counts as two factors, so it cancels with ÷ sin(9) ÷ sin(9)
+    const clean = (factors) =>
+      factors
+        .map(dropPlainPadding)
+        .flatMap((f) =>
+          f.type === 'bin' && f.op === '^' && [2, 3, 4].includes(f.right.value)
+            ? Array(f.right.value).fill(f.left)
+            : [f]
+        )
+        .filter((f) => !isOne(f))
+        .map((f) => ({ node: f }));
+    const { num, den } = flattenMultiplicative(node);
+    const top = clean(num);
+    const bottom = clean(den);
+    if (top.some((f) => isZero(f.node))) return { type: 'num', value: 0 };
+    cancelPairs(top, bottom, (n, d) => astEqual(n.node, d.node));
+    return buildMultiplicativeAst({ num: top.map((f) => f.node), den: bottom.map((f) => f.node) });
+  }
+
+  const left = dropPlainPadding(node.left);
+  const right = dropPlainPadding(node.right);
+  if (isZero(right) || isOne(left)) return { type: 'num', value: 1 };
+  return { ...node, left, right };
+}
+
+/**
+ * Trig and logs that work out to 1 or cancel by value, e.g. 100(sin²(10) + cos²(10)),
+ * take as much knowledge as 200 × sin(30), so they earn at least Epic too.
+ */
 function scoreExpression(question, rawInput) {
+  const { isPlainCopy, ...result } = scoreExpressionForm(question, rawInput);
+  const isLowTier = ['common', 'uncommon', 'rare'].includes(result.rarity);
+  if (!isPlainCopy && !isLowTier) return result;
+
+  const ast = parseAst(normalizeEquationString(rawInput, { keepSpaces: true }));
+  const core = question.evalAt == null ? ast : dropZeroPaddingAt(ast, question.evalAt);
+  const usesTrigOrLog = astMatches(
+    dropPlainPadding(core),
+    (n) => n.type === 'func' && TRIG_OR_LOG_FUNCS.has(n.name)
+  );
+  return usesTrigOrLog
+    ? { rarity: 'epic', feedback: 'Advanced scientific, trig, log, or factorial expression.' }
+    : result;
+}
+
+function scoreExpressionForm(question, rawInput) {
   const norm = normalizeEquationString(rawInput);
   const parseNorm = normalizeEquationString(rawInput, { keepSpaces: true });
   if (norm.includes('=')) {
@@ -4798,7 +4864,7 @@ function scoreExpression(question, rawInput) {
       if (hadZeroOrUnitTrigLog) {
         return { rarity: 'rare', feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).' };
       }
-      return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
+      return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.', isPlainCopy: true };
     }
 
     if (matchesMathillionPattern(question, norm, cleanStr)) {
@@ -4969,13 +5035,17 @@ function scoreExpression(question, rawInput) {
         [0, 1, -1, targetVal, -targetVal].some((value) => isConstValue(n, value, 1e-9))
       );
     if (isRealProduct) return { rarity: 'common', feedback: 'Direct single-step expression.' };
-    return { rarity: 'miss', feedback: 'Use an operation, power, or root rather than just the number itself.' };
+    return {
+      rarity: 'miss',
+      feedback: 'Use an operation, power, or root rather than just the number itself.',
+      isPlainCopy: true
+    };
   }
   if (targetAst && astEqual(cleanExpr, stripNoOpPadding(targetAst))) {
     if (hadZeroOrUnitTrigLog) {
       return { rarity: 'rare', feedback: 'Valid zero/unit trig or log identity (upgraded to Rare).' };
     }
-    return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.' };
+    return { rarity: 'miss', feedback: 'Write an equivalent expression in a different form.', isPlainCopy: true };
   }
 
   if (matchesMathillionPattern(question, norm, cleanStr)) {

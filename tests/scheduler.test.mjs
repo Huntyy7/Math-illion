@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule } from '../scripts/schedule-days.mjs';
+import { buildSchedule, pickWithoutSharedTopics } from '../scripts/schedule-days.mjs';
 import { days as savedDays, questions } from './helpers.mjs';
 
 const START = '2030-01-01';
@@ -17,7 +17,7 @@ const run = (bank, existingDays, todayUTC, reset = false) =>
 
 const makeNew = (type, count) => {
   const base = questions.find((q) => q.type === type);
-  return Array.from({ length: count }, (_, i) => ({ ...base, id: `NEW${i + 1}` }));
+  return Array.from({ length: count }, (_, i) => ({ ...base, id: `NEW${i + 1}`, topics: [] }));
 };
 
 /** Runs the scheduler every night, adding `extra` to the banks on night `addOn`. */
@@ -109,4 +109,17 @@ test('pinned days are kept', () => {
 test('the saved schedule only uses questions that exist', () => {
   const ids = new Set(questions.map((q) => q.id));
   for (const d of savedDays) for (const id of d.questions) assert.ok(ids.has(id), `day ${d.day}: ${id}`);
+});
+
+test('no day has two questions on the same topic', () => {
+  const topicsOf = new Map(questions.map((q) => [q.id, q.topics]));
+  for (const d of mature) {
+    const topics = d.questions.flatMap((id) => topicsOf.get(id));
+    assert.equal(new Set(topics).size, topics.length, `day ${d.day}: ${d.questions.join(', ')}`);
+  }
+});
+
+test('a day is still filled when similar questions cannot be avoided', () => {
+  const picked = pickWithoutSharedTopics([[{ id: 'A', topics: ['units'] }], [{ id: 'B', topics: ['units'] }]]);
+  assert.deepEqual(picked.map((q) => q.id), ['A', 'B']);
 });

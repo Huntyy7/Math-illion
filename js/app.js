@@ -2983,9 +2983,11 @@ rootEl.addEventListener('submit', (event) => {
   }
 });
 
+const statsBtn = document.getElementById('stats-btn');
 const homeBtn = document.getElementById('home-btn');
 if (homeBtn) {
   homeBtn.addEventListener('click', () => {
+    statsBtn?.removeAttribute('aria-busy');
     if (state.days.length) {
       showHome();
     }
@@ -2995,7 +2997,8 @@ if (homeBtn) {
 document.addEventListener('click', (event) => {
   const trigger = event.target.closest('[data-open-stats]');
   if (!trigger || trigger.dataset.action === 'open-stats') return;
-  if (!state.config || !state.days.length) return;
+  if (!state.questionMap.size) return;
+  statsBtn?.removeAttribute('aria-busy');
   showStats(statsReturnView);
 });
 
@@ -3053,10 +3056,12 @@ async function init() {
     applySeason(state.config.season);
     cleanupLegacyFoundAnswers(state.questions, renderVisualTileSummary);
     showHome();
+    if (statsBtn?.getAttribute('aria-busy') === 'true') showStats('home');
     syncAccount({ reload: true });
   } catch (err) {
     rootEl.innerHTML = renderError(err.message || 'Unexpected error loading game data.');
   }
+  statsBtn?.removeAttribute('aria-busy');
 }
 
 init();

@@ -60,3 +60,12 @@ test('every question with listed answers has exactly one Mathillion', () => {
     assert.equal(q.tiers.mathillion?.length, 1, q.id);
   }
 });
+
+test('every question lists its topics, and every topic links at least two questions', () => {
+  const uses = new Map();
+  for (const q of questions) {
+    assert.ok(Array.isArray(q.topics), `${q.id} needs a topics list (it can be empty)`);
+    for (const topic of q.topics) uses.set(topic, (uses.get(topic) ?? 0) + 1);
+  }
+  for (const [topic, count] of uses) assert.ok(count > 1, `only one question uses "${topic}": check the spelling`);
+});
