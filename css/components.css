@@ -3392,6 +3392,11 @@ a.header-home-btn {
   text-decoration: none;
 }
 
+/* Stats was tapped while the game is still loading */
+#stats-btn[aria-busy='true'] {
+  opacity: 0.55;
+}
+
 /* Keyboard Focus */
 .stats-file-btn:focus-within,
 .stats-page textarea:focus-visible,

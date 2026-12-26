@@ -39,6 +39,12 @@
     </section>
   </main>
 
+  <script>
+    // Remembers a tap on Stats made before the game has loaded. js/app.js opens the page when it can.
+    document.getElementById('stats-btn').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-busy', 'true');
+    });
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
