@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_DISCOVERY_FILTERS, renderDiscoveries, renderDiscoveryResults, renderHome } from '../js/renderers.js';
+
+const questions = [
+  { id: 'CR001', type: 'category_recall', prompt: 'Name a 2D shape.' },
+  { id: 'CR002', type: 'category_recall', prompt: 'Name a unit.' },
+  { id: 'CR003', type: 'category_recall', prompt: 'Name an angle fact.' }
+];
+const questionMap = new Map(questions.map((q) => [q.id, q]));
+const todayDay = { day: 2, date: '2026-12-27', questions: ['CR001', 'CR002', 'CR003'] };
+
+test('Discoveries counts answers without showing them', () => {
+  const html = renderDiscoveries({
+    stats: { days: { 1: { completed: true } }, foundAnswers: { CR001: { common: ['Square', 'Circle'], epic: ['Nonagon'] } } },
+    days: [{ day: 1, questions: ['CR001', 'CR002'] }, todayDay],
+    questionMap
+  });
+  assert.doesNotMatch(html, /Square|Circle|Nonagon/);
+  assert.match(html, /3 answers found<\/strong> across 2 questions/);
+  assert.match(html, /Name a 2D shape/);
+  assert.match(html, /Name a unit/, 'a question played without a hit is still listed');
+  assert.doesNotMatch(html, /Name an angle fact/, 'an unplayed question stays secret');
+});
+
+test('Discoveries copes with nothing found yet', () => {
+  const html = renderDiscoveries({ stats: { days: {}, foundAnswers: {} }, days: [todayDay], questionMap });
+  assert.match(html, /start your collection/);
+});
+
+test('homepage cards show the first try, and only questions already answered', () => {
+  const round = {
+    questionIds: todayDay.questions,
+    items: [{ questionId: 'CR001', rarity: 'rare', points: 60 }],
+    current: null
+  };
+  const html = renderHome({ stats: { days: { 2: { round } } }, todayDay });
+  assert.equal(html.match(/today-tile is-played/g).length, 1);
+  assert.equal(html.match(/not played yet/g).length, 2);
+  assert.match(html, /Question 1: Rare, 60 points/);
+  assert.match(html, /Continue Today’s Game/);
+});
+
+test('Discoveries filters work together, and long lists are cut short', () => {
+  const many = Array.from({ length: 40 }, (_, i) => ({
+    id: `Q${i}`, type: i % 2 ? 'venn' : 'number_gen', strand: i < 20 ? 'Number' : 'Algebra', prompt: `Prompt ${i}.`,
+    leftLabel: 'a', rightLabel: 'b'
+  }));
+  const data = {
+    stats: { days: {}, foundAnswers: Object.fromEntries(many.map(({ id }, i) => [id, i < 10 ? { mathillion: ['x'] } : { common: ['x', 'y'] }])) },
+    days: [],
+    questionMap: new Map(many.map((q) => [q.id, q]))
+  };
+  const show = (filters) => renderDiscoveryResults({ ...data, filters: { ...DEFAULT_DISCOVERY_FILTERS, ...filters } });
+  const count = (html) => (html.match(/discovery-card/g) || []).length;
+
+  assert.equal(count(show({})), 15);
+  assert.match(show({}), /Showing 15 of 40 questions[\s\S]*Show more/);
+  assert.doesNotMatch(show({ limit: 45 }), /Show more/);
+  assert.equal(count(show({ type: 'Venn Diagram', strand: 'Number', rarity: 'found:mathillion' })), 5);
+  assert.equal(count(show({ type: 'Venn Diagram', strand: 'Number', rarity: 'missing:mathillion' })), 5);
+  assert.match(show({ strand: 'Algebra', rarity: 'found:mathillion' }), /No questions match/);
+  assert.match(show({ sort: 'most' }).split('discovery-card')[1], /Prompt 10/);
+});

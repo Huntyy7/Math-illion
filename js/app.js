@@ -23,7 +23,6 @@ import {
   getTodayKey,
   isAccountOpen,
   loadStats,
-  getDisplayStreak,
   getStreaks,
   cleanupLegacyFoundAnswers,
   recordFoundAnswer,
@@ -50,7 +49,11 @@ import {
   renderVisualTileSummary,
   renderLoading,
   renderError,
+  DEFAULT_DISCOVERY_FILTERS,
+  renderDiscoveries,
+  renderDiscoveryResults,
   renderHome,
+  renderHowToPlay,
   renderArchive,
   renderQuestion,
   renderSpellcheckSuggestion,
@@ -104,11 +107,12 @@ const statsUiState = {
   backup: {}
 };
 
+let discoveryFilters = { ...DEFAULT_DISCOVERY_FILTERS };
+
 // Made when the page opens, because Safari only allows copying straight after a tap
 let backupCode = null;
 let backupRequest = null;
 
-let statsReturnView = 'home';
 
 const state = {
   config: null,
@@ -1900,9 +1904,18 @@ function getHomeNote({ day }, stats) {
   return getFirstScoreWarning(day, 'Today’s game');
 }
 
-function showHome() {
+/** Marks the open page in the tab bar. The bar is hidden while a question is on screen. */
+function setView(name) {
+  document.body.dataset.view = name;
+  document.querySelectorAll('.tab-bar [data-open]').forEach((tab) => {
+    if (tab.dataset.open === name) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  });
+}
+
+/** Stops anything a round was doing, ready to show another page. */
+function leaveRound() {
   recordAnsweredRounds();
-  statsReturnView = 'home';
   timer.stop();
   cancelLeadIn();
   cancelRevealAnimation();
@@ -1913,17 +1926,72 @@ function showHome() {
   state.currentIndex = 0;
   state.pendingDuplicateKey = null;
   syncVisualViewport();
+}
+
+function openPage(name) {
+  switch (name) {
+    case 'home': return showHome();
+    case 'archive': return showArchive();
+    case 'leaderboard': return openLeaderboard();
+    case 'discoveries': return showDiscoveries();
+    case 'stats': return showStats();
+    case 'account': return showAccount();
+    case 'how-to-play': return showHowToPlay();
+  }
+}
+
+function openLeaderboard(day) {
+  leaveRound();
+  setView('leaderboard');
+  showLeaderboard(rootEl, { days: getLiveDays(), day });
+}
+
+function showDiscoveries() {
+  leaveRound();
+  setView('discoveries');
+  drawDiscoveries();
+  window.scrollTo({ top: 0 });
+}
+
+const getDiscoveryData = () => ({
+  stats: loadStats(),
+  days: getLiveDays(),
+  questionMap: state.questionMap,
+  filters: discoveryFilters
+});
+
+function drawDiscoveries() {
+  rootEl.innerHTML = renderDiscoveries(getDiscoveryData());
+  renderMath(rootEl);
+}
+
+/** Only redraws the list, so the filter being used keeps its place. */
+function updateDiscoveries(changes) {
+  discoveryFilters = { ...discoveryFilters, ...changes };
+  const results = document.getElementById('discovery-results');
+  results.innerHTML = renderDiscoveryResults(getDiscoveryData());
+  renderMath(results);
+}
+
+function showHowToPlay() {
+  leaveRound();
+  setView('how-to-play');
+  rootEl.innerHTML = renderHowToPlay();
+  window.scrollTo({ top: 0 });
+}
+
+function showHome() {
+  // The cards turn over when the page opens, but not when it is only being updated
+  const isUpdate = document.body.dataset.view === 'home';
+  leaveRound();
+  setView('home');
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
-  const previousDaysCount = Math.max(0, liveDays.length - 1);
   const stats = loadStats();
-  const streak = getDisplayStreak(stats, todayDay.day);
-
   rootEl.innerHTML = renderHome({
     stats,
-    streak,
     todayDay,
-    previousDaysCount,
+    isAnimated: !isUpdate,
     isMergeOffered: isMergeOffered(state.config.season),
     note: getHomeNote(todayDay, stats),
     totalQuestionsCount: state.questions.length
@@ -1931,17 +1999,8 @@ function showHome() {
 }
 
 function showArchive() {
-  statsReturnView = 'archive';
-  timer.stop();
-  cancelLeadIn();
-  cancelRevealAnimation();
-  resetNumberRack();
-  state.questionStartedAt = null;
-  state.locked = true;
-  state.roundQuestions = [];
-  state.currentIndex = 0;
-  state.pendingDuplicateKey = null;
-  syncVisualViewport();
+  leaveRound();
+  setView('archive');
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
   const previousDays = liveDays.slice(0, -1).reverse();
@@ -1984,11 +2043,7 @@ function refreshStatsView() {
     onBackup: handleBackup,
     onBack: () => {
       statsUiState.confirmReset = false;
-      if (statsReturnView === 'archive') {
-        showArchive();
-      } else {
-        showHome();
-      }
+      showHome();
     },
     onPlayToday: todayDay
       ? () => {
@@ -2099,21 +2154,9 @@ async function handleBackup(action, file) {
   }
 }
 
-function showStats(returnView = statsReturnView) {
-  recordAnsweredRounds();
-  statsReturnView = returnView === 'archive' ? 'archive' : 'home';
-
-  timer.stop();
-  cancelLeadIn();
-  cancelRevealAnimation();
-  resetNumberRack();
-  state.questionStartedAt = null;
-  state.locked = true;
-  state.roundQuestions = [];
-  state.currentIndex = 0;
-  state.pendingDuplicateKey = null;
-  syncVisualViewport();
-
+function showStats() {
+  leaveRound();
+  setView('stats');
   statsUiState.confirmReset = false;
   statsUiState.backup = {};
   refreshStatsView();
@@ -2121,8 +2164,9 @@ function showStats(returnView = statsReturnView) {
 }
 
 function showAccount(page) {
-  const isFromStats = Boolean(rootEl.querySelector('.stats-page'));
-  recordAnsweredRounds();
+  const isFromStats = Boolean(rootEl.querySelector('.stats-identity-card'));
+  leaveRound();
+  setView('account');
   showAccountView(rootEl, {
     page,
     season: state.config.season,
@@ -2147,6 +2191,7 @@ async function syncAccount({ reload = false } = {}) {
 function redrawStats() {
   if (rootEl.querySelector('.today-card')) showHome();
   else if (rootEl.querySelector('.stats-identity-card')) refreshStatsView();
+  else if (rootEl.querySelector('.discoveries-page')) drawDiscoveries();
 }
 
 function startDay(dayNumber) {
@@ -2287,6 +2332,7 @@ function showQuestion(saved = null) {
         ? dealTextGrid(question)
         : []);
 
+  setView('play');
   rootEl.innerHTML = renderQuestion({
     dayNumber: state.activeDay.day,
     question,
@@ -2779,6 +2825,7 @@ function advanceRound() {
 
 function finishRound() {
   const totalScore = getTotalScore(state.history);
+  setView('summary');
 
   if (state.isTestMode) {
     const stats = loadStats();
@@ -2842,21 +2889,21 @@ rootEl.addEventListener('click', (event) => {
     case 'reload':
       init();
       break;
-    case 'open-archive':
-      showArchive();
-      break;
     case 'open-account':
       showAccount();
       break;
+    case 'more-discoveries':
+      updateDiscoveries({ limit: discoveryFilters.limit + DEFAULT_DISCOVERY_FILTERS.limit });
+      break;
+    case 'clear-discovery-filters':
+      discoveryFilters = { ...DEFAULT_DISCOVERY_FILTERS, sort: discoveryFilters.sort };
+      drawDiscoveries();
+      break;
     case 'open-leaderboard':
-      recordAnsweredRounds();
-      showLeaderboard(rootEl, { days: getLiveDays(), day: Number(target.dataset.day) });
+      openLeaderboard(Number(target.dataset.day));
       break;
     case 'offer-merge':
       showAccount('merge');
-      break;
-    case 'open-stats':
-      showStats(statsReturnView);
       break;
     case 'play-day':
       startDay(Number(target.dataset.day));
@@ -2932,6 +2979,11 @@ rootEl.addEventListener('click', (event) => {
   }
 });
 
+rootEl.addEventListener('change', (event) => {
+  const filter = event.target.dataset.discoveryFilter;
+  if (filter) updateDiscoveries({ [filter]: event.target.value, limit: DEFAULT_DISCOVERY_FILTERS.limit });
+});
+
 rootEl.addEventListener('input', (event) => {
   if (event.target.id === 'answer-input') {
     const question = state.roundQuestions[state.currentIndex];
@@ -2983,23 +3035,15 @@ rootEl.addEventListener('submit', (event) => {
   }
 });
 
-const statsBtn = document.getElementById('stats-btn');
-const homeBtn = document.getElementById('home-btn');
-if (homeBtn) {
-  homeBtn.addEventListener('click', () => {
-    statsBtn?.removeAttribute('aria-busy');
-    if (state.days.length) {
-      showHome();
-    }
-  });
-}
+const clearBusyPage = () =>
+  document.querySelectorAll('[data-open][aria-busy]').forEach((el) => el.removeAttribute('aria-busy'));
 
 document.addEventListener('click', (event) => {
-  const trigger = event.target.closest('[data-open-stats]');
-  if (!trigger || trigger.dataset.action === 'open-stats') return;
-  if (!state.questionMap.size) return;
-  statsBtn?.removeAttribute('aria-busy');
-  showStats(statsReturnView);
+  const target = event.target.closest('[data-open]');
+  // Until the game has loaded, the tap is remembered by the script in index.html
+  if (!target || !state.questionMap.size) return;
+  clearBusyPage();
+  openPage(target.dataset.open);
 });
 
 if (window.visualViewport) {
@@ -3015,6 +3059,7 @@ window.addEventListener('resize', fitGridTiles);
 async function init() {
   mountSoundToggle();
   syncVisualViewport();
+  setView('loading');
   rootEl.innerHTML = renderLoading();
 
   try {
@@ -3056,12 +3101,13 @@ async function init() {
     applySeason(state.config.season);
     cleanupLegacyFoundAnswers(state.questions, renderVisualTileSummary);
     showHome();
-    if (statsBtn?.getAttribute('aria-busy') === 'true') showStats('home');
+    // Opens a page that was tapped while the game was loading
+    openPage(document.querySelector('[data-open][aria-busy]')?.dataset.open);
     syncAccount({ reload: true });
   } catch (err) {
     rootEl.innerHTML = renderError(err.message || 'Unexpected error loading game data.');
   }
-  statsBtn?.removeAttribute('aria-busy');
+  clearBusyPage();
 }
 
 init();

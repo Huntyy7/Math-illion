@@ -647,26 +647,28 @@ function renderRoundNote(record) {
   `;
 }
 
-export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsCount = 0, isMergeOffered = false, note = '' }) {
-  const todayRec = stats.days?.[String(todayDay.day)] || null;
-  const todayFirstDisplay =
-    todayRec && todayRec.firstScore !== null && todayRec.firstScore !== undefined
-      ? todayRec.firstScore
-      : '—';
-  const todayBestDisplay = todayRec?.completed ? todayRec.bestScore : '—';
-  const todayMathillions = countDayMathillions(stats, todayDay);
+/** Five face-down cards, one per question. Each turns over to show how the first try went. */
+function renderTodayCards(todayDay, record, isAnimated) {
+  const items = record?.round?.items || record?.firstRunBreakdown || [];
+  const cards = todayDay.questions.map((id, i) => {
+    const item = items.find(({ questionId }) => questionId === id);
+    const tier = STATS_RARITY_META.find(({ key }) => key === item?.rarity);
+    const label = item ? `Question ${i + 1}: ${tier.label}, ${item.points} points` : `Question ${i + 1}: not played yet`;
+    return `
+      <li class="today-tile ${item ? 'is-played' : ''}" style="--i:${i}" role="img" aria-label="${label}">
+        <span class="today-tile-front">?</span>
+        ${
+          item
+            ? `<span class="today-tile-back is-${tier.key}"><strong>${item.points}</strong>${tier.label}</span>`
+            : ''
+        }
+      </li>`;
+  });
+  return `<ol class="today-tiles ${isAnimated ? 'is-animated' : ''}">${cards.join('')}</ol>`;
+}
 
-  const archiveBtnHtml = previousDaysCount > 0
-    ? `
-      <button
-        class="btn btn-secondary"
-        type="button"
-        data-action="open-archive"
-      >
-        Previous Days (${previousDaysCount})
-      </button>
-    `
-    : '';
+export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOffered = false, note = '', isAnimated = true }) {
+  const todayRec = stats.days?.[String(todayDay.day)] || null;
 
   return `
     ${
@@ -680,60 +682,180 @@ export function renderHome({ stats, todayDay, previousDaysCount, totalQuestionsC
     <section class="card today-card">
       <div class="today-header">
         <span class="q-type-tag" style="margin-bottom:0;">Day ${todayDay.day} · Today’s Game</span>
-        ${todayRec?.hitMathillion ? '<span class="rarity-badge badge-mathillion">★ Mathillion</span>' : ''}
+        ${todayRec?.hitMathillion ? '<span class="rarity-badge badge-mathillion">★ Math-illion</span>' : ''}
       </div>
 
-      <h2 style="margin:0.65rem 0 0.4rem;">Think Beyond the Obvious</h2>
-      <p class="muted" style="margin:0 0 1rem; font-size:0.93rem;">
-        5 rapid-fire GCSE maths prompts. Obscure answers score higher—hunt down the
-        <strong>One in a Math-illion</strong> for 100 pts.
+      <p class="home-intro">
+        <strong class="is-crimson">5 rapid-fire</strong> GCSE maths prompts.
+        <strong class="is-epic">Obscure answers</strong> score higher—hunt down the
+        <strong class="is-mathillion">One in a Math-illion</strong> for <strong class="is-mathillion">100 pts</strong>.
       </p>
 
-      <div class="stats-strip">
-        <div class="stat-box">
-          <div class="stat-val">${todayFirstDisplay}</div>
-          <div class="stat-lbl">First Score</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val">${todayBestDisplay}</div>
-          <div class="stat-lbl">Today’s Best</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val">${todayMathillions}</div>
-          <div class="stat-lbl">Mathillions</div>
-        </div>
-      </div>
+      ${renderTodayCards(todayDay, todayRec, isAnimated)}
+      ${
+        todayRec?.completed
+          ? `<p class="today-scores">
+              <span><strong>${todayRec.firstScore}</strong> first score</span>
+              <span><strong>${todayRec.bestScore}</strong> today’s best</span>
+            </p>`
+          : ''
+      }
 
-      <div style="display:flex; flex-direction:column; gap:0.65rem;">
-        <button
-          class="btn btn-primary"
-          type="button"
-          data-action="play-day"
-          data-day="${todayDay.day}"
-        >
-          ${getPlayLabel(todayRec, 'Today’s Game')}
-        </button>
-        ${renderRoundNote(todayRec)}
-        ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
-        ${archiveBtnHtml}
-        <button class="btn btn-secondary" type="button" data-action="open-leaderboard">
-          Leaderboard
-        </button>
-        <button
-          class="btn btn-secondary"
-          type="button"
-          data-action="play-all-test"
-          style="border-style:dashed;"
-        >
-          Test Mode: All Questions (${totalQuestionsCount})
-        </button>
-      </div>
+      <button class="btn btn-primary home-play-btn" type="button" data-action="play-day" data-day="${todayDay.day}">
+        ${getPlayLabel(todayRec, 'Today’s Game')}
+      </button>
+      ${renderRoundNote(todayRec)}
+      ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
+      <button type="button" class="home-how-link" data-open="how-to-play">New here? How to Play</button>
     </section>
+    <button class="btn btn-secondary home-test-btn" type="button" data-action="play-all-test">
+      Test Mode: All Questions (${totalQuestionsCount})
+    </button>
     <p class="home-footer">
-      <button type="button" class="home-footer-link" data-action="open-account">Account</button>
       <a href="privacy.html" class="home-footer-link">Privacy</a>
     </p>
   `;
+}
+
+const renderPageHeader = (title) => `
+  <header class="stats-header">
+    <button type="button" class="stats-back-btn" data-action="go-home">← Back</button>
+    <h2 class="stats-title">${title}</h2>
+    <span class="stats-header-spacer" aria-hidden="true"></span>
+  </header>`;
+
+export function renderHowToPlay() {
+  return `
+    <div class="stats-page">
+      ${renderPageHeader('How to Play')}
+      <section class="stats-card"><p class="page-empty">Coming soon.</p></section>
+    </div>`;
+}
+
+// A function because STATS_DISCOVERY_META is set further down this file
+const DISCOVERY_TIERS = () => [...STATS_DISCOVERY_META].reverse();
+const DISCOVERY_PAGE_SIZE = 15;
+const DISCOVERY_SORTS = {
+  newest: { label: 'Newest first', compare: (a, b) => b.day - a.day },
+  fewest: { label: 'Fewest found', compare: (a, b) => a.total - b.total || b.day - a.day },
+  most: { label: 'Most found', compare: (a, b) => b.total - a.total || b.day - a.day }
+};
+
+export const DEFAULT_DISCOVERY_FILTERS = { type: '', strand: '', rarity: '', sort: 'newest', limit: DISCOVERY_PAGE_SIZE };
+
+const countOf = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The questions a player has met, with how many answers they have found at each rarity. */
+function getDiscoveryRows({ stats, days, questionMap }) {
+  const lastPlayed = new Map();
+  for (const { day, questions } of days) {
+    if (stats.days[day]?.completed) questions.forEach((id) => lastPlayed.set(id, day));
+  }
+  return [...new Set([...lastPlayed.keys(), ...Object.keys(stats.foundAnswers)])]
+    .map((id) => {
+      const question = questionMap.get(id);
+      const counts = {};
+      for (const { key } of STATS_DISCOVERY_META) counts[key] = stats.foundAnswers[id]?.[key]?.length || 0;
+      return {
+        question,
+        type: question && (QUESTION_TYPE_LABELS[question.type] || question.typeLabel),
+        counts,
+        total: Object.values(counts).reduce((a, b) => a + b, 0),
+        day: lastPlayed.get(id) ?? 0
+      };
+    })
+    .filter(({ question, total, day }) => question && (total || day));
+}
+
+/**
+ * Lists the questions a player has met, with filters. It never shows the answers found,
+ * because questions come round again.
+ */
+export function renderDiscoveries({ stats, days, questionMap, filters = DEFAULT_DISCOVERY_FILTERS }) {
+  const rows = getDiscoveryRows({ stats, days, questionMap });
+  const total = rows.reduce((sum, row) => sum + row.total, 0);
+  const option = (value, label, selected) =>
+    `<option value="${escapeHtml(value)}" ${value === selected ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+  // Keeps the chosen value listed, so a filter never works without being shown
+  const listOptions = (key, get, allLabel) =>
+    option('', allLabel, filters[key]) +
+    [...new Set([...rows.map(get), filters[key]])].filter(Boolean).sort()
+      .map((value) => option(value, value, filters[key])).join('');
+  const rarityOptions = (group, prefix, word) =>
+    `<optgroup label="${group}">${DISCOVERY_TIERS()
+      .map(({ key, label }) => option(`${prefix}:${key}`, `${word} ${label}`, filters.rarity)).join('')}</optgroup>`;
+  const select = (key, label, options) =>
+    `<label>${label}<select data-discovery-filter="${key}">${options}</select></label>`;
+
+  return `
+    <div class="stats-page discoveries-page">
+      ${renderPageHeader('Discoveries')}
+      <section class="stats-card discoveries-intro">
+        ${
+          rows.length
+            ? `<p><strong>${countOf(total, 'answer')} found</strong> across ${countOf(rows.length, 'question')}.</p>
+               <p class="muted">A “?” means you haven’t found an answer at that rarity yet.</p>
+               <div class="discovery-filters">
+                 ${select('type', 'Question type', listOptions('type', ({ type }) => type, 'All types'))}
+                 ${select('strand', 'Topic', listOptions('strand', ({ question }) => question.strand, 'All topics'))}
+                 ${select('rarity', 'Rarity', option('', 'Any', filters.rarity) + rarityOptions('Still missing', 'missing', 'No') + rarityOptions('Already found', 'found', 'Has'))}
+                 ${select('sort', 'Order', Object.entries(DISCOVERY_SORTS).map(([key, { label }]) => option(key, label, filters.sort)).join(''))}
+               </div>`
+            : '<p>Play a game to start your collection.</p>'
+        }
+      </section>
+      <div id="discovery-results" class="discovery-results">
+        ${rows.length ? renderDiscoveryResults({ stats, days, questionMap, filters }) : ''}
+      </div>
+    </div>`;
+}
+
+export function renderDiscoveryResults({ stats, days, questionMap, filters }) {
+  const [state, tier] = filters.rarity.split(':');
+  const matches = getDiscoveryRows({ stats, days, questionMap })
+    .filter(({ type, question, counts }) =>
+      (!filters.type || type === filters.type) &&
+      (!filters.strand || question.strand === filters.strand) &&
+      (!tier || (state === 'found') === counts[tier] > 0))
+    .sort(DISCOVERY_SORTS[filters.sort].compare);
+  const isFiltered = Boolean(filters.type || filters.strand || filters.rarity);
+
+  return `
+    <div class="discovery-count">
+      <span role="status">${matches.length ? `Showing ${Math.min(filters.limit, matches.length)} of ${countOf(matches.length, 'question')}` : 'No questions match these filters.'}</span>
+      ${isFiltered ? '<button type="button" class="stats-link-btn" data-action="clear-discovery-filters">Clear filters</button>' : ''}
+    </div>
+    ${matches
+      .slice(0, filters.limit)
+      .map(
+        ({ question, type, counts }) => `
+          <section class="stats-card discovery-card">
+            <p class="discovery-type">${escapeHtml(type)}</p>
+            <h3>${renderDiscoveryPrompt(question)}</h3>
+            <ul class="discovery-tiers">
+              ${DISCOVERY_TIERS()
+                .map(
+                  ({ key, label }) =>
+                    `<li class="is-${key} ${counts[key] ? '' : 'is-missing'}"><strong>${counts[key] || '?'}</strong>${label}</li>`
+                )
+                .join('')}
+            </ul>
+          </section>`
+      )
+      .join('')}
+    ${matches.length > filters.limit ? '<button type="button" class="btn btn-secondary" data-action="more-discoveries">Show more</button>' : ''}`;
+}
+
+/** Adds what a prompt leaves to the rest of the question, such as the rack letters or Venn labels. */
+function renderDiscoveryPrompt(question) {
+  if (question.type === 'number_rack') {
+    return `Make ${escapeHtml(question.targetDisplay)} using ${question.numbers.map(escapeHtml).join(', ')}`;
+  }
+  const prompt = formatMathHtml(question.prompt);
+  const extra = question.type === 'letter_rack' ? question.rack.map(escapeHtml).join(' ')
+    : question.type === 'venn' ? `${formatMathHtml(question.leftLabel)} <em>and</em> ${formatMathHtml(question.rightLabel)}`
+    : '';
+  return extra ? `${prompt}<small>${extra}</small>` : prompt;
 }
 
 export function renderArchive({ stats, previousDays, maxRoundScore, getNote = () => '', canAddGuestDay = () => false }) {

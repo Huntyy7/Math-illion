@@ -63,8 +63,7 @@ summary,
 }
 
 .header-actions .header-home-btn,
-.header-actions #home-btn,
-.header-actions #stats-btn {
+.header-actions #home-btn {
   position: static !important;
   inset: auto !important;
   transform: none !important;
@@ -3398,14 +3397,365 @@ a.header-home-btn {
   text-decoration: none;
 }
 
-/* Stats was tapped while the game is still loading */
-#stats-btn[aria-busy='true'] {
+/* A page was tapped while the game is still loading */
+[data-open][aria-busy='true'] {
   opacity: 0.55;
+}
+
+/* Tab Bar: hidden during a question, when the header shows Home instead */
+.tab-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 104px));
+  justify-content: center;
+  padding: 0.3rem 0.25rem calc(0.3rem + env(safe-area-inset-bottom));
+  background: var(--surface, #ffffff);
+  border-top: 1px solid var(--border, #dcdce2);
+}
+
+.tab-bar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 48px;
+  padding: 0.3rem 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-muted, #52525b);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-bar button[aria-current] {
+  color: var(--crimson, #dc143c);
+}
+
+.tab-bar svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body:has(.tab-bar) .app-shell {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+body[data-view='play'] .tab-bar,
+body[data-view='play'] #account-btn,
+body:not([data-view='play']) #home-btn {
+  display: none;
+}
+
+body[data-view='play'] .app-shell {
+  padding-bottom: 2.25rem;
+}
+
+/* Homepage */
+.today-card {
+  text-align: center;
+}
+
+.today-card .today-header {
+  justify-content: center;
+}
+
+.home-intro {
+  margin: 0.85rem 0 1rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.home-intro .is-crimson { color: #be123c; }
+.home-intro .is-epic { color: #7e22ce; }
+.home-intro .is-mathillion { color: #b45309; }
+
+.today-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.45rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.today-tile {
+  position: relative;
+  aspect-ratio: 3 / 4;
+}
+
+.today-tile-front,
+.today-tile-back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  color: #ffffff;
+}
+
+.today-tile-front {
+  background: linear-gradient(160deg, #e8254c, #b80f31);
+  box-shadow: 0 3px 8px rgba(220, 20, 60, 0.25);
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+
+.today-tile-back {
+  border: 1.5px solid;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.today-tile-back strong {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.is-played .today-tile-front {
+  visibility: hidden;
+}
+
+/* Tiles match the rarity ladder shown after each question */
+.today-tile-back.is-common,
+.discovery-tiers .is-common { border-color: #6b7280; background: rgba(107, 114, 128, 0.14); color: #374151; }
+.today-tile-back.is-uncommon,
+.discovery-tiers .is-uncommon { border-color: #16a34a; background: rgba(22, 163, 74, 0.15); color: #166534; }
+.today-tile-back.is-rare,
+.discovery-tiers .is-rare { border-color: #2563eb; background: rgba(37, 99, 235, 0.15); color: #1d4ed8; }
+.today-tile-back.is-epic,
+.discovery-tiers .is-epic { border-color: #9333ea; background: rgba(147, 51, 234, 0.16); color: #7e22ce; }
+.today-tile-back.is-miss { border-color: #dc143c; background: rgba(220, 20, 60, 0.1); color: #be123c; }
+.today-tile-back.is-mathillion,
+.discovery-tiers .is-mathillion:not(.is-missing) {
+  border-color: #d97706;
+  background: linear-gradient(110deg, #fef3c7 42%, #fcd34d 50%, #fef3c7 58%) 100% 0 / 300% 100%;
+  color: #a84b08;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .today-tile:not(.is-played) {
+    animation: tile-bob 3.4s ease-in-out calc(var(--i) * 0.22s) infinite;
+  }
+
+  .is-animated .is-played .today-tile-front {
+    animation: tile-turn-away 0.25s ease-in calc(0.35s + var(--i) * 0.12s) both;
+  }
+
+  .is-animated .today-tile-back {
+    animation: tile-turn-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) calc(0.6s + var(--i) * 0.12s) both;
+  }
+
+  .today-tile-back.is-mathillion,
+  .discovery-tiers .is-mathillion:not(.is-missing) {
+    animation: tile-shimmer 2.6s ease-in-out infinite;
+  }
+
+  .is-animated .today-tile-back.is-mathillion {
+    animation:
+      tile-turn-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) calc(0.6s + var(--i) * 0.12s) both,
+      tile-shimmer 2.6s ease-in-out 1.4s infinite;
+  }
+}
+
+/* Starts and ends with the streak out of sight, so it loops without a jump */
+@keyframes tile-shimmer {
+  0% { background-position: 100% 0; }
+  70%, 100% { background-position: 0 0; }
+}
+
+@keyframes tile-bob {
+  0%, 60%, 100% { transform: none; }
+  75% { transform: translateY(-6px); }
+}
+
+@keyframes tile-turn-away {
+  from { visibility: visible; transform: perspective(500px) rotateY(0); }
+  to { visibility: hidden; transform: perspective(500px) rotateY(90deg); }
+}
+
+@keyframes tile-turn-in {
+  from { transform: perspective(500px) rotateY(-90deg); }
+  to { transform: perspective(500px) rotateY(0); }
+}
+
+.today-scores {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  color: var(--text-muted, #52525b);
+}
+
+.today-scores strong {
+  font-size: 1.15rem;
+  color: var(--text, #111116);
+}
+
+.home-play-btn {
+  margin-bottom: 0.4rem;
+}
+
+.home-how-link {
+  min-height: 44px;
+  margin-bottom: -0.6rem;
+  padding: 0 1rem;
+  border: 0;
+  background: none;
+  color: #be123c;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.home-test-btn {
+  margin-top: 0.85rem;
+  border-style: dashed;
+}
+
+/* Discoveries */
+.page-empty,
+.discoveries-intro p {
+  margin: 0;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* 16px text stops iPhones zooming in when a filter is tapped */
+.discovery-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.discovery-filters label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted, #52525b);
+}
+
+.discovery-filters select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border, #dcdce2);
+  border-radius: 10px;
+  background: var(--surface-alt, #f7f7fa);
+  color: var(--text, #111116);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.discovery-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.discovery-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 0 0.25rem;
+  font-size: 0.88rem;
+  color: var(--text-muted, #52525b);
+}
+
+.stats-card.discovery-card {
+  gap: 0;
+  text-align: center;
+}
+
+.discovery-type {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #be123c;
+}
+
+.discovery-card h3 {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.discovery-card h3 small {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: 600;
+  color: var(--text-muted, #52525b);
+}
+
+.discovery-tiers {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.discovery-tiers li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem 0;
+  border: 1.5px solid transparent;
+  border-radius: 9px;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.discovery-tiers strong {
+  font-size: 1rem;
+}
+
+.discovery-tiers .is-missing {
+  background: var(--surface-alt, #f7f7fa);
+  border: 1.5px dashed var(--border, #dcdce2);
+  color: var(--text-muted, #52525b);
+}
+
+/* Smallest phones */
+@media (max-width: 359px) {
+  .tab-bar button {
+    font-size: 0.62rem;
+  }
+
+  .today-tile-back,
+  .discovery-tiers li {
+    font-size: 0.5rem;
+    letter-spacing: -0.03em;
+  }
 }
 
 /* Keyboard Focus */
 .stats-file-btn:focus-within,
 .stats-page textarea:focus-visible,
+.stats-page select:focus-visible,
+.tab-bar button:focus-visible,
+.home-how-link:focus-visible,
 .stats-page button:focus-visible,
 .stats-page input:focus-visible {
   outline: 2px solid var(--stats-accent);
