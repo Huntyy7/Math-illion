@@ -660,15 +660,15 @@
     "tier": "Crossover",
     "timeLimit": 30,
     "inputMode": "numeric",
-    "prompt": "Write a whole number (less than 1,000) that is still a whole number after a 15% increase",
+    "prompt": "Write a whole number (less than 1,000) that is still a whole number after a 12% increase",
     "placeholder": "Enter a whole number",
-    "mathillionNote": "A 15% increase adds 129, giving 989. 860 is the largest answer that stays under 1,000 after the increase.",
+    "mathillionNote": "625 = 5⁴. A 12% increase adds 75, giving 700.",
     "tiers": {
       "common": ["100", "200"],
-      "uncommon": ["20", "40", "300", "400", "500"],
-      "rare": ["60", "80", "120", "140", "160", "180", "600", "700", "800", "900"],
-      "epic": ["220", "240", "260", "280", "320", "340", "360", "380", "420", "440", "460", "480", "520", "540", "560", "580", "620", "640", "660", "680", "720", "740", "760", "780", "820", "840", "880", "920", "940", "960", "980"],
-      "mathillion": ["860"]
+      "uncommon": ["50", "300", "400", "500"],
+      "rare": ["25", "75", "150", "250", "600", "700", "800", "900"],
+      "epic": ["125", "175", "225", "275", "325", "350", "375", "425", "450", "475", "525", "550", "575", "650", "675", "725", "750", "775", "825", "850", "875", "925", "950", "975"],
+      "mathillion": ["625"]
     }
   },
   {
@@ -676,18 +676,18 @@
     "type": "number_gen",
     "typeLabel": "Number Generation",
     "strand": "Probability & Statistics",
-    "tier": "Foundation",
-    "timeLimit": 30,
+    "tier": "Crossover",
+    "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "The probability of picking a red counter from a bag is 1/4. Write how many counters could be in the bag (less than 200)",
-    "placeholder": "Enter a number of counters",
-    "mathillionNote": "196 = 14². The bag would hold 49 red counters, which is 7².",
+    "prompt": "A bag has only red and blue counters. The probability of picking red is 2/5. Write how many blue counters could be in the bag (less than 100)",
+    "placeholder": "Enter a number of blue counters",
+    "mathillionNote": "57 = 3 × 19, so it is easy to mistake for a prime. The bag would hold 38 red and 57 blue counters, 95 in total.",
     "tiers": {
-      "common": ["4", "8", "12"],
-      "uncommon": ["16", "20", "40", "100"],
-      "rare": ["24", "28", "32", "36", "44", "48", "60", "80", "120"],
-      "epic": ["52", "56", "64", "68", "72", "76", "84", "88", "92", "96", "104", "108", "112", "116", "124", "128", "132", "136", "140", "144", "148", "152", "156", "160", "164", "168", "172", "176", "180", "184", "188", "192"],
-      "mathillion": ["196"]
+      "common": ["3", "6", "30"],
+      "uncommon": ["9", "12", "15", "60"],
+      "rare": ["18", "21", "24", "27", "33", "36", "45", "90", "99"],
+      "epic": ["39", "42", "48", "51", "54", "63", "66", "69", "72", "75", "78", "81", "84", "87", "93", "96"],
+      "mathillion": ["57"]
     }
   },
   {
@@ -698,7 +698,7 @@
     "tier": "Foundation",
     "timeLimit": 30,
     "inputMode": "numeric",
-    "prompt": "Write a number less than 1,000 that you can make by multiplying only 2s and 3s together (e.g. 12 = 2 × 2 × 3)",
+    "prompt": "Write a number less than 1,000 that you can make by multiplying 2s, 3s or a mix of both (e.g. 8 = 2 × 2 × 2 or 12 = 2 × 2 × 3)",
     "placeholder": "Enter a whole number",
     "mathillionNote": "972 = 2 × 2 × 3 × 3 × 3 × 3 × 3. It is the largest answer under 1,000.",
     "tiers": {

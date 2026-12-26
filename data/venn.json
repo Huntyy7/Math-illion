@@ -524,20 +524,20 @@
     "type": "venn",
     "typeLabel": "Venn Intersection",
     "strand": "Probability & Statistics",
-    "tier": "Foundation",
+    "tier": "Crossover",
     "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "Write a whole number less than 100 that fits in the intersection",
+    "prompt": "Write a whole number less than 120 that fits in the intersection",
     "placeholder": "Enter a whole number",
-    "leftLabel": "Added to the data 4, 9, 12, it makes the range bigger",
-    "rightLabel": "Multiple of 3",
-    "mathillionNote": "0 is a multiple of 3, because 3 × 0 = 0. Adding it makes the smallest value 0, so the range goes up from 8 to 12.",
+    "leftLabel": "Added to the data 15, 30, 45, 70, it makes the mean bigger",
+    "rightLabel": "Multiple of 4",
+    "mathillionNote": "The mean of 15, 30, 45 and 70 is 40, so only numbers above 40 make it bigger. Adding 44 just does it, giving a mean of 40.8.",
     "tiers": {
-      "common": ["15", "30"],
-      "uncommon": ["18", "21", "60", "90", "99"],
-      "rare": ["24", "27", "33", "36", "45", "3"],
-      "epic": ["39", "42", "48", "51", "54", "57", "63", "66", "69", "72", "75", "78", "81", "84", "87", "93", "96"],
-      "mathillion": ["0"]
+      "common": ["80", "100"],
+      "uncommon": ["60", "84", "88", "96"],
+      "rare": ["48", "64", "72", "76", "92", "104"],
+      "epic": ["52", "56", "68", "108", "112", "116"],
+      "mathillion": ["44"]
     }
   }
 ]
