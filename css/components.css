@@ -3540,9 +3540,10 @@ body[data-view='play'] .app-shell {
 .today-tile-back.is-miss { border-color: #dc143c; background: rgba(220, 20, 60, 0.1); color: #be123c; }
 .today-tile-back.is-mathillion,
 .discovery-tiers .is-mathillion:not(.is-missing) {
-  border-color: #b45309;
-  background: linear-gradient(110deg, #f5b301 42%, #fff3b0 50%, #f5b301 58%) 100% 0 / 300% 100%;
-  color: #451a03;
+  border-color: #92400e;
+  background: linear-gradient(110deg, #f59e0b 42%, #fde047 50%, #f59e0b 58%) 100% 0 / 300% 100%;
+  color: #92400e;
+  font-weight: 800;
 }
 
 .today-tile-back.is-mathillion {
@@ -3574,6 +3575,7 @@ body[data-view='play'] .app-shell {
   }
 }
 
+/* Starts and ends with the streak out of sight, so it loops without a jump */
 @keyframes tile-shimmer {
   0% { background-position: 100% 0; }
   70%, 100% { background-position: 0 0; }
