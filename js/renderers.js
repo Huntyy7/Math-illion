@@ -35,14 +35,19 @@ const NUMBER_RACK_OP_ARIA = {
   ')': 'Close bracket'
 };
 
+// Right tiles and misses dealt on each board. `misses` counts wrong tiles by how hard they look.
 const VISUAL_DEAL_QUOTA = {
   common: 1,
   uncommon: 2,
-  rare: 2,
+  rare: 1,
   epic: 1,
   mathillion: 1,
-  miss: 5
+  miss: 6
 };
+const VISUAL_MISS_QUOTA = { common: 1, uncommon: 1, rare: 1, epic: 1, mathillion: 2 };
+
+const TEXT_GRID_DEAL_QUOTA = { common: 2, uncommon: 2, rare: 2, epic: 1, mathillion: 1 };
+const TEXT_GRID_MISS_QUOTA = { common: 1, uncommon: 1, rare: 2, epic: 2, mathillion: 2 };
 
 const ESCALATOR_RUNGS = [
   { key: 'mathillion', label: 'One in a Math-illion', points: 100 },
@@ -1507,9 +1512,21 @@ function pickStratified(tiles, count) {
   return picked;
 }
 
-/** Deals one miss from each level of difficulty, whatever the correct tiles on the board look like. */
-function pickMissPerLevel(misses) {
-  return REVIEW_TIERS.flatMap((level) => shuffle(misses.filter((t) => t.camoRarity === level)).slice(0, 1));
+/** Deals misses by how hard they look, whatever the right tiles on the board look like. */
+function pickMissesByLevel(misses, quota) {
+  return REVIEW_TIERS.flatMap((level) =>
+    shuffle(misses.filter((t) => t.camoRarity === level)).slice(0, quota[level])
+  );
+}
+
+/** Deals the 16 tiles for a text Grid Hunt board. */
+export function dealTextGrid(question) {
+  const tiles = question.tiles || [];
+  const hits = REVIEW_TIERS.flatMap((level) =>
+    shuffle(tiles.filter((t) => t.rarity === level)).slice(0, TEXT_GRID_DEAL_QUOTA[level])
+  );
+  const misses = tiles.filter((t) => t.rarity === 'miss');
+  return shuffle([...hits, ...pickMissesByLevel(misses, TEXT_GRID_MISS_QUOTA)]);
 }
 
 function hydrateVisualTile(question, tile) {
@@ -1566,7 +1583,7 @@ export function dealVisualGrid(question, gridSize = 12) {
     for (const [rarity, count] of Object.entries(quota)) {
       const chosen =
         rarity === 'miss' && !question.dealQuota && byRarity.miss.some((t) => t.camoRarity)
-          ? pickMissPerLevel(byRarity.miss)
+          ? pickMissesByLevel(byRarity.miss, VISUAL_MISS_QUOTA)
           : pickStratified(byRarity[rarity], count);
       for (const tile of chosen) {
         picked.push(tile);
