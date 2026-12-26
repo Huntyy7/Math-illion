@@ -3540,14 +3540,9 @@ body[data-view='play'] .app-shell {
 .today-tile-back.is-miss { border-color: #dc143c; background: rgba(220, 20, 60, 0.1); color: #be123c; }
 .today-tile-back.is-mathillion,
 .discovery-tiers .is-mathillion:not(.is-missing) {
-  border-color: #92400e;
-  background: linear-gradient(110deg, #f59e0b 42%, #fde047 50%, #f59e0b 58%) 100% 0 / 300% 100%;
-  color: #92400e;
-  font-weight: 800;
-}
-
-.today-tile-back.is-mathillion {
-  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);
+  border-color: #d97706;
+  background: linear-gradient(110deg, #fef3c7 42%, #fcd34d 50%, #fef3c7 58%) 100% 0 / 300% 100%;
+  color: #a84b08;
 }
 
 @media (prefers-reduced-motion: no-preference) {
