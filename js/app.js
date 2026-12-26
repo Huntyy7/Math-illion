@@ -53,7 +53,6 @@ import {
   renderDiscoveries,
   renderDiscoveryResults,
   renderHome,
-  renderHowToPlay,
   renderArchive,
   renderQuestion,
   renderSpellcheckSuggestion,
@@ -64,6 +63,7 @@ import {
   renderSummary,
   renderStats
 } from './renderers.js';
+import { renderGuide, renderHowToPlay } from './howToPlay.js';
 
 const LEAD_IN_MS = 5000;
 const LEAD_IN_RING_CIRCUMFERENCE = 2 * Math.PI * 34;
@@ -1976,7 +1976,7 @@ function updateDiscoveries(changes) {
 function showHowToPlay() {
   leaveRound();
   setView('how-to-play');
-  rootEl.innerHTML = renderHowToPlay();
+  rootEl.innerHTML = renderHowToPlay(state.questions, state.config.rarityMeta);
   window.scrollTo({ top: 0 });
 }
 
@@ -2891,6 +2891,11 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'open-account':
       showAccount();
+      break;
+    case 'show-guide':
+      rootEl.querySelectorAll('[data-action="show-guide"]').forEach((button) =>
+        button.setAttribute('aria-pressed', String(button === target)));
+      document.getElementById('guide-detail').innerHTML = renderGuide(state.questions, target.dataset.type);
       break;
     case 'more-discoveries':
       updateDiscoveries({ limit: discoveryFilters.limit + DEFAULT_DISCOVERY_FILTERS.limit });
