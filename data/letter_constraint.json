@@ -2594,7 +2594,7 @@
     "inputMode": "text",
     "prompt": "Name a maths word or term that starts with the letter I",
     "placeholder": "Starts with I...",
-    "mathillionNote": "A Higher GCSE transformation term for a point that ends up in the exact same position after a reflection, rotation, or enlargement.",
+    "mathillionNote": "A solid with 20 faces. In a regular icosahedron, every face is an equilateral triangle.",
     "tiers": {
       "common": [
         "Integer",
@@ -2662,7 +2662,7 @@
         "Inverse tangent",
         "Inverse matrix",
         "Inscribed angle",
-        "Icosahedron",
+        "Invariant point",
         "Icosagon",
         "Incentre",
         "Incircle",
@@ -2705,7 +2705,7 @@
         "Inner product"
       ],
       "mathillion": [
-        "Invariant point"
+        "Icosahedron"
       ]
     },
     "aliases": {
@@ -2753,8 +2753,8 @@
       "isometries": "epic",
       "inflection points": "epic",
       "identity matrices": "epic",
-      "invariant": "mathillion",
-      "invariant points": "mathillion",
+      "invariant": "epic",
+      "invariant points": "epic",
       "Iterate": "epic",
       "Interpolate": "epic",
       "Inscribed": "epic",
@@ -3341,13 +3341,13 @@
     "inputMode": "text",
     "prompt": "Name a statistics or probability word or term that starts with the letter S",
     "placeholder": "Starts with S...",
-    "mathillionNote": "Systematic sampling picks items at regular intervals, such as every 10th person on a list. It’s quick, but the list needs a random starting point.",
+    "mathillionNote": "Set notation uses symbols to describe groups. For example, A ∩ B means everything in both A and B, and A ∪ B means everything in either.",
     "tiers": {
       "common": ["Spinner", "Sample", "Survey", "Statistics"],
       "uncommon": ["Scatter graph", "Stem and leaf diagram", "Sample space", "Spread", "Set", "Scale", "Sum", "Score", "Smallest"],
-      "rare": ["Sample size", "Sampling", "Skew", "Standard deviation", "Stratified sampling", "Symmetrical", "Secondary data", "Subset", "Success", "Simple random sampling", "Shuffle", "Suit", "Spades", "Selection", "Six", "Sector", "Slice", "Same", "Significant", "Strong", "Set notation", "Side"],
-      "epic": ["Sampling frame", "Sample mean", "Simulation", "Strata", "Stacked bar chart", "Statistician", "Sigma", "Standard error", "Significance", "Spearman’s rank", "Sampling bias", "Secondary source", "Segmented bar chart", "Semi-interquartile range", "Spurious correlation", "Single event", "Strong correlation", "Seasonal variation", "Symmetric distribution", "Summary statistics", "Shape of distribution", "Second quartile", "Sample point", "Standard normal", "Stochastic", "Side-by-side bar chart", "Strength of correlation", "Six-sided dice", "Sum of probabilities", "Spread of data", "Source", "Snowball sampling", "Self-selected sample", "Slope", "Sunburst chart", "Sankey diagram", "Spider chart"],
-      "mathillion": ["Systematic sampling"]
+      "rare": ["Sample size", "Sampling", "Skew", "Symmetrical", "Subset", "Success", "Shuffle", "Suit", "Spades", "Selection", "Six", "Sector", "Slice", "Same", "Strong", "Side"],
+      "epic": ["Sampling frame", "Sample mean", "Simulation", "Strata", "Stacked bar chart", "Statistician", "Sigma", "Standard error", "Significance", "Spearman’s rank", "Sampling bias", "Secondary source", "Segmented bar chart", "Semi-interquartile range", "Spurious correlation", "Single event", "Strong correlation", "Seasonal variation", "Symmetric distribution", "Summary statistics", "Shape of distribution", "Second quartile", "Sample point", "Standard normal", "Stochastic", "Side-by-side bar chart", "Strength of correlation", "Six-sided dice", "Sum of probabilities", "Spread of data", "Source", "Snowball sampling", "Self-selected sample", "Slope", "Sunburst chart", "Sankey diagram", "Spider chart", "Simple random sampling", "Secondary data", "Stratified sampling", "Standard deviation", "Significant", "Systematic sampling"],
+      "mathillion": ["Set notation"]
     },
     "aliases": {
       "stats": "common",
@@ -3365,12 +3365,8 @@
       "sampling method": "rare",
       "skewed": "rare",
       "skewness": "rare",
-      "stratified sample": "rare",
-      "stratified": "rare",
       "symmetry": "rare",
       "symmetric": "rare",
-      "secondary": "rare",
-      "simple random sample": "rare",
       "select": "rare",
       "sample frame": "epic",
       "stratum": "epic",
@@ -3385,8 +3381,12 @@
       "strong positive correlation": "epic",
       "strong negative correlation": "epic",
       "symmetrical distribution": "epic",
-      "systematic sample": "mathillion",
-      "systematic": "mathillion"
+      "simple random sample": "epic",
+      "secondary": "epic",
+      "stratified sample": "epic",
+      "stratified": "epic",
+      "systematic sample": "epic",
+      "systematic": "epic"
     }
   },
   {
@@ -3489,14 +3489,14 @@
     "placeholder": "Exactly 6 letters...",
     "mathillionNote": "A googol is 1 followed by 100 zeros. It was named by nine-year-old Milton Sirotta, and the name inspired “Google”.",
     "tiers": {
-      "common": ["Circle", "Square", "Number", "Double", "Factor", "Divide", "Metres", "Angles"],
-      "uncommon": ["Volume", "Radius", "Length", "Height", "Weight", "Degree", "Median", "Minute", "Second", "Answer", "Metric", "Cuboid", "Sphere", "Eleven", "Twelve", "Twenty", "Thirty", "Eighty", "Ninety", "Equals", "Litres", "Graphs", "Cosine", "Triple", "Centre", "Shapes", "Points", "Powers", "Digits", "Ratios", "Primes", "Middle", "Bigger", "Likely", "Chance", "Random", "Expand", "Vertex", "Obtuse", "Reflex", "Linear", "Sample"],
-      "rare": ["Sector", "Vector", "Decade", "Origin", "Convex", "Matrix", "Theory", "Binary", "Column", "Single", "Repeat", "Rotate", "Survey", "Normal", "Unfair", "Biased", "Gallon", "Inches", "Ounces", "Pounds", "Profit", "Income", "Credit", "Eighth", "Fourth", "Prisms", "Curves", "Scales", "Bisect", "Domain", "Spread", "Skewed", "Subset", "Region", "Planar", "Deduct", "Adding", "Halved", "Halves", "Solved", "Tables", "Totals", "Tonnes", "Values", "Yearly", "Months", "Amount", "Budget", "Change", "Euclid", "Newton", "Sorted", "Events", "Trials", "Slopes", "Solids", "Mirror", "Method", "Proofs", "Shaded", "Tilted"],
-      "epic": ["Secant", "Radian", "Kelvin", "Pascal", "Fermat", "Addend", "Octant", "Scalar", "Modulo", "Parity", "Sextet", "Ninths", "Fifths", "Sixths", "Tenths", "Thirds", "Axioms", "Radial", "Micron", "Equate", "Period", "Closed", "Nought", "Oblong", "Series", "Cubits", "Dozens", "Finite"],
+      "common": ["Circle", "Square", "Number", "Double", "Factor", "Divide"],
+      "uncommon": ["Metres", "Angles", "Volume", "Radius", "Length", "Height", "Weight", "Median", "Minute", "Second", "Answer", "Eleven", "Twelve", "Twenty", "Thirty"],
+      "rare": ["Degree", "Metric", "Cuboid", "Sphere", "Eighty", "Ninety", "Equals", "Litres", "Graphs", "Triple", "Centre", "Shapes", "Points", "Powers", "Digits", "Ratios", "Primes", "Middle", "Likely", "Chance", "Random", "Expand", "Vertex", "Obtuse", "Reflex", "Linear", "Sample", "Bigger", "Cosine"],
+      "epic": ["Sector", "Vector", "Decade", "Origin", "Convex", "Matrix", "Theory", "Binary", "Column", "Single", "Repeat", "Rotate", "Survey", "Normal", "Unfair", "Biased", "Gallon", "Inches", "Ounces", "Pounds", "Profit", "Income", "Credit", "Eighth", "Fourth", "Prisms", "Curves", "Scales", "Bisect", "Domain", "Spread", "Skewed", "Subset", "Region", "Planar", "Deduct", "Adding", "Halved", "Halves", "Solved", "Tables", "Totals", "Tonnes", "Values", "Yearly", "Months", "Amount", "Budget", "Change", "Euclid", "Newton", "Sorted", "Events", "Trials", "Slopes", "Solids", "Mirror", "Method", "Proofs", "Shaded", "Tilted", "Secant", "Radian", "Kelvin", "Pascal", "Fermat", "Addend", "Octant", "Scalar", "Modulo", "Parity", "Sextet", "Ninths", "Fifths", "Sixths", "Tenths", "Thirds", "Axioms", "Radial", "Micron", "Equate", "Period", "Closed", "Nought", "Oblong", "Series", "Cubits", "Dozens", "Finite"],
       "mathillion": ["Googol"]
     },
     "aliases": {
-      "center": "uncommon"
+      "center": "rare"
     }
   }
 ]

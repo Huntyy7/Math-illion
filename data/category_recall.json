@@ -1094,7 +1094,7 @@
     "inputMode": "text",
     "prompt": "Name a measurable quantity in Maths or Science (e.g. Speed, Length)",
     "placeholder": "Type a measurable quantity...",
-    "mathillionNote": "An angle measured clockwise from North, always written using three figures (like 045°) to describe direction.",
+    "mathillionNote": "Population density is the number of people living in an area divided by the size of that area, such as people per square kilometre.",
     "tiers": {
       "common": [
         "Length",
@@ -1165,14 +1165,14 @@
         "Half-life",
         "Thermal conductivity",
         "Fuel consumption",
-        "Population density",
+        "Bearing",
         "Angular velocity",
         "Extension",
         "Kinetic energy",
         "Gravitational potential energy"
       ],
       "mathillion": [
-        "Bearing"
+        "Population density"
       ]
     },
     "aliases": {
@@ -1185,9 +1185,9 @@
       "Charge": "epic",
       "Work": "epic",
       "Slope": "epic",
-      "Bearings": "mathillion",
-      "Three-figure bearing": "mathillion",
-      "Three figure bearing": "mathillion",
+      "Bearings": "epic",
+      "Three-figure bearing": "epic",
+      "Three figure bearing": "epic",
       "Temp": "uncommon",
       "Duration": "common",
       "Money": "uncommon",
@@ -4209,13 +4209,13 @@
     "inputMode": "text",
     "prompt": "Name something you could use to make a random choice (e.g. Dice)",
     "placeholder": "Type an object or method...",
-    "mathillionNote": "Before computers were common, people used printed tables of random numbers. One famous book from 1955 lists a million random digits.",
+    "mathillionNote": "A Magic 8 Ball has a 20-sided dice floating inside it, with a different answer on each face.",
     "tiers": {
       "common": ["Dice", "Coin", "Spinner"],
       "uncommon": ["Cards", "Counters", "Names in a hat", "Wheel", "Marbles", "Balls"],
       "rare": ["Raffle", "Drawing straws", "Random number generator", "Lottery", "Rock paper scissors", "Sweets", "Beads", "Calculator", "Roulette wheel", "Computer", "App", "Tombola", "Bingo balls", "Dominoes", "Buttons", "Cubes", "Bag", "Paper", "Names"],
-      "epic": ["Eeny meeny", "Spreadsheet", "Lollipop sticks", "Scrabble tiles", "Magic 8 ball", "Tickets", "Bottle", "Dreidel", "Fortune teller", "Envelopes", "Dartboard", "Pebbles", "Socks", "Lucky dip", "Voice assistant", "Website", "Closing your eyes and pointing", "Teetotum", "Number cube", "Pin drop", "Fortune cookie", "Musical chairs", "Odds and evens", "Shuffled playlist", "Python", "Ip dip", "Tarot cards", "Mahjong tiles", "Pick a number", "Petals", "Polyhedral dice", "Numbered balls", "Jenga blocks"],
-      "mathillion": ["Random number table"]
+      "epic": ["Eeny meeny", "Spreadsheet", "Lollipop sticks", "Scrabble tiles", "Tickets", "Bottle", "Dreidel", "Fortune teller", "Envelopes", "Dartboard", "Pebbles", "Socks", "Lucky dip", "Voice assistant", "Website", "Closing your eyes and pointing", "Teetotum", "Number cube", "Pin drop", "Fortune cookie", "Musical chairs", "Odds and evens", "Shuffled playlist", "Python", "Ip dip", "Tarot cards", "Mahjong tiles", "Pick a number", "Petals", "Polyhedral dice", "Numbered balls", "Jenga blocks", "Random number table"],
+      "mathillion": ["Magic 8 ball"]
     },
     "aliases": {
       "die": "common",
@@ -4304,8 +4304,6 @@
       "popsicle sticks": "epic",
       "tiles": "epic",
       "letter tiles": "epic",
-      "magic eight ball": "epic",
-      "8 ball": "epic",
       "cloakroom tickets": "epic",
       "spin the bottle": "epic",
       "spin a bottle": "epic",
@@ -4336,10 +4334,12 @@
       "20-sided dice": "epic",
       "d20": "epic",
       "ten-sided dice": "epic",
-      "random number tables": "mathillion",
-      "table of random numbers": "mathillion",
-      "random digits table": "mathillion",
-      "random numbers table": "mathillion"
+      "random number tables": "epic",
+      "table of random numbers": "epic",
+      "random digits table": "epic",
+      "random numbers table": "epic",
+      "magic eight ball": "mathillion",
+      "8 ball": "mathillion"
     }
   },
   {
@@ -4352,13 +4352,13 @@
     "inputMode": "text",
     "prompt": "Name a type of line used in maths (e.g. Vertical)",
     "placeholder": "Type a type of line...",
-    "mathillionNote": "An asymptote is a line that a curve gets closer and closer to without ever meeting it. The graph of y = 1/x has two: the x-axis and the y-axis.",
+    "mathillionNote": "A contour line on a map joins points that are the same height above sea level. Lines close together mean a steep hill.",
     "tiers": {
       "common": ["Vertical", "Straight", "Parallel", "Horizontal", "Diagonal"],
       "uncommon": ["Curved", "Perpendicular", "Number line", "Dotted", "Line of symmetry"],
       "rare": ["Tangent", "Line of best fit", "Line segment", "Axis", "Radius", "Diameter", "Chord", "Zigzag", "Intersecting", "Timeline", "Slanted", "Ray", "Linear", "Circumference", "Line graph", "Edge", "Side"],
-      "epic": ["Transversal", "Perpendicular bisector", "Angle bisector", "Secant", "Normal", "Hypotenuse", "Median", "Regression line", "Skew", "Locus", "Contour", "Grid line", "Altitude", "Equator", "Latitude", "Longitude", "Meridian", "Concurrent", "Solid", "Baseline", "Fold line", "Construction line", "North line", "Arc", "Vector", "Boundary", "Fraction line", "Centre line", "Coincident", "Wavy", "Line of reflection", "Height", "Directrix", "Isobar", "Parabola", "Spiral", "Line of longitude", "Line of latitude", "Major axis", "Minor axis", "Coordinate axis", "Continuous", "Equidistant", "Midline", "Arrow", "Scale line", "Plumb line", "Euler line", "Inequality line"],
-      "mathillion": ["Asymptote"]
+      "epic": ["Transversal", "Perpendicular bisector", "Angle bisector", "Secant", "Normal", "Hypotenuse", "Median", "Regression line", "Skew", "Locus", "Grid line", "Altitude", "Equator", "Latitude", "Longitude", "Meridian", "Concurrent", "Solid", "Baseline", "Fold line", "Construction line", "North line", "Arc", "Vector", "Boundary", "Fraction line", "Centre line", "Coincident", "Wavy", "Line of reflection", "Height", "Directrix", "Isobar", "Parabola", "Spiral", "Line of longitude", "Line of latitude", "Major axis", "Minor axis", "Coordinate axis", "Continuous", "Equidistant", "Midline", "Arrow", "Scale line", "Plumb line", "Euler line", "Inequality line", "Asymptote"],
+      "mathillion": ["Contour"]
     },
     "aliases": {
       "Vertical line": "common",
@@ -4416,7 +4416,6 @@
       "Median line": "epic",
       "Skew line": "epic",
       "Locus line": "epic",
-      "Contour line": "epic",
       "gridline": "epic",
       "Altitude line": "epic",
       "Equator line": "epic",
@@ -4445,7 +4444,8 @@
       "Continuous line": "epic",
       "Equidistant line": "epic",
       "Arrow line": "epic",
-      "Asymptote line": "mathillion"
+      "Asymptote line": "epic",
+      "Contour line": "mathillion"
     }
   }
 ]

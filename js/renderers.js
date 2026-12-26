@@ -37,11 +37,21 @@ const NUMBER_RACK_OP_ARIA = {
 
 const VISUAL_DEAL_QUOTA = {
   common: 1,
-  uncommon: 2,
-  rare: 2,
+  uncommon: 1,
+  rare: 1,
   epic: 1,
   mathillion: 1,
-  miss: 5
+  miss: 7
+};
+
+// Which level each miss is made to look like. The two highest get an extra look-alike,
+// so guessing the hardest-looking tile is right one time in three at best.
+const VISUAL_MISS_QUOTA = {
+  common: 1,
+  uncommon: 1,
+  rare: 1,
+  epic: 2,
+  mathillion: 2
 };
 
 const ESCALATOR_RUNGS = [
@@ -1507,6 +1517,19 @@ function pickStratified(tiles, count) {
   return picked;
 }
 
+/** Deals misses that look like the correct tiles already picked, level by level. */
+function pickLookalikeMisses(misses, hits) {
+  const chosen = [];
+  for (const [rarity, count] of Object.entries(VISUAL_MISS_QUOTA)) {
+    const families = new Set(hits.filter((t) => t.rarity === rarity).map((t) => t.camoFamily));
+    const sameLevel = shuffle(misses.filter((t) => t.camoRarity === rarity));
+    const alike = sameLevel.filter((t) => families.has(t.camoFamily));
+    const others = sameLevel.filter((t) => !families.has(t.camoFamily));
+    chosen.push(...[...alike, ...others].slice(0, count));
+  }
+  return chosen;
+}
+
 function hydrateVisualTile(question, tile) {
   if (!tile || typeof tile !== 'object') return tile;
   const versioned = { archetypeVersion: question.archetypeVersion ?? 0, ...tile };
@@ -1559,7 +1582,10 @@ export function dealVisualGrid(question, gridSize = 12) {
     const used = new Set();
 
     for (const [rarity, count] of Object.entries(quota)) {
-      const chosen = pickStratified(byRarity[rarity], count);
+      const chosen =
+        rarity === 'miss' && !question.dealQuota && byRarity.miss.some((t) => t.camoRarity)
+          ? pickLookalikeMisses(byRarity.miss, picked)
+          : pickStratified(byRarity[rarity], count);
       for (const tile of chosen) {
         picked.push(tile);
         used.add(tile);

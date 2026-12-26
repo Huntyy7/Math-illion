@@ -296,13 +296,13 @@
     "inputMode": "text",
     "prompt": "Give a counter example to the statement: <em>“Every chart or diagram used in statistics has an x-axis and a y-axis.”</em>",
     "placeholder": "Type a chart or diagram...",
-    "mathillionNote": "A Carroll diagram sorts data into a grid of yes and no boxes. It is named after Lewis Carroll, who wrote Alice in Wonderland and was also a mathematician.",
+    "mathillionNote": "A sample space diagram lists every possible outcome, such as all 36 results from rolling two dice.",
     "tiers": {
       "common": ["Pie chart", "Venn diagram", "Pictogram"],
       "uncommon": ["Tally chart", "Tree diagram", "Stem and leaf diagram", "Two-way table", "Frequency table"],
-      "rare": ["Frequency tree", "Box plot", "Sample space diagram", "Doughnut chart", "Table", "Number line", "Grouped frequency table", "Dot plot", "Flow chart", "List"],
-      "epic": ["Treemap", "Word cloud", "Map", "Mind map", "Radar chart", "Timeline", "Infographic", "Sankey diagram", "Euler diagram", "Pyramid chart", "Funnel chart", "Gauge chart", "Network diagram", "Sunburst chart", "Bar model", "Polar chart", "Database", "Contingency table", "Two-circle Venn diagram", "Three-circle Venn diagram", "Questionnaire table"],
-      "mathillion": ["Carroll diagram"]
+      "rare": ["Frequency tree", "Box plot", "Doughnut chart", "Table", "Number line", "Grouped frequency table", "Dot plot", "Flow chart", "List"],
+      "epic": ["Treemap", "Word cloud", "Map", "Mind map", "Radar chart", "Timeline", "Infographic", "Sankey diagram", "Euler diagram", "Pyramid chart", "Funnel chart", "Gauge chart", "Network diagram", "Sunburst chart", "Bar model", "Polar chart", "Database", "Contingency table", "Two-circle Venn diagram", "Three-circle Venn diagram", "Questionnaire table", "Carroll diagram"],
+      "mathillion": ["Sample space diagram"]
     },
     "aliases": {
       "pie": "common",
@@ -321,8 +321,6 @@
       "box and whisker plot": "rare",
       "box and whisker diagram": "rare",
       "box plot diagram": "rare",
-      "sample space": "rare",
-      "possibility space diagram": "rare",
       "donut chart": "rare",
       "ring chart": "rare",
       "data table": "rare",
@@ -338,7 +336,9 @@
       "polar area chart": "epic",
       "rose chart": "epic",
       "coxcomb": "epic",
-      "triple venn diagram": "epic"
+      "triple venn diagram": "epic",
+      "sample space": "mathillion",
+      "possibility space diagram": "mathillion"
     },
     "ambiguous": ["graph", "chart", "diagram", "plot"]
   }

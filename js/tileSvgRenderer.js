@@ -500,10 +500,10 @@ function hexHighlightSidesSvg({ sides }) {
   `);
 }
 
-function interlockLSvg() {
+function interlockLSvg({ second = 'M 96,76 H 42 V 62 H 82 V 34 H 96 Z' } = {}) {
   return wrapSvg(`
     <path d="M 24,20 H 78 V 34 H 38 V 62 H 24 Z" fill="${FILL_STRONG}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
-    <path d="M 96,76 H 42 V 62 H 82 V 34 H 96 Z" fill="${FILL_STRONG}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="${second}" fill="${FILL_STRONG}" stroke="${STROKE}" stroke-width="1.9" stroke-linejoin="round"/>
   `);
 }
 
