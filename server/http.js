@@ -1,6 +1,7 @@
 /** Shared request and reply helpers. */
 
-const GAME_ORIGIN = 'https://huntyy7.github.io';
+// The game's own address, and its GitHub one until the move is finished
+const GAME_ORIGINS = ['https://obsurd.co.uk', 'https://huntyy7.github.io'];
 export const MAX_BODY_LENGTH = 20000;
 
 /** An expected problem, sent to the game as `{ error: code }`. */
@@ -28,8 +29,9 @@ export const json = (body, status) => jsonText(JSON.stringify(body), status);
 /** Lets only the game's own site read replies in a browser. */
 export function addCorsHeaders(response, request) {
   response.headers.append('vary', 'Origin');
-  if (request.headers.get('origin') === GAME_ORIGIN) {
-    response.headers.set('access-control-allow-origin', GAME_ORIGIN);
+  const origin = request.headers.get('origin');
+  if (GAME_ORIGINS.includes(origin)) {
+    response.headers.set('access-control-allow-origin', origin);
     response.headers.set('access-control-allow-methods', 'GET, POST');
     response.headers.set('access-control-allow-headers', 'authorization, content-type');
     response.headers.set('access-control-max-age', '86400');
