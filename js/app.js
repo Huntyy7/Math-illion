@@ -43,6 +43,7 @@ import {
   escapeHtml,
   shuffle,
   isMathKeypadQuestion,
+  dealTextGrid,
   dealVisualGrid,
   restoreGridTiles,
   getTileKey,
@@ -60,15 +61,6 @@ import {
   renderSummary,
   renderStats
 } from './renderers.js';
-
-const GRID_DEAL_QUOTA = {
-  common: 2,
-  uncommon: 2,
-  rare: 2,
-  epic: 2,
-  mathillion: 1,
-  miss: 7
-};
 
 const LEAD_IN_MS = 5000;
 const LEAD_IN_RING_CIRCUMFERENCE = 2 * Math.PI * 34;
@@ -818,42 +810,6 @@ function getLiveDays() {
 function getTodayDay() {
   const live = getLiveDays();
   return live[live.length - 1] || null;
-}
-
-function dealGridHuntTiles(question) {
-  const pool = question.tiles || [];
-  const byRarity = {
-    common: [],
-    uncommon: [],
-    rare: [],
-    epic: [],
-    mathillion: [],
-    miss: []
-  };
-
-  for (const tile of pool) {
-    if (byRarity[tile.rarity]) {
-      byRarity[tile.rarity].push(tile);
-    }
-  }
-
-  const dealt = [];
-  const used = new Set();
-
-  for (const [rarity, count] of Object.entries(GRID_DEAL_QUOTA)) {
-    const picked = shuffle(byRarity[rarity]).slice(0, count);
-    for (const tile of picked) {
-      dealt.push(tile);
-      used.add(tile);
-    }
-  }
-
-  if (dealt.length < 16) {
-    const leftovers = shuffle(pool.filter((t) => !used.has(t)));
-    dealt.push(...leftovers.slice(0, 16 - dealt.length));
-  }
-
-  return shuffle(dealt);
 }
 
 /* =========================================
@@ -2328,7 +2284,7 @@ function showQuestion(saved = null) {
     (question.type === 'visual_grid_hunt'
       ? dealVisualGrid(question)
       : question.type === 'grid_hunt'
-        ? dealGridHuntTiles(question)
+        ? dealTextGrid(question)
         : []);
 
   rootEl.innerHTML = renderQuestion({
