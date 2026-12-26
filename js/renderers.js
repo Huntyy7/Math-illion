@@ -732,26 +732,60 @@ export function renderHowToPlay() {
     </div>`;
 }
 
-/**
- * Lists the questions a player has met, newest first, with how many answers they have found
- * at each rarity. It never shows the answers, because questions come round again.
- */
-export function renderDiscoveries({ stats, days, questionMap }) {
+// A function because STATS_DISCOVERY_META is set further down this file
+const DISCOVERY_TIERS = () => [...STATS_DISCOVERY_META].reverse();
+const DISCOVERY_PAGE_SIZE = 15;
+const DISCOVERY_SORTS = {
+  newest: { label: 'Newest first', compare: (a, b) => b.day - a.day },
+  fewest: { label: 'Fewest found first', compare: (a, b) => a.total - b.total || b.day - a.day },
+  most: { label: 'Most found first', compare: (a, b) => b.total - a.total || b.day - a.day }
+};
+
+export const DEFAULT_DISCOVERY_FILTERS = { type: '', strand: '', rarity: '', sort: 'newest', limit: DISCOVERY_PAGE_SIZE };
+
+const countOf = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The questions a player has met, with how many answers they have found at each rarity. */
+function getDiscoveryRows({ stats, days, questionMap }) {
   const lastPlayed = new Map();
   for (const { day, questions } of days) {
     if (stats.days[day]?.completed) questions.forEach((id) => lastPlayed.set(id, day));
   }
-  const tiers = [...STATS_DISCOVERY_META].reverse();
-  const countFound = (id, key) => stats.foundAnswers[id]?.[key]?.length || 0;
-  const rows = [...new Set([...lastPlayed.keys(), ...Object.keys(stats.foundAnswers)])]
+  return [...new Set([...lastPlayed.keys(), ...Object.keys(stats.foundAnswers)])]
     .map((id) => {
-      const counts = tiers.map(({ key }) => countFound(id, key));
-      return { question: questionMap.get(id), counts, total: counts.reduce((a, b) => a + b, 0), day: lastPlayed.get(id) ?? 0 };
+      const question = questionMap.get(id);
+      const counts = {};
+      for (const { key } of STATS_DISCOVERY_META) counts[key] = stats.foundAnswers[id]?.[key]?.length || 0;
+      return {
+        question,
+        type: question && (QUESTION_TYPE_LABELS[question.type] || question.typeLabel),
+        counts,
+        total: Object.values(counts).reduce((a, b) => a + b, 0),
+        day: lastPlayed.get(id) ?? 0
+      };
     })
-    .filter(({ question, total, day }) => question && (total || day))
-    .sort((a, b) => b.day - a.day);
+    .filter(({ question, total, day }) => question && (total || day));
+}
+
+/**
+ * Lists the questions a player has met, with filters. It never shows the answers found,
+ * because questions come round again.
+ */
+export function renderDiscoveries({ stats, days, questionMap, filters = DEFAULT_DISCOVERY_FILTERS }) {
+  const rows = getDiscoveryRows({ stats, days, questionMap });
   const total = rows.reduce((sum, row) => sum + row.total, 0);
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const option = (value, label, selected) =>
+    `<option value="${escapeHtml(value)}" ${value === selected ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+  // Keeps the chosen value listed, so a filter never works without being shown
+  const listOptions = (key, get, allLabel) =>
+    option('', allLabel, filters[key]) +
+    [...new Set([...rows.map(get), filters[key]])].filter(Boolean).sort()
+      .map((value) => option(value, value, filters[key])).join('');
+  const rarityOptions = (group, prefix, word) =>
+    `<optgroup label="${group}">${DISCOVERY_TIERS()
+      .map(({ key, label }) => option(`${prefix}:${key}`, `${word} ${label}`, filters.rarity)).join('')}</optgroup>`;
+  const select = (key, label, options) =>
+    `<label>${label}<select data-discovery-filter="${key}">${options}</select></label>`;
 
   return `
     <div class="stats-page discoveries-page">
@@ -759,29 +793,57 @@ export function renderDiscoveries({ stats, days, questionMap }) {
       <section class="stats-card discoveries-intro">
         ${
           rows.length
-            ? `<p><strong>${plural(total, 'answer')} found</strong> across ${plural(rows.length, 'question')}.</p>
-               <p class="muted">A “?” means you haven’t found an answer at that rarity yet.</p>`
+            ? `<p><strong>${countOf(total, 'answer')} found</strong> across ${countOf(rows.length, 'question')}.</p>
+               <p class="muted">A “?” means you haven’t found an answer at that rarity yet.</p>
+               <div class="discovery-filters">
+                 ${select('type', 'Question type', listOptions('type', ({ type }) => type, 'All types'))}
+                 ${select('strand', 'Topic', listOptions('strand', ({ question }) => question.strand, 'All topics'))}
+                 ${select('rarity', 'Rarity', option('', 'Any', filters.rarity) + rarityOptions('Still missing', 'missing', 'No') + rarityOptions('Already found', 'found', 'Has'))}
+                 ${select('sort', 'Order', Object.entries(DISCOVERY_SORTS).map(([key, { label }]) => option(key, label, filters.sort)).join(''))}
+               </div>`
             : '<p>Play a game to start your collection.</p>'
         }
       </section>
-      ${rows
-        .map(
-          ({ question, counts }) => `
-            <section class="stats-card discovery-card">
-              <p class="discovery-type">${escapeHtml(QUESTION_TYPE_LABELS[question.type] || question.typeLabel)}</p>
-              <h3>${renderDiscoveryPrompt(question)}</h3>
-              <ul class="discovery-tiers">
-                ${tiers
-                  .map(
-                    ({ key, label }, i) =>
-                      `<li class="is-${key} ${counts[i] ? '' : 'is-missing'}"><strong>${counts[i] || '?'}</strong>${label}</li>`
-                  )
-                  .join('')}
-              </ul>
-            </section>`
-        )
-        .join('')}
+      <div id="discovery-results" class="discovery-results">
+        ${rows.length ? renderDiscoveryResults({ stats, days, questionMap, filters }) : ''}
+      </div>
     </div>`;
+}
+
+export function renderDiscoveryResults({ stats, days, questionMap, filters }) {
+  const [state, tier] = filters.rarity.split(':');
+  const matches = getDiscoveryRows({ stats, days, questionMap })
+    .filter(({ type, question, counts }) =>
+      (!filters.type || type === filters.type) &&
+      (!filters.strand || question.strand === filters.strand) &&
+      (!tier || (state === 'found') === counts[tier] > 0))
+    .sort(DISCOVERY_SORTS[filters.sort].compare);
+  const isFiltered = Boolean(filters.type || filters.strand || filters.rarity);
+
+  return `
+    <div class="discovery-count">
+      <span role="status">${matches.length ? `Showing ${Math.min(filters.limit, matches.length)} of ${countOf(matches.length, 'question')}` : 'No questions match these filters.'}</span>
+      ${isFiltered ? '<button type="button" class="stats-link-btn" data-action="clear-discovery-filters">Clear filters</button>' : ''}
+    </div>
+    ${matches
+      .slice(0, filters.limit)
+      .map(
+        ({ question, type, counts }) => `
+          <section class="stats-card discovery-card">
+            <p class="discovery-type">${escapeHtml(type)}</p>
+            <h3>${renderDiscoveryPrompt(question)}</h3>
+            <ul class="discovery-tiers">
+              ${DISCOVERY_TIERS()
+                .map(
+                  ({ key, label }) =>
+                    `<li class="is-${key} ${counts[key] ? '' : 'is-missing'}"><strong>${counts[key] || '?'}</strong>${label}</li>`
+                )
+                .join('')}
+            </ul>
+          </section>`
+      )
+      .join('')}
+    ${matches.length > filters.limit ? '<button type="button" class="btn btn-secondary" data-action="more-discoveries">Show more</button>' : ''}`;
 }
 
 /** Adds what a prompt leaves to the rest of the question, such as the rack letters or Venn labels. */

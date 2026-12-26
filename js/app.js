@@ -49,7 +49,9 @@ import {
   renderVisualTileSummary,
   renderLoading,
   renderError,
+  DEFAULT_DISCOVERY_FILTERS,
   renderDiscoveries,
+  renderDiscoveryResults,
   renderHome,
   renderHowToPlay,
   renderArchive,
@@ -104,6 +106,8 @@ const statsUiState = {
   confirmReset: false,
   backup: {}
 };
+
+let discoveryFilters = { ...DEFAULT_DISCOVERY_FILTERS };
 
 // Made when the page opens, because Safari only allows copying straight after a tap
 let backupCode = null;
@@ -1945,13 +1949,28 @@ function openLeaderboard(day) {
 function showDiscoveries() {
   leaveRound();
   setView('discoveries');
-  rootEl.innerHTML = renderDiscoveries({
-    stats: loadStats(),
-    days: getLiveDays(),
-    questionMap: state.questionMap
-  });
-  renderMath(rootEl);
+  drawDiscoveries();
   window.scrollTo({ top: 0 });
+}
+
+const getDiscoveryData = () => ({
+  stats: loadStats(),
+  days: getLiveDays(),
+  questionMap: state.questionMap,
+  filters: discoveryFilters
+});
+
+function drawDiscoveries() {
+  rootEl.innerHTML = renderDiscoveries(getDiscoveryData());
+  renderMath(rootEl);
+}
+
+/** Only redraws the list, so the filter being used keeps its place. */
+function updateDiscoveries(changes) {
+  discoveryFilters = { ...discoveryFilters, ...changes };
+  const results = document.getElementById('discovery-results');
+  results.innerHTML = renderDiscoveryResults(getDiscoveryData());
+  renderMath(results);
 }
 
 function showHowToPlay() {
@@ -2172,7 +2191,7 @@ async function syncAccount({ reload = false } = {}) {
 function redrawStats() {
   if (rootEl.querySelector('.today-card')) showHome();
   else if (rootEl.querySelector('.stats-identity-card')) refreshStatsView();
-  else if (rootEl.querySelector('.discoveries-page')) showDiscoveries();
+  else if (rootEl.querySelector('.discoveries-page')) drawDiscoveries();
 }
 
 function startDay(dayNumber) {
@@ -2873,6 +2892,13 @@ rootEl.addEventListener('click', (event) => {
     case 'open-account':
       showAccount();
       break;
+    case 'more-discoveries':
+      updateDiscoveries({ limit: discoveryFilters.limit + DEFAULT_DISCOVERY_FILTERS.limit });
+      break;
+    case 'clear-discovery-filters':
+      discoveryFilters = { ...DEFAULT_DISCOVERY_FILTERS, sort: discoveryFilters.sort };
+      drawDiscoveries();
+      break;
     case 'open-leaderboard':
       openLeaderboard(Number(target.dataset.day));
       break;
@@ -2951,6 +2977,11 @@ rootEl.addEventListener('click', (event) => {
       advanceRound();
       break;
   }
+});
+
+rootEl.addEventListener('change', (event) => {
+  const filter = event.target.dataset.discoveryFilter;
+  if (filter) updateDiscoveries({ [filter]: event.target.value, limit: DEFAULT_DISCOVERY_FILTERS.limit });
 });
 
 rootEl.addEventListener('input', (event) => {

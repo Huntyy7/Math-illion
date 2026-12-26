@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderDiscoveries, renderHome } from '../js/renderers.js';
+import { DEFAULT_DISCOVERY_FILTERS, renderDiscoveries, renderDiscoveryResults, renderHome } from '../js/renderers.js';
 
 const questions = [
   { id: 'CR001', type: 'category_recall', prompt: 'Name a 2D shape.' },
@@ -39,4 +39,26 @@ test('homepage cards show the first try, and only questions already answered', (
   assert.equal(html.match(/not played yet/g).length, 2);
   assert.match(html, /Question 1: Rare, 60 points/);
   assert.match(html, /Continue Today’s Game/);
+});
+
+test('Discoveries filters work together, and long lists are cut short', () => {
+  const many = Array.from({ length: 40 }, (_, i) => ({
+    id: `Q${i}`, type: i % 2 ? 'venn' : 'number_gen', strand: i < 20 ? 'Number' : 'Algebra', prompt: `Prompt ${i}.`,
+    leftLabel: 'a', rightLabel: 'b'
+  }));
+  const data = {
+    stats: { days: {}, foundAnswers: Object.fromEntries(many.map(({ id }, i) => [id, i < 10 ? { mathillion: ['x'] } : { common: ['x', 'y'] }])) },
+    days: [],
+    questionMap: new Map(many.map((q) => [q.id, q]))
+  };
+  const show = (filters) => renderDiscoveryResults({ ...data, filters: { ...DEFAULT_DISCOVERY_FILTERS, ...filters } });
+  const count = (html) => (html.match(/discovery-card/g) || []).length;
+
+  assert.equal(count(show({})), 15);
+  assert.match(show({}), /Showing 15 of 40 questions[\s\S]*Show more/);
+  assert.doesNotMatch(show({ limit: 45 }), /Show more/);
+  assert.equal(count(show({ type: 'Venn Diagram', strand: 'Number', rarity: 'found:mathillion' })), 5);
+  assert.equal(count(show({ type: 'Venn Diagram', strand: 'Number', rarity: 'missing:mathillion' })), 5);
+  assert.match(show({ strand: 'Algebra', rarity: 'found:mathillion' }), /No questions match/);
+  assert.match(show({ sort: 'most' }).split('discovery-card')[1], /Prompt 10/);
 });

@@ -3513,7 +3513,7 @@ body[data-view='play'] .app-shell {
 }
 
 .today-tile-back {
-  border: 2px solid #111116;
+  border: 1px solid #111116;
   font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -3613,6 +3613,51 @@ body[data-view='play'] .app-shell {
   line-height: 1.5;
 }
 
+/* 16px text stops iPhones zooming in when a filter is tapped */
+.discovery-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.discovery-filters label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted, #52525b);
+}
+
+.discovery-filters select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border, #dcdce2);
+  border-radius: 10px;
+  background: var(--surface-alt, #f7f7fa);
+  color: var(--text, #111116);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.discovery-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.discovery-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding: 0 0.25rem;
+  font-size: 0.88rem;
+  color: var(--text-muted, #52525b);
+}
+
 .stats-card.discovery-card {
   gap: 0;
   text-align: center;
@@ -3678,12 +3723,14 @@ body[data-view='play'] .app-shell {
   .today-tile-back,
   .discovery-tiers li {
     font-size: 0.5rem;
+    letter-spacing: -0.03em;
   }
 }
 
 /* Keyboard Focus */
 .stats-file-btn:focus-within,
 .stats-page textarea:focus-visible,
+.stats-page select:focus-visible,
 .tab-bar button:focus-visible,
 .home-how-link:focus-visible,
 .stats-page button:focus-visible,
