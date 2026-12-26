@@ -54,6 +54,8 @@ for (const [id, tiers] of Object.entries(EXAMPLES)) {
   });
 }
 
+const scoreAnswerFeedback = (id, answer) => score(questions.find((q) => q.id === id), answer).feedback;
+
 test('0!, 1! and unit trig/logs do not earn concept tiers', () => {
   const cases = [
     ['DE001', 'x+0!=6', 'common'],
@@ -151,4 +153,70 @@ test('large factorials and cancelling fractions are accepted', () => {
   ]);
   const { feedback } = score(questions.find((q) => q.id === 'DE002'), '65!÷64!−1');
   assert.match(feedback, /Factorials above 22!/);
+});
+
+test('DE011: a square root is needed, and it has to do something', () => {
+  check([
+    ['DE011', '√16+20', 'common'],
+    ['DE011', '√576', 'common'],
+    ['DE011', '576^(1/2)', 'common'],
+    ['DE011', '√16×5+4', 'uncommon'],
+    ['DE011', '√16+√400', 'rare'],
+    ['DE011', '√36×2²', 'epic'],
+    ['DE011', '√16!', 'mathillion'],
+    ['DE011', '12+12', 'miss'],
+    ['DE011', '4!', 'miss'],
+    ['DE011', '24×√1', 'miss'],
+    ['DE011', '24+√0', 'miss'],
+    ['DE011', '24+√9−3', 'miss'],
+    ['DE011', '√9', 'miss']
+  ]);
+  assert.match(scoreAnswerFeedback('DE011', '12+12'), /must use a square root/);
+});
+
+test('DE012: any value strictly between 7 and 8 is accepted', () => {
+  check([
+    ['DE012', '15÷2', 'common'],
+    ['DE012', '5+2.5', 'common'],
+    ['DE012', '√55', 'uncommon'],
+    ['DE012', '√40+1', 'rare'],
+    ['DE012', '7+sin(30)', 'epic'],
+    ['DE012', '√(4!+30)', 'mathillion'],
+    ['DE012', '7.5', 'miss'],
+    ['DE012', '14÷2', 'miss'],
+    ['DE012', '√64', 'miss'],
+    ['DE012', '5+4', 'miss']
+  ]);
+  assert.match(scoreAnswerFeedback('DE012', '14÷2'), /equals 7 exactly/);
+  assert.match(scoreAnswerFeedback('DE012', '5+4'), /equals 9, which is not between/);
+});
+
+test('DE013: + and × are refused, including hidden multiplying', () => {
+  check([
+    ['DE013', '100÷2', 'common'],
+    ['DE013', '60−10', 'common'],
+    ['DE013', '200÷2−50', 'uncommon'],
+    ['DE013', '8²−14', 'rare'],
+    ['DE013', '5!−70', 'epic'],
+    ['DE013', '10²÷log(100)', 'mathillion'],
+    ['DE013', '25+25', 'miss'],
+    ['DE013', '5×10', 'miss'],
+    ['DE013', '2(25)', 'miss'],
+    ['DE013', '5√100', 'miss'],
+    ['DE013', '50', 'miss']
+  ]);
+  assert.match(scoreAnswerFeedback('DE013', '2(25)'), /can’t multiply/);
+});
+
+test('DE014: the equation must work for x = 3 and x = −3', () => {
+  check([
+    ['DE014', 'x²=3²', 'common'],
+    ['DE014', 'x²=9', 'uncommon'],
+    ['DE014', 'x²+1=10', 'rare'],
+    ['DE014', '(x−3)(x+3)=0', 'rare'],
+    ['DE014', 'x÷3=3÷x', 'epic'],
+    ['DE014', 'x²+3!=15', 'mathillion'],
+    ['DE014', 'x=3', 'miss'],
+    ['DE014', 'x²+x=12', 'miss']
+  ]);
 });

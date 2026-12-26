@@ -4679,6 +4679,48 @@ function classifyLinearEquivalence(cleanExpr, cleanStr, { hadZeroOrUnitTrigLog =
   );
 }
 
+/* Expression rules: "must use a square root", "without + or ×", "between two values" */
+const isPlainNumber = (node) => node?.type === 'num';
+const isSquareRootNode = (node) =>
+  (node.type === 'func' && node.name === 'sqrt') ||
+  (node.type === 'bin' && node.op === '^' && !nodeHasVar(node.right) && isConstValue(node.right, 0.5, 1e-9));
+const getRootArg = (node) => (node.type === 'func' ? node.arg : node.left);
+// √0 and √1 change nothing, so they don't count as using a square root
+const isUsefulSquareRoot = (node) =>
+  isSquareRootNode(node) && ![0, 1].some((value) => isConstValue(getRootArg(node), value, 1e-9));
+
+function checkBannedOps(question, exprAst) {
+  const banned = Array.isArray(question.bannedOps) ? question.bannedOps : [];
+  if (banned.includes('*') && astMatches(exprAst, (n) => n.type === 'bin' && n.op === '*')) {
+    return 'You can’t multiply in this one (that includes a number next to a bracket or a root).';
+  }
+  if (banned.includes('+') && astMatches(exprAst, (n) => n.type === 'bin' && n.op === '+')) {
+    return 'You can’t use + in this one.';
+  }
+  return '';
+}
+
+/** One square root of a plain number is what the question asks for, so it isn't rare by itself. */
+function classifyRequiredRoot(cleanExpr) {
+  let roots = 0;
+  const isAllowed = (node) => {
+    if (isPlainNumber(node)) return true;
+    if (isSquareRootNode(node)) {
+      roots += 1;
+      return isPlainNumber(getRootArg(node));
+    }
+    if (node.type === 'unary') return isAllowed(node.arg);
+    return node.type === 'bin' && node.op !== '^' && isAllowed(node.left) && isAllowed(node.right);
+  };
+  if (!isAllowed(cleanExpr) || roots !== 1) return null;
+  const countSteps = (node) =>
+    node.type === 'bin' && !isSquareRootNode(node) ? 1 + countSteps(node.left) + countSteps(node.right) : 0;
+  const steps = countSteps(cleanExpr);
+  if (steps <= 1) return { rarity: 'common', feedback: 'One square root with up to one more step.' };
+  if (steps === 2) return { rarity: 'uncommon', feedback: 'A square root with two more steps.' };
+  return null;
+}
+
 function scoreExpression(question, rawInput) {
   const norm = normalizeEquationString(rawInput);
   const parseNorm = normalizeEquationString(rawInput, { keepSpaces: true });
@@ -4861,13 +4903,30 @@ function scoreExpression(question, rawInput) {
     return { rarity: 'miss', feedback: 'Write a numerical expression without x.' };
   }
 
-  const targetVal = targetAst ? evalAst(targetAst, 0) : question.targetValue;
+  const bannedFeedback = checkBannedOps(question, exprAst);
+  if (bannedFeedback) return { rarity: 'miss', feedback: bannedFeedback };
+
   const val = evalAst(exprAst, 0);
+  const range = Array.isArray(question.targetRange) ? question.targetRange : null;
+  // For a "between two values" question, any value inside the range is the target
+  const targetVal = range ? val : targetAst ? evalAst(targetAst, 0) : question.targetValue;
 
   if (!Number.isFinite(val)) {
     return { rarity: 'miss', feedback: unevaluableFeedback('expression', 0, exprAst) };
   }
-  if (!areEqualAt(exprAst, targetAst || targetNum, 0)) {
+  if (range) {
+    const [low, high] = range;
+    const onEdge = range.some((edge) => areEqualAt(exprAst, { type: 'num', value: edge }, 0));
+    if (onEdge || val <= low || val >= high) {
+      const shown = Number(val.toFixed(4));
+      return {
+        rarity: 'miss',
+        feedback: onEdge
+          ? `That equals ${shown} exactly. It needs to be between ${low} and ${high}.`
+          : `That equals ${range.includes(shown) ? 'almost ' : ''}${shown}, which is not between ${low} and ${high}.`
+      };
+    }
+  } else if (!areEqualAt(exprAst, targetAst || targetNum, 0)) {
     return {
       rarity: 'miss',
       feedback:
@@ -4875,6 +4934,19 @@ function scoreExpression(question, rawInput) {
           ? 'Very close, but not exactly equal to the target value.'
           : 'That expression does not equal the target value.'
     };
+  }
+
+  if (question.mustUse === 'sqrt') {
+    if (!astMatches(cleanExpr, isUsefulSquareRoot)) {
+      return {
+        rarity: 'miss',
+        feedback: astMatches(exprAst, isSquareRootNode)
+          ? 'Your square root has to change the answer (√0, √1 or a root that cancels out doesn’t count).'
+          : 'Your expression must use a square root (√).'
+      };
+    }
+    const simple = classifyRequiredRoot(cleanExpr);
+    if (simple) return applyTrigLogIdentityFloor(simple, hadZeroOrUnitTrigLog);
   }
 
   // Route irrational square-root targets (e.g. Q033: √(18)) to the dedicated surd evaluator

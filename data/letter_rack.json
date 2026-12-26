@@ -1220,5 +1220,90 @@
       "Operate": "rare",
       "Operational": "rare"
     }
+  },
+  {
+    "id": "LR009",
+    "type": "letter_rack",
+    "typeLabel": "Letter Rack",
+    "strand": "Cross-Strand",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Spell a GCSE maths word using only these letters (repeats allowed)",
+    "placeholder": "Spell a maths word...",
+    "rack": ["A", "C", "E", "I", "L", "M", "N", "R", "T", "U"],
+    "allowRepeats": true,
+    "mathillionNote": "A circumcircle is a circle that passes through every corner of a shape. Every triangle has one.",
+    "tiers": {
+      "common": ["Ten", "Net", "Nine", "Line", "Time", "Area", "Circle", "Mean"],
+      "uncommon": ["Arc", "Unit", "Tile", "Rule", "Ruler", "Metre", "Litre", "Minute", "Mile", "Tree", "Real", "Term", "Item", "Cell", "Turn", "Rate", "Acre", "Linear", "Cent", "Timer", "Race"],
+      "rare": ["Centre", "Certain", "Acute", "Calculate", "Minimum", "Metric", "Trial", "Nineteen", "Limit", "Millimetre", "Centimetre", "Millilitre", "Nil", "Timeline", "Tan", "Remain", "Element", "Interim", "Current", "Climate", "Rent", "Retail", "Lean", "Return", "Until", "Inner"],
+      "epic": ["Truncate", "Numeral", "Natural", "Numerical", "Circular", "Incentre", "Incircle", "Trilateral", "Iterate", "Lateral", "Lattice", "Alternate", "Eliminate", "Null", "Lumen", "Lemma", "Millennium", "Centilitre", "Arcminute", "Circumcentre", "Terminal", "Increment", "Numerate", "Recur", "Lamina", "Minima", "Minimal", "Critical", "Criteria", "Trace", "Annual", "Curie", "Tau", "Eta", "Mil", "Ammeter", "Cancel", "Triennial", "Rectilinear", "Multi", "Ell", "Multilateral", "Carat"],
+      "mathillion": ["Circumcircle"]
+    },
+    "aliases": {
+      "Meter": "uncommon",
+      "Liter": "uncommon",
+      "Center": "rare",
+      "Millimeter": "rare",
+      "Centimeter": "rare",
+      "Milliliter": "rare",
+      "Remainer": "rare",
+      "Incenter": "epic",
+      "Centiliter": "epic",
+      "Circumcenter": "epic"
+    }
+  },
+  {
+    "id": "LR010",
+    "type": "letter_rack",
+    "typeLabel": "Letter Rack",
+    "strand": "Cross-Strand",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Spell a GCSE maths word using only these letters (repeats allowed)",
+    "placeholder": "Spell a maths word...",
+    "rack": ["A", "C", "D", "E", "F", "I", "N", "O", "R", "T"],
+    "allowRepeats": true,
+    "mathillionNote": "A coefficient is the number in front of a letter in algebra. In 5x² the coefficient of x² is 5.",
+    "tiers": {
+      "common": ["Ten", "Net", "Odd", "Add", "One", "Nine", "Area", "Cone", "Data"],
+      "uncommon": ["Arc", "Factor", "Ratio", "Fraction", "Root", "Foot", "Feet", "Dice", "Coin", "Face", "Card", "Rate", "Acre", "Centre", "Tonne", "Dot", "Fair", "Corner", "Tree", "Order", "Cent"],
+      "rare": ["Addition", "Rotation", "Rotate", "Certain", "Difference", "Direction", "Coordinate", "Decade", "Fifteen", "Nineteen", "Infinite", "Force", "Interior", "Orientation", "Tan", "Ton", "Radii", "Trend", "Error", "Trade", "Code", "Rent", "Tie", "Credit", "Direct", "Contain", "Condition", "Reaction"],
+      "epic": ["Iteration", "Iterate", "Notation", "Ordinate", "Octant", "Conic", "Cofactor", "Concentric", "Centroid", "Incentre", "Finite", "Radian", "Differentiate", "Differentiation", "Contradiction", "Criteria", "Criterion", "Farad", "Cardioid", "Toroid", "Radicand", "Addend", "Deficit", "Rod", "Carat", "Indicate", "Denote", "Coincident", "Concentration", "Triad", "Trio", "Tetrad", "Traction", "Trace", "Friction", "Node", "Iota", "Eta", "Cord", "Decode"],
+      "mathillion": ["Coefficient"]
+    },
+    "aliases": {
+      "Center": "uncommon",
+      "Incenter": "epic"
+    }
+  },
+  {
+    "id": "LR011",
+    "type": "letter_rack",
+    "typeLabel": "Letter Rack",
+    "strand": "Cross-Strand",
+    "tier": "Foundation",
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Spell a GCSE maths word using only these letters (repeats allowed)",
+    "placeholder": "Spell a maths word...",
+    "rack": ["A", "E", "G", "H", "I", "L", "M", "O", "R", "T"],
+    "allowRepeats": true,
+    "mathillionNote": "An algorithm is a set of steps to follow in order. The word comes from the name of al-Khwarizmi, a mathematician who worked in Baghdad about 1,200 years ago.",
+    "tiers": {
+      "common": ["Time", "Eight", "Right", "Height", "Total", "Area", "Tall", "Gram"],
+      "uncommon": ["Metre", "Litre", "Mile", "Ratio", "Rate", "Root", "Tile", "Term", "Real", "Lot", "More", "Large", "Larger", "Higher", "Heart", "Tree", "Goal", "Hole", "Light", "Math"],
+      "rare": ["Trial", "Timer", "Limit", "Milligram", "Millimetre", "Millilitre", "Greater", "Little", "Eighth", "Great", "Late", "Item", "Image", "Tie", "Theorem", "Gather", "Mortgage", "Tilt", "Halt", "Alter"],
+      "epic": ["Logarithm", "Trilateral", "Lateral", "Literal", "Geometer", "Hologram", "Mirror", "Altimeter", "Theta", "Eta", "Iota", "Omega", "Rho", "Gamma", "Lemma", "Thermometer", "Ammeter", "Ohm", "Mole", "Arm", "Girth", "Erg", "Gill", "Ell", "Mil", "Allot", "Trigram"],
+      "mathillion": ["Algorithm"]
+    },
+    "aliases": {
+      "Meter": "uncommon",
+      "Liter": "uncommon",
+      "Millimeter": "rare",
+      "Milliliter": "rare"
+    }
   }
 ]

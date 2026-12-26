@@ -1679,10 +1679,14 @@ function renderMathKeypad(question) {
     ? 'Lock in answer'
     : 'Submit Answer';
 
+  const banned = Array.isArray(question.bannedOps) ? question.bannedOps : [];
+  const isBanned = (key) => banned.includes(key === '×' ? '*' : key);
+
   const buttons = keySet.map(
     (item) => `
       <button
         type="button"
+        ${isBanned(item.key) ? 'disabled data-banned aria-label="Not allowed in this question"' : ''}
         class="key-btn ${item.cls}"
         data-action="key-press"
         data-key="${escapeHtml(item.key)}"
