@@ -207,7 +207,7 @@
     "properOnly": true,
     "prompt": "Write a fully simplified, proper fraction that fits in the intersection",
     "placeholder": "Enter a simplified proper fraction",
-    "leftLabel": "Terminating decimal",
+    "leftLabel": "Terminating decimal (one that stops)",
     "rightLabel": "The denominator is between 10 and 25",
     "mathillionNote": "A simplified fraction terminates only when its denominator has prime factors of 2 and 5 alone — 13/16 (= 0.8125) pairs a prime numerator with 2⁴.",
     "tiers": {
@@ -354,7 +354,7 @@
     "inputMode": "numeric",
     "prompt": "Write a whole number that fits in the intersection",
     "placeholder": "Enter a whole number",
-    "leftLabel": "Sum of two non-zero square numbers",
+    "leftLabel": "Sum of two non-zero square numbers (e.g. 4 + 9)",
     "rightLabel": "Even number less than 200",
     "mathillionNote": "130 is the smallest even number that can be written as the sum of two distinct non-zero squares in two different ways: 3² + 11² and 7² + 9².",
     "tiers": {
@@ -422,7 +422,7 @@
     "tier": "Foundation / Crossover",
     "timeLimit": 45,
     "inputMode": "fraction",
-    "prompt": "Write a fully simplified probability, with a denominator of 12 or less, that fits in the intersection",
+    "prompt": "Write a fully simplified fraction, with a denominator of 12 or less, that fits in the intersection",
     "placeholder": "Enter a simplified fraction",
     "leftLabel": "More likely than rolling a 6 on a fair dice",
     "rightLabel": "Less likely than getting heads on a fair coin",
@@ -482,20 +482,20 @@
     "type": "venn",
     "typeLabel": "Venn Intersection",
     "strand": "Geometry & Measures",
-    "tier": "Crossover",
+    "tier": "Foundation",
     "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "Write a number of sides that fits in the intersection",
-    "placeholder": "Enter a number of sides",
-    "leftLabel": "Regular polygon with a whole-number exterior angle",
-    "rightLabel": "Its interior angle is more than 150°",
-    "mathillionNote": "A regular 72-sided polygon has exterior angles of 5° and interior angles of 175°.",
+    "prompt": "Write an angle, in whole degrees, that fits in the intersection",
+    "placeholder": "Enter an angle in degrees",
+    "leftLabel": "Obtuse angle",
+    "rightLabel": "Multiple of 3",
+    "mathillionNote": "108° is the size of each interior angle in a regular pentagon.",
     "tiers": {
-      "common": ["20", "36"],
-      "uncommon": ["15", "18", "30", "360"],
-      "rare": ["24", "40", "60", "180"],
-      "epic": ["45", "90", "120"],
-      "mathillion": ["72"]
+      "common": ["120", "150", "99"],
+      "uncommon": ["93", "96", "105", "102", "135"],
+      "rare": ["111", "114", "117", "123", "126", "129", "144", "165", "177"],
+      "epic": ["132", "138", "141", "147", "153", "156", "159", "162", "168", "171", "174"],
+      "mathillion": ["108"]
     }
   },
   {
@@ -503,20 +503,20 @@
     "type": "venn",
     "typeLabel": "Venn Intersection",
     "strand": "Number",
-    "tier": "Crossover",
+    "tier": "Foundation",
     "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "Write a whole number between 1 and 1,000 that fits in the intersection",
+    "prompt": "Write a whole number less than 1,000 that fits in the intersection",
     "placeholder": "Enter a whole number",
-    "leftLabel": "One less than a square number",
-    "rightLabel": "Multiple of 5",
-    "mathillionNote": "960 = 31² − 1. By the difference of two squares, that is 30 × 32.",
+    "leftLabel": "Even number",
+    "rightLabel": "Digits add up to 10 (e.g. 37)",
+    "mathillionNote": "370 is equal to the cubes of its own digits added together: 3³ + 7³ + 0³ = 370. Very few numbers do this.",
     "tiers": {
-      "common": ["15", "35"],
-      "uncommon": ["80", "120"],
-      "rare": ["195", "255", "360", "440"],
-      "epic": ["575", "675", "840"],
-      "mathillion": ["960"]
+      "common": ["28", "46", "64", "82"],
+      "uncommon": ["190", "118", "136", "154", "280"],
+      "rare": ["172", "208", "226", "244", "406", "460", "604", "640", "802", "820"],
+      "epic": ["262", "316", "334", "352", "424", "442", "514", "532", "550", "622", "712", "730", "910"],
+      "mathillion": ["370"]
     }
   },
   {
@@ -524,20 +524,20 @@
     "type": "venn",
     "typeLabel": "Venn Intersection",
     "strand": "Probability & Statistics",
-    "tier": "Crossover",
+    "tier": "Foundation",
     "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "Write a whole number less than 200 that fits in the intersection",
+    "prompt": "Write a whole number less than 100 that fits in the intersection",
     "placeholder": "Enter a whole number",
-    "leftLabel": "Added to the data 2, 5, 8, 9, it makes the mean a whole number",
-    "rightLabel": "Prime number",
-    "mathillionNote": "2 + 5 + 8 + 9 + 191 = 215, and 215 ÷ 5 = 43. The mean is prime too.",
+    "leftLabel": "Added to the data 4, 9, 12, it makes the range bigger",
+    "rightLabel": "Multiple of 3",
+    "mathillionNote": "0 is a multiple of 3, because 3 × 0 = 0. Adding it makes the smallest value 0, so the range goes up from 8 to 12.",
     "tiers": {
-      "common": ["11"],
-      "uncommon": ["31", "41"],
-      "rare": ["61", "71", "101"],
-      "epic": ["131", "151", "181"],
-      "mathillion": ["191"]
+      "common": ["15", "30"],
+      "uncommon": ["18", "21", "60", "90", "99"],
+      "rare": ["24", "27", "33", "36", "45", "3"],
+      "epic": ["39", "42", "48", "51", "54", "57", "63", "66", "69", "72", "75", "78", "81", "84", "87", "93", "96"],
+      "mathillion": ["0"]
     }
   }
 ]

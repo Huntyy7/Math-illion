@@ -660,15 +660,15 @@
     "tier": "Crossover",
     "timeLimit": 30,
     "inputMode": "numeric",
-    "prompt": "Write a whole number (less than 1,000) that is still a whole number after a 12% increase",
+    "prompt": "Write a whole number (less than 1,000) that is still a whole number after a 15% increase",
     "placeholder": "Enter a whole number",
-    "mathillionNote": "625 = 5⁴. A 12% increase adds 75, giving 700.",
+    "mathillionNote": "A 15% increase adds 129, giving 989. 860 is the largest answer that stays under 1,000 after the increase.",
     "tiers": {
       "common": ["100", "200"],
-      "uncommon": ["50", "300", "400", "500"],
-      "rare": ["25", "75", "150", "250", "600", "700", "800", "900"],
-      "epic": ["125", "175", "225", "275", "325", "350", "375", "425", "450", "475", "525", "550", "575", "650", "675", "725", "750", "775", "825", "850", "875", "925", "950", "975"],
-      "mathillion": ["625"]
+      "uncommon": ["20", "40", "300", "400", "500"],
+      "rare": ["60", "80", "120", "140", "160", "180", "600", "700", "800", "900"],
+      "epic": ["220", "240", "260", "280", "320", "340", "360", "380", "420", "440", "460", "480", "520", "540", "560", "580", "620", "640", "660", "680", "720", "740", "760", "780", "820", "840", "880", "920", "940", "960", "980"],
+      "mathillion": ["860"]
     }
   },
   {
@@ -679,34 +679,34 @@
     "tier": "Foundation",
     "timeLimit": 30,
     "inputMode": "numeric",
-    "prompt": "A bag holds only red and blue counters. The probability of picking red is 3/8. Write a possible total number of counters (less than 300)",
-    "placeholder": "Enter a total",
-    "mathillionNote": "256 = 2⁸. The bag would hold 96 red and 160 blue counters.",
+    "prompt": "The probability of picking a red counter from a bag is 1/4. Write how many counters could be in the bag (less than 200)",
+    "placeholder": "Enter a number of counters",
+    "mathillionNote": "196 = 14². The bag would hold 49 red counters, which is 7².",
     "tiers": {
-      "common": ["8", "16"],
-      "uncommon": ["24", "32", "40", "80"],
-      "rare": ["48", "56", "64", "72", "88", "96", "160", "240"],
-      "epic": ["104", "112", "120", "128", "136", "144", "152", "168", "176", "184", "192", "200", "208", "216", "224", "232", "248", "264", "272", "280", "288", "296"],
-      "mathillion": ["256"]
+      "common": ["4", "8", "12"],
+      "uncommon": ["16", "20", "40", "100"],
+      "rare": ["24", "28", "32", "36", "44", "48", "60", "80", "120"],
+      "epic": ["52", "56", "64", "68", "72", "76", "84", "88", "92", "96", "104", "108", "112", "116", "124", "128", "132", "136", "140", "144", "148", "152", "156", "160", "164", "168", "172", "176", "180", "184", "188", "192"],
+      "mathillion": ["196"]
     }
   },
   {
     "id": "NG018",
     "type": "number_gen",
     "typeLabel": "Number Generation",
-    "strand": "Algebra",
-    "tier": "Crossover",
+    "strand": "Number",
+    "tier": "Foundation",
     "timeLimit": 30,
     "inputMode": "numeric",
-    "prompt": "Write a term in the geometric sequence 3, 6, 12, 24, ... (less than 100,000)",
-    "placeholder": "Enter a term",
-    "mathillionNote": "49,152 = 3 × 2¹⁴, the 15th term of the sequence.",
+    "prompt": "Write a number less than 1,000 that you can make by multiplying only 2s and 3s together (e.g. 12 = 2 × 2 × 3)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "972 = 2 × 2 × 3 × 3 × 3 × 3 × 3. It is the largest answer under 1,000.",
     "tiers": {
-      "common": ["3", "6", "12", "24"],
-      "uncommon": ["48", "96"],
-      "rare": ["192", "384", "768"],
-      "epic": ["1536", "3072", "6144", "12288", "24576", "98304"],
-      "mathillion": ["49152"]
+      "common": ["4", "6", "9", "12"],
+      "uncommon": ["2", "3", "8", "16", "18", "24", "27", "36"],
+      "rare": ["32", "48", "54", "64", "72", "81"],
+      "epic": ["96", "108", "128", "144", "162", "192", "216", "243", "256", "288", "324", "384", "432", "486", "512", "576", "648", "729", "768", "864"],
+      "mathillion": ["972"]
     }
   },
   {
@@ -714,18 +714,18 @@
     "type": "number_gen",
     "typeLabel": "Number Generation",
     "strand": "Geometry & Measures",
-    "tier": "Crossover",
-    "timeLimit": 30,
+    "tier": "Foundation",
+    "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "All three sides of a right-angled triangle are whole numbers. Write a possible length for the hypotenuse (less than 100)",
-    "placeholder": "Enter a length",
-    "mathillionNote": "65 is the hypotenuse of four different whole-number triangles: 16-63-65, 25-60-65, 33-56-65 and 39-52-65.",
+    "prompt": "A rectangle has whole-number sides and a perimeter of 100 cm. Write a possible area in cm²",
+    "placeholder": "Enter an area in cm²",
+    "mathillionNote": "A rectangle measuring 18 cm by 32 cm has an area of 576 cm². That is also 24², a square number.",
     "tiers": {
-      "common": ["5", "10", "13"],
-      "uncommon": ["15", "20", "25", "50"],
-      "rare": ["17", "26", "30", "35", "40", "39"],
-      "epic": ["29", "34", "37", "41", "45", "51", "52", "53", "55", "58", "60", "61", "68", "70", "73", "74", "75", "78", "80", "82", "85", "87", "89", "90", "91", "95", "97"],
-      "mathillion": ["65"]
+      "common": ["400", "600", "625"],
+      "uncommon": ["49", "225", "525"],
+      "rare": ["96", "141", "184", "609", "621", "624"],
+      "epic": ["264", "301", "336", "369", "429", "456", "481", "504", "544", "561", "589", "616"],
+      "mathillion": ["576"]
     }
   },
   {

@@ -236,18 +236,18 @@
     "type": "dynamic_eval",
     "typeLabel": "Dynamic Evaluation",
     "strand": "Number",
-    "tier": "Higher",
+    "tier": "Crossover",
     "timeLimit": 45,
     "inputMode": "expression",
-    "placeholder": "Build an expression equal to 1/2…",
-    "prompt": "Write an expression equal to $\\frac{1}{2}$",
-    "targetValue": 0.5,
+    "placeholder": "Build an expression equal to 1/3…",
+    "prompt": "Write a different expression equal to $\\frac{1}{3}$",
+    "targetExpression": "1/3",
     "tierSummaries": {
-      "common": "Single-step arithmetic (e.g. 1 ÷ 2, 5 ÷ 10, 1 − 0.5)",
-      "uncommon": "Two-step arithmetic or a single square, cube or root (e.g. 3 ÷ 4 − 1 ÷ 4, 2 × 3 ÷ 12)",
-      "rare": "Higher powers, multi-step powers, roots or brackets (e.g. √(1 ÷ 4), (2 + 1) ÷ 6)",
-      "epic": "Fractional or negative indices, combined powers and roots, or a single use of trig, logs or factorials (e.g. 2^(-1), 4^(-1/2), sin(30), cos(60))",
-      "mathillion": "Combine 2 or more distinct GCSE concepts from Powers & Roots, Trigonometry, Logarithms, and Factorials (e.g. √(log(100) ÷ 8), log(100) × sin(30)^2)"
+      "common": "Single-step arithmetic (e.g. 2 ÷ 6, 10 ÷ 30, 4 ÷ 12)",
+      "uncommon": "Two-step arithmetic or a single square, cube or root (e.g. 2 ÷ 3 − 1 ÷ 3, 2 × 3 ÷ 18)",
+      "rare": "Higher powers, multi-step powers, roots or brackets (e.g. √(1 ÷ 9), (1 + 2) ÷ 9, 3 ÷ 3²)",
+      "epic": "Fractional or negative indices, combined powers and roots, or a single use of trig, logs or factorials (e.g. 3^(-1), 27^(-1/3), 2 ÷ 3!)",
+      "mathillion": "Combine 2 or more distinct GCSE concepts from Powers & Roots, Trigonometry, Logarithms, and Factorials (e.g. tan(30)^2, log(100) ÷ 3!, sin(30)^2 + 1 ÷ 12)"
     },
     "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts earns One in a Math-illion."
   }

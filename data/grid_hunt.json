@@ -1087,7 +1087,7 @@
         "rarity": "rare"
       },
       {
-        "html": "$x! = 24$",
+        "html": "$2^{x} = 16$",
         "rarity": "epic"
       },
       {
@@ -1107,9 +1107,9 @@
         "rarity": "epic"
       },
       {
-        "html": "$2^{x} = 16$",
+        "html": "$x = 64^{\\frac{1}{3}}$",
         "rarity": "mathillion",
-        "mathillionNote": "2 × 2 × 2 × 2 = 16, so x = 4."
+        "mathillionNote": "A power of 1/3 means cube root, and 4 × 4 × 4 = 64, so x = 4."
       },
       {
         "html": "$x^{-1} = 0.25$",
