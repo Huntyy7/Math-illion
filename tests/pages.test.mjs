@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_DISCOVERY_FILTERS, renderDiscoveries, renderDiscoveryResults, renderHome } from '../js/renderers.js';
+import { GUIDES, renderGuide } from '../js/howToPlay.js';
+import { readFileSync } from 'node:fs';
 
 const questions = [
   { id: 'CR001', type: 'category_recall', prompt: 'Name a 2D shape.' },
@@ -61,4 +63,14 @@ test('Discoveries filters work together, and long lists are cut short', () => {
   assert.equal(count(show({ type: 'Venn Diagram', strand: 'Number', rarity: 'missing:mathillion' })), 5);
   assert.match(show({ strand: 'Algebra', rarity: 'found:mathillion' }), /No questions match/);
   assert.match(show({ sort: 'most' }).split('discovery-card')[1], /Prompt 10/);
+});
+
+const readData = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+
+test('every question type has a How to Play guide', () => {
+  const bank = readData('data/config.json').banks.flatMap(readData);
+  for (const type of new Set(bank.map((question) => question.type))) {
+    assert.ok(GUIDES[type], `${type} needs an entry in js/howToPlay.js`);
+    assert.match(renderGuide(bank, type), /<small>\d+(–\d+)?s<\/small>/);
+  }
 });

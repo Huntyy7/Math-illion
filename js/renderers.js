@@ -717,20 +717,12 @@ export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOf
   `;
 }
 
-const renderPageHeader = (title) => `
+export const renderPageHeader = (title) => `
   <header class="stats-header">
     <button type="button" class="stats-back-btn" data-action="go-home">← Back</button>
     <h2 class="stats-title">${title}</h2>
     <span class="stats-header-spacer" aria-hidden="true"></span>
   </header>`;
-
-export function renderHowToPlay() {
-  return `
-    <div class="stats-page">
-      ${renderPageHeader('How to Play')}
-      <section class="stats-card"><p class="page-empty">Coming soon.</p></section>
-    </div>`;
-}
 
 // A function because STATS_DISCOVERY_META is set further down this file
 const DISCOVERY_TIERS = () => [...STATS_DISCOVERY_META].reverse();

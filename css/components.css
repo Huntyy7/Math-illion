@@ -3475,9 +3475,9 @@ body[data-view='play'] .app-shell {
   text-wrap: balance;
 }
 
-.home-intro .is-crimson { color: #be123c; }
-.home-intro .is-epic { color: #7e22ce; }
-.home-intro .is-mathillion { color: #b45309; }
+.home-intro .is-crimson, .guide-card p .is-crimson { color: #be123c; }
+.home-intro .is-epic, .guide-card p .is-epic { color: #7e22ce; }
+.home-intro .is-mathillion, .guide-card p .is-mathillion { color: #b45309; }
 
 .today-tiles {
   display: grid;
@@ -3629,7 +3629,6 @@ body[data-view='play'] .app-shell {
 }
 
 /* Discoveries */
-.page-empty,
 .discoveries-intro p {
   margin: 0;
   text-align: center;
@@ -3737,6 +3736,101 @@ body[data-view='play'] .app-shell {
   color: var(--text-muted, #52525b);
 }
 
+/* How to Play */
+.guide-card {
+  gap: 0.7rem;
+  text-align: center;
+}
+
+.guide-card p,
+.guide-card h3 {
+  margin: 0;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.guide-card p {
+  font-size: 0.94rem;
+}
+
+.no-break {
+  white-space: nowrap;
+}
+
+.guide-card h3 {
+  margin-bottom: 0.6rem;
+}
+
+.guide-card small {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted, #52525b);
+}
+
+/* Five to a row. A part-filled last row sits in the middle. */
+.guide-menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.guide-menu button {
+  display: flex;
+  flex: 0 0 calc((100% - 1.4rem) / 5);
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: 76px;
+  padding: 0.35rem 0.1rem;
+  border: 1.5px solid var(--border, #dcdce2);
+  border-radius: 10px;
+  background: var(--surface, #ffffff);
+  color: #3f3f46;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  cursor: pointer;
+}
+
+.guide-menu button[aria-pressed='true'] {
+  border-color: var(--crimson, #dc143c);
+  background: rgba(220, 20, 60, 0.07);
+  color: #be123c;
+}
+
+.guide-pic {
+  width: 46px;
+  height: 34.5px;
+  font-weight: 800;
+}
+
+.guide-detail {
+  min-height: 258px;
+}
+
+.guide-detail .guide-pic {
+  width: 132px;
+  height: 99px;
+  margin-bottom: 0.5rem;
+}
+
+.guide-card .guide-example {
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: #f4f4f7;
+  font-size: 0.9rem;
+}
+
+.guide-example strong {
+  display: block;
+  color: #be123c;
+}
+
 /* Smallest phones */
 @media (max-width: 359px) {
   .tab-bar button {
@@ -3744,6 +3838,7 @@ body[data-view='play'] .app-shell {
   }
 
   .today-tile-back,
+  .guide-menu button,
   .discovery-tiers li {
     font-size: 0.5rem;
     letter-spacing: -0.03em;

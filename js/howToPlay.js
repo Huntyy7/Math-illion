@@ -1,0 +1,165 @@
+/**
+ * js/howToPlay.js
+ * The How to Play page. To add a question type, add an entry to GUIDES: its name and time
+ * limit come from the question banks, and the menu starts new rows by itself.
+ */
+import { escapeHtml, renderPageHeader } from './renderers.js';
+
+const INK = '#111116';
+const LINE = '#a1a1aa';
+const RED = '#dc143c';
+const PINK = '#fbe0e6';
+const GREY = '#e8e8ed';
+
+const box = (x, y, w, h, isPicked = false, r = 4) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${isPicked ? PINK : '#fff'}" stroke="${isPicked ? RED : LINE}" stroke-width="1.5"/>`;
+const text = (x, y, value, size = 12, fill = INK) =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}">${value}</text>`;
+
+// Pictures are 64 × 48. Examples are made up, so they don't give away real answers.
+export const GUIDES = {
+  category_recall: {
+    how: 'Type anything that fits the category.',
+    question: 'Name a type of triangle',
+    answer: 'Scalene',
+    picture:
+      box(4, 8, 56, 32) +
+      `<path d="M14 33l7-14 7 14z" fill="${PINK}" stroke="${RED}" stroke-width="1.8" stroke-linejoin="round"/>` +
+      `<path d="M35 20h18M35 27h13M35 34h16" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>`
+  },
+  number_gen: {
+    how: 'Type any number that follows the rule.',
+    question: 'Write a multiple of 4',
+    answer: '84',
+    picture: [4, 8, 12]
+      .map((n, i) => box(3 + i * 20, 14, 18, 20, i === 2) + text(12 + i * 20, 28.5, n, 12, i === 2 ? RED : INK))
+      .join('')
+  },
+  letter_constraint: {
+    how: 'Type an answer that follows the letter rule.',
+    question: 'Name a shape that contains the letter Q',
+    answer: 'Square',
+    picture:
+      box(4, 12, 56, 24) + text(17, 29, 'A', 14, '#71717a') + box(25, 14.5, 14, 19, true, 3) +
+      text(32, 29, 'B', 14, RED) + text(47, 29, 'C', 14, '#71717a')
+  },
+  letter_rack: {
+    how: 'Spell a maths word using only the letters shown. You can use a letter more than once.',
+    question: 'A, E, G, L, N, S',
+    answer: 'Angles',
+    picture: [...'AEGLNS']
+      .map((letter, i) => {
+        const x = 6 + (i % 3) * 18;
+        const y = 5 + Math.floor(i / 3) * 20;
+        return box(x, y, 16, 17, i % 2 === 0, 3) + text(x + 8, y + 12.7, letter, 11.5);
+      })
+      .join('')
+  },
+  number_rack: {
+    how: 'Make the target. Use each number once at most, and operations as often as you like. Use all five operations for 100 points.',
+    question: 'Make 10 from 2, 3, 4, 5',
+    answer: '2 × 3 + 4',
+    picture:
+      `<rect x="17" y="2" width="30" height="16" rx="4" fill="${RED}"/>` + text(32, 14.3, '10', 12, '#fff') +
+      ['2', '×', '3', '+', '4']
+        .map((value, i) => box(2 + i * 12.2, 26, 11, 16, i % 2 === 1, 2.5) + text(7.5 + i * 12.2, 38, value, 10.5))
+        .join('')
+  },
+  counterexample: {
+    how: 'You’re given a statement that isn’t always true. Give one example that proves it wrong.',
+    question: '“Every even number is bigger than 3”',
+    answer: '2',
+    picture:
+      box(3, 5, 42, 26, false, 6) +
+      `<path d="M12 31v8l9-8" fill="#fff" stroke="${LINE}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      text(24, 22, 'Every…', 10) +
+      `<circle cx="49" cy="33" r="11" fill="${RED}"/><path d="M45 29l8 8m0-8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`
+  },
+  grid_hunt: {
+    how: 'Tap one tile that’s correct, then lock it in. Watch out, as some tiles are wrong.',
+    question: 'Tap a tile equal to 10',
+    answer: '5 + 5',
+    picture: ['8+1', '5+5', '4²', '3×4']
+      .map((value, i) => {
+        const x = 3 + (i % 2) * 30;
+        const y = 4 + Math.floor(i / 2) * 21;
+        return box(x, y, 28, 19, i === 1) + text(x + 14, y + 13.6, value, 10.5, i === 1 ? RED : INK);
+      })
+      .join('')
+  },
+  visual_grid_hunt: {
+    how: 'The same as Grid Hunt, but with pictures. Tap one that’s correct, then lock it in.',
+    question: 'Tap a shape with four sides',
+    answer: 'The parallelogram',
+    picture:
+      box(3, 4, 28, 19) + box(33, 4, 28, 19, true) + box(3, 25, 28, 19) + box(33, 25, 28, 19) +
+      `<g fill="${GREY}" stroke="#52525b" stroke-width="1.4"><path d="M17 8l7 11H10z"/><circle cx="17" cy="34.5" r="6"/><path d="M47 28.5l6 4.4-2.3 7h-7.4L41 32.9z"/></g>` +
+      `<path d="M42 18l4-9h11l-5 9z" fill="${RED}"/>`
+  },
+  venn: {
+    how: 'Give an answer that fits both circles at once.',
+    question: 'Multiple of 5 and even number',
+    answer: '30',
+    picture:
+      '<g fill="#fff" stroke="#71717a" stroke-width="1.7"><circle cx="24" cy="24" r="17"/><circle cx="40" cy="24" r="17"/></g>' +
+      `<path d="M32 9a17 17 0 0 1 0 30a17 17 0 0 1 0-30z" fill="${PINK}" stroke="${RED}" stroke-width="1.8"/>` +
+      text(32, 28, '30', 12, RED)
+  },
+  dynamic_eval: {
+    how: 'Build an expression or equation that works. Mix different areas of maths to score more.',
+    question: 'Write an expression equal to 10',
+    answer: '√100',
+    picture: box(3, 12, 58, 24) + text(32, 29, '√100 = 10', 10.5)
+  }
+};
+
+const renderPicture = ({ picture }) =>
+  `<svg class="guide-pic" viewBox="0 0 64 48" aria-hidden="true" text-anchor="middle">${picture}</svg>`;
+
+/** The question types in the banks that have a guide, in the order guides are listed. */
+function getTypes(questions) {
+  return Object.keys(GUIDES).flatMap((type) => {
+    const matches = questions.filter((question) => question.type === type);
+    if (!matches.length) return [];
+    const times = matches.map(({ timeLimit }) => timeLimit);
+    const [min, max] = [Math.min(...times), Math.max(...times)];
+    return [{ type, name: matches[0].typeLabel, time: min === max ? `${min}s` : `${min}–${max}s` }];
+  });
+}
+
+export function renderGuide(questions, type) {
+  const { name, time } = getTypes(questions).find((entry) => entry.type === type);
+  const guide = GUIDES[type];
+  return `
+    <h3>${escapeHtml(name)} <small>${time}</small></h3>
+    ${renderPicture(guide)}
+    <p>${guide.how}</p>
+    <p class="guide-example">${guide.question}<strong>${guide.answer}</strong></p>`;
+}
+
+export function renderHowToPlay(questions, rarityMeta) {
+  const types = getTypes(questions);
+  const tiles = ['common', 'uncommon', 'rare', 'epic', 'mathillion']
+    .map((key) => `<li class="is-${key}"><strong>${rarityMeta[key].points}</strong>${key === 'mathillion' ? 'Math-illion' : escapeHtml(rarityMeta[key].label)}</li>`)
+    .join('');
+
+  return `
+    <div class="stats-page">
+      ${renderPageHeader('How to Play')}
+      <section class="stats-card guide-card">
+        <p>Answer <strong class="is-crimson">5 questions</strong> a day. The <strong class="is-epic">more obscure</strong> your answer, the more points you get.</p>
+        <ul class="discovery-tiers">${tiles}</ul>
+        <p>The <strong class="is-mathillion">One in a Math-illion</strong> is <span class="no-break">hand-picked</span>. It’s not always the most obscure answer, but it usually comes with an interesting fact!</p>
+        <p>Once your answer’s in, you can’t change it. A wrong answer, a skip or running out of time scores 0.</p>
+      </section>
+      <section class="stats-card guide-card">
+        <div class="guide-menu" role="group" aria-label="Question types">
+          ${types
+            .map(({ type, name }, i) =>
+              `<button type="button" data-action="show-guide" data-type="${type}" aria-pressed="${i === 0}">${renderPicture(GUIDES[type])}<span>${escapeHtml(name)}</span></button>`)
+            .join('')}
+        </div>
+        <div id="guide-detail" class="guide-detail" aria-live="polite">${renderGuide(questions, types[0].type)}</div>
+      </section>
+    </div>`;
+}
