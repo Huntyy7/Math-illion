@@ -3513,7 +3513,8 @@ body[data-view='play'] .app-shell {
 }
 
 .today-tile-back {
-  font-size: 0.62rem;
+  border: 2px solid #111116;
+  font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -3531,7 +3532,11 @@ body[data-view='play'] .app-shell {
 .today-tile-back.is-uncommon, .discovery-tiers .is-uncommon { background: #15803d; }
 .today-tile-back.is-rare, .discovery-tiers .is-rare { background: #2563eb; }
 .today-tile-back.is-epic, .discovery-tiers .is-epic { background: #9333ea; }
-.today-tile-back.is-mathillion, .discovery-tiers .is-mathillion { background: #b45309; }
+.today-tile-back.is-mathillion,
+.discovery-tiers .is-mathillion:not(.is-missing) {
+  background: linear-gradient(160deg, #ffe27a, #f5b915 55%, #dd9a00) border-box;
+  color: #111116;
+}
 .today-tile-back.is-miss { background: #3f3f46; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -3672,7 +3677,7 @@ body[data-view='play'] .app-shell {
 
   .today-tile-back,
   .discovery-tiers li {
-    font-size: 0.53rem;
+    font-size: 0.5rem;
   }
 }
 
