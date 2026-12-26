@@ -207,7 +207,7 @@
     "properOnly": true,
     "prompt": "Write a fully simplified, proper fraction that fits in the intersection",
     "placeholder": "Enter a simplified proper fraction",
-    "leftLabel": "Terminating decimal",
+    "leftLabel": "Terminating decimal (one that stops)",
     "rightLabel": "The denominator is between 10 and 25",
     "mathillionNote": "A simplified fraction terminates only when its denominator has prime factors of 2 and 5 alone — 13/16 (= 0.8125) pairs a prime numerator with 2⁴.",
     "tiers": {
@@ -354,7 +354,7 @@
     "inputMode": "numeric",
     "prompt": "Write a whole number that fits in the intersection",
     "placeholder": "Enter a whole number",
-    "leftLabel": "Sum of two non-zero square numbers",
+    "leftLabel": "Sum of two non-zero square numbers (e.g. 4 + 9)",
     "rightLabel": "Even number less than 200",
     "mathillionNote": "130 is the smallest even number that can be written as the sum of two distinct non-zero squares in two different ways: 3² + 11² and 7² + 9².",
     "tiers": {
@@ -412,6 +412,132 @@
         "181", "187", "193", "199"
       ],
       "mathillion": ["91"]
+    }
+  },
+  {
+    "id": "V011",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Probability & Statistics",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 45,
+    "inputMode": "fraction",
+    "prompt": "Write a fully simplified fraction, with a denominator of 12 or less, that fits in the intersection",
+    "placeholder": "Enter a simplified fraction",
+    "leftLabel": "More likely than rolling a 6 on a fair dice",
+    "rightLabel": "Less likely than getting heads on a fair coin",
+    "mathillionNote": "5/12 is only 1/12 below an even chance.",
+    "tiers": {
+      "common": ["1/3", "1/4"],
+      "uncommon": ["1/5", "2/5"],
+      "rare": ["3/8", "3/10", "2/7", "2/9"],
+      "epic": ["3/7", "4/9", "2/11", "3/11", "4/11", "5/11"],
+      "mathillion": ["5/12"]
+    }
+  },
+  {
+    "id": "V012",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Ratio & Proportion",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 400 that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Can be shared in the ratio 2 : 3 with whole-number parts",
+    "rightLabel": "25% of it is a whole number",
+    "mathillionNote": "Sharing 340 in the ratio 2 : 3 gives 136 : 204, and 25% of 340 is 85.",
+    "tiers": {
+      "common": ["20", "40", "100"],
+      "uncommon": ["60", "80", "200"],
+      "rare": ["120", "140", "160", "300"],
+      "epic": ["180", "220", "240", "260", "280", "320", "360", "380"],
+      "mathillion": ["340"]
+    }
+  },
+  {
+    "id": "V013",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Algebra",
+    "tier": "Foundation / Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 300 that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Term in the sequence 3n + 2",
+    "rightLabel": "Term in the sequence 5n − 1",
+    "mathillionNote": "149 is the 49th term of 3n + 2 and the 30th term of 5n − 1. It is also prime.",
+    "tiers": {
+      "common": ["14", "29"],
+      "uncommon": ["44", "59"],
+      "rare": ["74", "89", "104", "119"],
+      "epic": ["134", "164", "179", "194", "209", "224", "239", "254", "269", "284", "299"],
+      "mathillion": ["149"]
+    }
+  },
+  {
+    "id": "V014",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Geometry & Measures",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write an angle, in whole degrees, that fits in the intersection",
+    "placeholder": "Enter an angle in degrees",
+    "leftLabel": "Obtuse angle",
+    "rightLabel": "Multiple of 3",
+    "mathillionNote": "108° is the size of each interior angle in a regular pentagon.",
+    "tiers": {
+      "common": ["120", "150", "99"],
+      "uncommon": ["93", "96", "105", "102", "135"],
+      "rare": ["111", "114", "117", "123", "126", "129", "144", "165", "177"],
+      "epic": ["132", "138", "141", "147", "153", "156", "159", "162", "168", "171", "174"],
+      "mathillion": ["108"]
+    }
+  },
+  {
+    "id": "V015",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 1,000 that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Even number",
+    "rightLabel": "Digits add up to 10 (e.g. 37)",
+    "mathillionNote": "370 is equal to the cubes of its own digits added together: 3³ + 7³ + 0³ = 370. Very few numbers do this.",
+    "tiers": {
+      "common": ["28", "46", "64", "82"],
+      "uncommon": ["190", "118", "136", "154", "280"],
+      "rare": ["172", "208", "226", "244", "406", "460", "604", "640", "802", "820"],
+      "epic": ["262", "316", "334", "352", "424", "442", "514", "532", "550", "622", "712", "730", "910"],
+      "mathillion": ["370"]
+    }
+  },
+  {
+    "id": "V016",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Probability & Statistics",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 120 that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Added to the data 15, 30, 45, 70, it makes the mean bigger",
+    "rightLabel": "Multiple of 4",
+    "mathillionNote": "The mean of 15, 30, 45 and 70 is 40, so only numbers above 40 make it bigger. Adding 44 just does it, giving a mean of 40.8.",
+    "tiers": {
+      "common": ["80", "100"],
+      "uncommon": ["60", "84", "88", "96"],
+      "rare": ["48", "64", "72", "76", "92", "104"],
+      "epic": ["52", "56", "68", "108", "112", "116"],
+      "mathillion": ["44"]
     }
   }
 ]

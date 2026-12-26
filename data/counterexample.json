@@ -5,7 +5,7 @@
     "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Foundation",
-    "timeLimit": 30,
+    "timeLimit": 45,
     "inputMode": "numeric",
     "prompt": "Give a counter example to the statement: <em>“Every number that ends in 3 is prime.”</em> (under 1,000)",
     "placeholder": "Enter a whole number",
@@ -26,7 +26,7 @@
     "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Foundation",
-    "timeLimit": 30,
+    "timeLimit": 45,
     "inputMode": "numeric",
     "prompt": "Give a counter example to the statement: <em>“Every multiple of 9 has digits that add up to 9.”</em> (under 1,000)",
     "placeholder": "Enter a whole number",
@@ -47,7 +47,7 @@
     "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Foundation",
-    "timeLimit": 30,
+    "timeLimit": 45,
     "inputMode": "numeric",
     "prompt": "Give a counter example to the statement: <em>“Every whole number has an even number of factors.”</em> (under 1,000)",
     "placeholder": "Enter a whole number",
@@ -68,7 +68,7 @@
     "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Foundation",
-    "timeLimit": 30,
+    "timeLimit": 45,
     "inputMode": "numeric",
     "prompt": "Give a counter example to the statement: <em>“Every prime number stays prime when you reverse its digits.”</em> (under 1,000)",
     "placeholder": "Enter a prime number",
@@ -89,7 +89,7 @@
     "typeLabel": "Counter Example",
     "strand": "Number",
     "tier": "Crossover",
-    "timeLimit": 30,
+    "timeLimit": 45,
     "inputMode": "numeric",
     "prompt": "Give a counter example to the statement: <em>“Every multiple of 11 is a palindrome (reads the same forwards as backwards).”</em> (under 1,000)",
     "placeholder": "Enter a whole number",
@@ -102,6 +102,139 @@
       "rare": ["132", "143", "154", "165", "176", "187", "198", "209"],
       "epic": [],
       "mathillion": ["253"]
+    }
+  },
+  {
+    "id": "CE006",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every number that is a multiple of both 4 and 6 is a multiple of 24.”</em> (under 500)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "444 = 4 × 111 = 6 × 74, but 444 ÷ 24 = 18.5. The lowest common multiple of 4 and 6 is 12, not 24.",
+    "tiers": {
+      "common": ["12", "36"],
+      "uncommon": ["60", "84", "108"],
+      "rare": ["132", "156", "180", "204", "300"],
+      "epic": ["228", "252", "276", "324", "348", "372", "396", "420", "468", "492"],
+      "mathillion": ["444"]
+    }
+  },
+  {
+    "id": "CE007",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every odd number is prime.”</em> (under 200)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "153 = 9 × 17. It is also equal to the cubes of its own digits added together: 1³ + 5³ + 3³ = 153.",
+    "tiers": {
+      "common": ["9", "15", "21", "25"],
+      "uncommon": ["1", "27", "33", "35", "45", "55", "99"],
+      "rare": ["39", "49", "51", "63", "65", "75", "77", "81", "85", "95"],
+      "epic": ["57", "69", "87", "91", "93", "105", "111", "115", "117", "119", "121", "123", "125", "129", "133", "135", "141", "143", "145", "147", "155", "159", "161", "165", "169", "171", "175", "177", "183", "185", "187", "189", "195"],
+      "mathillion": ["153"]
+    }
+  },
+  {
+    "id": "CE008",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Algebra",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“4n + 1 is prime for every positive whole number n.”</em> (enter a value of n under 100)",
+    "placeholder": "Enter a value of n",
+    "mathillionNote": "When n = 90, 4n + 1 = 361. It looks prime, but 361 = 19².",
+    "tiers": {
+      "common": ["2", "5", "6"],
+      "uncommon": ["8", "11", "20"],
+      "rare": ["12", "14", "16", "21", "26", "31", "50"],
+      "epic": ["17", "19", "23", "29", "30", "32", "33", "35", "36", "38", "40", "41", "42", "44", "46", "47", "51", "52", "53", "54", "55", "56", "59", "61", "62", "63", "65", "66", "68", "71", "72", "74", "75", "76", "77", "80", "81", "82", "83", "85", "86", "89", "91", "92", "94", "95", "96", "98"],
+      "mathillion": ["90"]
+    }
+  },
+  {
+    "id": "CE009",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Geometry & Measures",
+    "tier": "Crossover",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every regular polygon has a whole number of degrees in each interior angle.”</em> (enter a number of sides under 50)",
+    "placeholder": "Enter a number of sides",
+    "mathillionNote": "A regular 48-sided polygon has exterior angles of 360° ÷ 48 = 7.5°, so each interior angle is 172.5°.",
+    "tiers": {
+      "common": ["7", "11"],
+      "uncommon": ["13", "14", "16"],
+      "rare": ["17", "19", "21", "22", "25"],
+      "epic": ["23", "26", "27", "28", "29", "31", "32", "33", "34", "35", "37", "38", "39", "41", "42", "43", "44", "46", "47", "49"],
+      "mathillion": ["48"]
+    }
+  },
+  {
+    "id": "CE010",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“If the digits of a number add up to an even number, the number is even.”</em> (under 300)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "169 = 13², and its digits add up to 16 = 4². So a square number has a digit total that is also a square number.",
+    "tiers": {
+      "common": ["11", "13", "33"],
+      "uncommon": ["15", "17", "19", "31", "35", "55", "99"],
+      "rare": ["51", "53", "71", "77", "91", "101", "121"],
+      "epic": ["37", "39", "57", "59", "73", "75", "79", "93", "95", "97", "103", "105", "107", "109", "123", "125", "127", "129", "141", "143", "145", "147", "149", "161", "163", "165", "167", "181", "183", "185", "187", "189", "211", "213", "215", "217", "219", "231", "233", "235", "237", "239", "251", "253", "255", "257", "259", "271", "273", "275", "277", "279", "291", "293", "295", "297", "299"],
+      "mathillion": ["169"]
+    }
+  },
+  {
+    "id": "CE011",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Every number that ends in 4 is a multiple of 4.”</em> (under 300)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "Only the last two digits matter when testing for multiples of 4, and 74 isn’t a multiple of 4. So 274 can’t be either.",
+    "tiers": {
+      "common": ["14", "34"],
+      "uncommon": ["54", "74", "94"],
+      "rare": ["114", "134", "154", "214"],
+      "epic": ["174", "194", "234", "254", "294"],
+      "mathillion": ["274"]
+    }
+  },
+  {
+    "id": "CE012",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Number",
+    "tier": "Foundation",
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“Halving an even number always gives another even number.”</em> (under 100)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "Half of 74 is 37, which is prime. That makes 74 a semiprime: the product of exactly two primes.",
+    "tiers": {
+      "common": ["2", "6", "10"],
+      "uncommon": ["14", "18", "22", "30", "50"],
+      "rare": ["26", "34", "38", "42", "46"],
+      "epic": ["54", "58", "62", "66", "70", "78", "82", "86", "90", "94", "98"],
+      "mathillion": ["74"]
     }
   }
 ]
