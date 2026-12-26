@@ -1,4 +1,4 @@
-# Math-illion
+# Obsurd
 GCSE maths game based on Krillion
 
 ## Restarting the game for launch

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Math-illion Automatic Daily Queue Scheduler
+ * Obsurd Automatic Daily Queue Scheduler
  *
  * Usage:
  *   node scripts/schedule-days.mjs
@@ -585,7 +585,7 @@ async function main() {
 
   const lockedCount = days.filter((d) => d.locked).length;
   const queuedCount = days.length - lockedCount;
-  console.log(`${args.dryRun ? '[DRY RUN] ' : ''}${args.reset ? '[RESET] ' : ''}Math-illion Scheduler`);
+  console.log(`${args.dryRun ? '[DRY RUN] ' : ''}${args.reset ? '[RESET] ' : ''}Obsurd Scheduler`);
   console.log(`Today (UTC): ${stats.todayUTC} | Freeze cutoff: <= ${stats.freezeCutoff}`);
   console.log(`Days total: ${days.length} (${lockedCount} locked, ${queuedCount} open queue)`);
   console.log(`\nActive scheduling buckets (${stats.activeBucketCount}):`);

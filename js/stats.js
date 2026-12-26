@@ -1,5 +1,5 @@
 /**
- * Math-illion Player Stats, Streaks & Discovery Tracker
+ * Obsurd Player Stats, Streaks & Discovery Tracker
  * Saves to localStorage. Answer scoring lives in scoring.js.
  */
 
@@ -580,7 +580,7 @@ export function getDisplayStreak(stats, latestDayNumber) {
   return lastDay >= latestDay - 1 ? current : 0;
 }
 
-/** Math-illions hit on a day. Each question counts once, however often it is replayed. */
+/** Absolutely Obsurd answers hit on a day. Each question counts once, however often it is replayed. */
 function countDayMathillions(record) {
   const ids = new Set();
   for (const item of record.firstRunBreakdown || []) {

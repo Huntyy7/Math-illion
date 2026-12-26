@@ -1,4 +1,4 @@
-/** Talks to the Math-illion server. */
+/** Talks to the Obsurd server. */
 
 const SERVER = 'https://math-illion-server.mathilliongame.workers.dev';
 const TIMEOUT_MS = 15000;

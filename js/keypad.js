@@ -1,5 +1,5 @@
 /**
- * Math-illion Keypad Serialiser
+ * Obsurd Keypad Serialiser
  * Pure helpers that turn the on-screen keypad tree into text for the scorer.
  * The text must always mean the same thing as the maths shown to the player.
  */

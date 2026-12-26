@@ -5,12 +5,12 @@ import { dealTextGrid, dealVisualGrid } from '../js/renderers.js';
 
 const LEVELS = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
 
-test('each Math-illion answer belongs to only one question', () => {
+test('each Absolutely Obsurd answer belongs to only one question', () => {
   const owner = new Map();
   for (const q of questions.filter((q) => q.inputMode === 'text')) {
     for (const answer of q.tiers?.mathillion || []) {
       const key = answer.toLowerCase();
-      assert.equal(owner.get(key), undefined, `${answer} is the Math-illion for ${owner.get(key)} and ${q.id}`);
+      assert.equal(owner.get(key), undefined, `${answer} is the top answer for ${owner.get(key)} and ${q.id}`);
       owner.set(key, q.id);
     }
   }

@@ -1,5 +1,5 @@
 /**
- * Math-illion server. It handles accounts, scores and saves rounds, and reports
+ * Obsurd server. It handles accounts, scores and saves rounds, and reports
  * whether it is working.
  */
 

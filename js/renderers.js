@@ -1,5 +1,5 @@
 /**
- * Math-illion View Renderers
+ * Obsurd View Renderers
  * Renders Daily Home, Previous Days Archive, Maths-formatted Questions,
  * 5s Lead-In Veil, Grid Hunt, Visual Grid Hunt, Letter Rack, Number Rack,
  * Scientific Calculator, Escalator Reveal, Summary & Stats Page.
@@ -50,7 +50,7 @@ const TEXT_GRID_DEAL_QUOTA = { common: 2, uncommon: 2, rare: 2, epic: 1, mathill
 const TEXT_GRID_MISS_QUOTA = { common: 1, uncommon: 1, rare: 2, epic: 2, mathillion: 2 };
 
 const ESCALATOR_RUNGS = [
-  { key: 'mathillion', label: 'One in a Math-illion', points: 100 },
+  { key: 'mathillion', label: 'Absolutely Obsurd', points: 100 },
   { key: 'epic',       label: 'Epic',                 points: 85 },
   { key: 'rare',       label: 'Rare',                 points: 60 },
   { key: 'uncommon',   label: 'Uncommon',             points: 30 },
@@ -682,13 +682,13 @@ export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOf
     <section class="card today-card">
       <div class="today-header">
         <span class="q-type-tag" style="margin-bottom:0;">Day ${todayDay.day} · Today’s Game</span>
-        ${todayRec?.hitMathillion ? '<span class="rarity-badge badge-mathillion">★ Math-illion</span>' : ''}
+        ${todayRec?.hitMathillion ? '<span class="rarity-badge badge-mathillion">★ Obsurd</span>' : ''}
       </div>
 
       <p class="home-intro">
         <strong class="is-crimson">5 rapid-fire</strong> GCSE maths prompts.
-        <strong class="is-epic">Obscure answers</strong> score higher—hunt down the
-        <strong class="is-mathillion">One in a Math-illion</strong> for <strong class="is-mathillion">100 pts</strong>.
+        <strong class="is-epic">Obscure answers</strong> score higher. Hunt down the
+        <strong class="is-mathillion no-break">Absolutely Obsurd</strong> answer for <strong class="is-mathillion">100 pts</strong>.
       </p>
 
       ${renderTodayCards(todayDay, todayRec, isAnimated)}
@@ -890,7 +890,7 @@ export function renderArchive({ stats, previousDays, maxRoundScore, getNote = ()
                   </div>
                   <div class="stat-box">
                     <div class="stat-val">${mathillionsDisplay}</div>
-                    <div class="stat-lbl">Mathillions</div>
+                    <div class="stat-lbl">Obsurd answers</div>
                   </div>
                 </div>
 
@@ -2125,7 +2125,7 @@ export function renderQuestion({
   const rematchPillHtml =
     bestTier && !isGridType
       ? bestTier.rarity === 'mathillion'
-        ? '<span class="q-rematch-pill is-gold">★ Rematch · Math-illion</span>'
+        ? '<span class="q-rematch-pill is-gold">★ Rematch · Obsurd</span>'
         : `<span class="q-rematch-pill">↺ Rematch · Best: ${escapeHtml(bestTier.label)}</span>`
       : '';
 
@@ -2560,7 +2560,7 @@ export function renderSummary({
    6. Stats Page Renderer (uses getStatsSummary() from stats.js)
    ========================================= */
 const STATS_RARITY_META = [
-  { key: 'mathillion', label: 'Math-illion' },
+  { key: 'mathillion', label: 'Obsurd' },
   { key: 'epic', label: 'Epic' },
   { key: 'rare', label: 'Rare' },
   { key: 'uncommon', label: 'Uncommon' },
@@ -2841,7 +2841,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
         </div>
         <div class="stats-kpi is-mathillion">
           <span class="stats-kpi-val">${overview.totalMathillions}</span>
-          <span class="stats-kpi-lbl">Math-illions</span>
+          <span class="stats-kpi-lbl">Obsurd answers</span>
         </div>
       </section>
 
@@ -3043,7 +3043,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
                         <span class="stats-day-id">
                           <strong>#${escapeHtml(rec.day)}</strong>
                           <small>${fmtShortDate(rec.date)}</small>
-                          ${rec.hitMathillion ? '<span class="stats-star" title="Hit a Math-illion">★</span>' : ''}
+                          ${rec.hitMathillion ? '<span class="stats-star" title="Hit an Absolutely Obsurd answer">★</span>' : ''}
                         </span>
                         <span>${rec.firstScore !== null && rec.firstScore !== undefined ? rec.firstScore : '—'}</span>
                         <span class="stats-day-best">
@@ -3093,7 +3093,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
       </footer>`
       }
 
-      <p class="stats-privacy">Math-illion doesn’t ask for your name or email, and doesn’t use tracking cookies. ${
+      <p class="stats-privacy">Obsurd doesn’t ask for your name or email, and doesn’t use tracking cookies. ${
         identity.isLoggedIn
           ? 'Your stats are saved to your account.'
           : 'Your stats stay in this browser unless you copy or download a backup.'

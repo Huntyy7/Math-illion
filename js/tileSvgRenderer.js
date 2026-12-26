@@ -1,5 +1,5 @@
 /**
- * Math-illion Visual Grid Hunt SVG Renderer (v5.5 Exact Port)
+ * Obsurd Visual Grid Hunt SVG Renderer (v5.5 Exact Port)
  * Renders all 132 tiles across VQ001–VQ004 at viewBox="0 0 120 96".
  */
 

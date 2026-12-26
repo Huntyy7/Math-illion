@@ -290,7 +290,7 @@ function saveFile(name, text, type) {
 }
 
 const getDetails = () =>
-  `Math-illion account (keep this private)\nUsername: ${loadStats().playerName}\nRecovery code: ${view.data.code}\n`;
+  `Obsurd account (keep this private)\nUsername: ${loadStats().playerName}\nRecovery code: ${view.data.code}\n`;
 
 /** Shown once, straight after logging out, as people are likely to have forgotten it. */
 const getLogOutMessage = (username, where = '') =>
@@ -311,7 +311,7 @@ const ACTIONS = {
     }
   },
   'save-code': () => {
-    saveFile('math-illion-account.txt', getDetails(), 'text/plain');
+    saveFile('obsurd-account.txt', getDetails(), 'text/plain');
     view.setStatus('File created. Keep it somewhere safe.');
   },
   merge: async () => {
@@ -324,7 +324,7 @@ const ACTIONS = {
   },
   download: async () => {
     const data = await account.downloadData();
-    saveFile(`math-illion-data-${getTodayKey()}.json`, JSON.stringify(data, null, 2), 'application/json');
+    saveFile(`obsurd-data-${getTodayKey()}.json`, JSON.stringify(data, null, 2), 'application/json');
     view.setStatus('File created with everything we hold about you.');
   },
   logout: async () => {
