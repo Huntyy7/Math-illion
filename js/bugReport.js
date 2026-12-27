@@ -47,7 +47,7 @@ export function showBugReport(root) {
           <div class="account-field">
             <label for="report-problem">What went wrong?</label>
             <textarea id="report-problem" name="problem" class="account-input" rows="5" maxlength="1000" required aria-describedby="report-warning"></textarea>
-            <p class="account-hint" id="report-warning"><strong>Please don’t include your name, school or contact details.</strong></p>
+            <p class="account-hint" id="report-warning">Please don’t include any personal details in this report (e.g. name, email).</p>
           </div>
           <div class="account-field">
             <label for="report-where">Which question or page? (optional)</label>

@@ -46,7 +46,7 @@ export async function sendReport(ctx) {
         `Which question or page: ${where || 'Not given'}`,
         `Device: ${device || 'Not given'}`,
         `Last day played: ${lastDay ?? 'None'}`,
-        'The person who sent this can’t be replied to. If it includes personal details, delete it once you’ve noted the bug.'
+        'You can’t reply to this. If it includes personal details, delete it once you’ve noted the bug. If it suggests someone may be at risk, keep it and tell your safeguarding lead straight away, or call 999 if they’re in immediate danger.'
       ].join('\n\n')
     });
   } catch (error) {
