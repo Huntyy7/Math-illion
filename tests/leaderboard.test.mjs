@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { config, days, questions } from './helpers.mjs';
 import { setUp } from './test-server.mjs';
 import { USERNAME_ADJECTIVES, USERNAME_NOUNS } from '../js/usernames.js';
-import { getGuestPlace, getOrdinal } from '../js/leaderboardView.js';
+import { getGuestPlace, getOrdinal, renderLastWeek } from '../js/leaderboardView.js';
 import { getLeaderboard, getWeek, setJoined } from '../server/leaderboard.js';
 import { mergeGuestStats, saveRound } from '../server/progress.js';
 import { cleanUp } from '../server/accounts.js';
@@ -178,4 +178,34 @@ test('places read naturally, and a guest place is worked out from the public boa
   assert.equal(getGuestPlace(entries, { score: 250 }), 2);
   assert.equal(getGuestPlace([{ score: 300, tries: 2 }], { score: 300, tries: 5 }), 2);
   assert.equal(getGuestPlace(Array(20).fill({ score: 300, tries: 0 }), { score: 1 }), null);
+});
+
+test('this week’s board names last week’s winners, but only players who joined', async () => {
+  const { addPlayer, board } = await setUpBoard();
+  const today = days.find((d) => getWeek(d.date) > getWeek(first.date));
+  const now = noon(today);
+  const lastWeek = async () => (await board('week', today, null, now)).lastWeek;
+  assert.equal(await lastWeek(), null);
+
+  const [a, b, hidden, zero] = [await addPlayer(), await addPlayer(), await addPlayer({ join: false }), await addPlayer()];
+  await zero.play(first, 0);
+  assert.equal(await lastWeek(), null, 'a score of 0 never wins');
+  await a.play(first, 2);
+  await hidden.play(first, 5);
+  const { score, usernames } = await lastWeek();
+  assert.deepEqual(usernames, [a.username]);
+  assert.equal(score, (await board('week', first, null, now)).entries[0].score);
+  await b.play(first, 2);
+  assert.deepEqual((await lastWeek()).usernames.sort(), [a.username, b.username].sort());
+  assert.ok(!('lastWeek' in await board('week', first, null, now)), 'earlier weeks don’t show it');
+});
+
+test('the winner line reads naturally however many tie', () => {
+  const read = (...usernames) => renderLastWeek({ usernames, score: 900 }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.equal(renderLastWeek(null), '');
+  assert.match(read('A'), /winner A with 900 points/);
+  assert.match(read('A', 'B'), /winners A and B with/);
+  assert.match(read('A', 'B', 'C'), /A , B and C with/);
+  assert.match(read('A', 'B', 'C', 'D'), /4 players tied with 900/);
+  assert.doesNotMatch(renderLastWeek({ usernames: ['<b>'], score: 1 }), /<b>/);
 });

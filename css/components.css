@@ -4219,6 +4219,23 @@ body[data-view='play'] .app-shell {
   cursor: default;
 }
 
+.leaderboard-winner {
+  padding: 0.6rem 0.75rem;
+  border: 1.5px solid #d97706;
+  border-radius: 12px;
+  background: #fdf3dc;
+  color: #92400e;
+  font-weight: 700;
+  text-align: center;
+}
+
+.leaderboard-winner span {
+  display: block;
+  color: var(--text, #111116);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
 .leaderboard-list {
   list-style: none;
   margin: 0;
