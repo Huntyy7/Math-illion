@@ -92,6 +92,13 @@ test('each day has 5 different question types', () => {
   }
 });
 
+test('Clean Sweep is never on the same day as a grid hunt', () => {
+  const typeOf = new Map(questions.map((q) => [q.id, q.type]));
+  const tiles = mature.map((d) => d.questions.map((id) => typeOf.get(id)).filter((type) => /grid_hunt|clean_sweep/.test(type)));
+  assert.ok(tiles.every((types) => types.length <= 1));
+  assert.ok(tiles.some((types) => types[0] === 'clean_sweep'));
+});
+
 test('running the scheduler twice on the same day changes nothing', () => {
   const today = addDays(START, 120);
   assert.deepEqual(run(questions, mature, today), mature);

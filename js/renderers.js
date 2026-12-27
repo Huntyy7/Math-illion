@@ -6,7 +6,8 @@
  */
 
 import { getTileSvg } from './tileSvgRenderer.js';
-import { normalizeFoundKey } from './scoring.js';
+import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
+import { renderSweep } from './cleanSweep.js';
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
@@ -19,6 +20,7 @@ const QUESTION_TYPE_LABELS = {
   counterexample: 'Counterexample',
   grid_hunt: 'Grid Hunt',
   visual_grid_hunt: 'Visual Grid Hunt',
+  clean_sweep: 'Clean Sweep',
   venn: 'Venn Diagram',
   dynamic_eval: 'Dynamic Eval'
 };
@@ -539,7 +541,7 @@ export function formatMathHtml(text) {
 function formatPlainMathTokens(escaped) {
   let out = escaped
     .replace(/&lt;br\s*\/?&gt;|\n/gi, '<br>')
-    .replace(/&lt;(\/?em)&gt;/gi, '<$1>');
+    .replace(/&lt;(\/?(?:em|strong|nobr))&gt;/gi, '<$1>');
 
   out = out.replace(
     /(<[^>]+>)|\b(\d+)\/(\d+)\b/g,
@@ -748,10 +750,18 @@ function getDiscoveryRows({ stats, days, questionMap }) {
       const question = questionMap.get(id);
       const counts = {};
       for (const { key } of STATS_DISCOVERY_META) counts[key] = stats.foundAnswers[id]?.[key]?.length || 0;
+      const reached = {};
+      let isBeaten = false;
+      for (const { key } of STATS_DISCOVERY_META) {
+        reached[key] = counts[key] > 0 || isBeaten;
+        // Clean Sweep only keeps the best rarity, so reaching one also ticks off those below it
+        isBeaten ||= question?.type === 'clean_sweep' && reached[key];
+      }
       return {
         question,
         type: question && (QUESTION_TYPE_LABELS[question.type] || question.typeLabel),
         counts,
+        reached,
         total: Object.values(counts).reduce((a, b) => a + b, 0),
         day: lastPlayed.get(id) ?? 0
       };
@@ -805,10 +815,10 @@ export function renderDiscoveries({ stats, days, questionMap, filters = DEFAULT_
 export function renderDiscoveryResults({ stats, days, questionMap, filters }) {
   const [state, tier] = filters.rarity.split(':');
   const matches = getDiscoveryRows({ stats, days, questionMap })
-    .filter(({ type, question, counts }) =>
+    .filter(({ type, question, reached }) =>
       (!filters.type || type === filters.type) &&
       (!filters.strand || question.strand === filters.strand) &&
-      (!tier || (state === 'found') === counts[tier] > 0))
+      (!tier || (state === 'found') === reached[tier]))
     .sort(DISCOVERY_SORTS[filters.sort].compare);
   const isFiltered = Boolean(filters.type || filters.strand || filters.rarity);
 
@@ -820,7 +830,7 @@ export function renderDiscoveryResults({ stats, days, questionMap, filters }) {
     ${matches
       .slice(0, filters.limit)
       .map(
-        ({ question, type, counts }) => `
+        ({ question, type, counts, reached }) => `
           <section class="stats-card discovery-card">
             <p class="discovery-type">${escapeHtml(type)}</p>
             <h3>${renderDiscoveryPrompt(question)}</h3>
@@ -828,7 +838,7 @@ export function renderDiscoveryResults({ stats, days, questionMap, filters }) {
               ${DISCOVERY_TIERS()
                 .map(
                   ({ key, label }) =>
-                    `<li class="is-${key} ${counts[key] ? '' : 'is-missing'}"><strong>${counts[key] || '?'}</strong>${label}</li>`
+                    `<li class="is-${key} ${reached[key] ? '' : 'is-missing'}"><strong>${!reached[key] ? '?' : question.type === 'clean_sweep' ? '✓' : counts[key]}</strong>${label}</li>`
                 )
                 .join('')}
             </ul>
@@ -2078,7 +2088,7 @@ function renderNumberRack(question) {
 export function isMathKeypadQuestion(question) {
   if (!question) return false;
   if (
-    ['grid_hunt', 'visual_grid_hunt', 'letter_rack', 'number_rack'].includes(question.type)
+    ['grid_hunt', 'visual_grid_hunt', 'clean_sweep', 'letter_rack', 'number_rack'].includes(question.type)
   ) {
     return false;
   }
@@ -2095,7 +2105,8 @@ export function renderQuestion({
   total,
   tiles = [],
   isTestMode = false,
-  bestTier = null
+  bestTier = null,
+  rarityMeta
 }) {
   let mechanicHtml = '';
 
@@ -2104,6 +2115,10 @@ export function renderQuestion({
   } else if (question.type === 'visual_grid_hunt') {
     const dealtTiles = tiles.length ? tiles : dealVisualGrid(question);
     mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles, question));
+  } else if (question.type === 'clean_sweep') {
+    mechanicHtml =
+      `<p class="sweep-hint">${SWEEP_SIZE} of these 12 are correct</p>` +
+      renderLeadInStage(renderSweep(tiles, rarityMeta));
   } else if (question.type === 'letter_rack') {
     mechanicHtml = renderLeadInStage(renderLetterRack(question));
   } else if (question.type === 'number_rack') {
@@ -2240,6 +2255,11 @@ export function renderDuplicatePrompt({ submittedText, question }) {
   `;
 }
 
+export const renderNextButton = (isLast) =>
+  `<button class="btn btn-primary" type="button" data-action="next-question" style="margin-top:0.85rem;">${
+    isLast ? 'View Summary →' : 'Next Question →'
+  }</button>`;
+
 export function renderFeedback({ question, result, isLast, timedOut, autoSubmitted = false }) {
   const isScored = result.points > 0 && result.rarity !== 'miss';
   const initialHeadline = isScored
@@ -2300,14 +2320,7 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
 
       <div class="reveal-footer ${isScored ? 'is-pending' : ''}" id="reveal-footer">
         ${noteHtml}
-        <button
-          class="btn btn-primary"
-          type="button"
-          data-action="next-question"
-          style="margin-top:0.85rem;"
-        >
-          ${isLast ? 'View Summary →' : 'Next Question →'}
-        </button>
+        ${renderNextButton(isLast)}
       </div>
     </div>
   `;
@@ -2394,6 +2407,21 @@ function renderFoundSoFar({
   isNewDiscovery,
   rarityMeta
 }) {
+  if (question.type === 'clean_sweep') {
+    const best = REVIEW_TIERS.find((tier) => foundByRarity?.[tier]?.length);
+    return `
+      <div class="found-section">
+        <div class="found-header">
+          <span class="found-title">Your best so far</span>
+          ${
+            best
+              ? `<span class="rarity-badge badge-${rarityMeta[best].css}">${escapeHtml(rarityMeta[best].label)}</span>`
+              : '<span class="muted" style="font-size:0.78rem;">Nothing yet</span>'
+          }
+        </div>
+      </div>`;
+  }
+
   const currentKey = currentAnswer ? normalizeFoundKey(currentAnswer) : '';
 
   const tierGroupsHtml = REVIEW_TIERS.map((tierKey) => {

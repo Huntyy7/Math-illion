@@ -3,7 +3,7 @@
  * Saves to localStorage. Answer scoring lives in scoring.js.
  */
 
-import { TIER_ORDER, isSvgMarkup, normalizeFoundKey } from './scoring.js';
+import { SWEEP_FOUND, TIER_ORDER, isSvgMarkup, normalizeFoundKey } from './scoring.js';
 import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 
 const STATS_KEY = 'mathillion_stats_v3';
@@ -27,6 +27,7 @@ const STAT_TYPE_LABELS = {
   counterexample: 'Counterexample',
   grid_hunt: 'Grid Hunt',
   visual_grid_hunt: 'Visual Grid Hunt',
+  clean_sweep: 'Clean Sweep',
   venn: 'Venn Diagram',
   dynamic_eval: 'Dynamic Eval'
 };
@@ -217,6 +218,16 @@ function normalizeDay(raw, dayNum) {
   return day;
 }
 
+/** Clean Sweep only counts the best rarity reached on each question, so lower ones are dropped. */
+function keepBestSweep(tiers) {
+  const isSweep = (tier) => tiers[tier]?.includes(SWEEP_FOUND);
+  const best = TIER_ORDER.find(isSweep);
+  for (const tier of TIER_ORDER) {
+    if (tier !== best && isSweep(tier)) delete tiers[tier];
+  }
+  return best;
+}
+
 function normalizeFoundAnswers(raw) {
   const out = {};
   for (const [id, tiers] of Object.entries(isPlainObject(raw) ? raw : {})) {
@@ -228,6 +239,7 @@ function normalizeFoundAnswers(raw) {
         .filter((v) => typeof v === 'string' || typeof v === 'number')
         .map(String);
     }
+    keepBestSweep(out[id]);
   }
   return out;
 }
@@ -860,8 +872,9 @@ export function recordFoundAnswer({ questionId, rarity, answerDisplay, answerId 
   }
 
   list.push(storedValue);
+  const isBeaten = storedValue === SWEEP_FOUND && keepBestSweep(stats.foundAnswers[questionId]) !== rarity;
   saveStats(stats);
-  return { stats, isNewDiscovery: true };
+  return { stats, isNewDiscovery: !isBeaten };
 }
 
 /**

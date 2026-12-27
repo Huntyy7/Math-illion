@@ -7,6 +7,7 @@ import { scoreAnswer } from '../js/scoring.js';
 import { config, days, questionMap } from './questions.js';
 
 const MAX_ANSWER_LENGTH = 200;
+const MAX_SWEEP_LENGTH = 1000;
 const LATE_FINISH_MINUTES = 30;
 
 /** The date and minutes since midnight in the UK, whatever clock the player's device has. */
@@ -44,6 +45,11 @@ function isOnTime(entry, startedAsToday, uk) {
 const isGrid = (question) =>
   question.type === 'grid_hunt' || question.type === 'visual_grid_hunt';
 
+function getMaxLength(question) {
+  if (isGrid(question)) return Infinity;
+  return question.type === 'clean_sweep' ? MAX_SWEEP_LENGTH : MAX_ANSWER_LENGTH;
+}
+
 function findTile(question, key) {
   return question.tiles.find((tile) => String(tile.id || tile.html || tile.label) === key) || null;
 }
@@ -57,7 +63,8 @@ const fail = (error) => ({ ok: false, error });
 
 /**
  * `round` is `{ day, startedAsToday, answers: [{ questionId, answer, skipped, timedOut, timeTakenSec }] }`.
- * An `answer` is the typed text, or the tile's key for the two grid hunts.
+ * An `answer` is the typed text, the tile's key for the two grid hunts,
+ * or a JSON list of tile keys for Clean Sweep.
  */
 export function scoreRound(round, { now = new Date(), schedule = days } = {}) {
   const entry = schedule.find(({ day }) => day === round?.day);
@@ -80,8 +87,7 @@ export function scoreRound(round, { now = new Date(), schedule = days } = {}) {
   for (const raw of answers) {
     const question = questionMap.get(raw.questionId);
     const answer = raw.answer ?? '';
-    const maxLength = isGrid(question) ? Infinity : MAX_ANSWER_LENGTH;
-    if (typeof answer !== 'string' || answer.length > maxLength) return fail('bad_answer');
+    if (typeof answer !== 'string' || answer.length > getMaxLength(question)) return fail('bad_answer');
 
     const skipped = raw.skipped === true;
     const input = skipped ? '' : isGrid(question) ? findTile(question, answer) : answer;

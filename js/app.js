@@ -17,7 +17,9 @@ import {
   evalNumberRackPreview,
   formatNumberRackTokens,
   normalizeText,
-  normalizeFoundKey
+  normalizeFoundKey,
+  SWEEP_SIZE,
+  countSweep
 } from './scoring.js';
 import {
   getTodayKey,
@@ -60,10 +62,12 @@ import {
   renderRetryPrompt,
   renderDuplicatePrompt,
   renderFeedback,
+  renderNextButton,
   renderSummary,
   renderStats
 } from './renderers.js';
 import { renderGuide, renderHowToPlay } from './howToPlay.js';
+import { dealSweep, fitSweepTiles, revealSweep, updateSweep } from './cleanSweep.js';
 
 const LEAD_IN_MS = 5000;
 const LEAD_IN_RING_CIRCUMFERENCE = 2 * Math.PI * 34;
@@ -130,6 +134,8 @@ const state = {
   currentIndex: 0,
   currentTiles: [],
   selectedTileIndex: null,
+  // The tiles tapped in Clean Sweep, by their place on the board
+  sweepTiles: new Set(),
   calcRoot: [],
   calcCursor: null,
   nrTokens: [],
@@ -144,11 +150,16 @@ const state = {
   questionStartedAt: null,
   history: [],
   revealTimers: [],
-  revealContext: null
+  revealContext: null,
+  sweepReveal: null
 };
 
 function isGridQuestion(question) {
   return question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt';
+}
+
+function isSweepQuestion(question) {
+  return question?.type === 'clean_sweep';
 }
 
 function isLetterRackQuestion(question) {
@@ -179,6 +190,7 @@ function syncVisualViewport() {
 }
 
 function fitGridTiles() {
+  fitSweepTiles();
   rootEl.querySelectorAll('.grid-tile').forEach((tile) => {
     if (tile.classList.contains('visual-grid-tile')) return;
     const inner = tile.querySelector('.grid-tile-inner');
@@ -479,6 +491,14 @@ function setLeadInControlsDisabled(disabled, question) {
     return;
   }
 
+  if (isSweepQuestion(question)) {
+    rootEl.querySelectorAll('.sweep-tile').forEach((btn) => {
+      btn.disabled = disabled;
+    });
+    document.getElementById('submit-btn').disabled = disabled || !state.sweepTiles.size;
+    return;
+  }
+
   if (isMathKeypadQuestion(question)) {
     rootEl.querySelectorAll('.key-btn').forEach((btn) => {
       btn.disabled = disabled || btn.hasAttribute('data-banned');
@@ -661,6 +681,8 @@ function cancelRevealAnimation() {
   }
   state.revealTimers = [];
   state.revealContext = null;
+  state.sweepReveal?.cancel();
+  state.sweepReveal = null;
 }
 
 function spawnRevealSparkles(rarity) {
@@ -2322,6 +2344,7 @@ function showQuestion(saved = null) {
   state.locked = false;
   state.pendingDuplicateKey = null;
   state.selectedTileIndex = null;
+  state.sweepTiles = new Set();
   resetCalculator();
   resetNumberRack();
   state.currentTiles =
@@ -2330,7 +2353,9 @@ function showQuestion(saved = null) {
       ? dealVisualGrid(question)
       : question.type === 'grid_hunt'
         ? dealTextGrid(question)
-        : []);
+        : isSweepQuestion(question)
+          ? dealSweep(question)
+          : []);
 
   setView('play');
   rootEl.innerHTML = renderQuestion({
@@ -2340,7 +2365,8 @@ function showQuestion(saved = null) {
     total: state.roundQuestions.length,
     tiles: state.currentTiles,
     isTestMode: state.isTestMode,
-    bestTier: getBestFoundTier(question)
+    bestTier: getBestFoundTier(question),
+    rarityMeta: state.config.rarityMeta
   });
   mountTestJumpBar();
   renderMath(rootEl);
@@ -2477,6 +2503,37 @@ function selectGridTile(tileIndex) {
   }
 }
 
+function toggleSweepTile(index) {
+  if (state.locked || state.inLeadIn) return;
+  const { sweepTiles } = state;
+  const isFull = !sweepTiles.has(index) && sweepTiles.size === SWEEP_SIZE;
+  if (!isFull && !sweepTiles.delete(index)) sweepTiles.add(index);
+  updateSweep(sweepTiles, state.config.rarityMeta, { isFull });
+}
+
+function startSweepReveal(question, answer, result, timedOut) {
+  // The button keeps its space while it's hidden, so nothing moves when it appears
+  const feedbackSlot = document.getElementById('feedback-slot');
+  feedbackSlot.classList.add('is-waiting');
+  feedbackSlot.innerHTML = renderNextButton(state.currentIndex === state.roundQuestions.length - 1);
+
+  state.sweepReveal = revealSweep({
+    selected: state.sweepTiles,
+    wrong: countSweep(question, answer).wrong,
+    result,
+    timedOut,
+    rarityMeta: state.config.rarityMeta,
+    sounds: {
+      step: playGameShowStep,
+      tension: playGameShowTension,
+      land: playGameShowLand,
+      miss: playGameShowMiss
+    },
+    onDone: () => feedbackSlot.classList.remove('is-waiting')
+  });
+  rootEl.querySelector('.q-prompt').scrollIntoView({ block: 'start' });
+}
+
 function revealSelectedGridTile(selectedIndex) {
   const tileEls = rootEl.querySelectorAll('.grid-tile');
   tileEls.forEach((btn, idx) => {
@@ -2546,6 +2603,10 @@ function handleSubmission({ timedOut = false } = {}) {
       : question.type === 'visual_grid_hunt'
         ? (pickedTile.id || renderVisualTileSummary(pickedTile))
         : (pickedTile.html || pickedTile.label || pickedTile.ariaLabel || 'Selected tile');
+  } else if (isSweepQuestion(question)) {
+    if (!timedOut && !state.sweepTiles.size) return;
+    const keys = [...state.sweepTiles].map((index) => getTileKey(state.currentTiles[index]));
+    answer = rawInput = keys.length ? JSON.stringify(keys) : '';
   } else if (usesNumberRack) {
     flushNrKeyBuffer();
     if (!timedOut && state.nrTokens.length === 0) return;
@@ -2576,7 +2637,9 @@ function handleSubmission({ timedOut = false } = {}) {
   const feedbackSlot = document.getElementById('feedback-slot');
   const spellcheckSlot = document.getElementById('spellcheck-slot');
 
-  if (!timedOut && !isGridQuestion(question) && result.points === 0) {
+  // Tiles are final once they're locked in. Other answers can be tried again
+  const isTiles = isGridQuestion(question) || isSweepQuestion(question);
+  if (!timedOut && !isTiles && result.points === 0) {
     clearPendingDuplicate(question);
     clearInputsForRetry(question);
 
@@ -2603,7 +2666,7 @@ function handleSubmission({ timedOut = false } = {}) {
     return;
   }
 
-  if (!timedOut && !isGridQuestion(question) && result.points > 0 && result.rarity !== 'miss') {
+  if (!timedOut && !isTiles && result.points > 0 && result.rarity !== 'miss') {
     const dupCheck = checkDuplicateAnswer(question, result, answerDisplay);
     if (dupCheck.isDuplicate && state.pendingDuplicateKey !== dupCheck.key) {
       state.pendingDuplicateKey = dupCheck.key;
@@ -2665,7 +2728,7 @@ function handleSubmission({ timedOut = false } = {}) {
     const submitBtn = document.getElementById('submit-btn');
     if (submitBtn) submitBtn.disabled = true;
     revealSelectedGridTile(state.selectedTileIndex);
-  } else {
+  } else if (!isSweepQuestion(question)) {
     if (usesMathPad) {
       const displayEl = document.getElementById('math-display');
       if (displayEl && state.calcRoot.length > 0) {
@@ -2680,7 +2743,9 @@ function handleSubmission({ timedOut = false } = {}) {
   }
 
   const acceptedAtBuzzer = timedOut && result.points > 0;
-  const finalTimedOut = timedOut && !acceptedAtBuzzer;
+  // Running out of time in Clean Sweep locks in the tapped tiles, so it still counts as an answer
+  const finalTimedOut =
+    timedOut && !acceptedAtBuzzer && !(isSweepQuestion(question) && state.sweepTiles.size);
 
   const isVisualGrid = question.type === 'visual_grid_hunt';
   const savedDisplay = isVisualGrid
@@ -2701,7 +2766,7 @@ function handleSubmission({ timedOut = false } = {}) {
       questionId: question.id,
       rarity: result.rarity,
       answerDisplay: discoveryDisplay,
-      answerId: isVisualGrid ? result.matchedId : null
+      answerId: isVisualGrid || isSweepQuestion(question) ? result.matchedId : null
     });
     isNewDiscovery = discovery.isNewDiscovery;
   }
@@ -2717,6 +2782,11 @@ function handleSubmission({ timedOut = false } = {}) {
     timeTakenSec
   });
   if (state.isRoundSaved) saveRoundAnswer(state.activeDay.day, state.history.at(-1));
+
+  if (isSweepQuestion(question)) {
+    startSweepReveal(question, answer, result, timedOut);
+    return;
+  }
 
   if (feedbackSlot) {
     feedbackSlot.innerHTML = renderFeedback({
@@ -2925,6 +2995,9 @@ rootEl.addEventListener('click', (event) => {
     case 'select-tile':
       selectGridTile(Number(target.dataset.index));
       break;
+    case 'toggle-tile':
+      toggleSweepTile(Number(target.dataset.index));
+      break;
     case 'key-press':
       handleKeypadPress(target.dataset.key);
       break;
@@ -2974,6 +3047,7 @@ rootEl.addEventListener('click', (event) => {
       handleSkipQuestion();
       break;
     case 'skip-reveal':
+      state.sweepReveal?.skip();
       if (state.revealContext) {
         finalizeReveal(state.revealContext);
       }
@@ -3068,15 +3142,16 @@ async function init() {
   rootEl.innerHTML = renderLoading();
 
   try {
-    const configRes = await fetch('data/config.json', { cache: 'no-store' });
+    // 'no-cache' checks for a new version every time, but only downloads files that have changed
+    const configRes = await fetch('data/config.json', { cache: 'no-cache' });
     if (!configRes.ok) throw new Error('Could not load data/config.json');
     state.config = await configRes.json();
 
     const daysPath = state.config.days || 'data/days.json';
     const [daysRes, ...bankResponses] = await Promise.all([
-      fetch(daysPath, { cache: 'no-store' }),
+      fetch(daysPath, { cache: 'no-cache' }),
       ...state.config.banks.map(async (path) => {
-        const res = await fetch(path, { cache: 'no-store' });
+        const res = await fetch(path, { cache: 'no-cache' });
         if (!res.ok) throw new Error(`Could not load ${path}`);
         return res.json();
       })

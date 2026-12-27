@@ -43,9 +43,11 @@ const CONFIG = {
   // How far down each bucket's list to look for a question on a different topic
   topicSearchDepth: 8,
 
-  // Grouped buckets (10 raw types -> 8 scheduling buckets)
+  // Grouped buckets (11 raw types -> 8 scheduling buckets).
+  // Each bucket is used once a day at most, so Clean Sweep never shares a day with a grid hunt
   typeAliases: {
     visual_grid_hunt: 'grid_hunt',
+    clean_sweep: 'grid_hunt',
     letter_rack: 'rack',
     number_rack: 'rack'
   },
@@ -53,6 +55,7 @@ const CONFIG = {
   // Expected raw types (used only to warn you if a file has a typo)
   expectedTypes: new Set([
     'category_recall',
+    'clean_sweep',
     'counterexample',
     'dynamic_eval',
     'grid_hunt',
@@ -399,7 +402,7 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       const bLast = lastUsed(bId);
       if (aLast !== bLast) return aLast - bLast;
 
-      // 3. Inside grouped buckets (grid_hunt/visual_grid_hunt, letter_rack/number_rack),
+      // 3. Inside grouped buckets (the grid hunts and Clean Sweep, or the two racks),
       //    prefer the sub-type that was used less recently so they alternate smoothly
       const aRawLast = rawTypeLastUsedDay.get(a.type.trim()) ?? -1;
       const bRawLast = rawTypeLastUsedDay.get(b.type.trim()) ?? -1;

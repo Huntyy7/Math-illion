@@ -96,6 +96,22 @@ export const GUIDES = {
       `<g fill="${GREY}" stroke="#52525b" stroke-width="1.4"><path d="M17 8l7 11H10z"/><circle cx="17" cy="34.5" r="6"/><path d="M47 28.5l6 4.4-2.3 7h-7.4L41 32.9z"/></g>` +
       `<path d="M42 18l4-9h11l-5 9z" fill="${RED}"/>`
   },
+  clean_sweep: {
+    how: [
+      'Six of the 12 tiles are correct. Tap as many as you dare, then lock them in.',
+      'The more you find, the more points you get, but <strong>one wrong tile scores 0</strong>. If time runs out, the tiles you’ve tapped are locked in.'
+    ],
+    question: 'Tap the even numbers',
+    answer: '2, 6 and 8 (Uncommon)',
+    picture: [2, 5, 8, 9, 6, 4]
+      .map((n, i) => {
+        const x = 3 + (i % 3) * 20;
+        const y = 4 + Math.floor(i / 3) * 21;
+        const isPicked = i % 2 === 0;
+        return box(x, y, 18, 19, isPicked) + text(x + 9, y + 13.6, n, 11, isPicked ? RED : INK);
+      })
+      .join('')
+  },
   venn: {
     how: 'Give an answer that fits both circles at once.',
     question: 'Multiple of 5 and even number',
@@ -133,7 +149,7 @@ export function renderGuide(questions, type) {
   return `
     <h3>${escapeHtml(name)} <small>${time}</small></h3>
     ${renderPicture(guide)}
-    <p>${guide.how}</p>
+    ${[guide.how].flat().map((line) => `<p>${line}</p>`).join('')}
     <p class="guide-example">${guide.question}<strong>${guide.answer}</strong></p>`;
 }
 
@@ -150,7 +166,7 @@ export function renderHowToPlay(questions, rarityMeta) {
         <p>Answer <strong class="is-crimson">5 questions</strong> a day. The <strong class="is-epic">more obscure</strong> your answer, the more points you get.</p>
         <ul class="discovery-tiers">${tiles}</ul>
         <p>The <strong class="is-mathillion">Absolutely Obsurd</strong> answer is <span class="no-break">hand-picked</span>. It’s not always the most obscure answer, but it usually comes with an interesting fact!</p>
-        <p>Once your answer’s in, you can’t change it. A wrong answer, a skip or running out of time scores 0.</p>
+        <p>Once your answer’s in, you can’t change it. A wrong answer or a skip scores 0. Running out of time usually does too.</p>
       </section>
       <section class="stats-card guide-card">
         <div class="guide-menu" role="group" aria-label="Question types">
