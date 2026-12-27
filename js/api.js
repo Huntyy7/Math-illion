@@ -7,7 +7,7 @@ const MESSAGES = {
   offline: 'Couldn’t reach the server. Check your connection and try again.',
   server_error: 'Something went wrong on the server. Please try again.',
   try_again: 'Something else changed at the same time. Please try again.',
-  too_many_attempts: 'Too many tries. Please wait 15 minutes, then try again.',
+  too_many_attempts: 'Too many tries. Please wait a while, then try again.',
   not_logged_in: 'You’ve been logged out. Please log in again.',
   wrong_login: 'That username or password isn’t right.',
   wrong_password: 'That password isn’t right.',
@@ -15,6 +15,8 @@ const MESSAGES = {
   username_taken: 'Someone already has that username. Here’s another one.',
   wrong_test_code: 'That test code isn’t right.',
   sign_ups_closed: 'Sign-ups aren’t open yet. If you have a test code, enter it below.',
+  report_not_sent: 'Your report couldn’t be sent. Please try again later, or email obsurd.support@gmail.com.',
+  empty_report: 'Please say what went wrong.',
   day_not_open: 'That day isn’t open yet.',
   old_season: 'The game has been updated. Please refresh the page.'
 };

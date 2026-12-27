@@ -715,6 +715,7 @@ export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOf
     </button>
     <p class="home-footer">
       <a href="privacy.html" class="home-footer-link">Privacy</a>
+      <button type="button" class="home-footer-link" data-open="report">Report a bug</button>
     </p>
   `;
 }
