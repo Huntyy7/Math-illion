@@ -22,7 +22,9 @@ const LIMITS = {
   signUpByNetwork: { max: 200, window: HOUR },
   testCode: { max: 30, window: HOUR },
   roundsByPlayer: { max: 120, window: HOUR },
-  mergesByPlayer: { max: 100, window: HOUR }
+  mergesByPlayer: { max: 100, window: HOUR },
+  reportsByNetwork: { max: 10, window: HOUR },
+  reports: { max: 60, window: HOUR }
 };
 
 const isHex = (value, bytes) =>

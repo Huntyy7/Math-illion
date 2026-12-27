@@ -73,6 +73,14 @@ function getPeriod(type, query, now) {
   return entry.day;
 }
 
+/** The top score of the week before `week` and everyone who got it, or null if nobody scored. */
+async function getLastWinners(week, readTop) {
+  const { results } = await readTop(getWeek(new Date(Date.parse(week) - 86400000).toISOString().slice(0, 10)));
+  const score = results[0]?.score;
+  if (!score) return null;
+  return { score, usernames: results.filter((row) => row.score === score).map(({ username }) => username) };
+}
+
 async function getOptionalPlayer(ctx) {
   try {
     return ctx.token ? await requirePlayer(ctx) : null;
@@ -94,10 +102,12 @@ export async function getLeaderboard(ctx) {
   // CROSS JOIN makes the database start from the scores, which are already in order
   const joined = `FROM ${table} CROSS JOIN players ON players.id = player_id
     WHERE season = ?1 AND ${period} = ?2 AND ${counts} AND show_on_leaderboard = 1`;
-  const { results } = await db
-    .prepare(`SELECT player_id, username, ${columns} ${joined} ORDER BY ${order} LIMIT ${BOARD_SIZE}`)
-    .bind(config.season, value)
-    .all();
+  const readTop = (when) =>
+    db
+      .prepare(`SELECT player_id, username, ${columns} ${joined} ORDER BY ${order} LIMIT ${BOARD_SIZE}`)
+      .bind(config.season, when)
+      .all();
+  const { results } = await readTop(value);
 
   const isTied = (a, b) => a.score === b.score && a.tries === b.tries;
   let place = 0;
@@ -121,7 +131,12 @@ export async function getLeaderboard(ctx) {
       .first();
     you = { place: ahead + 1, ...mine };
   }
-  return { isLoggedIn: Boolean(player), isJoined, entries, you };
+  const reply = { isLoggedIn: Boolean(player), isJoined, entries, you };
+  // Only this week's board says who won the last one
+  if (type === 'week' && value === getWeek(getUkTime(new Date(now)).date)) {
+    reply.lastWeek = await getLastWinners(value, readTop);
+  }
+  return reply;
 }
 
 /** Joining shows scores the server has already checked. Leaving hides them straight away. */

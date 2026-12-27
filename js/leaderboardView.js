@@ -75,11 +75,23 @@ function getMissingReason({ isLoggedIn, you }) {
     : 'Your score isn’t on this board, because this day was played without an account. Replay it to get on.';
 }
 
+/** Up to three winners are named. More than that would fill the page. */
+export function renderLastWeek(lastWeek) {
+  if (!lastWeek) return '';
+  const { usernames, score } = lastWeek;
+  const names = usernames.map((name) => `<strong>${escapeHtml(name)}</strong>`);
+  const who = names.length > 3
+    ? `<strong>${names.length} players</strong> tied`
+    : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return `<p class="leaderboard-winner">🏆 Last week’s winner${names.length > 1 ? 's' : ''}<span>${who} with ${score} points</span></p>`;
+}
+
 function renderBoard(reply) {
   const { entries, you, isJoined } = reply;
   const missingReason = getMissingReason(reply);
   const isListed = entries.some((entry) => entry.isYou);
   return `
+    ${renderLastWeek(reply.lastWeek)}
     ${
       entries.length
         ? `<ol class="leaderboard-list">

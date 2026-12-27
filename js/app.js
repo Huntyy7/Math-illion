@@ -6,6 +6,7 @@
  * Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
+import { showBugReport } from './bugReport.js';
 import { showAccountView } from './accountView.js';
 import { getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showLeaderboard, showPlace } from './leaderboardView.js';
@@ -1959,6 +1960,7 @@ function openPage(name) {
     case 'stats': return showStats();
     case 'account': return showAccount();
     case 'how-to-play': return showHowToPlay();
+    case 'report': return openBugReport();
   }
 }
 
@@ -1993,6 +1995,13 @@ function updateDiscoveries(changes) {
   const results = document.getElementById('discovery-results');
   results.innerHTML = renderDiscoveryResults(getDiscoveryData());
   renderMath(results);
+}
+
+function openBugReport() {
+  leaveRound();
+  setView('report');
+  showBugReport(rootEl);
+  window.scrollTo({ top: 0 });
 }
 
 function showHowToPlay() {

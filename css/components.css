@@ -3464,12 +3464,14 @@ summary,
   margin: 0 0 0.75rem;
 }
 
-.account-page p {
+.account-page p,
+.report-page p {
   margin: 0;
   line-height: 1.5;
 }
 
-.account-page form {
+.account-page form,
+.report-page form {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
@@ -3528,7 +3530,8 @@ summary,
   accent-color: var(--stats-accent);
 }
 
-.account-page .account-hint {
+.account-page .account-hint,
+.report-page .account-hint {
   font-size: 0.84rem;
   color: var(--stats-muted);
 }
@@ -3593,7 +3596,8 @@ summary,
   padding: 0.6rem 0;
 }
 
-.account-page .account-status {
+.account-page .account-status,
+.report-page .account-status {
   font-size: 0.9rem;
   font-weight: 700;
   color: #15803d;
@@ -3603,8 +3607,35 @@ summary,
   display: none;
 }
 
-.account-page .account-status.is-error {
+.account-page .account-status.is-error,
+.report-page .account-status.is-error {
   color: var(--stats-danger);
+}
+
+/* Report a Bug Page */
+.report-page textarea {
+  resize: vertical;
+}
+
+.report-page ul {
+  margin: 0.35rem 0;
+  padding-left: 1.2rem;
+}
+
+.report-page a {
+  color: var(--stats-accent);
+  overflow-wrap: anywhere;
+}
+
+.report-sent {
+  display: grid;
+  gap: 0.75rem;
+  text-align: center;
+  outline: none;
+}
+
+.report-sent h3 {
+  margin: 0;
 }
 
 /* Privacy Page */
@@ -4217,6 +4248,23 @@ body[data-view='play'] .app-shell {
 .leaderboard-nav .stats-btn:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.leaderboard-winner {
+  padding: 0.6rem 0.75rem;
+  border: 1.5px solid #d97706;
+  border-radius: 12px;
+  background: #fdf3dc;
+  color: #92400e;
+  font-weight: 700;
+  text-align: center;
+}
+
+.leaderboard-winner span {
+  display: block;
+  color: var(--text, #111116);
+  font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
 .leaderboard-list {

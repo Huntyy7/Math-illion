@@ -1,6 +1,6 @@
 /**
- * Obsurd server. It handles accounts, scores and saves rounds, and reports
- * whether it is working.
+ * Obsurd server. It handles accounts, scores and saves rounds, emails bug
+ * reports, and says whether it is working.
  */
 
 import { config, questionMap } from './questions.js';
@@ -9,6 +9,7 @@ import * as accounts from './accounts.js';
 import { ApiError, MAX_BODY_LENGTH, addCorsHeaders, json, readBody } from './http.js';
 import { getLeaderboard, setJoined } from './leaderboard.js';
 import * as progress from './progress.js';
+import { sendReport } from './reports.js';
 import { updateSchema } from './schema.js';
 
 let schemaReady = null;
@@ -56,7 +57,8 @@ const ROUTES = {
   'POST /api/rounds': progress.saveRound,
   'POST /api/merge': progress.mergeGuestStats,
   'GET /api/leaderboard': getLeaderboard,
-  'POST /api/leaderboard': setJoined
+  'POST /api/leaderboard': setJoined,
+  'POST /api/report': sendReport
 };
 
 const MERGE_BODY_LENGTH = 200000;
@@ -86,6 +88,7 @@ async function handle(request, env) {
     now: Date.now(),
     signUpsOpen: env.SIGN_UPS_OPEN === 'yes',
     testCode: env.TEST_CODE,
+    email: env.REPORT_EMAIL,
     token: request.headers.get('authorization')?.replace(/^Bearer /, '') ?? '',
     network: request.headers.get('cf-connecting-ip') ?? 'unknown'
   });
