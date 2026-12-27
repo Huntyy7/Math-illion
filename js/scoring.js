@@ -5101,8 +5101,51 @@ function explainFraction(norm, properOnly) {
   return a > 1 ? 'Not fully simplified — simplify your fraction first.' : '';
 }
 
+export const SWEEP_SIZE = 6;
+/** The rarity for each number of right tiles in Clean Sweep. */
+export const SWEEP_RANKS = ['miss', 'common', 'uncommon', 'uncommon', 'rare', 'epic', 'mathillion'];
+/** Saved in place of an answer, so the tiles a player found are never shown. */
+export const SWEEP_FOUND = 'Clean Sweep';
+const SWEEP_RIGHT_LEVELS = ['easy', 'medium', 'hard', 'top'];
+
+export const isSweepTileRight = (tile) => SWEEP_RIGHT_LEVELS.includes(tile?.level);
+
+/** Counts the tiles in a Clean Sweep answer, which is a JSON list of up to 6 tile keys. */
+export function countSweep(question, answer) {
+  let keys = [];
+  try {
+    keys = JSON.parse(answer || '[]');
+  } catch {
+    // Not an answer the game could have sent, so nothing was picked
+  }
+  if (!Array.isArray(keys) || keys.length > SWEEP_SIZE || new Set(keys).size !== keys.length) keys = [];
+  const right = keys.filter((key) =>
+    isSweepTileRight(question.tiles.find((tile) => tile.html === key))).length;
+  return { picked: keys.length, wrong: keys.length - right };
+}
+
+function scoreSweep(question, answer, rarityMeta) {
+  const { picked, wrong } = countSweep(question, answer);
+  if (!picked) return buildResult('miss', rarityMeta, 'No answer submitted.');
+  if (wrong) {
+    const feedback = picked === 1
+      ? 'Your tile was wrong.'
+      : `${wrong} of your ${picked} tiles ${wrong === 1 ? 'was' : 'were'} wrong.`;
+    return buildResult('miss', rarityMeta, feedback, null, '', feedback);
+  }
+  const left = SWEEP_SIZE - picked;
+  const feedback = left
+    ? `No mistakes. There ${left === 1 ? 'was 1 more' : `were ${left} more`} to find.`
+    : 'Absolutely Obsurd! You found all six.';
+  return buildResult(
+    SWEEP_RANKS[picked], rarityMeta, feedback, null, '', `Found ${picked} of the ${SWEEP_SIZE}`, false, SWEEP_FOUND
+  );
+}
+
 export function scoreAnswer(question, rawInput, rarityMeta) {
   const defaultNote = question.mathillionNote || '';
+
+  if (question.type === 'clean_sweep') return scoreSweep(question, rawInput, rarityMeta);
 
   if (question.type === 'grid_hunt' || question.type === 'visual_grid_hunt') {
     const tile = rawInput;
