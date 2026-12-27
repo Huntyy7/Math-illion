@@ -40,7 +40,14 @@ const CONFIG = {
   // Avoid scheduling a question within ±5 days of a future pinned day that uses it
   pinnedProximityBuffer: 5,
 
-  // How far down each bucket's list to look for a question on a different topic
+  // Each question's hidden "difficulty" is 1 (easy), 2 (medium) or 3 (hard). It rates how
+  // hard it is for a Foundation student to score anything, not to find the best answer.
+  // Together these allow 2 to 4 easy questions a day, and no more than 1 hard one.
+  maxHardPerDay: 1,
+  minEasyPerDay: 2,
+  dayDifficulty: { min: 7, max: 9 },
+
+  // How far down each bucket's list to look for a better fit on topic and difficulty
   topicSearchDepth: 8,
 
   // Grouped buckets (11 raw types -> 8 scheduling buckets).
@@ -272,12 +279,37 @@ function saveDaysFile(daysPath, days) {
    ========================================= */
 const getTopics = (question) => (Array.isArray(question.topics) ? question.topics : []);
 
+const getDifficulty = (question) => question.difficulty ?? 2;
+
+/** How far a day's questions are from a fair spread of difficulty. 0 means they fit the rules. */
+export function getUnfairness(questions) {
+  const levels = questions.map(getDifficulty);
+  const total = levels.reduce((sum, level) => sum + level, 0);
+  const { min, max } = CONFIG.dayDifficulty;
+  return (
+    Math.max(0, levels.filter((level) => level === 3).length - CONFIG.maxHardPerDay) +
+    Math.max(0, CONFIG.minEasyPerDay - levels.filter((level) => level === 1).length) +
+    Math.max(0, min - total, total - max)
+  );
+}
+
+/** Starts the day with an easy question, and keeps a hard one for fourth or fifth. */
+export function orderByDifficulty(questions, seed) {
+  const easy = questions.find((question) => getDifficulty(question) === 1);
+  const rest = questions.filter((question) => question !== easy);
+  const hard = rest.filter((question) => getDifficulty(question) === 3);
+  const ordered = [...(easy ? [easy] : []), ...rest.filter((question) => !hard.includes(question))];
+  for (const question of hard) ordered.splice(ordered.length - (hashString(seed) % 2), 0, question);
+  return ordered;
+}
+
 /**
  * Takes one ranked list per bucket and picks one question from each, staying as close to the
- * top of every list as it can without two questions sharing a topic. If that is impossible,
- * it picks the day with the fewest shared topics.
+ * top of every list as it can while keeping the day's difficulty fair and never repeating a
+ * topic. If that is impossible, it picks the day that comes closest.
  */
-export function pickWithoutSharedTopics(rankedLists) {
+export function pickFairDay(rankedLists) {
+  const UNFAIR_COST = 10000;
   const CLASH_COST = 1000;
   const lists = rankedLists.map((list) => list.slice(0, CONFIG.topicSearchDepth));
   let best = null;
@@ -286,8 +318,10 @@ export function pickWithoutSharedTopics(rankedLists) {
   const search = (index, picked, topics, cost) => {
     if (cost >= bestCost) return;
     if (index === lists.length) {
+      const total = cost + getUnfairness(picked) * UNFAIR_COST;
+      if (total >= bestCost) return;
       best = picked;
-      bestCost = cost;
+      bestCost = total;
       return;
     }
     lists[index].forEach((question, rank) => {
@@ -465,12 +499,11 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       selectedBuckets.push(...remaining.slice(0, needed));
     }
 
-    const pickedIds = pickWithoutSharedTopics(
-      selectedBuckets.map((s) => rankQuestionsInBucket(s.bucket, dayNum))
-    ).map((q) => q.id.trim());
+    const picked = pickFairDay(selectedBuckets.map((s) => rankQuestionsInBucket(s.bucket, dayNum)));
 
     // Consistent random order for every user on this day
-    return seededShuffle(pickedIds, `mathillion-order:${dayNum}:${dateStr}`);
+    const seed = `mathillion-order:${dayNum}:${dateStr}`;
+    return orderByDifficulty(seededShuffle(picked, seed), seed).map((q) => q.id.trim());
   };
 
   const nextDays = [];

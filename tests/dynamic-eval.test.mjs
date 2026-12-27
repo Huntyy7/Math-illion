@@ -250,3 +250,13 @@ test('trig that does nothing earns nothing extra', () => {
     assert.equal(scoreById('DE007', answer), rarity, answer);
   }
 });
+
+test('questions asking for a calculation never mention expressions when an answer is wrong', () => {
+  const asked = questions.filter((q) => q.type === 'dynamic_eval' && q.prompt.startsWith('Write a calculation'));
+  assert.equal(asked.length, 7);
+  for (const q of asked) {
+    for (const answer of ['999', '9+(', '5=5', '√(18)', '1/3', 'x+1']) {
+      assert.doesNotMatch(score(q, answer).feedback ?? '', /expression|an calculation/, `${q.id}: ${answer}`);
+    }
+  }
+});

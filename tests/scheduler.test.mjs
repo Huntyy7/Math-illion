@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, pickWithoutSharedTopics } from '../scripts/schedule-days.mjs';
+import { buildSchedule, getUnfairness, orderByDifficulty, pickFairDay } from '../scripts/schedule-days.mjs';
 import { days as savedDays, questions } from './helpers.mjs';
 
 const START = '2030-01-01';
@@ -54,12 +54,13 @@ test('adding questions never changes a locked day, but does change the open queu
   assert.notDeepEqual(open(after), open(mature));
 });
 
-test('a new question of any type goes on the first open day once the rest have been used', () => {
+test('a new question of any type is shown within 4 open days once the rest have been used', () => {
   const today = addDays(START, 120);
   for (const type of new Set(questions.map((q) => q.type))) {
     const after = run([...questions, ...makeNew(type, 1)], mature, today);
     const first = after.find((d) => d.questions.includes('NEW1'));
-    assert.equal(first?.date, addDays(today, 4), type);
+    // It can wait a day or two if it would make a day too easy or too hard
+    assert.ok(first?.date <= addDays(today, 7), `${type}: ${first?.date}`);
   }
 });
 
@@ -127,6 +128,25 @@ test('no day has two questions on the same topic', () => {
 });
 
 test('a day is still filled when similar questions cannot be avoided', () => {
-  const picked = pickWithoutSharedTopics([[{ id: 'A', topics: ['units'] }], [{ id: 'B', topics: ['units'] }]]);
+  const picked = pickFairDay([[{ id: 'A', topics: ['units'] }], [{ id: 'B', topics: ['units'] }]]);
   assert.deepEqual(picked.map((q) => q.id), ['A', 'B']);
+});
+
+test('every day has a fair spread of difficulty, starting easy with a hard question near the end', () => {
+  const levelOf = new Map(questions.map((q) => [q.id, q.difficulty]));
+  for (const d of mature) {
+    const levels = d.questions.map((id) => levelOf.get(id));
+    assert.equal(getUnfairness(levels.map((difficulty) => ({ difficulty }))), 0, `day ${d.day}: ${levels}`);
+    assert.equal(levels[0], 1, `day ${d.day} starts too hard: ${levels}`);
+    assert.ok(!levels.slice(0, 3).includes(3), `day ${d.day} is hard too soon: ${levels}`);
+  }
+});
+
+test('days that are too hard or too easy are spotted', () => {
+  const unfairness = (...levels) => getUnfairness(levels.map((difficulty) => ({ difficulty })));
+  assert.ok(unfairness(3, 3, 3, 2, 1) > 0);
+  assert.ok(unfairness(1, 1, 1, 1, 1) > 0);
+  assert.ok(unfairness(1, 2, 2, 2, 2) > 0);
+  assert.equal(unfairness(1, 1, 2, 2, 3), 0);
+  assert.equal(orderByDifficulty([{ difficulty: 3 }], 'x').length, 1);
 });

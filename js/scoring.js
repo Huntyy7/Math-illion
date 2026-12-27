@@ -5200,7 +5200,13 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
       evalResult.rarity === 'mathillion'
         ? (evalResult.feedback || defaultNote)
         : defaultNote;
-    return buildResult(evalResult.rarity, rarityMeta, evalResult.feedback, null, note);
+    // Uses the same word as the question
+    const feedback = question.prompt?.includes('calculation')
+      ? evalResult.feedback
+        ?.replace('an equivalent expression in a different form', 'a different calculation that makes the same number')
+        .replace(/(an )?expression/g, (_, an) => (an ? 'a calculation' : 'calculation'))
+      : evalResult.feedback;
+    return buildResult(evalResult.rarity, rarityMeta, feedback, null, note);
   }
 
   if (question.type === 'letter_rack') {
