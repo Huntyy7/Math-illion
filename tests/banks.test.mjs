@@ -16,10 +16,11 @@ const STRANDS = [
   'Cross-Strand'
 ];
 
-test('every question has a strand, tier and time limit', () => {
+test('every question has a strand, tier, difficulty and time limit', () => {
   for (const q of questions) {
     assert.ok(STRANDS.includes(q.strand), `${q.id} has unknown strand: ${q.strand}`);
-    assert.ok(q.tier, `${q.id} has no tier`);
+    assert.ok(['Foundation', 'Crossover', 'Higher'].includes(q.tier), `${q.id} has unknown tier: ${q.tier}`);
+    assert.ok([1, 2, 3].includes(q.difficulty), `${q.id} needs a difficulty of 1, 2 or 3`);
     assert.ok(q.timeLimit > 0, `${q.id} has no time limit`);
   }
 });
