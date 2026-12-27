@@ -122,8 +122,8 @@ export const GUIDES = {
       text(32, 28, '30', 12, RED)
   },
   dynamic_eval: {
-    how: 'Build an expression or equation that works. Mix different areas of maths to score more.',
-    question: 'Write an expression equal to 10',
+    how: 'Build a calculation, expression or equation that works. Mix different areas of maths to score more.',
+    question: 'Write a calculation that makes 10',
     answer: '√100',
     picture: box(3, 12, 58, 24) + text(32, 29, '√100 = 10', 10.5)
   }

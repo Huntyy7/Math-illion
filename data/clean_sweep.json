@@ -653,7 +653,7 @@
     "strand": "Geometry & Measures",
     "topics": ["units"],
     "tier": "Foundation",
-    "difficulty": 1,
+    "difficulty": 2,
     "timeLimit": 60,
     "inputMode": "sweep",
     "prompt": "Tap the lengths equal to 2.5 m",
