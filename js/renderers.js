@@ -686,7 +686,6 @@ export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOf
     <section class="card today-card">
       <div class="today-header">
         <span class="q-type-tag" style="margin-bottom:0;">Day ${todayDay.day} · Today’s Game</span>
-        ${todayRec?.hitMathillion ? '<span class="rarity-badge badge-mathillion">★ Obsurd</span>' : ''}
       </div>
 
       <p class="home-intro">
