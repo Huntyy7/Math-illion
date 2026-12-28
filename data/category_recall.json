@@ -1227,7 +1227,7 @@
     "type": "category_recall",
     "typeLabel": "Category Recall",
     "strand": "Geometry & Measures",
-    "topics": [],
+    "topics": ["equipment"],
     "tier": "Foundation",
     "difficulty": 1,
     "timeLimit": 30,
@@ -4496,6 +4496,191 @@
       "Arrow line": "epic",
       "Asymptote line": "epic",
       "Contour line": "mathillion"
+    }
+  },
+  {
+    "id": "CR026",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Cross-Strand",
+    "topics": [],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a maths word that means something different outside maths (e.g. Mean)",
+    "placeholder": "Type a maths word...",
+    "mathillionNote": "A chord joins two points on a circle, and it’s also a group of musical notes. The circle word comes from “string”, and the music one from “accord”.",
+    "tiers": {
+      "common": ["Mean", "Odd", "Even", "Table", "Point", "Line", "Square", "Right", "Times", "Power", "Range"],
+      "uncommon": ["Mode", "Average", "Root", "Volume", "Round", "Foot", "Degree", "Scale", "Key", "Net", "Face", "Order", "Kite", "Cone", "Ruler", "Yard", "Stone", "Star", "Bar", "Pie", "Diamond", "Cross", "Set", "Second", "Minute", "Chance"],
+      "rare": ["Median", "Product", "Tree", "Prime", "Interest", "Sign", "Regular", "Reflection", "Expression", "Solution", "Figure", "Plot", "Column", "Digit", "Plane", "Value", "Operation", "Compass", "Positive", "Negative", "Ring", "Acute", "Base", "Event", "Sample", "Translation", "Image", "Segment", "Term", "Formula", "Origin", "Unit", "Bracket", "Angle", "Area", "Spread", "Sum", "Division", "Edge", "Count", "Share", "Rate", "Pressure", "Force", "Stem", "Leaf", "Mass", "Space", "Index", "Limit"],
+      "epic": ["Constant", "Independent", "Factor", "Function", "Sector", "Frequency", "Radical", "Rational", "Irrational", "Imaginary", "Complex", "Identity", "Interval", "Variable", "Tangent", "Reflex", "Conversion", "Compound", "Coordinate", "Matrix", "Relation", "Series", "Transformation", "Conjugate", "Cardinal", "Substitute", "Substitution", "Minor", "Major", "Obtuse", "Focus", "Knot", "Fathom", "Cancel", "Axis", "Dice", "Exponent", "Revolution", "Vector", "Proper", "Improper", "Primary", "Secondary", "Union", "Intersection", "Element", "Subject", "Difference", "Dimension", "Whisker", "Arrowhead", "Arc", "Bearing", "Quarter", "Common", "Field", "Trial", "Proof", "Real", "Natural", "Capacity", "Similar", "Parallel", "Model"],
+      "mathillion": ["Chord"]
+    },
+    "aliases": {}
+  },
+  {
+    "id": "CR027",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Algebra",
+    "topics": ["graphs"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name something you might see on a graph (e.g. Title)",
+    "placeholder": "Type something on a graph...",
+    "mathillionNote": "The origin is the point (0, 0), where the axes cross. Every coordinate is measured from it.",
+    "tiers": {
+      "common": ["Title", "Line", "X-axis", "Y-axis", "Axis", "Numbers"],
+      "uncommon": ["Label", "Points", "Bars", "Scale", "Curve", "Crosses", "Key", "Grid"],
+      "rare": ["Units", "Coordinates", "Line of best fit", "Gradient", "Data", "Squares", "Arrow", "Straight line", "Plots", "Slope", "Letters"],
+      "epic": ["Intercept", "Turning point", "Outlier", "Tangent", "Maximum", "Minimum", "Correlation", "Trend", "Vertex", "Frequency", "Cluster", "Roots", "Asymptote", "Quadrant", "Shaded region", "Parabola", "Axis break", "Gap", "Pattern", "Equation of the line"],
+      "mathillion": ["Origin"]
+    },
+    "aliases": {
+      "Axes": "common",
+      "Number": "common",
+      "Heading": "common",
+      "Legend": "uncommon",
+      "Gridlines": "uncommon",
+      "Grid lines": "uncommon"
+    }
+  },
+  {
+    "id": "CR028",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Number",
+    "topics": ["number-words"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a word or phrase that tells you to add, subtract, multiply or divide (e.g. Plus)",
+    "placeholder": "Type a word or phrase...",
+    "mathillionNote": "The quotient is the answer to a division. It comes from the Latin for “how many times”.",
+    "tiers": {
+      "common": ["Plus", "Add", "Subtract", "Times", "Divide", "Minus", "Multiply", "Take away"],
+      "uncommon": ["Sum", "Total", "Difference", "Share", "Product", "Double", "Half", "Halve", "Altogether"],
+      "rare": ["More than", "Less than", "Increase", "Decrease", "Lots of", "Split", "Triple", "Groups of", "Left over", "Combined", "Per", "Of", "Shared between", "Fewer than"],
+      "epic": ["Reduce", "Deduct", "Quadruple", "Treble", "Each", "Twice", "Square", "Cube", "Repeated addition", "Remaining", "Exceeds", "Remove", "Decimate", "In all", "Distance between", "Goes into", "Thrice", "Discount", "Gain", "Lose", "Combine", "Partition", "Group", "Distribute", "Ratio", "Quarter", "Tax", "Add on", "Sum total", "Shared equally"],
+      "mathillion": ["Quotient"]
+    },
+    "aliases": {
+      "+": "common",
+      "Taking away": "common",
+      "Adding": "common",
+      "Addition": "common",
+      "Subtraction": "common",
+      "Multiplication": "common",
+      "Division": "common",
+      "Multiplied": "common",
+      "Divided": "common",
+      "Added": "common",
+      "Subtracted": "common",
+      "Lot of": "rare"
+    }
+  },
+  {
+    "id": "CR029",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Ratio & Proportion",
+    "topics": ["units", "speed"],
+    "tier": "Crossover",
+    "difficulty": 2,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "answerFormat": "unit",
+    "prompt": "Write the short form of a compound unit (e.g. mph)",
+    "placeholder": "Type a short form...",
+    "mathillionNote": "Beats per minute measures two different things: how fast your heart is beating, and how fast a song is.",
+    "tiers": {
+      "common": ["mph", "m/s", "km/h", "m/h"],
+      "uncommon": ["g/cm³", "m/s²", "cm/s", "mpg", "kg/m³"],
+      "rare": ["N/m²", "km/s", "mm/s", "m/min", "l/min", "ml/s", "ft/s", "p/kg", "£/h", "£/kg", "l/s", "wpm", "fps", "psi"],
+      "epic": ["N/cm²", "g/m³", "kg/l", "g/l", "g/ml", "mg/ml", "mg/l", "ml/min", "l/h", "cm/min", "mm/h", "mm/min", "km/min", "km/l", "km/s²", "cm/s²", "p/min", "p/g", "£/day", "£/m²", "£/l", "p/kWh", "g/m²", "kg/m²", "kg/cm³", "cm³/s", "m³/s", "m³/h", "l/m²", "l/km", "g/s", "kg/s", "kg/h", "rpm", "lb/ft³", "mi/s", "J/s", "C/s", "°C/min", "kB/s", "Mbps", "N/mm²", "N/m", "N/kg", "people/km²", "in/s", "yd/s", "ft/min"],
+      "mathillion": ["bpm"]
+    },
+    "aliases": {
+      "kph": "common",
+      "kmph": "common",
+      "km/hr": "common",
+      "km/hour": "common",
+      "mi/h": "common",
+      "miles/h": "common",
+      "m/sec": "common",
+      "km/sec": "rare",
+      "cm/sec": "uncommon",
+      "£/hr": "rare",
+      "£/hour": "rare",
+      "m/sec²": "uncommon",
+      "lb/in²": "rare",
+      "rev/min": "epic",
+      "Mb/s": "epic",
+      "beats/min": "mathillion",
+      "words/min": "rare"
+    }
+  },
+  {
+    "id": "CR030",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Geometry & Measures",
+    "topics": ["shapes"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name an everyday object that is roughly the shape of a sphere",
+    "placeholder": "Type an object...",
+    "mathillionNote": "A Scotch egg hides an egg shape, which isn’t a sphere, inside something close to one. And it may not be Scottish: a London shop, Fortnum & Mason, says it invented it in 1738.",
+    "tiers": {
+      "common": ["Ball", "Football", "Orange", "Tennis ball", "Basketball", "Globe"],
+      "uncommon": ["Marble", "Golf ball", "Ping pong ball", "Apple", "Balloon", "Bowling ball", "Cricket ball", "Snowball", "Beach ball", "Bubble"],
+      "rare": ["Snooker ball", "Pea", "Grape", "Planet", "Moon", "Sun", "Bauble", "Bead", "Melon", "Tomato", "Cherry", "Meatball", "Bouncy ball", "Disco ball", "Pool ball", "Netball", "Volleyball", "Baseball", "Hockey ball", "Pearl", "Lollipop", "Malteser"],
+      "epic": ["Gobstopper", "Eyeball", "Ball bearing", "Cannonball", "Crystal ball", "Blueberry", "Onion", "Coconut", "Christmas pudding", "Snow globe", "Doorknob", "Bath bomb", "Aniseed ball", "Tapioca pearl", "Peppercorn", "Scoop of ice cream", "Medicine ball", "Wrecking ball", "Dodgeball", "Rounders ball", "Squash ball", "Croquet ball", "Boule", "Marimo", "Light bulb", "Ferrero Rocher", "Chocolate truffle", "Bubblegum", "Cabbage", "Brussels sprout", "Radish", "Grapefruit", "Peach", "Plum", "Lime", "Clementine", "Satsuma", "Nectarine", "Watermelon", "Pomegranate", "Blackcurrant", "Cranberry", "Lychee", "Olive", "Chickpea", "Falafel", "Dumpling", "Doughnut hole", "Pom-pom", "Ball of wool", "Goldfish bowl", "Fishbowl", "Hamster ball", "Magic 8 ball", "Pokéball", "Quaffle", "Dandelion clock", "Conker", "Paintball", "Mothball", "Hailstone", "Water droplet", "Buoy", "Lantern", "Earth", "Mars", "Jupiter", "Atom", "Head", "Exercise ball", "Stress ball", "Pinball", "Cake pop", "Profiterole", "Cherry tomato", "Rubber ball", "Juggling ball", "Ball pit ball", "Dog ball"],
+      "mathillion": ["Scotch egg"]
+    },
+    "aliases": {
+      "Soccer ball": "common",
+      "Table tennis ball": "uncommon",
+      "Ice cream scoop": "epic",
+      "Maltesers": "rare",
+      "Scotch eggs": "mathillion"
+    }
+  },
+  {
+    "id": "CR031",
+    "type": "category_recall",
+    "typeLabel": "Category Recall",
+    "strand": "Geometry & Measures",
+    "topics": ["equipment"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a piece of equipment used to measure something (e.g. Ruler)",
+    "placeholder": "Type a piece of equipment...",
+    "mathillionNote": "Surveyors use a theodolite to measure angles, then use trigonometry to work out the height of buildings and mountains.",
+    "tiers": {
+      "common": ["Ruler", "Tape measure", "Clock", "Scales", "Thermometer", "Stopwatch", "Protractor", "Timer"],
+      "uncommon": ["Watch", "Measuring jug", "Measuring cylinder", "Trundle wheel", "Kitchen scales", "Metre stick", "Speedometer", "Weighing scales"],
+      "rare": ["Measuring tape", "Measuring spoon", "Bathroom scales", "Hourglass", "Sand timer", "Sundial", "Pedometer", "Beaker", "Syringe", "Smartwatch", "Fitness tracker", "Speed camera", "Measuring cup", "Metre ruler", "Balance"],
+      "epic": ["Barometer", "Altimeter", "Odometer", "Mileometer", "Voltmeter", "Ammeter", "Newton meter", "Force meter", "Callipers", "Micrometer", "Rain gauge", "Spirit level", "Pressure gauge", "Anemometer", "Smart meter", "Light meter", "Seismometer", "Laser measure", "Parking meter", "Heart rate monitor", "Satnav", "Fuel gauge", "Metronome", "Geiger counter", "Angle finder", "Pipette", "Burette", "Set square", "Compass", "Egg timer", "Chronometer", "Sound level meter", "Tyre gauge", "Hygrometer", "Blood pressure monitor", "Radar gun", "Gas meter", "Water meter", "Electricity meter", "Taxi meter", "Feeler gauge", "Sextant", "Clinometer", "Depth gauge", "Height chart", "Multimeter", "Weighbridge", "Spring balance", "Breathalyser", "Wind vane", "Oximeter", "pH meter"],
+      "mathillion": ["Theodolite"]
+    },
+    "aliases": {
+      "Weighing scale": "uncommon",
+      "Kitchen scale": "uncommon",
+      "Meter stick": "uncommon",
+      "Meter ruler": "rare",
+      "Calipers": "epic",
+      "Measuring wheel": "uncommon",
+      "Stopclock": "common"
     }
   }
 ]

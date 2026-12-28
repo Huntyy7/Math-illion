@@ -96,3 +96,25 @@ test('CR016 (graphs and curves) shares no answers with CR002 (data diagrams)', (
     assert.equal(scoreById('CR016', answer), 'miss', answer);
   }
 });
+
+test('compound units can be typed in several ways, but must be right', () => {
+  for (const answer of ['g/cm³', 'g/cm3', 'g/cm^3', 'gcm⁻³', 'G / CM3']) {
+    assert.equal(scoreById('CR029', answer), 'uncommon', answer);
+  }
+  for (const answer of ['m/s', 'M/S', 'ms⁻¹', 'ms-1', 'ms^-1', 'kph', 'kmph']) {
+    assert.equal(scoreById('CR029', answer), 'common', answer);
+  }
+  for (const answer of ['ms', 'ms1', 'kgm3', 'm/s3', 'metres per second']) {
+    assert.equal(scoreById('CR029', answer), 'miss', answer);
+    assert.equal(suggest('CR029', answer), null, answer);
+  }
+});
+
+test('the newer letter rules explain what went wrong', () => {
+  const feedback = (id, answer) => score(byId(id), answer).feedback;
+  assert.match(feedback('LC021', 'circle'), /between FACTOR and GRAPH/);
+  assert.match(feedback('LC021', 'function machine'), /single word/);
+  assert.match(feedback('LC022', 'square'), /between SAMPLE and SQUARE/);
+  assert.match(feedback('LC023', 'circle'), /start and end with the same letter/);
+  assert.match(feedback('LC026', 'cube'), /same letter three or more times/);
+});

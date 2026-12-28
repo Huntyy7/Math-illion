@@ -3527,16 +3527,169 @@
     "inputMode": "text",
     "prompt": "Name a single-word maths term with exactly 6 letters",
     "placeholder": "Exactly 6 letters...",
-    "mathillionNote": "A googol is 1 followed by 100 zeros. It was named by nine-year-old Milton Sirotta, and the name inspired “Google”.",
+    "mathillionNote": "“Bisect” means “cut in two”. The “sect” part is the same as in “insect”, because an insect’s body looks cut into sections.",
     "tiers": {
       "common": ["Circle", "Square", "Number", "Double", "Factor", "Divide"],
       "uncommon": ["Metres", "Angles", "Volume", "Radius", "Length", "Height", "Weight", "Median", "Minute", "Second", "Answer", "Eleven", "Twelve", "Twenty", "Thirty"],
       "rare": ["Degree", "Metric", "Cuboid", "Sphere", "Eighty", "Ninety", "Equals", "Litres", "Graphs", "Triple", "Centre", "Shapes", "Points", "Powers", "Digits", "Ratios", "Primes", "Middle", "Likely", "Chance", "Random", "Expand", "Vertex", "Obtuse", "Reflex", "Linear", "Sample", "Bigger", "Cosine"],
-      "epic": ["Sector", "Vector", "Decade", "Origin", "Convex", "Matrix", "Theory", "Binary", "Column", "Single", "Repeat", "Rotate", "Survey", "Normal", "Unfair", "Biased", "Gallon", "Inches", "Ounces", "Pounds", "Profit", "Income", "Credit", "Eighth", "Fourth", "Prisms", "Curves", "Scales", "Bisect", "Domain", "Spread", "Skewed", "Subset", "Region", "Planar", "Deduct", "Adding", "Halved", "Halves", "Solved", "Tables", "Totals", "Tonnes", "Values", "Yearly", "Months", "Amount", "Budget", "Change", "Euclid", "Newton", "Sorted", "Events", "Trials", "Slopes", "Solids", "Mirror", "Method", "Proofs", "Shaded", "Tilted", "Secant", "Radian", "Kelvin", "Pascal", "Fermat", "Addend", "Octant", "Scalar", "Modulo", "Parity", "Sextet", "Ninths", "Fifths", "Sixths", "Tenths", "Thirds", "Axioms", "Radial", "Micron", "Equate", "Period", "Closed", "Nought", "Oblong", "Series", "Cubits", "Dozens", "Finite"],
-      "mathillion": ["Googol"]
+      "epic": ["Sector", "Vector", "Decade", "Origin", "Convex", "Matrix", "Theory", "Binary", "Column", "Single", "Repeat", "Rotate", "Survey", "Normal", "Unfair", "Biased", "Gallon", "Inches", "Ounces", "Pounds", "Profit", "Income", "Credit", "Eighth", "Fourth", "Prisms", "Curves", "Scales", "Googol", "Domain", "Spread", "Skewed", "Subset", "Region", "Planar", "Deduct", "Adding", "Halved", "Halves", "Solved", "Tables", "Totals", "Tonnes", "Values", "Yearly", "Months", "Amount", "Budget", "Change", "Euclid", "Newton", "Sorted", "Events", "Trials", "Slopes", "Solids", "Mirror", "Method", "Proofs", "Shaded", "Tilted", "Secant", "Radian", "Kelvin", "Pascal", "Fermat", "Addend", "Octant", "Scalar", "Modulo", "Parity", "Sextet", "Ninths", "Fifths", "Sixths", "Tenths", "Thirds", "Axioms", "Radial", "Micron", "Equate", "Period", "Closed", "Nought", "Oblong", "Series", "Cubits", "Dozens", "Finite"],
+      "mathillion": ["Bisect"]
     },
     "aliases": {
       "center": "rare"
+    }
+  },
+  {
+    "id": "LC021",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "topics": [],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a single maths word that comes between FACTOR and GRAPH in the dictionary",
+    "placeholder": "Between FACTOR and GRAPH...",
+    "mathillionNote": "Minus 40 is the only temperature that’s the same number in Fahrenheit and Celsius.",
+    "tiers": {
+      "common": ["Fraction", "Formula", "Four", "Fifty", "Fifteen", "Foot"],
+      "uncommon": ["Frequency", "Function", "Factorise", "Fourteen", "Forty", "Feet", "Geometry", "Gradient", "Gram", "Find"],
+      "rare": ["Fourth", "Fourths", "Fifth", "Finite", "Force", "Gallon", "Factorisation", "Formulae", "Grade", "Fortnight", "Geometric", "Fibonacci", "Generate"],
+      "epic": ["Gain", "Fair", "Furlong", "Gill", "Grain", "Gamma", "Gradian", "Googol", "Fractal", "Factorial", "Frustum", "Fathom", "Gigabyte", "Firkin", "Gigahertz", "Gauss", "Form", "Fermat", "Generalise", "Generation", "Friction", "Geometer", "Girth", "Fairness", "False", "Farthing", "Few", "Fewer", "Fiftieth", "Field", "Figure", "Final", "Finance", "Finding", "Fine", "First", "Five", "Fixed", "Flat", "Flip", "Flow", "Flowchart", "Focus", "Fold", "Forecast", "Formal", "Fortieth", "Forward", "Foundation", "Fractional", "Frame", "Full", "Fund", "Further", "Gap", "Gauge", "Gaussian", "General", "Geometrical", "Gigametre", "Gigawatt", "Golden", "Googolplex", "Gradually", "Graduated", "Gramme", "Factorising", "Factorisable", "Fee", "Fare", "Finitely", "Fermi", "Foci", "Fill"],
+      "mathillion": ["Fahrenheit"]
+    },
+    "aliases": {
+      "Factors": "common",
+      "Factorize": "uncommon",
+      "Factoring": "uncommon",
+      "Factorization": "rare",
+      "Formulas": "rare",
+      "Generalize": "epic"
+    }
+  },
+  {
+    "id": "LC022",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "topics": [],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a single maths word that comes between SAMPLE and SQUARE in the dictionary",
+    "placeholder": "Between SAMPLE and SQUARE...",
+    "mathillionNote": "“Sine” comes from the Latin word for a bay or curve, after a mix-up translating an Arabic word.",
+    "tiers": {
+      "common": ["Shape", "Six", "Seven", "Sixty", "Seventy", "Solve", "Second"],
+      "uncommon": ["Sequence", "Sphere", "Scale", "Side", "Simplify", "Sixteen", "Seventeen", "Speed", "Set", "Semicircle", "Solution", "Spinner"],
+      "rare": ["Score", "Sign", "Section", "Sector", "Segment", "Similar", "Sketch", "Share", "Shade", "Slope", "Solid", "Spread", "Scalene", "Slant", "Series", "Single", "Simultaneous", "Sixth", "Significant", "Scatter", "Sampling"],
+      "epic": ["Spin", "Simplifying", "Smallest", "SOHCAHTOA", "Slanted", "Shuffle", "Selection", "Slice", "Slide", "Span", "Scaling", "Split", "Skew", "Spiral", "Secant", "Scalar", "Sigma", "Similarity", "Semiprime", "Sigmoid", "Sinusoidal", "Significand", "Simulation", "Sievert", "Siemens", "Spline", "Shear", "Select", "Sort", "Simplex", "Sextillion", "Spheroid", "Sin", "Simplification", "Significance", "Skewed", "Solved", "Sorted", "Shaded", "Sextet", "Scruple", "Simple", "Septillion", "Sampler", "Satisfy", "Save", "Saving", "Scattergram", "Scattergraph", "Schedule", "Scientific", "Secondary", "Selling", "Semicircular", "Separate", "Sequential", "Septagon", "Seventeenth", "Seventh", "Seventieth", "Shared", "Sharing", "Shift", "Short", "Shorter", "Shortest", "Show", "Sieve", "Simplest", "Simplified", "Simulate", "Singular", "Sixteenth", "Sixtieth", "Size", "Skewness", "Smaller", "Smooth", "Solving", "South", "Space", "Spatial", "Speedometer", "Spend", "Spherical", "Spreadsheet", "Sextant", "Sexagesimal", "Sixpence"],
+      "mathillion": ["Sine"]
+    },
+    "aliases": {
+      "Samples": "uncommon",
+      "Simplifies": "epic",
+      "Shading": "epic",
+      "Sketching": "epic"
+    }
+  },
+  {
+    "id": "LC023",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "topics": [],
+    "tier": "Foundation",
+    "difficulty": 2,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a single-word maths term that starts and ends with the same letter",
+    "placeholder": "Starts and ends the same...",
+    "mathillionNote": "“Tangent” comes from the Latin for “touching”, because a tangent touches a circle at just one point.",
+    "tiers": {
+      "common": ["Area", "Edge", "Maximum", "Minimum"],
+      "uncommon": ["Estimate", "Diamond", "Ruler", "Regular", "Nineteen", "Series", "Remainder", "Statistics", "Test", "Label"],
+      "rare": ["Evaluate", "Equate", "Nonagon", "Cubic", "Enlarge", "Milligram", "Newton", "Ellipse", "Expenditure", "Cyclic", "Eliminate", "Tilt", "Notation"],
+      "epic": ["Shapes", "Spheres", "Solutions", "Concentric", "Tesseract", "Millennium", "Trisect", "Conic", "Lateral", "Alpha", "Abscissa", "Equivalence", "Equiprobable", "Nonacontagon", "Recur", "Momentum", "Microgram", "Siemens", "Deltoid", "Dividend", "Scales", "Slopes", "Solids", "Sixths", "Simultaneous", "Negation", "Triplet", "Rectilinear", "Literal"],
+      "mathillion": ["Tangent"]
+    },
+    "aliases": {}
+  },
+  {
+    "id": "LC024",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "topics": [],
+    "tier": "Foundation",
+    "difficulty": 2,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a single-word maths term with 10 or more letters",
+    "placeholder": "10 or more letters...",
+    "mathillionNote": "The word “dodecahedron” has 12 letters, and the shape has 12 faces.",
+    "tiers": {
+      "common": ["Percentage", "Probability", "Multiplication", "Subtraction"],
+      "uncommon": ["Circumference", "Equivalent", "Expression", "Parallelogram", "Pythagoras", "Quadrilateral", "Trigonometry", "Enlargement", "Reflection", "Semicircle", "Statistics", "Coordinates", "Calculator", "Difference", "Horizontal", "Impossible", "Temperature", "Centimetre", "Millimetre"],
+      "rare": ["Pictograms", "Simplifying", "Substitute", "Substitution", "Inequality", "Experiment", "Transformation", "Proportion", "Millilitre", "Perpendicular", "Rearranging", "Commission", "Hemisphere", "Hypothesis", "Descending", "Equilateral", "Symmetrical", "Fahrenheit", "Corresponding", "Increasing", "Decreasing", "Trigonometric", "Dimensions", "Anticlockwise", "Hundredths", "Thousandths", "Intersecting", "Expenditure", "Interquartile", "Calculation", "Substituted", "Translation", "Population", "Approximation", "Questionnaire", "Distribution", "Supplementary", "Complementary", "Arithmetic", "Alternating", "Hypotenuse", "Denominator", "Divisibility", "Triangular", "Factorisation"],
+      "epic": ["Elimination", "Correlation", "Placeholder", "Rationalising", "Partitioning", "Continuous", "Thermometer", "Protractor", "Coordinate", "Proportional", "Centilitre", "Hendecagon", "Tetrahedron", "Millisecond", "Tessellate", "Integration", "Coefficient", "Reciprocal", "Acceleration", "Tablespoon", "Orientation", "Construction", "Quadrillion", "Intersection", "Tessellation", "Tridecagon", "Tetradecagon", "Enneadecagon", "Cuboctahedron", "Exponential", "Polynomial", "Extrapolation", "Concentric", "Triacontagon", "Statistician", "Hexadecagon", "Polyhedron", "Hexahedron", "Differentiation", "Combination", "Millennium", "Equidistant", "Triangulation", "Commutative", "Interpolation", "Quintillion", "Trisection", "Transposition", "Pentadecagon", "Heptadecagon", "Octadecagon", "Complement", "Icosahedron", "Parallelepiped", "Rhombicuboctahedron", "Hyperboloid", "Discriminant", "Permutation", "Resistance", "Milliampere", "Kilonewton", "Electronvolt", "Oscillating", "Tribonacci", "Asymptotic", "Epicycloid", "Hypocycloid", "Congruence", "Similarity", "Circumcentre", "Transversal", "Circumcircle", "Truncation", "Associative", "Eccentricity", "Associativity", "Commutativity", "Trapezohedron", "Contradiction", "Proposition", "Trilateral", "Octahedron", "Paraboloid", "Rhombohedron", "Concentration", "Kilocalorie", "Hundredweight", "Hectolitre", "Microlitre", "Pennyweight", "Logarithmic", "Sinusoidal", "Circumscribed", "Congruency", "Projection", "Significand", "Multiplicand", "Multiplier", "Distributive", "Differentiate", "Rationalise", "Coincident", "Depreciation", "Cylindrical", "Kilopascal", "Barleycorn", "Progression", "Equivalence", "Quaternion", "Equiangular", "Equiprobable", "Equilibrium", "Multimodal", "Simulation", "Distributivity", "Transitivity", "Continuity", "Octacontagon", "Nonacontagon", "Implication", "Isomorphism", "Irrational", "Consecutive", "Estimation", "Representation", "Infographic", "Representative", "Regression", "Percentile", "Wavelength", "Luminosity", "Displacement", "Radioactivity", "Capacitance", "Efficiency", "Micrometre", "Microsecond", "Nanosecond", "Atmosphere", "Horsepower", "Hectometre", "Megapascal", "Femtometre", "Convergent", "Lemniscate", "Arctangent", "Orthocentre", "Subtrahend", "Terminating", "Compensating", "Illustrate", "Investigate", "Approximate", "Demonstrate", "Concurrent", "Counterclockwise", "Clinometer", "Millijoule", "Milliradian", "Quatrefoil", "Quaternary", "Quadrature", "Eigenvalue", "Eigenvector", "Hexadecimal", "Sextillion", "Theodolite", "Depression", "Pythagorean", "Mathematician", "Expectation", "Exponentiation", "Rationalisation", "Pentahedron", "Infinitesimal", "Icosidodecahedron", "Palindromic", "Simplification", "Stationary", "Orthogonal", "Significance", "Stochastic", "Significant", "Superscript", "Successive", "Dessertspoon", "Rhombicosidodecahedron", "Generalise", "Cancelling", "Simultaneous", "Determinant", "Intermediate", "Appreciation", "Instalment", "Planimeter", "Generation", "Tangential", "Interpolate", "Interpretation", "Septillion", "Antiparallel", "Repetition", "Appropriation", "Rectilinear", "Multilateral"],
+      "mathillion": ["Dodecahedron"]
+    },
+    "aliases": {}
+  },
+  {
+    "id": "LC025",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "topics": [],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a single-word maths term that starts with the letter A",
+    "placeholder": "Starts with A...",
+    "mathillionNote": "People have used the abacus for over 2,000 years, and some still calculate faster with one than with a calculator.",
+    "tiers": {
+      "common": ["Add", "Angle", "Area", "Addition", "Algebra"],
+      "uncommon": ["Average", "Axis", "Acute", "Arc", "Answer", "Arrow", "Age", "Adding"],
+      "rare": ["Ascending", "Approximate", "Anticlockwise", "Accuracy", "Arithmetic", "Alternate", "Adjacent", "Amount", "Acre", "Altitude", "Arrange", "Apex", "Algebraic"],
+      "epic": ["Approximation", "Alternating", "Acceleration", "Addend", "Arrowhead", "Annulus", "Asymptote", "Antiprism", "Asymptotic", "Astroid", "Associative", "Associativity", "Ammeter", "Alpha", "Anomaly", "Ampere", "Arcminute", "Abscissa", "Asymmetry", "Axiom", "Algorithm", "Aggregate", "Asterisk", "Amplitude", "Acidity", "Atmosphere", "Angstrom", "Arcsecond", "Arcsine", "Arccosine", "Arctangent", "Apothem", "Augend", "Analyse", "Angular", "Appreciation", "Antiparallel", "Annual", "Altimeter"],
+      "mathillion": ["Abacus"]
+    },
+    "aliases": {
+      "Analyze": "epic"
+    }
+  },
+  {
+    "id": "LC026",
+    "type": "letter_constraint",
+    "typeLabel": "Letter Constraint",
+    "strand": "Cross-Strand",
+    "topics": [],
+    "tier": "Foundation",
+    "difficulty": 2,
+    "timeLimit": 30,
+    "inputMode": "text",
+    "prompt": "Name a single-word maths term that uses the same letter three or more times (e.g. Percentage)",
+    "placeholder": "Same letter 3 or more times...",
+    "mathillionNote": "A googol is 1 followed by 100 zeros. It was named by nine-year-old Milton Sirotta, and the name inspired “Google”.",
+    "tiers": {
+      "common": ["Percentage", "Eleven", "Seventeen", "Eighteen", "Nineteen"],
+      "uncommon": ["Division", "Multiplication", "Circumference", "Difference", "Statistics", "Perimeter", "Parallel", "Parallelogram", "Sequence", "Quadrilateral", "Centimetre", "Maximum", "Minimum"],
+      "rare": ["Isosceles", "Temperature", "Enlargement", "Substitute", "Substitution", "Millilitre", "Proportion", "Degree", "Hemisphere", "Recurring", "Irregular", "Nonagon", "Accuracy", "Rearrange", "Infinity", "Distribution", "Decrease", "Error", "Unknown", "Elimination", "Experiment"],
+      "epic": ["Simplifying", "Expressions", "Rearranging", "Expenditure", "Substituted", "Divisibility", "Parabola", "Rationalising", "Partitioning", "Thermometer", "Infinite", "Protractor", "Proportional", "Represent", "Tessellate", "Mirror", "Cyclic", "Addend", "Enneadecagon", "Concentric", "Statistician", "Differentiation", "Topology", "Quintillion", "Enneagon", "Parallelepiped", "Rhombicuboctahedron", "Discriminant", "Becquerel", "Millivolt", "Similarity", "Circumcentre", "Circumcircle", "Eccentricity", "Associativity", "Commutativity", "Element", "Proposition", "Dodecahedron", "Rhombohedron", "Concentration", "Monotonic", "Circumscribed", "Reflexive", "Significand", "Distributive", "Differentiate", "Abscissa", "Equivalence", "Equilibrium", "Distributivity", "Transitivity", "Octacontagon", "Nonacontagon", "Implication", "Nonagonal", "Representation", "Aggregate", "Therefore", "Representative", "Percentile", "Momentum", "Stress", "Radioactivity", "Capacitance", "Nanosecond", "Decametre", "Hectometre", "Decimetre", "Megapascal", "Femtometre", "Piecewise", "Dividend", "Determine", "Generate", "Counterclockwise", "Millijoule", "Milliradian", "Eigenvalue", "Eigenvector", "Polyomino", "Mathematician", "Exponentiation", "Rationalisation", "Infinitesimal", "Icosidodecahedron", "Simplification", "Orthogonal", "Significance", "Significant", "Successive", "Rhombicosidodecahedron", "Generalise", "Intermediate", "Monotone", "Statistic", "Minimise", "Interpretation", "Antiparallel", "Appropriation", "Multilateral", "Geometer", "Indivisible", "Divisible", "Decomposition", "Composition", "Nineteenth", "Seventeenth", "Eleventh", "Thirteenth", "Extreme", "Reference", "Initial", "Limiting", "Inequalities", "Similarities", "Possibilities", "Probabilities", "Assessment", "Statistical", "Representing", "Experimental", "Independent", "Dependent", "Repeated"],
+      "mathillion": ["Googol"]
+    },
+    "aliases": {
+      "Rationalizing": "epic",
+      "Rationalization": "epic",
+      "Generalize": "epic",
+      "Minimize": "epic",
+      "Centimeter": "uncommon",
+      "Milliliter": "rare"
     }
   }
 ]
