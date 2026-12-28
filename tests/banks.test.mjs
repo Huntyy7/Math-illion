@@ -38,12 +38,36 @@ test('every listed answer and alias scores at its tier and obeys its letter rule
       ...TIERS.flatMap((tier) => (q.tiers[tier] || []).map((answer) => [answer, tier])),
       ...Object.entries(q.aliases || {}).map(([alias, entry]) => [
         alias,
-        entry?.tier || entry?.rarity || entry
+        TIERS.includes(entry) ? entry : TIERS.find((tier) => q.tiers[tier]?.includes(entry)) ?? q.aliases[entry]
       ])
     ];
     for (const [answer, tier] of listed) {
       assert.equal(score(q, answer).rarity, tier, `${q.id}: ${answer}`);
       assert.ok(validateLetterConstraint(q, answer).valid, `${q.id}: ${answer} breaks its rule`);
+    }
+  }
+});
+
+test('an alias that names another answer names one that exists', () => {
+  for (const q of questions) {
+    for (const [alias, entry] of Object.entries(q.aliases || {})) {
+      if (TIERS.includes(entry)) continue;
+      const isListed = TIERS.some((tier) => q.tiers[tier]?.includes(entry));
+      assert.ok(isListed || TIERS.includes(q.aliases[entry]), `${q.id}: ${alias} names ${entry}`);
+      assert.equal(score(q, alias).matchedDisplay.toLowerCase(), entry.toLowerCase(), `${q.id}: ${alias}`);
+    }
+  }
+});
+
+test('an answer and its plural count as one discovery, unless they score differently', () => {
+  for (const q of questions.filter((item) => item.tiers && item.inputMode === 'text')) {
+    const found = new Map();
+    for (const answer of [...TIERS.flatMap((tier) => q.tiers[tier] ?? []), ...Object.keys(q.aliases ?? {})]) {
+      const { rarity, matchedDisplay } = score(q, answer);
+      found.set(`${rarity} ${answer.toLowerCase()}`, matchedDisplay);
+    }
+    for (const [key, display] of found) {
+      if (found.has(`${key}s`)) assert.equal(found.get(`${key}s`), display, `${q.id}: ${key}`);
     }
   }
 });

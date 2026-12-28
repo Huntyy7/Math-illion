@@ -43,6 +43,20 @@ test('an answer saved under two rarities is listed once', () => {
   assert.deepEqual(loadStats().foundAnswers, { LC020: { epic: ['Googol'] } });
 });
 
+test('other names and spellings of one answer count once', () => {
+  save({
+    CR002: { epic: ['Cumulative frequency curve', 'Cumulative frequency graph', 'Ogive'], common: ['Bar graph'] },
+    LC008: { common: ['Mode', 'Modes'] },
+    CR020: { common: ['Pound', 'Sterling', 'Egyptian pound'] }
+  });
+  update();
+  assert.deepEqual(loadStats().foundAnswers, {
+    CR002: { epic: ['Cumulative frequency graph'], common: ['Bar chart'] },
+    LC008: { common: ['Mode'] },
+    CR020: { common: ['Pound', 'Egyptian pound'] }
+  });
+});
+
 test('removed answers, removed questions and Clean Sweep stay as they were', () => {
   const found = {
     LC020: { rare: ['Not an answer now'] }, OLD001: { epic: ['Something'] }, CS001: { rare: [SWEEP_FOUND] }
