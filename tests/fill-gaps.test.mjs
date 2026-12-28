@@ -58,7 +58,7 @@ test('numbers can only be swapped where the order makes no difference', () => {
     assert.equal(score(q, [b, a, ...rest].join(',')).rarity === 'mathillion', isSame, q.id);
   }
   assert.equal(score(byLayout('cuboid'), '10,9,8').matchedDisplay, '8,9,10');
-  assert.equal(score(byLayout('trapezium'), '3,11,13').rarity, 'miss');
+  assert.equal(score(byLayout('trapezium'), '3,8,6').rarity, 'miss');
   assert.equal(score(byLayout('percent'), '25,48').rarity, 'uncommon');
 });
 

@@ -92,13 +92,13 @@
     "max": 20,
     "gaps": ["Top", "Bottom", "Height"],
     "anyOrder": 2,
-    "mathillionNote": "11 + 12 + 13 makes 36 too. It’s the same sum: picture 3 rows of blocks, with 11 in the top row, 12 in the middle and 13 in the bottom row.",
+    "mathillionNote": "The bottom is double the top. Join its midpoint to the two top corners and you get three triangles, each with an area of exactly 12 cm².",
     "tiers": {
       "common": ["2,10,6", "4,8,6"],
       "uncommon": ["1,11,6", "2,16,4", "3,9,6", "4,14,4", "5,7,6", "6,12,4", "8,10,4"],
       "rare": ["1,17,4", "3,15,4", "4,20,3", "5,13,4", "6,18,3", "7,11,4", "8,16,3", "10,14,3"],
-      "epic": ["1,3,18", "1,5,12", "1,7,9", "1,8,8", "2,4,12", "2,6,9", "2,7,8", "3,5,9", "3,6,8", "4,5,8", "5,19,3", "7,17,3", "9,15,3", "16,20,2", "17,19,2"],
-      "mathillion": ["11,13,3"]
+      "epic": ["1,3,18", "1,5,12", "1,7,9", "1,8,8", "2,4,12", "2,6,9", "2,7,8", "3,5,9", "4,5,8", "5,19,3", "7,17,3", "9,15,3", "11,13,3", "16,20,2", "17,19,2"],
+      "mathillion": ["3,6,8"]
     }
   },
   {
