@@ -11,6 +11,7 @@ import { showAccountView } from './accountView.js';
 import { getLoginState, getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showLeaderboard, showPlace } from './leaderboardView.js';
 import { startLogo } from './logo.js';
+import { startRefresh, takeRefreshedPage } from './refresh.js';
 import { createTimer, updateTimerUI } from './timer.js';
 import { findFractionStart, serializeCalcList } from './keypad.js';
 import {
@@ -3207,8 +3208,9 @@ async function init() {
     cleanupLegacyFoundAnswers(state.questions, renderVisualTileSummary);
     updateFoundAnswers(state.questions, state.config.rarityMeta);
     showHome();
-    // Opens a page that was tapped while the game was loading
-    openPage(document.querySelector('[data-open][aria-busy]')?.dataset.open);
+    // Opens a page that was tapped while the game was loading, or that was open before a refresh
+    const refreshedPage = takeRefreshedPage();
+    openPage(document.querySelector('[data-open][aria-busy]')?.dataset.open ?? refreshedPage);
     syncAccount({ reload: true });
   } catch (err) {
     rootEl.innerHTML = renderError(err.message || 'Unexpected error loading game data.');
@@ -3217,4 +3219,5 @@ async function init() {
 }
 
 startLogo();
+startRefresh({ onNewDay: showHome });
 init();
