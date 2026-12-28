@@ -20,3 +20,6 @@ Cloudflare deploys the server from this repository when `main` changes, using `w
 - `server/schema.js` is the database layout. The server applies new steps itself, so add steps to the end and never edit live ones.
 - `server/questions.js` lists the question banks. A new bank file must be added there as well as in `data/config.json`; a test fails if it's missed.
 - Opening the server's address shows whether the database and scoring are working.
+
+## Copyright
+© 2026 Obsurd. All rights reserved. See `LICENSE` for what is and isn’t allowed.

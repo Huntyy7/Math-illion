@@ -717,6 +717,7 @@ export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOf
       <a href="privacy.html" class="home-footer-link">Privacy</a>
       <button type="button" class="home-footer-link" data-open="report">Report a bug</button>
     </p>
+    <p class="home-copyright">© 2026 Obsurd. All rights reserved.</p>
   `;
 }
 

@@ -74,3 +74,10 @@ test('every question type has a How to Play guide', () => {
     assert.match(renderGuide(bank, type), /<small>\d+(–\d+)?s<\/small>/);
   }
 });
+
+test('the homepage and privacy page show the copyright notice', () => {
+  const privacy = readFileSync(new URL('../privacy.html', import.meta.url), 'utf8');
+  for (const html of [renderHome({ stats: { days: {} }, todayDay }), privacy]) {
+    assert.match(html, /© 2026 Obsurd\. All rights reserved\./);
+  }
+});

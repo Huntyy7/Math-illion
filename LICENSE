@@ -1,0 +1,16 @@
+Copyright (c) 2026 Obsurd. All rights reserved.
+
+The code, questions, answers, wording and design in this repository are
+protected by copyright. They are public so that the game can be hosted, not so
+that they can be reused.
+
+You may play the game at obsurd.co.uk, and use it with a class. You may not
+copy, change, publish, share or sell any part of this repository, or use it to
+run another game, without written permission. This does not limit anything the
+law or GitHub's Terms of Service already allow.
+
+To ask for permission, email obsurd.support@gmail.com.
+
+Some parts belong to other people and keep their own licences:
+- KaTeX, in lib/katex (see lib/katex/LICENSE)
+- The word list in js/realWords.js, based on SCOWL (see the top of that file)
