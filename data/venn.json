@@ -516,13 +516,13 @@
     "prompt": "Write an angle, in whole degrees, that fits in the intersection",
     "placeholder": "Enter an angle in degrees",
     "leftLabel": "Obtuse angle",
-    "rightLabel": "Multiple of 3",
+    "rightLabel": "Multiple of 6 or 7",
     "mathillionNote": "108° is the size of each interior angle in a regular pentagon.",
     "tiers": {
-      "common": ["120", "150", "99"],
-      "uncommon": ["93", "96", "105", "102", "135"],
-      "rare": ["111", "114", "117", "123", "126", "129", "144", "165", "177"],
-      "epic": ["132", "138", "141", "147", "153", "156", "159", "162", "168", "171", "174"],
+      "common": ["120", "140", "150"],
+      "uncommon": ["96", "102", "105", "132", "144"],
+      "rare": ["98", "112", "114", "126", "138", "156", "168"],
+      "epic": ["91", "119", "133", "147", "154", "161", "162", "174", "175"],
       "mathillion": ["108"]
     }
   },
@@ -886,6 +886,29 @@
       "algebraically": "epic",
       "generalize": "epic",
       "estimate": "epic"
+    }
+  },
+  {
+    "id": "V023",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Number",
+    "topics": ["factors-and-multiples"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number that fits in the intersection",
+    "placeholder": "Enter a whole number",
+    "leftLabel": "Answer in the times tables up to 12 × 12",
+    "rightLabel": "Greater than 40",
+    "mathillionNote": "Write every two-digit number you can make from two different digits out of 1, 2 and 3. Add them up (12 + 13 + 21 + 23 + 31 + 32) and you get 132.",
+    "tiers": {
+      "common": ["50", "60", "80", "100"],
+      "uncommon": ["45", "55", "70", "90", "110", "120", "144"],
+      "rare": ["48", "49", "56", "64", "66", "72", "81", "99"],
+      "epic": ["42", "44", "54", "63", "77", "84", "88", "96", "108", "121"],
+      "mathillion": ["132"]
     }
   }
 ]

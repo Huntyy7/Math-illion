@@ -64,3 +64,18 @@ test('number questions from batch 3 list every right answer and no wrong ones', 
     assert.deepEqual(listed.sort((a, b) => a - b), expected, id);
   }
 });
+
+test('V023 accepts every answer over 40 in the times tables, and nothing else', () => {
+  const v023 = questions.find((q) => q.id === 'V023');
+  const products = new Set();
+  for (let a = 1; a <= 12; a++) for (let b = 1; b <= 12; b++) if (a * b > 40) products.add(a * b);
+  const listed = LEVELS.flatMap((level) => v023.tiers[level]).map(Number);
+  assert.deepEqual(listed.sort((a, b) => a - b), [...products].sort((a, b) => a - b));
+});
+
+test('V014 accepts every obtuse multiple of 6 or 7, and nothing else', () => {
+  const v014 = questions.find((q) => q.id === 'V014');
+  const listed = LEVELS.flatMap((level) => v014.tiers[level]).map(Number).sort((a, b) => a - b);
+  const expected = Array.from({ length: 89 }, (_, i) => i + 91).filter((n) => n % 6 === 0 || n % 7 === 0);
+  assert.deepEqual(listed, expected);
+});
