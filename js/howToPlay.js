@@ -112,6 +112,14 @@ export const GUIDES = {
       })
       .join('')
   },
+  fill_gaps: {
+    how: 'Tap a gap and type a number. Fill every gap to make it true. There are lots of right answers.',
+    question: '□ × □ = 20',
+    answer: '4 × 5 = 20',
+    picture:
+      box(2, 15, 14, 18, true, 3) + text(9, 28, '4', 11, RED) + text(20.5, 28, '×', 10) + box(25, 15, 14, 18, false, 3) +
+      text(51, 28, '= 20', 9.5)
+  },
   venn: {
     how: 'Give an answer that fits both circles at once.',
     question: 'Multiple of 5 and even number',

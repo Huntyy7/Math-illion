@@ -6,6 +6,7 @@
  */
 
 import { REAL_WORDS } from './realWords.js';
+import { explainGaps, readGaps } from './fillGaps.js';
 
 export const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
@@ -5180,10 +5181,20 @@ function scoreSweep(question, answer, rarityMeta) {
   );
 }
 
+function scoreGaps(question, answer, rarityMeta) {
+  const numbers = readGaps(question, answer);
+  if (!numbers) return buildResult('miss', rarityMeta, 'No answer submitted.');
+  const key = numbers.join(',');
+  const tier = TIER_ORDER.find((name) => question.tiers[name].includes(key));
+  if (!tier) return buildResult('miss', rarityMeta, explainGaps(question, numbers));
+  return buildResult(tier, rarityMeta, '', null, question.mathillionNote, key);
+}
+
 export function scoreAnswer(question, rawInput, rarityMeta) {
   const defaultNote = question.mathillionNote || '';
 
   if (question.type === 'clean_sweep') return scoreSweep(question, rawInput, rarityMeta);
+  if (question.type === 'fill_gaps') return scoreGaps(question, rawInput, rarityMeta);
 
   if (question.type === 'grid_hunt' || question.type === 'visual_grid_hunt') {
     const tile = rawInput;
