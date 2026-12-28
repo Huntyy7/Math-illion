@@ -410,6 +410,7 @@ const view = {
         </section>
       </div>`;
     if (this.data.message) this.setStatus(this.data.message);
+    this.onDraw();
   },
 
   /** Runs something slow with the buttons switched off, and shows any problem. */
@@ -476,12 +477,12 @@ function handleSubmit(event) {
 }
 
 /** Opens the account screens inside `root`. */
-export function showAccountView(root, { season, onBack, onUpdate, page }) {
+export function showAccountView(root, { season, onBack, onUpdate, onDraw, page }) {
   if (view.root !== root) {
     root.addEventListener('click', handleClick);
     root.addEventListener('submit', handleSubmit);
   }
-  Object.assign(view, { root, season, onBack, onUpdate });
+  Object.assign(view, { root, season, onBack, onUpdate, onDraw });
   root.innerHTML = '<div class="account-page"></div>';
   view.show(page ?? (isAccountOpen() ? 'account' : 'guest'));
 }

@@ -8,7 +8,7 @@
 
 import { showBugReport } from './bugReport.js';
 import { showAccountView } from './accountView.js';
-import { getMergeableGuest, isMergeOffered, sync } from './account.js';
+import { getLoginState, getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showLeaderboard, showPlace } from './leaderboardView.js';
 import { startLogo } from './logo.js';
 import { createTimer, updateTimerUI } from './timer.js';
@@ -1923,15 +1923,26 @@ function restoreHistory(round) {
 }
 
 function getHomeNote({ day }, stats) {
-  if (!isAccountOpen() && !stats.days[day]) {
-    return 'Have an account? Log in first if you want this game to count for the leaderboard.';
+  const login = getLoginState();
+  if (login === 'ended') return 'Your login has ended. Log in again to save your latest scores.';
+  if (login === 'out' && !stats.days[day]) {
+    return 'You’re not logged in. If you have an account, log in first so this game counts for the leaderboard.';
   }
   return getFirstScoreWarning(day, 'Today’s game');
+}
+
+/** Shows whether someone is logged in. The full username is on the homepage, as it can be too long for here. */
+function drawAccountButton() {
+  const button = document.getElementById('account-btn');
+  const login = getLoginState();
+  button.classList.toggle('is-logged-in', login === 'in');
+  button.textContent = { in: 'Logged in', out: 'Log in', ended: 'Log in again' }[login];
 }
 
 /** Marks the open page in the tab bar. The bar is hidden while a question is on screen. */
 function setView(name) {
   document.body.dataset.view = name;
+  drawAccountButton();
   document.querySelectorAll('.tab-bar [data-open]').forEach((tab) => {
     if (tab.dataset.open === name) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
@@ -2027,6 +2038,7 @@ function showHome() {
     isAnimated: !isUpdate,
     isMergeOffered: isMergeOffered(state.config.season),
     note: getHomeNote(todayDay, stats),
+    username: getLoginState() === 'in' ? stats.playerName : '',
     totalQuestionsCount: state.questions.length
   });
 }
@@ -2204,6 +2216,7 @@ function showAccount(page) {
     page,
     season: state.config.season,
     onUpdate: redrawStats,
+    onDraw: drawAccountButton,
     onBack: () => {
       // Logging in or out may have switched to stats from before a launch reset
       applySeason(state.config.season);
@@ -2217,6 +2230,7 @@ function showAccount(page) {
 async function syncAccount({ reload = false } = {}) {
   if (!isAccountOpen()) return;
   await sync({ season: state.config.season, reload });
+  drawAccountButton();
   redrawStats();
 }
 
