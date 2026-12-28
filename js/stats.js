@@ -3,7 +3,7 @@
  * Saves to localStorage. Answer scoring lives in scoring.js.
  */
 
-import { SWEEP_FOUND, TIER_ORDER, isSvgMarkup, normalizeFoundKey } from './scoring.js';
+import { SWEEP_FOUND, TIER_ORDER, isSvgMarkup, normalizeFoundKey, scoreAnswer } from './scoring.js';
 import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 
 const STATS_KEY = 'mathillion_stats_v3';
@@ -479,7 +479,7 @@ export function applyServerStats(saved) {
     playerName: saved.username,
     bestStreakFloor: next.bestStreakFloor,
     days: next.days,
-    foundAnswers: next.foundAnswers,
+    foundAnswers: refileFoundAnswers(next.foundAnswers),
     lastSyncedAt: new Date().toISOString()
   });
 }
@@ -498,6 +498,7 @@ export function finishGuestMerge() {
 
 /** Replaces everything saved on this device, for example with an imported backup. */
 export function replaceStats(stats) {
+  refileFoundAnswers(stats.foundAnswers);
   saveStats(stats);
   return stats;
 }
@@ -735,6 +736,61 @@ function buildVisualSvgLookup(question, resolveTileSvg) {
   }
 
   return lookup;
+}
+
+/** The questions as they are now, set once the game has loaded. */
+let currentBank = null;
+
+/** What an answer found earlier counts as now, or null if it's no longer accepted. */
+function rescoreFound(question, value, rarityMeta) {
+  const isVisual = question.type === 'visual_grid_hunt';
+  const input = isVisual || question.type === 'grid_hunt'
+    ? question.tiles.find((tile) => (isVisual ? tile.id : tile.html || tile.label) === value)
+    : value;
+  const { points, rarity, matchedDisplay } = scoreAnswer(question, input, rarityMeta);
+  return points > 0 ? { rarity, value: (!isVisual && matchedDisplay) || value } : null;
+}
+
+/**
+ * Lists each found answer once, under its current rarity, in case the rarity has changed
+ * since it was found. Answers that are no longer accepted stay where they were.
+ */
+function refileFoundAnswers(foundAnswers) {
+  if (!currentBank) return foundAnswers;
+  const { questionMap, rarityMeta } = currentBank;
+
+  for (const [id, tiers] of Object.entries(foundAnswers)) {
+    const question = questionMap.get(id);
+    // Clean Sweep saves the best rarity reached, not an answer
+    if (!question || question.type === 'clean_sweep') continue;
+
+    const seen = new Set();
+    const next = {};
+    for (const tier of TIER_ORDER) {
+      for (const saved of tiers[tier] ?? []) {
+        const { rarity, value } = rescoreFound(question, saved, rarityMeta) ?? { rarity: tier, value: saved };
+        const key = normalizeFoundKey(value);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        (next[rarity] ??= []).push(value);
+      }
+    }
+    foundAnswers[id] = next;
+  }
+  return foundAnswers;
+}
+
+/** Remembers the current questions, and moves answers found earlier to their current rarity. */
+export function updateFoundAnswers(questions, rarityMeta) {
+  currentBank = { questionMap: new Map(questions.map((q) => [q.id, q])), rarityMeta };
+  const update = (stats, save) => {
+    const before = JSON.stringify(stats.foundAnswers);
+    refileFoundAnswers(stats.foundAnswers);
+    if (JSON.stringify(stats.foundAnswers) !== before) save(stats);
+  };
+  // Guest stats need it too, as they come back when the player logs out
+  if (isAccountOpen()) update(loadGuestStats(), saveGuestStats);
+  update(loadStats(), saveStats);
 }
 
 export function cleanupLegacyFoundAnswers(questions = [], resolveTileSvg = null) {
