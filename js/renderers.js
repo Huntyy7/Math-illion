@@ -669,7 +669,7 @@ function renderTodayCards(todayDay, record, isAnimated) {
   return `<ol class="today-tiles ${isAnimated ? 'is-animated' : ''}">${cards.join('')}</ol>`;
 }
 
-export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOffered = false, note = '', isAnimated = true }) {
+export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOffered = false, note = '', username = '', isAnimated = true }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
 
   return `
@@ -707,6 +707,7 @@ export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOf
         ${getPlayLabel(todayRec, 'Today’s Game')}
       </button>
       ${renderRoundNote(todayRec)}
+      ${username ? `<p class="muted home-play-note home-login">Logged in as <strong>${escapeHtml(username)}</strong></p>` : ''}
       ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
       <button type="button" class="home-how-link" data-open="how-to-play">New here? How to Play</button>
     </section>

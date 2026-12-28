@@ -45,6 +45,12 @@ export const tidyUsername = (name) => name.trim().replace(/\s+/g, '-');
 let needsLogin = false;
 export const isLoginNeeded = () => needsLogin;
 
+/** 'in', 'out', or 'ended' when the server no longer accepts this device's login. */
+export const getLoginState = () => {
+  if (!isAccountOpen()) return 'out';
+  return needsLogin ? 'ended' : 'in';
+};
+
 function start(reply, staySignedIn, season) {
   openAccount({ username: reply.username, token: reply.token, staySignedIn, season });
   needsLogin = false;

@@ -161,6 +161,7 @@ test('an ended login keeps rounds until the same player logs back in', async () 
   play();
   await account.sync({ season });
   assert.ok(account.isLoginNeeded());
+  assert.equal(account.getLoginState(), 'ended');
   assert.equal(stats.loadPendingRounds().length, 1);
   await account.logIn({ username: name, password, season });
   await account.sync({ season });
@@ -200,4 +201,16 @@ test('rounds say if the day was started here as a guest, even after a reset', as
   await account.sync({ season });
   const [row] = server.all('SELECT board_first, board_tries FROM day_results');
   assert.deepEqual([row.board_first, row.board_tries], [null, 2]);
+});
+
+test('the game knows if someone is logged in', async () => {
+  assert.equal(account.getLoginState(), 'out');
+  await signUp();
+  assert.equal(account.getLoginState(), 'in');
+  online = false;
+  await account.sync({ season, reload: true });
+  assert.equal(account.getLoginState(), 'in', 'losing signal is not logging out');
+  online = true;
+  await account.logOut();
+  assert.equal(account.getLoginState(), 'out');
 });

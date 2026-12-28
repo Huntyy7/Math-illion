@@ -3744,6 +3744,31 @@ body[data-view='play'] .app-shell {
   padding-bottom: 2.25rem;
 }
 
+/* Logged in or not, at a glance */
+#account-btn {
+  color: #be123c;
+}
+
+#account-btn.is-logged-in {
+  color: var(--text);
+}
+
+#account-btn.is-logged-in::before,
+.home-login::before {
+  content: '✓';
+  color: #15803d;
+  font-weight: 900;
+}
+
+.home-login::before {
+  margin-right: 0.3rem;
+}
+
+.home-login strong {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
 /* Homepage */
 .today-card {
   text-align: center;
