@@ -7,6 +7,9 @@ A daily GCSE maths game where rarer answers score more.
 
 Do both together, so old scores don't appear against the new Day 1.
 
+## Changing the code
+After changing `index.html` or anything in `js/` or `css/`, run `npm run build-id`. It saves a fingerprint of the code in `js/build.js` and `data/config.json`; a test fails if it's missed. If a player's browser has old code when they open the game, the two don't match, so `js/updateCode.js` fetches the new code and reloads.
+
 ## Privacy
 - `privacy.html` is the public privacy notice. Update it, and its date, before collecting any new data or using a new outside service.
 - KaTeX 0.16.11 (the maths display code) is kept in `lib/katex`, so players' browsers contact only the site's own host. A test fails if a page loads anything from another site.
