@@ -766,18 +766,21 @@ const answerLists = new WeakMap();
 function listAnswers(question) {
   if (answerLists.has(question)) return answerLists.get(question);
   const answers = [];
+  const tierOf = new Map();
   for (const tier of TIER_ORDER) {
     for (const answer of question.tiers?.[tier] || []) {
+      tierOf.set(answer, tier);
       answers.push({ tier, display: answer, norm: normalizeInput(answer, question.inputMode, question.answerFormat) });
     }
   }
+  // An alias gives a rarity, or names the answer it's another way of writing
   const aliases = Object.entries(question.aliases || {}).map(([alias, entry]) => {
-    const isObj = entry && typeof entry === 'object';
-    const fallback =
-      question.inputMode === 'text' ? alias.charAt(0).toUpperCase() + alias.slice(1) : alias;
+    const target = TIER_ORDER.includes(entry) ? null : entry;
+    const name = target ?? alias;
+    const isListed = tierOf.has(name) || question.inputMode !== 'text';
     return {
-      tier: isObj ? entry.tier || entry.rarity : entry,
-      display: (isObj && entry.display) || fallback,
+      tier: target ? tierOf.get(target) ?? question.aliases[target] : entry,
+      display: isListed ? name : name.charAt(0).toUpperCase() + name.slice(1),
       norm: normalizeInput(alias, question.inputMode, question.answerFormat)
     };
   });

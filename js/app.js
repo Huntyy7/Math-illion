@@ -38,7 +38,8 @@ import {
   replaceStats,
   saveRoundQuestion,
   saveRoundAnswer,
-  discardRound
+  discardRound,
+  updateFoundAnswers
 } from './stats.js';
 import { createBackupCode, readBackupCode } from './backup.js';
 import {
@@ -3189,6 +3190,7 @@ async function init() {
     state.questionMap = new Map(state.questions.map((q) => [q.id, q]));
     applySeason(state.config.season);
     cleanupLegacyFoundAnswers(state.questions, renderVisualTileSummary);
+    updateFoundAnswers(state.questions, state.config.rarityMeta);
     showHome();
     // Opens a page that was tapped while the game was loading
     openPage(document.querySelector('[data-open][aria-busy]')?.dataset.open);

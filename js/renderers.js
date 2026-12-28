@@ -2398,6 +2398,8 @@ function formatSummaryAnswer(value, question) {
     }
   }
 
+  // A capital letter would change some units
+  if (question?.answerFormat === 'unit') return formatMathHtml(str);
   return formatMathHtml(str.charAt(0).toUpperCase() + str.slice(1));
 }
 
