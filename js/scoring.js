@@ -42,8 +42,9 @@ export function normalizeText(value) {
     .trim();
 }
 
-function normalizeInput(raw, inputMode) {
+function normalizeInput(raw, inputMode, answerFormat = '') {
   const str = String(raw ?? '').trim();
+  if (answerFormat === 'unit') return normalizeUnit(str);
   if (inputMode === 'fraction' || inputMode === 'math' || inputMode === 'exponent') {
     return replaceSuperscripts(str)
       .toLowerCase()
@@ -72,6 +73,17 @@ function normalizeInput(raw, inputMode) {
     return cleaned.toLowerCase();
   }
   return normalizeText(str);
+}
+
+/** One way of writing a unit, so g/cm3, g/cm^3 and gcm⁻³ all match g/cm³. */
+function normalizeUnit(raw) {
+  return replaceSuperscripts(raw)
+    .toLowerCase()
+    .replace(/[−–—]/g, '-')
+    .replace(/[\s^().·]/g, '')
+    .replace(/^([a-zµ°£]+?)(km|cm|mm|m|kg|g|ml|l|min|s|h)-([1-3])$/, (_, top, unit, power) =>
+      `${top}/${unit}${power === '1' ? '' : power}`
+    );
 }
 
 export function validateLetterRackInput(question, rawInput) {
@@ -318,7 +330,10 @@ function inferLetterConstraint(question) {
     forbidEnd: [],
     mustContain: [],
     forbidLetters: [],
-    singleWord: /\b(?:single[\s-]word|one[\s-]word)\b/i.test(prompt),
+    singleWord: /\b(?:single[\s-](?:maths\s+)?word|one[\s-]word)\b/i.test(prompt),
+    // "between FACTOR and GRAPH in the dictionary"
+    between: prompt.match(/\bbetween\s+([A-Z]+)\s+and\s+([A-Z]+)\s+in\s+the\s+dictionary\b/)?.slice(1) ?? null,
+    tripleLetter: /\bsame\s+letter\s+three\s+or\s+more\s+times\b/i.test(prompt),
     exactLength: 0,
     minLength: 0,
     maxLength: 0,
@@ -548,6 +563,25 @@ export function validateLetterConstraint(question, rawInput, normInput = null) {
     }
   }
 
+  if (cfg.between) {
+    const [after, before] = cfg.between;
+    if (letters <= after.toLowerCase() || letters >= before.toLowerCase()) {
+      return {
+        valid: false,
+        reason: 'outside_range',
+        feedback: `Your answer must come between ${after} and ${before} in the dictionary.`
+      };
+    }
+  }
+
+  if (cfg.tripleLetter && !/(.).*\1.*\1/.test(letters)) {
+    return {
+      valid: false,
+      reason: 'missing_triple_letter',
+      feedback: 'Your answer must use the same letter three or more times.'
+    };
+  }
+
   if (cfg.doubleLetter && !/(.)\1/.test(letters)) {
     return {
       valid: false,
@@ -701,7 +735,8 @@ function typoDistance(input, answer) {
 /** "Did you mean…?" only catches obvious spelling mistakes, so it never hands out an answer. */
 function findSpellingSuggestion(question, normInput) {
   if (question.type === 'letter_rack' || question.inputMode !== 'text') return null;
-  if (normInput.length < 4 || normInput.split(' ').every(isRealWord)) return null;
+  // A slash means a unit such as mi/s, not a misspelt word
+  if (normInput.length < 4 || normInput.includes('/') || normInput.split(' ').every(isRealWord)) return null;
 
   let best = null;
   let bestDist = Infinity;
@@ -733,7 +768,7 @@ function listAnswers(question) {
   const answers = [];
   for (const tier of TIER_ORDER) {
     for (const answer of question.tiers?.[tier] || []) {
-      answers.push({ tier, display: answer, norm: normalizeInput(answer, question.inputMode) });
+      answers.push({ tier, display: answer, norm: normalizeInput(answer, question.inputMode, question.answerFormat) });
     }
   }
   const aliases = Object.entries(question.aliases || {}).map(([alias, entry]) => {
@@ -743,7 +778,7 @@ function listAnswers(question) {
     return {
       tier: isObj ? entry.tier || entry.rarity : entry,
       display: (isObj && entry.display) || fallback,
-      norm: normalizeInput(alias, question.inputMode)
+      norm: normalizeInput(alias, question.inputMode, question.answerFormat)
     };
   });
   const list = [...answers, ...aliases].sort(
@@ -5216,9 +5251,10 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     }
   }
 
-  const isText = question.inputMode === 'text';
+  // Units are exact: "ms" is not a loose spelling of "m/s"
+  const isText = question.inputMode === 'text' && question.answerFormat !== 'unit';
   const answers = listAnswers(question);
-  let norm = normalizeInput(trimmed, question.inputMode);
+  let norm = normalizeInput(trimmed, question.inputMode, question.answerFormat);
   let match = answers.find((answer) => answer.norm === norm);
 
   if (!match && isText && question.type !== 'letter_rack') {
@@ -5257,7 +5293,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     }
   }
 
-  const suggestion = findSpellingSuggestion(question, norm);
+  const suggestion = isText ? findSpellingSuggestion(question, norm) : null;
   return buildResult(
     'miss',
     rarityMeta,

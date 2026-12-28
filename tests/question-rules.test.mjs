@@ -46,3 +46,21 @@ test('text grids deal 8 right tiles and 8 misses at set levels', () => {
     { common: 2, uncommon: 2, rare: 2, epic: 1, mathillion: 1 },
     { common: 1, uncommon: 1, rare: 2, epic: 2, mathillion: 2 });
 });
+
+test('number questions from batch 3 list every right answer and no wrong ones', () => {
+  const upTo = (max, rule) => Array.from({ length: max }, (_, i) => i + 1).filter(rule);
+  const coins = [1, 2, 5, 10, 20, 50, 100, 200];
+  const amounts = new Set(coins.flatMap((a) => coins.flatMap((b) => coins.map((c) => a + b + c))));
+  const rules = {
+    NG022: upTo(999, (n) => Math.round(Math.sqrt(n)) === 13),
+    NG024: upTo(1000, (n) => Number.isInteger(1e9 / n)),
+    NG026: upTo(600, (n) => amounts.has(n)),
+    NG027: upTo(199, (n) => !Number.isInteger(Math.sqrt(n)) &&
+      upTo(14, (k) => k > 1 && n % (k * k) === 0).length > 0),
+    NG029: upTo(99, (n) => n >= 9 && n % 3 === 0)
+  };
+  for (const [id, expected] of Object.entries(rules)) {
+    const listed = LEVELS.flatMap((level) => questions.find((q) => q.id === id).tiers[level]).map(Number);
+    assert.deepEqual(listed.sort((a, b) => a - b), expected, id);
+  }
+});

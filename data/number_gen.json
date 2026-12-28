@@ -715,13 +715,13 @@
     "inputMode": "numeric",
     "prompt": "A bag has only red and blue counters. The probability of picking red is 2/5. Write how many blue counters could be in the bag (less than 100)",
     "placeholder": "Enter a number of blue counters",
-    "mathillionNote": "57 = 3 × 19, so it is easy to mistake for a prime. The bag would hold 38 red and 57 blue counters, 95 in total.",
+    "mathillionNote": "A Rubik’s cube has 54 coloured squares: 6 faces with 9 on each.",
     "tiers": {
       "common": ["3", "6", "30"],
       "uncommon": ["9", "12", "15", "60"],
       "rare": ["18", "21", "24", "27", "33", "36", "45", "90", "99"],
-      "epic": ["39", "42", "48", "51", "54", "63", "66", "69", "72", "75", "78", "81", "84", "87", "93", "96"],
-      "mathillion": ["57"]
+      "epic": ["39", "42", "48", "51", "57", "63", "66", "69", "72", "75", "78", "81", "84", "87", "93", "96"],
+      "mathillion": ["54"]
     }
   },
   {
@@ -778,7 +778,7 @@
     "inputMode": "numeric",
     "prompt": "A car travels 240 km at a constant speed in a whole number of hours. Write a possible whole-number speed in km/h",
     "placeholder": "Enter a speed in km/h",
-    "mathillionNote": "At 16 km/h, the car would take 15 hours to travel 240 km.",
+    "mathillionNote": "16 km/h is almost exactly 10 mph, because 5 miles is about 8 km.",
     "tiers": {
       "common": ["60", "120", "80"],
       "uncommon": ["40", "30", "240"],
@@ -799,13 +799,118 @@
     "inputMode": "numeric",
     "prompt": "Write a whole number (less than 200) whose highest common factor with 30 is 6",
     "placeholder": "Enter a whole number",
-    "mathillionNote": "162 = 2 × 3⁴ and 30 = 2 × 3 × 5. They share one 2 and one 3, so the highest common factor is 6.",
+    "mathillionNote": "A clock that strikes the hour strikes 78 times every 12 hours, because 1 + 2 + 3 + … + 12 = 78.",
     "tiers": {
       "common": ["6", "12"],
       "uncommon": ["18", "24", "36"],
       "rare": ["42", "48", "54", "66", "72"],
-      "epic": ["78", "84", "96", "102", "108", "114", "126", "132", "138", "144", "156", "168", "174", "186", "192", "198"],
-      "mathillion": ["162"]
+      "epic": ["162", "84", "96", "102", "108", "114", "126", "132", "138", "144", "156", "168", "174", "186", "192", "198"],
+      "mathillion": ["78"]
+    }
+  },
+  {
+    "id": "NG022",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "topics": ["powers"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "The square root of a whole number rounds to 13, to the nearest whole number. Write what the number could be",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "182 is the biggest answer that works. 182 days is also exactly 26 weeks, half of a 52-week year.",
+    "tiers": {
+      "common": ["160", "165", "168", "169", "170", "175"],
+      "uncommon": ["164", "166", "167", "171", "172", "173", "174"],
+      "rare": ["161", "162", "163", "176", "177", "178", "179", "180"],
+      "epic": ["157", "158", "159", "181"],
+      "mathillion": ["182"]
+    }
+  },
+  {
+    "id": "NG024",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "topics": ["fractions"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "1/n is a decimal that stops (e.g. 1/4 = 0.25). Write a possible whole number for n, up to 1,000",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "128 is 2⁷, and 1 ÷ 128 = 0.0078125. Take off the zeros at the front and you get 78,125, which is 5⁷.",
+    "tiers": {
+      "common": ["2", "4", "5", "10", "100"],
+      "uncommon": ["1", "8", "20", "25", "50", "1000"],
+      "rare": ["16", "40", "80", "200", "400", "500"],
+      "epic": ["32", "64", "125", "160", "250", "256", "320", "512", "625", "640", "800"],
+      "mathillion": ["128"]
+    }
+  },
+  {
+    "id": "NG026",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Ratio & Proportion",
+    "topics": ["money"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write an amount, in pence, that you can make with exactly 3 UK coins",
+    "placeholder": "Enter an amount in pence",
+    "mathillionNote": "£2.22 uses one of every UK coin that starts with a 2: £2, 20p and 2p.",
+    "tiers": {
+      "common": ["3", "4", "5", "6", "7", "8", "9", "15", "30", "60", "80", "150", "300"],
+      "uncommon": ["11", "12", "13", "14", "16", "17", "20", "21", "22", "23", "24", "25", "26", "27", "35", "40", "45", "50", "65", "70", "75", "90", "110", "120", "160", "170", "200", "250", "400", "500", "600"],
+      "rare": ["31", "32", "41", "42", "52", "53", "54", "56", "57", "61", "62", "71", "72", "105", "111", "130", "140", "205", "210", "220", "230", "240", "260", "270", "310", "320", "350", "410", "420", "450"],
+      "epic": ["101", "102", "103", "104", "106", "107", "112", "115", "121", "122", "125", "151", "152", "155", "201", "202", "203", "204", "206", "207", "211", "212", "215", "221", "225", "251", "252", "255", "301", "302", "305", "401", "402", "405"],
+      "mathillion": ["222"]
+    }
+  },
+  {
+    "id": "NG027",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Number",
+    "topics": ["powers"],
+    "tier": "Higher",
+    "difficulty": 3,
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number less than 200 whose square root simplifies to a surd (e.g. 12, because √12 = 2√3)",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "√147 = 7√3. Most people look for 4s and 9s, but 147 hides a 49.",
+    "tiers": {
+      "common": ["8", "12", "18", "20"],
+      "uncommon": ["24", "27", "28", "32", "45", "50", "75"],
+      "rare": ["40", "44", "48", "54", "63", "72", "80", "90", "98", "125", "128"],
+      "epic": ["52", "56", "60", "68", "76", "84", "88", "92", "96", "99", "104", "108", "112", "116", "117", "120", "124", "126", "132", "135", "136", "140", "148", "150", "152", "153", "156", "160", "162", "164", "168", "171", "172", "175", "176", "180", "184", "188", "189", "192", "198"],
+      "mathillion": ["147"]
+    }
+  },
+  {
+    "id": "NG029",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Geometry & Measures",
+    "topics": ["shapes"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write how many edges a prism could have (less than 100)",
+    "placeholder": "Enter a number of edges",
+    "mathillionNote": "A £1 coin is a prism with 12 sides, so it has 36 edges.",
+    "tiers": {
+      "common": ["9", "12"],
+      "uncommon": ["15", "18", "24"],
+      "rare": ["21", "27", "30", "60", "90"],
+      "epic": ["33", "39", "42", "45", "48", "51", "54", "57", "63", "66", "69", "72", "75", "78", "81", "84", "87", "93", "96", "99"],
+      "mathillion": ["36"]
     }
   }
 ]
