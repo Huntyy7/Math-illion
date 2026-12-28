@@ -1,5 +1,5 @@
 # Obsurd
-GCSE maths game based on Krillion
+A daily GCSE maths game where rarer answers score more.
 
 ## Restarting the game for launch
 1. In `data/config.json`, add 1 to `season`. This clears everyone's saved scores, streaks and discoveries, but keeps usernames.
