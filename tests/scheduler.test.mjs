@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, getUnfairness, orderByDifficulty, pickFairDay } from '../scripts/schedule-days.mjs';
+import { buildSchedule, getPairs, getRepeatTarget, getUnfairness, orderByDifficulty, pickFairDay } from '../scripts/schedule-days.mjs';
 import { days as savedDays, questions } from './helpers.mjs';
 
 const START = '2030-01-01';
@@ -149,4 +149,51 @@ test('days that are too hard or too easy are spotted', () => {
   assert.ok(unfairness(1, 2, 2, 2, 2) > 0);
   assert.equal(unfairness(1, 1, 2, 2, 3), 0);
   assert.equal(orderByDifficulty([{ difficulty: 3 }], 'x').length, 1);
+});
+
+test('no day ever reuses the same five questions, and questions rarely meet again', () => {
+  const long = simulate({ nights: 400 });
+  const keys = long.map((d) => [...d.questions].sort().join());
+  assert.equal(new Set(keys).size, long.length);
+  const pairs = long.flatMap((d) => getPairs(d.questions));
+  const metAgain = pairs.length - new Set(pairs).size;
+  assert.ok(metAgain <= pairs.length * 0.02, `${metAgain} of ${pairs.length} pairs met again`);
+});
+
+test('a day never copies a pinned day still to come', () => {
+  const today = addDays(START, 120);
+  const target = mature.find((d) => d.date === addDays(today, 5)).questions;
+  const pinned = mature.map((d) => (d.date === addDays(today, 12) ? { ...d, pinned: true, questions: target } : d));
+  const after = run(questions, pinned, today);
+  assert.equal(after.filter((d) => [...d.questions].sort().join() === [...target].sort().join()).length, 1);
+});
+
+test('a used day is only repeated when nothing else is possible', () => {
+  const lists = [[{ id: 'A' }, { id: 'C' }], [{ id: 'B' }]];
+  const ids = (usedDays) => pickFairDay(lists, { usedDays: new Set(usedDays) }).map((q) => q.id);
+  assert.deepEqual(ids(['A+B']), ['C', 'B']);
+  assert.deepEqual(ids(['A+B', 'B+C']), ['A', 'B']);
+});
+
+test('repeats are mixed in gradually, so new questions last longer', () => {
+  const seen = new Set();
+  const repeats = mature.map((d) => {
+    const count = d.questions.filter((id) => seen.has(id)).length;
+    d.questions.forEach((id) => seen.add(id));
+    return count;
+  });
+  assert.deepEqual([1, 14, 15, 24, 25, 34, 35, 500].map(getRepeatTarget), [0, 0, 1, 1, 2, 2, 3, 3]);
+  for (let day = 1; day <= 50; day++) {
+    assert.equal(repeats[day - 1], getRepeatTarget(day), `day ${day}`);
+  }
+});
+
+test('a big batch added later is also shared out, 2 new questions a day', () => {
+  const extra = ['venn', 'number_gen', 'category_recall', 'letter_constraint'].flatMap((type) =>
+    makeNew(type, 5).map((q) => ({ ...q, id: `${type}-${q.id}` })));
+  const after = run([...questions, ...extra], mature, addDays(START, 120));
+  const open = after.filter((d) => !mature.find((m) => m.date === d.date)?.locked);
+  for (const d of open.slice(0, 9)) {
+    assert.equal(d.questions.filter((id) => id.includes('NEW')).length, 2, d.date);
+  }
 });

@@ -5,7 +5,7 @@ import { ApiError } from './http.js';
 import { getUkTime } from './rounds.js';
 
 const FROM = { email: 'reports@obsurd.co.uk', name: 'Obsurd bug reports' };
-const TO = 'obsurd.support@gmail.com';
+export const OWNER_EMAIL = 'obsurd.support@gmail.com';
 const MAX_LENGTHS = { problem: 1000, where: 100, device: 100 };
 
 /** Tidies text from a report. Control characters are removed, but new lines are kept. */
@@ -39,7 +39,7 @@ export async function sendReport(ctx) {
   try {
     await email.send({
       from: FROM,
-      to: TO,
+      to: OWNER_EMAIL,
       subject: `Obsurd bug report, ${date} ${time}`,
       text: [
         `What went wrong:\n${problem}`,

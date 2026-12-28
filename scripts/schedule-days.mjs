@@ -50,6 +50,19 @@ const CONFIG = {
   // How far down each bucket's list to look for a better fit on topic and difficulty
   topicSearchDepth: 8,
 
+  // Keeping questions apart must never bring one back sooner than this
+  minRestDays: 14,
+
+  // Makes new questions last longer by mixing in repeats, a few more as the game goes on.
+  // Days before the first step are all new. After that, a day only has more repeats than
+  // this if there are no new questions left. The first step can't be earlier than
+  // minRestDays allows
+  repeatSteps: [
+    { fromDay: 15, repeats: 1 },
+    { fromDay: 25, repeats: 2 },
+    { fromDay: 35, repeats: 3 }
+  ],
+
   // Grouped buckets (11 raw types -> 8 scheduling buckets).
   // Each bucket is used once a day at most, so Clean Sweep never shares a day with a grid hunt
   typeAliases: {
@@ -303,14 +316,36 @@ export function orderByDifficulty(questions, seed) {
   return ordered;
 }
 
+/** How many of a day's questions should be ones players have already had. */
+export const getRepeatTarget = (dayNum) =>
+  CONFIG.repeatSteps.findLast((step) => dayNum >= step.fromDay)?.repeats ?? 0;
+
+/** Every way to choose `count` items, starting with the first ones. */
+function getChoices(items, count) {
+  if (count === 0) return [[]];
+  return items.flatMap((item, i) =>
+    getChoices(items.slice(i + 1), count - 1).map((rest) => [item, ...rest])
+  );
+}
+
+/** Every pair of questions in a day, so two questions that have met can be kept apart. */
+export function getPairs(ids) {
+  const sorted = [...ids].sort();
+  return sorted.flatMap((a, i) => sorted.slice(i + 1).map((b) => `${a}+${b}`));
+}
+
+const getDayKey = (ids) => [...ids].sort().join('+');
+
 /**
  * Takes one ranked list per bucket and picks one question from each, staying as close to the
  * top of every list as it can while keeping the day's difficulty fair and never repeating a
- * topic. If that is impossible, it picks the day that comes closest.
+ * topic. It also avoids questions that have shared a day before. If that is impossible, it
+ * picks the day that comes closest, but never the same five questions as another day.
  */
-export function pickFairDay(rankedLists) {
+export function pickFairDay(rankedLists, { metPairs = new Set(), usedDays = new Set() } = {}) {
   const UNFAIR_COST = 10000;
   const CLASH_COST = 1000;
+  const MET_COST = 100;
   const lists = rankedLists.map((list) => list.slice(0, CONFIG.topicSearchDepth));
   let best = null;
   let bestCost = Infinity;
@@ -319,7 +354,7 @@ export function pickFairDay(rankedLists) {
     if (cost >= bestCost) return;
     if (index === lists.length) {
       const total = cost + getUnfairness(picked) * UNFAIR_COST;
-      if (total >= bestCost) return;
+      if (total >= bestCost || usedDays.has(getDayKey(picked.map((question) => question.id)))) return;
       best = picked;
       bestCost = total;
       return;
@@ -327,11 +362,19 @@ export function pickFairDay(rankedLists) {
     lists[index].forEach((question, rank) => {
       const own = getTopics(question);
       const clashes = own.filter((topic) => topics.includes(topic)).length;
-      search(index + 1, [...picked, question], [...topics, ...own], cost + rank + clashes * CLASH_COST);
+      const met = picked.filter((other) => metPairs.has(getPairs([other.id, question.id])[0])).length;
+      search(
+        index + 1,
+        [...picked, question],
+        [...topics, ...own],
+        cost + rank + clashes * CLASH_COST + met * MET_COST
+      );
     });
   };
 
   search(0, [], [], 0);
+  // Only a tiny bank could run out of new days. A repeated day is better than an empty one
+  if (!best) return pickFairDay(rankedLists, { metPairs });
   return best;
 }
 
@@ -395,7 +438,20 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
   const bucketLastUsedDay = new Map();
   const rawTypeLastUsedDay = new Map();
 
+  // Which questions have shared a day, and which exact days have been used. Pinned days
+  // still to come count too, so no earlier day copies them
+  const metPairs = new Set();
+  const usedDays = new Set();
+  const recordCompany = (qIds) => {
+    getPairs(qIds).forEach((pair) => metPairs.add(pair));
+    usedDays.add(getDayKey(qIds));
+  };
+  for (const d of sortedExisting) {
+    if (d.pinned) recordCompany(d[CONFIG.questionsField] ?? []);
+  }
+
   const recordDayUsage = (dayNum, qIds) => {
+    recordCompany(qIds);
     for (const id of qIds) {
       qUseCount.set(id, (qUseCount.get(id) || 0) + 1);
       qLastUsedDay.set(id, dayNum);
@@ -483,12 +539,32 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
     const selectedBuckets = overdue.slice(0, CONFIG.questionsPerDay);
     const chosenSet = new Set(selectedBuckets.map((s) => s.bucket));
 
-    // Stage 2: Fill remaining slots (new questions -> longest-rested question -> least recently used bucket -> largest backlog)
+    const newTarget = CONFIG.questionsPerDay - getRepeatTarget(dayNum);
+    const byMostUnused = (a, b) => b.unusedCount - a.unusedCount || a.lastDay - b.lastDay;
+
+    // Stage 2: Once repeats are mixed in, make sure enough buckets have a new question to give.
+    // Taking from the biggest backlogs makes every type run out at about the same time
+    if (newTarget < CONFIG.questionsPerDay) {
+      const alreadyIn = selectedBuckets.filter((s) => s.unusedCount > 0).length;
+      const room = CONFIG.questionsPerDay - selectedBuckets.length;
+      const extra = stats
+        .filter((s) => s.unusedCount > 0 && !chosenSet.has(s.bucket))
+        .sort(byMostUnused)
+        .slice(0, Math.min(room, Math.max(0, newTarget - alreadyIn)));
+      for (const s of extra) {
+        selectedBuckets.push(s);
+        chosenSet.add(s.bucket);
+      }
+    }
+
+    // Stage 3: Fill remaining slots (new questions -> longest-rested question -> least recently used bucket -> largest backlog)
     if (selectedBuckets.length < CONFIG.questionsPerDay) {
       const remaining = stats
         .filter((s) => !chosenSet.has(s.bucket))
         .sort((a, b) => {
-          if (a.oldestUse !== b.oldestUse) return a.oldestUse - b.oldestUse;
+          if (newTarget === CONFIG.questionsPerDay && a.oldestUse !== b.oldestUse) {
+            return a.oldestUse - b.oldestUse;
+          }
           if (a.lastDay !== b.lastDay) return a.lastDay - b.lastDay;
           if (b.unusedCount !== a.unusedCount) return b.unusedCount - a.unusedCount;
 
@@ -499,7 +575,45 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       selectedBuckets.push(...remaining.slice(0, needed));
     }
 
-    const picked = pickFairDay(selectedBuckets.map((s) => rankQuestionsInBucket(s.bucket, dayNum)));
+    const isRested = (q) => {
+      const last = lastUsed(q.id.trim());
+      return last === -1 || dayNum - last >= CONFIG.minRestDays;
+    };
+    const ranked = new Map(
+      selectedBuckets.map((s) => [s.bucket, rankQuestionsInBucket(s.bucket, dayNum)])
+    );
+    const pickWith = (givesNew) =>
+      pickFairDay(
+        [...ranked].map(([bucket, list]) => {
+          const wanted = list.filter((q) => (lastUsed(q.id.trim()) === -1) === givesNew.includes(bucket));
+          const options = [wanted.filter(isRested), list.filter(isRested), list];
+          return options.find((option) => option.length);
+        }),
+        { metPairs, usedDays }
+      );
+
+    // Usually the biggest backlogs give the new questions. If that makes a day unfair or
+    // repeats a topic, try other buckets, then one new question fewer
+    const canGiveNew = selectedBuckets
+      .filter((s) => s.unusedCount > 0)
+      .sort(byMostUnused)
+      .map((s) => s.bucket);
+    const newCount = Math.min(newTarget, canGiveNew.length);
+    let picked = null;
+    let fewestProblems = Infinity;
+    for (const givesNew of [
+      ...getChoices(canGiveNew, newCount),
+      ...(newCount > 0 ? getChoices(canGiveNew, newCount - 1) : [])
+    ]) {
+      const option = pickWith(givesNew);
+      const topics = option.flatMap(getTopics);
+      const problems = getUnfairness(option) * 10 + topics.length - new Set(topics).size;
+      if (problems < fewestProblems) {
+        picked = option;
+        fewestProblems = problems;
+      }
+      if (problems === 0) break;
+    }
 
     // Consistent random order for every user on this day
     const seed = `mathillion-order:${dayNum}:${dateStr}`;
