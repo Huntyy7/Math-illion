@@ -516,13 +516,13 @@
     "prompt": "Write an angle, in whole degrees, that fits in the intersection",
     "placeholder": "Enter an angle in degrees",
     "leftLabel": "Obtuse angle",
-    "rightLabel": "Multiple of 3",
+    "rightLabel": "Multiple of 6 or 7",
     "mathillionNote": "108° is the size of each interior angle in a regular pentagon.",
     "tiers": {
-      "common": ["120", "150", "99"],
-      "uncommon": ["93", "96", "105", "102", "135"],
-      "rare": ["111", "114", "117", "123", "126", "129", "144", "165", "177"],
-      "epic": ["132", "138", "141", "147", "153", "156", "159", "162", "168", "171", "174"],
+      "common": ["120", "140", "150"],
+      "uncommon": ["96", "102", "105", "132", "144"],
+      "rare": ["98", "112", "114", "126", "138", "156", "168"],
+      "epic": ["91", "119", "133", "147", "154", "161", "162", "174", "175"],
       "mathillion": ["108"]
     }
   },
