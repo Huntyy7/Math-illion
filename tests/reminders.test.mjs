@@ -24,9 +24,9 @@ async function remind(overrides = {}) {
   return sent;
 }
 
-test('only days to come with 3 or more repeated questions count', () => {
+test('only days to come with 4 or more repeated questions count', () => {
   assert.deepEqual(findRepetitiveDays(days, '2030-01-07'), [
-    { date: '2030-01-13', repeats: 3 }, { date: '2030-01-14', repeats: 5 }
+    { date: '2030-01-14', repeats: 5 }
   ]);
 });
 
@@ -39,15 +39,15 @@ test('the reminder says when, how many are needed and what is left', async () =>
   assert.equal(others.length, 0);
   assert.equal(to, 'obsurd.support@gmail.com');
   assert.match(subject, /running out of new questions/);
-  assert.match(text, /From Sunday,? 13 January/);
-  assert.match(text, /at least 4 new questions/);
+  assert.match(text, /From Monday,? 14 January/);
+  assert.match(text, /at least 2 new questions/);
   assert.match(text, /Number Rack: 0\nVenn: 1/);
   assert.match((await remind({ questions: questions.slice(0, 1) }))[0].text, /no new ones left of any type/);
 });
 
 test('it is sent on Mondays only, and not when there are enough questions', async () => {
   for (let n = 1; n < 7; n++) assert.equal((await remind({ now: MONDAY + n * DAY })).length, 0);
-  assert.equal((await remind({ days: days.slice(0, 3) })).length, 0);
+  assert.equal((await remind({ days: days.slice(0, 4) })).length, 0);
   assert.equal((await remind({ email: undefined })).length, 0);
 });
 

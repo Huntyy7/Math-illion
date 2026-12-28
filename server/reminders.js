@@ -3,8 +3,11 @@
 import { OWNER_EMAIL } from './reports.js';
 
 const FROM = { email: 'reports@obsurd.co.uk', name: 'Obsurd reminders' };
-/** A day with one or two repeated questions is fine. More than that needs new questions. */
-const MAX_REPEATS = 2;
+/**
+ * The scheduler mixes in up to 3 repeated questions a day on purpose. More than that means
+ * it has run out of new ones.
+ */
+const MAX_REPEATS = 3;
 const MONDAY = 1;
 
 /** Days after today with too many questions that players have already had. */
