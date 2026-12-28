@@ -830,7 +830,7 @@
     }
   },
   {
-    "id": "NG024",
+    "id": "NG023",
     "type": "number_gen",
     "typeLabel": "Number Generation",
     "strand": "Number",
@@ -851,7 +851,7 @@
     }
   },
   {
-    "id": "NG026",
+    "id": "NG024",
     "type": "number_gen",
     "typeLabel": "Number Generation",
     "strand": "Ratio & Proportion",
@@ -872,7 +872,7 @@
     }
   },
   {
-    "id": "NG027",
+    "id": "NG025",
     "type": "number_gen",
     "typeLabel": "Number Generation",
     "strand": "Number",
@@ -893,7 +893,7 @@
     }
   },
   {
-    "id": "NG029",
+    "id": "NG026",
     "type": "number_gen",
     "typeLabel": "Number Generation",
     "strand": "Geometry & Measures",
