@@ -177,5 +177,11 @@ export function renderHowToPlay(questions, rarityMeta) {
         </div>
         <div id="guide-detail" class="guide-detail" aria-live="polite">${renderGuide(questions, types[0].type)}</div>
       </section>
+      <section class="stats-card guide-card">
+        <h3>Add Obsurd to your home screen</h3>
+        <p><strong>iPhone or iPad:</strong> in Safari, tap Share, then Add to Home Screen.</p>
+        <p><strong>Android:</strong> in Chrome, tap the three dots, then Add to Home screen.</p>
+        <p>Your stats might not show there at first. If you have an account, log in to see the ones saved to it. If not, they’re still in your usual browser.</p>
+      </section>
     </div>`;
 }
