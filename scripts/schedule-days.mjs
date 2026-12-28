@@ -507,6 +507,10 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
   };
 
   const chooseQuestionsForDay = (dayNum, dateStr) => {
+    const isRested = (q) => {
+      const last = lastUsed(q.id.trim());
+      return last === -1 || dayNum - last >= CONFIG.minRestDays;
+    };
     const stats = activeBucketNames.map((bucket) => {
       const pool = buckets.get(bucket);
       // Day the bucket's longest-rested question was last used (-1 if it has an unused one)
@@ -523,7 +527,9 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       const droughtAge = dayNum - lastDay;
       const isOverdue = droughtAge >= CONFIG.maxTypeDroughtDays;
 
-      return { bucket, oldestUse, unusedCount, lastDay, droughtAge, isOverdue };
+      const canRepeat = pool.some((q) => lastUsed(q.id.trim()) !== -1 && isRested(q));
+
+      return { bucket, oldestUse, unusedCount, lastDay, droughtAge, isOverdue, canRepeat };
     });
 
     // Stage 1: Mandatory rescue slots for any bucket hitting the drought cap
@@ -565,6 +571,8 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
           if (newTarget === CONFIG.questionsPerDay && a.oldestUse !== b.oldestUse) {
             return a.oldestUse - b.oldestUse;
           }
+          // These slots are for repeats, so pick buckets with one that has rested
+          if (newTarget < CONFIG.questionsPerDay && a.canRepeat !== b.canRepeat) return a.canRepeat ? -1 : 1;
           if (a.lastDay !== b.lastDay) return a.lastDay - b.lastDay;
           if (b.unusedCount !== a.unusedCount) return b.unusedCount - a.unusedCount;
 
@@ -575,10 +583,6 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       selectedBuckets.push(...remaining.slice(0, needed));
     }
 
-    const isRested = (q) => {
-      const last = lastUsed(q.id.trim());
-      return last === -1 || dayNum - last >= CONFIG.minRestDays;
-    };
     const ranked = new Map(
       selectedBuckets.map((s) => [s.bucket, rankQuestionsInBucket(s.bucket, dayNum)])
     );
@@ -592,11 +596,11 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
         { metPairs, usedDays }
       );
 
-    // Usually the biggest backlogs give the new questions. If that makes a day unfair or
+    // Usually buckets with nothing rested, then the biggest backlogs, give the new questions. If that makes a day unfair or
     // repeats a topic, try other buckets, then one new question fewer
     const canGiveNew = selectedBuckets
       .filter((s) => s.unusedCount > 0)
-      .sort(byMostUnused)
+      .sort((a, b) => a.canRepeat - b.canRepeat || byMostUnused(a, b))
       .map((s) => s.bucket);
     const newCount = Math.min(newTarget, canGiveNew.length);
     let picked = null;
