@@ -70,6 +70,7 @@ import {
   renderSummary,
   renderStats
 } from './renderers.js';
+import { updateOldCode } from './updateCode.js';
 import { renderGuide, renderHowToPlay } from './howToPlay.js';
 import { createGaps, isGapsFull, pressGapKey, updateGaps } from './fillGaps.js';
 import { dealSweep, fitSweepTiles, revealSweep, updateSweep } from './cleanSweep.js';
@@ -3234,6 +3235,8 @@ async function init() {
     const configRes = await fetch('data/config.json', { cache: 'no-cache' });
     if (!configRes.ok) throw new Error('Could not load data/config.json');
     state.config = await configRes.json();
+    // Leaves the loading screen up while the page reloads
+    if (await updateOldCode(state.config.build)) return;
 
     const daysPath = state.config.days || 'data/days.json';
     const [daysRes, ...bankResponses] = await Promise.all([
