@@ -1934,9 +1934,9 @@ function getHomeNote({ day }, stats) {
 /** Shows whether someone is logged in. The full username is on the homepage, as it can be too long for here. */
 function drawAccountButton() {
   const button = document.getElementById('account-btn');
-  const login = getLoginState();
-  button.classList.toggle('is-logged-in', login === 'in');
-  button.textContent = { in: 'Logged in', out: 'Log in', ended: 'Log in again' }[login];
+  const isLoggedIn = getLoginState() === 'in';
+  button.classList.toggle('is-logged-in', isLoggedIn);
+  button.textContent = isLoggedIn ? 'Logged in' : 'Log in';
 }
 
 /** Marks the open page in the tab bar. The bar is hidden while a question is on screen. */
