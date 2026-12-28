@@ -28,6 +28,7 @@ const STAT_TYPE_LABELS = {
   grid_hunt: 'Grid Hunt',
   visual_grid_hunt: 'Visual Grid Hunt',
   clean_sweep: 'Clean Sweep',
+  fill_gaps: 'Fill the Gaps',
   venn: 'Venn Diagram',
   dynamic_eval: 'Dynamic Eval'
 };

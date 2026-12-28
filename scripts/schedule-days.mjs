@@ -63,7 +63,7 @@ const CONFIG = {
     { fromDay: 35, repeats: 3 }
   ],
 
-  // Grouped buckets (11 raw types -> 8 scheduling buckets).
+  // Grouped buckets (12 raw types -> 9 scheduling buckets).
   // Each bucket is used once a day at most, so Clean Sweep never shares a day with a grid hunt
   typeAliases: {
     visual_grid_hunt: 'grid_hunt',
@@ -78,6 +78,7 @@ const CONFIG = {
     'clean_sweep',
     'counterexample',
     'dynamic_eval',
+    'fill_gaps',
     'grid_hunt',
     'letter_constraint',
     'letter_rack',

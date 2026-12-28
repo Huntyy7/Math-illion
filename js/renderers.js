@@ -8,6 +8,7 @@
 import { getTileSvg } from './tileSvgRenderer.js';
 import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
 import { renderSweep } from './cleanSweep.js';
+import { renderGaps, showGaps } from './fillGaps.js';
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
@@ -21,6 +22,7 @@ const QUESTION_TYPE_LABELS = {
   grid_hunt: 'Grid Hunt',
   visual_grid_hunt: 'Visual Grid Hunt',
   clean_sweep: 'Clean Sweep',
+  fill_gaps: 'Fill the Gaps',
   venn: 'Venn Diagram',
   dynamic_eval: 'Dynamic Eval'
 };
@@ -859,6 +861,7 @@ function renderDiscoveryPrompt(question) {
   const prompt = formatMathHtml(question.prompt);
   const extra = question.type === 'letter_rack' ? question.rack.map(escapeHtml).join(' ')
     : question.type === 'venn' ? `${formatMathHtml(question.leftLabel)} <em>and</em> ${formatMathHtml(question.rightLabel)}`
+    : question.outline ? formatMathHtml(question.outline)
     : '';
   return extra ? `${prompt}<small>${extra}</small>` : prompt;
 }
@@ -2122,6 +2125,9 @@ export function renderQuestion({
     mechanicHtml =
       `<p class="sweep-hint">${SWEEP_SIZE} of these 12 are correct</p>` +
       renderLeadInStage(renderSweep(tiles, rarityMeta));
+  } else if (question.type === 'fill_gaps') {
+    mechanicHtml =
+      `<p class="gap-rule">${formatMathHtml(question.rule)}</p>` + renderLeadInStage(renderGaps(question));
   } else if (question.type === 'letter_rack') {
     mechanicHtml = renderLeadInStage(renderLetterRack(question));
   } else if (question.type === 'number_rack') {
@@ -2364,6 +2370,7 @@ function findVisualTileById(question, tileId) {
 function formatSummaryAnswer(value, question) {
   const str = String(value ?? '').trim();
   if (!str) return '';
+  if (question?.type === 'fill_gaps') return formatMathHtml(showGaps(question, str));
 
   const isGrid =
     question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt';

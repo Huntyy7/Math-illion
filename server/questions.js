@@ -12,6 +12,7 @@ import counterexample from '../data/counterexample.json' with { type: 'json' };
 import gridHunt from '../data/grid_hunt.json' with { type: 'json' };
 import visualGridHunt from '../data/visual_grid_hunt.json' with { type: 'json' };
 import cleanSweep from '../data/clean_sweep.json' with { type: 'json' };
+import fillGaps from '../data/fill_gaps.json' with { type: 'json' };
 import venn from '../data/venn.json' with { type: 'json' };
 import dynamicEval from '../data/dynamic_eval.json' with { type: 'json' };
 import letterRack from '../data/letter_rack.json' with { type: 'json' };
@@ -27,6 +28,7 @@ export const questions = [
   ...gridHunt,
   ...visualGridHunt,
   ...cleanSweep,
+  ...fillGaps,
   ...venn,
   ...dynamicEval,
   ...letterRack,

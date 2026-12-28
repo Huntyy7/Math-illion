@@ -71,6 +71,7 @@ import {
   renderStats
 } from './renderers.js';
 import { renderGuide, renderHowToPlay } from './howToPlay.js';
+import { createGaps, isGapsFull, pressGapKey, updateGaps } from './fillGaps.js';
 import { dealSweep, fitSweepTiles, revealSweep, updateSweep } from './cleanSweep.js';
 
 const LEAD_IN_MS = 5000;
@@ -140,6 +141,8 @@ const state = {
   selectedTileIndex: null,
   // The tiles tapped in Clean Sweep, by their place on the board
   sweepTiles: new Set(),
+  // What's typed in Fill the Gaps, and which gap is selected
+  gaps: { values: [], selected: 0 },
   calcRoot: [],
   calcCursor: null,
   nrTokens: [],
@@ -164,6 +167,10 @@ function isGridQuestion(question) {
 
 function isSweepQuestion(question) {
   return question?.type === 'clean_sweep';
+}
+
+function isGapsQuestion(question) {
+  return question?.type === 'fill_gaps';
 }
 
 function isLetterRackQuestion(question) {
@@ -500,6 +507,11 @@ function setLeadInControlsDisabled(disabled, question) {
       btn.disabled = disabled;
     });
     document.getElementById('submit-btn').disabled = disabled || !state.sweepTiles.size;
+    return;
+  }
+
+  if (isGapsQuestion(question)) {
+    updateGaps(question, state.gaps, disabled);
     return;
   }
 
@@ -2371,6 +2383,7 @@ function showQuestion(saved = null) {
   state.pendingDuplicateKey = null;
   state.selectedTileIndex = null;
   state.sweepTiles = new Set();
+  state.gaps = createGaps(question);
   resetCalculator();
   resetNumberRack();
   state.currentTiles =
@@ -2411,7 +2424,7 @@ function showQuestion(saved = null) {
    ========================================= */
 function getDefaultSubmitLabel(question) {
   if (!question) return 'Submit Answer';
-  if (isNumberRackQuestion(question) || question.type === 'dynamic_eval') {
+  if (isNumberRackQuestion(question) || isGapsQuestion(question) || question.type === 'dynamic_eval') {
     return 'Lock in answer';
   }
   return 'Submit Answer';
@@ -2537,6 +2550,37 @@ function toggleSweepTile(index) {
   updateSweep(sweepTiles, state.config.rarityMeta, { isFull });
 }
 
+function selectGap(index) {
+  if (state.locked || state.inLeadIn) return;
+  state.gaps.selected = index;
+  updateGaps(state.roundQuestions[state.currentIndex], state.gaps);
+}
+
+function handleGapKey(key) {
+  if (state.locked || state.inLeadIn) return;
+  const question = state.roundQuestions[state.currentIndex];
+  clearPendingDuplicate(question);
+  pressGapKey(state.gaps, key);
+  updateGaps(question, state.gaps);
+}
+
+function handleGapsKeydown(event) {
+  if (!isGapsQuestion(state.roundQuestions[state.currentIndex]) || state.locked || state.inLeadIn) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target?.tagName)) return;
+
+  if (/^\d$/.test(event.key)) {
+    handleGapKey(event.key);
+  } else if (event.key === 'Backspace') {
+    event.preventDefault();
+    handleGapKey('delete');
+  } else if (event.key === 'Enter' && !event.target.closest('button:not(.gap, .key-btn)')) {
+    // Enter on any other button, such as Skip, presses that button
+    event.preventDefault();
+    handleSubmission();
+  }
+}
+
 function startSweepReveal(question, answer, result, timedOut) {
   // The button keeps its space while it's hidden, so nothing moves when it appears
   const feedbackSlot = document.getElementById('feedback-slot');
@@ -2586,8 +2630,8 @@ function lockStandardInputs() {
 }
 
 function clearInputsForRetry(question) {
-  if (isNumberRackQuestion(question)) {
-    // Keep the player's built expression intact so they can tweak it with Backspace
+  if (isNumberRackQuestion(question) || isGapsQuestion(question)) {
+    // Keep what the player built, so they can tweak it
     return;
   }
   if (isMathKeypadQuestion(question)) {
@@ -2633,6 +2677,9 @@ function handleSubmission({ timedOut = false } = {}) {
     if (!timedOut && !state.sweepTiles.size) return;
     const keys = [...state.sweepTiles].map((index) => getTileKey(state.currentTiles[index]));
     answer = rawInput = keys.length ? JSON.stringify(keys) : '';
+  } else if (isGapsQuestion(question)) {
+    if (!timedOut && !isGapsFull(state.gaps)) return;
+    answer = rawInput = answerDisplay = isGapsFull(state.gaps) ? state.gaps.values.join(',') : '';
   } else if (usesNumberRack) {
     flushNrKeyBuffer();
     if (!timedOut && state.nrTokens.length === 0) return;
@@ -2662,6 +2709,7 @@ function handleSubmission({ timedOut = false } = {}) {
   const result = scoreAnswer(question, rawInput, state.config.rarityMeta);
   const feedbackSlot = document.getElementById('feedback-slot');
   const spellcheckSlot = document.getElementById('spellcheck-slot');
+  const gapsHint = document.getElementById('gaps-hint');
 
   // Tiles are final once they're locked in. Other answers can be tried again
   const isTiles = isGridQuestion(question) || isSweepQuestion(question);
@@ -2681,18 +2729,21 @@ function handleSubmission({ timedOut = false } = {}) {
       }
     } else {
       if (spellcheckSlot) spellcheckSlot.innerHTML = '';
-      if (feedbackSlot) {
-        feedbackSlot.innerHTML = renderRetryPrompt({
-          submittedText: answerDisplay,
+      // Fill the Gaps shows this above its keypad, next to the numbers that need changing
+      const slot = gapsHint ?? feedbackSlot;
+      if (slot) {
+        slot.innerHTML = renderRetryPrompt({
+          submittedText: gapsHint ? '' : answerDisplay,
           result
         });
-        renderMath(feedbackSlot);
+        renderMath(slot);
       }
     }
     return;
   }
 
   if (!timedOut && !isTiles && result.points > 0 && result.rarity !== 'miss') {
+    if (gapsHint) gapsHint.innerHTML = '';
     const dupCheck = checkDuplicateAnswer(question, result, answerDisplay);
     if (dupCheck.isDuplicate && state.pendingDuplicateKey !== dupCheck.key) {
       state.pendingDuplicateKey = dupCheck.key;
@@ -2764,6 +2815,10 @@ function handleSubmission({ timedOut = false } = {}) {
       syncNumberRackUI(question);
     } else if (isLetterRackQuestion(question)) {
       syncLetterRackUI(question);
+    } else if (isGapsQuestion(question)) {
+      updateGaps(question, state.gaps, true);
+      gapsHint.innerHTML = '';
+      document.getElementById('gap-pad').hidden = true;
     }
     lockStandardInputs();
   }
@@ -3024,6 +3079,12 @@ rootEl.addEventListener('click', (event) => {
     case 'toggle-tile':
       toggleSweepTile(Number(target.dataset.index));
       break;
+    case 'select-gap':
+      selectGap(Number(target.dataset.index));
+      break;
+    case 'gap-key':
+      handleGapKey(target.dataset.key);
+      break;
     case 'key-press':
       handleKeypadPress(target.dataset.key);
       break;
@@ -3132,6 +3193,7 @@ rootEl.addEventListener('keydown', (event) => {
 });
 
 window.addEventListener('keydown', handleNrGlobalKeydown);
+window.addEventListener('keydown', handleGapsKeydown);
 
 rootEl.addEventListener('submit', (event) => {
   if (event.target.id === 'answer-form') {

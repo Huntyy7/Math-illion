@@ -1013,6 +1013,233 @@ summary,
 }
 
 /* =========================================
+   4c. Fill the Gaps
+   ========================================= */
+.gap-rule {
+  margin: -0.65rem 0 0.75rem;
+  text-align: center;
+  text-wrap: pretty;
+  color: var(--text-muted, #52525b);
+}
+
+.gaps {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 130px;
+  margin-bottom: 0.75rem;
+}
+
+.gap {
+  width: 68px;
+  height: 44px;
+  padding: 0;
+  border: 2px dashed #a1a1aa;
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--text, #111116);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gap.is-selected {
+  border: 2.5px solid var(--crimson, #dc143c);
+  background: #fff5f7;
+}
+
+.gap:disabled {
+  border-style: solid;
+  opacity: 1;
+}
+
+.gap-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 25px;
+  white-space: nowrap;
+}
+
+.gap-line.is-small {
+  gap: 6px;
+  font-size: 22px;
+}
+
+.gap-line.is-small .gap {
+  width: 60px;
+}
+
+/* Smaller phones */
+@media (max-width: 400px) {
+  .gap-line {
+    gap: 6px;
+    font-size: 22px;
+  }
+
+  .gap-line .gap {
+    width: 58px;
+  }
+}
+
+@media (max-width: 350px) {
+  .gap-line,
+  .gap-line.is-small {
+    gap: 4px;
+    font-size: 19px;
+  }
+
+  .gap-line .gap,
+  .gap-line.is-small .gap {
+    width: 49px;
+    font-size: 18px;
+  }
+}
+
+.gap-line sup {
+  align-self: flex-start;
+  margin-left: -3px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.gap-frac {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.gap-frac i {
+  width: 100%;
+  height: 3px;
+  background: var(--text, #111116);
+}
+
+/* The dot that means a digit repeats forever */
+.gap-dot {
+  position: relative;
+  margin-left: -6px;
+}
+
+.gap-dot::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: calc(50% - 3.5px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text, #111116);
+}
+
+.gap-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.gap-x {
+  font: italic 34px/1 KaTeX_Math, "Times New Roman", serif;
+}
+
+.gap-rows p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 7px 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.gap-shape {
+  position: relative;
+  width: min(100%, 296px);
+  aspect-ratio: 320 / 232;
+}
+
+.gap-shape svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gap-shape > span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.gap-shape .gap {
+  display: block;
+  width: 62px;
+}
+
+.gap-shape path {
+  fill: #fbe0e6;
+  stroke: var(--text, #111116);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.gap-shape .is-light {
+  fill: #fdf0f3;
+}
+
+.gap-shape .is-dark {
+  fill: #f3c3cd;
+}
+
+.gap-shape .is-dashed {
+  fill: none;
+  stroke: var(--text-muted, #52525b);
+  stroke-dasharray: 5 4;
+}
+
+.gap-shape .is-tick {
+  stroke-width: 3;
+}
+
+.gap-shape text {
+  font-size: 16px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.gap-scale {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted, #52525b);
+}
+
+#gaps-hint .feedback-box {
+  margin: 0 0 0.75rem;
+}
+
+.gap-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 0.65rem;
+}
+
+.gap-keys .key-btn {
+  min-height: 46px;
+  font-size: 1.15rem;
+}
+
+.gap-keys .key-fn {
+  font-size: 0.95rem;
+}
+
+/* =========================================
    5. Venn Diagram & Responsive Headers
    ========================================= */
 .venn-headers {
