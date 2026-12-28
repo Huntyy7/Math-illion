@@ -57,6 +57,13 @@ test('other names and spellings of one answer count once', () => {
   });
 });
 
+test('a regular shape is a separate discovery', () => {
+  const found = { CR001: { uncommon: ['Pentagon', 'Regular pentagon'] } };
+  save(found);
+  update();
+  assert.deepEqual(loadStats().foundAnswers, found);
+});
+
 test('removed answers, removed questions and Clean Sweep stay as they were', () => {
   const found = {
     LC020: { rare: ['Not an answer now'] }, OLD001: { epic: ['Something'] }, CS001: { rare: [SWEEP_FOUND] }

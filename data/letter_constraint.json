@@ -1848,7 +1848,7 @@
       "Circle segment": "Circular segment",
       "Star shape": "Star",
       "Half sphere": "Hemisphere",
-      "Regular tetrahedron": "Tetrahedron"
+      "Regular tetrahedron": "epic"
     }
   },
   {
@@ -2772,7 +2772,7 @@
       "inverse cos": "Inverse cosine",
       "inverse tan": "Inverse tangent",
       "inscribed angles": "Inscribed angle",
-      "icosahedrons": "epic",
+      "icosahedrons": "Icosahedron",
       "icosagons": "Icosagon",
       "incenter": "Incentre",
       "incentres": "Incentre",
@@ -3455,7 +3455,7 @@
       "currency conversion": "Currency exchange",
       "appreciate": "Appreciation",
       "crypto": "Cryptocurrency",
-      "accounts": "epic",
+      "accounts": "Account",
       "deduct": "Deduction",
       "fiscal year": "Financial year",
       "clearance sale": "Clearance",

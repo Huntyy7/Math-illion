@@ -131,12 +131,12 @@
       "Scalene": "Scalene triangle",
       "Triskaidecagon": "Tridecagon",
       "Nonadecagon": "Enneadecagon",
-      "Regular pentagon": "Pentagon",
-      "Regular hexagon": "Hexagon",
-      "Regular octagon": "Octagon",
-      "Regular heptagon": "Heptagon",
-      "Regular nonagon": "Nonagon",
-      "Regular decagon": "Decagon",
+      "Regular pentagon": "uncommon",
+      "Regular hexagon": "uncommon",
+      "Regular octagon": "uncommon",
+      "Regular heptagon": "rare",
+      "Regular nonagon": "rare",
+      "Regular decagon": "rare",
       "Crescent moon": "Crescent",
       "Circle sector": "Sector",
       "Circle segment": "Segment"
@@ -726,7 +726,7 @@
       "Dome": "rare",
       "Ovoid": "epic",
       "Dipyramid": "Bipyramid",
-      "Regular tetrahedron": "Tetrahedron"
+      "Regular tetrahedron": "epic"
     }
   },
   {
