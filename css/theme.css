@@ -37,14 +37,20 @@ body {
 
 .brand-title {
   margin: 0;
-  font-size: 1.35rem;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: var(--text);
+  line-height: 0;
 }
 
-.brand-title span {
-  color: var(--crimson);
+/* Shrinks on very small phones, to leave room for the buttons */
+.brand-title svg,
+.brand-title img {
+  display: block;
+  width: min(169px, 45vw);
+  height: auto;
+}
+
+/* Smaller during questions, so they keep their space */
+body[data-view='play'] .brand-title svg {
+  width: 122px;
 }
 
 .header-badge {

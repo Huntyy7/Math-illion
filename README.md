@@ -11,6 +11,9 @@ Do both together, so old scores don't appear against the new Day 1.
 - `privacy.html` is the public privacy notice. Update it, and its date, before collecting any new data or using a new outside service.
 - KaTeX 0.16.11 (the maths display code) is kept in `lib/katex`, so players' browsers contact only the site's own host. A test fails if a page loads anything from another site.
 
+## Logo
+The homepage logo is drawn in `index.html` so its cards can move (`js/logo.js`). `img/logo.svg` is the still copy for `privacy.html`; change both together. `img/icon.svg` and the two PNGs are the browser tab and phone home screen icons.
+
 ## Server
 Cloudflare deploys the server from this repository when `main` changes, using `wrangler.jsonc` and `server/`. In the game, `js/account.js` handles accounts and `js/accountView.js` draws their screens.
 - `server/rounds.js` scores rounds with the game's own `js/scoring.js`, from answers rather than points.

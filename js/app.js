@@ -10,6 +10,7 @@ import { showBugReport } from './bugReport.js';
 import { showAccountView } from './accountView.js';
 import { getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showLeaderboard, showPlace } from './leaderboardView.js';
+import { startLogo } from './logo.js';
 import { createTimer, updateTimerUI } from './timer.js';
 import { findFractionStart, serializeCalcList } from './keypad.js';
 import {
@@ -3201,4 +3202,5 @@ async function init() {
   clearBusyPage();
 }
 
+startLogo();
 init();
