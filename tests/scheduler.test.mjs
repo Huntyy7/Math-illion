@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSchedule, getUnfairness, orderByDifficulty, pickFairDay } from '../scripts/schedule-days.mjs';
+import { buildSchedule, getPairs, getUnfairness, orderByDifficulty, pickFairDay } from '../scripts/schedule-days.mjs';
 import { days as savedDays, questions } from './helpers.mjs';
 
 const START = '2030-01-01';
@@ -149,4 +149,28 @@ test('days that are too hard or too easy are spotted', () => {
   assert.ok(unfairness(1, 2, 2, 2, 2) > 0);
   assert.equal(unfairness(1, 1, 2, 2, 3), 0);
   assert.equal(orderByDifficulty([{ difficulty: 3 }], 'x').length, 1);
+});
+
+test('no day ever reuses the same five questions, and questions rarely meet again', () => {
+  const long = simulate({ nights: 400 });
+  const keys = long.map((d) => [...d.questions].sort().join());
+  assert.equal(new Set(keys).size, long.length);
+  const pairs = long.flatMap((d) => getPairs(d.questions));
+  const metAgain = pairs.length - new Set(pairs).size;
+  assert.ok(metAgain <= pairs.length * 0.02, `${metAgain} of ${pairs.length} pairs met again`);
+});
+
+test('a day never copies a pinned day still to come', () => {
+  const today = addDays(START, 120);
+  const target = mature.find((d) => d.date === addDays(today, 5)).questions;
+  const pinned = mature.map((d) => (d.date === addDays(today, 12) ? { ...d, pinned: true, questions: target } : d));
+  const after = run(questions, pinned, today);
+  assert.equal(after.filter((d) => [...d.questions].sort().join() === [...target].sort().join()).length, 1);
+});
+
+test('a used day is only repeated when nothing else is possible', () => {
+  const lists = [[{ id: 'A' }, { id: 'C' }], [{ id: 'B' }]];
+  const ids = (usedDays) => pickFairDay(lists, { usedDays: new Set(usedDays) }).map((q) => q.id);
+  assert.deepEqual(ids(['A+B']), ['C', 'B']);
+  assert.deepEqual(ids(['A+B', 'B+C']), ['A', 'B']);
 });

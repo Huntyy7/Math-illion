@@ -50,6 +50,9 @@ const CONFIG = {
   // How far down each bucket's list to look for a better fit on topic and difficulty
   topicSearchDepth: 8,
 
+  // Keeping questions apart must never bring one back sooner than this
+  minRestDays: 14,
+
   // Grouped buckets (11 raw types -> 8 scheduling buckets).
   // Each bucket is used once a day at most, so Clean Sweep never shares a day with a grid hunt
   typeAliases: {
@@ -303,14 +306,24 @@ export function orderByDifficulty(questions, seed) {
   return ordered;
 }
 
+/** Every pair of questions in a day, so two questions that have met can be kept apart. */
+export function getPairs(ids) {
+  const sorted = [...ids].sort();
+  return sorted.flatMap((a, i) => sorted.slice(i + 1).map((b) => `${a}+${b}`));
+}
+
+const getDayKey = (ids) => [...ids].sort().join('+');
+
 /**
  * Takes one ranked list per bucket and picks one question from each, staying as close to the
  * top of every list as it can while keeping the day's difficulty fair and never repeating a
- * topic. If that is impossible, it picks the day that comes closest.
+ * topic. It also avoids questions that have shared a day before. If that is impossible, it
+ * picks the day that comes closest, but never the same five questions as another day.
  */
-export function pickFairDay(rankedLists) {
+export function pickFairDay(rankedLists, { metPairs = new Set(), usedDays = new Set() } = {}) {
   const UNFAIR_COST = 10000;
   const CLASH_COST = 1000;
+  const MET_COST = 100;
   const lists = rankedLists.map((list) => list.slice(0, CONFIG.topicSearchDepth));
   let best = null;
   let bestCost = Infinity;
@@ -319,7 +332,7 @@ export function pickFairDay(rankedLists) {
     if (cost >= bestCost) return;
     if (index === lists.length) {
       const total = cost + getUnfairness(picked) * UNFAIR_COST;
-      if (total >= bestCost) return;
+      if (total >= bestCost || usedDays.has(getDayKey(picked.map((question) => question.id)))) return;
       best = picked;
       bestCost = total;
       return;
@@ -327,11 +340,19 @@ export function pickFairDay(rankedLists) {
     lists[index].forEach((question, rank) => {
       const own = getTopics(question);
       const clashes = own.filter((topic) => topics.includes(topic)).length;
-      search(index + 1, [...picked, question], [...topics, ...own], cost + rank + clashes * CLASH_COST);
+      const met = picked.filter((other) => metPairs.has(getPairs([other.id, question.id])[0])).length;
+      search(
+        index + 1,
+        [...picked, question],
+        [...topics, ...own],
+        cost + rank + clashes * CLASH_COST + met * MET_COST
+      );
     });
   };
 
   search(0, [], [], 0);
+  // Only a tiny bank could run out of new days. A repeated day is better than an empty one
+  if (!best) return pickFairDay(rankedLists, { metPairs });
   return best;
 }
 
@@ -395,7 +416,20 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
   const bucketLastUsedDay = new Map();
   const rawTypeLastUsedDay = new Map();
 
+  // Which questions have shared a day, and which exact days have been used. Pinned days
+  // still to come count too, so no earlier day copies them
+  const metPairs = new Set();
+  const usedDays = new Set();
+  const recordCompany = (qIds) => {
+    getPairs(qIds).forEach((pair) => metPairs.add(pair));
+    usedDays.add(getDayKey(qIds));
+  };
+  for (const d of sortedExisting) {
+    if (d.pinned) recordCompany(d[CONFIG.questionsField] ?? []);
+  }
+
   const recordDayUsage = (dayNum, qIds) => {
+    recordCompany(qIds);
     for (const id of qIds) {
       qUseCount.set(id, (qUseCount.get(id) || 0) + 1);
       qLastUsedDay.set(id, dayNum);
@@ -499,7 +533,18 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       selectedBuckets.push(...remaining.slice(0, needed));
     }
 
-    const picked = pickFairDay(selectedBuckets.map((s) => rankQuestionsInBucket(s.bucket, dayNum)));
+    const isRested = (q) => {
+      const last = lastUsed(q.id.trim());
+      return last === -1 || dayNum - last >= CONFIG.minRestDays;
+    };
+    const picked = pickFairDay(
+      selectedBuckets.map((s) => {
+        const ranked = rankQuestionsInBucket(s.bucket, dayNum);
+        const rested = ranked.filter(isRested);
+        return rested.length ? rested : ranked;
+      }),
+      { metPairs, usedDays }
+    );
 
     // Consistent random order for every user on this day
     const seed = `mathillion-order:${dayNum}:${dateStr}`;

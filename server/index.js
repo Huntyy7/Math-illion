@@ -1,14 +1,15 @@
 /**
  * Obsurd server. It handles accounts, scores and saves rounds, emails bug
- * reports, and says whether it is working.
+ * reports and question reminders, and says whether it is working.
  */
 
-import { config, questionMap } from './questions.js';
+import { config, days, questionMap, questions } from './questions.js';
 import { scoreAnswer } from '../js/scoring.js';
 import * as accounts from './accounts.js';
 import { ApiError, MAX_BODY_LENGTH, addCorsHeaders, json, readBody } from './http.js';
 import { getLeaderboard, setJoined } from './leaderboard.js';
 import * as progress from './progress.js';
+import { sendQuestionReminder } from './reminders.js';
 import { sendReport } from './reports.js';
 import { updateSchema } from './schema.js';
 
@@ -114,5 +115,8 @@ export default {
   async scheduled(event, env) {
     await prepareDatabase(env.DB);
     await accounts.cleanUp(env.DB);
+    await sendQuestionReminder({
+      days, questions, email: env.REPORT_EMAIL, now: event.scheduledTime ?? Date.now()
+    });
   }
 };
