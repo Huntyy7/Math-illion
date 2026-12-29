@@ -2514,6 +2514,11 @@ summary,
   pointer-events: none;
 }
 
+/* Only the button keeps its space. Space for a long note would give away an Obsurd answer */
+.reveal-footer.is-pending .reveal-note {
+  display: none;
+}
+
 .rarity-badge {
   display: inline-block;
   padding: 0.24rem 0.65rem;

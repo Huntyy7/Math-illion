@@ -284,7 +284,7 @@ export const renderChecklistPad = (question) => renderGapPad({ nextLabel: 'Next 
 /** Ticks or crosses one rule. */
 export function markRule(index, isMet) {
   const item = document.getElementById('rules')?.children[index];
-  if (!item) return;
+  if (!item || item.matches('.is-met, .is-missed')) return;
   item.classList.add(isMet ? 'is-met' : 'is-missed');
   item.firstElementChild.textContent = isMet ? '✓' : '✗';
   item.insertAdjacentHTML('beforeend', `<span class="visually-hidden">${isMet ? 'Matched' : 'Not matched'}</span>`);
