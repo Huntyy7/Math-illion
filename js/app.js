@@ -739,7 +739,7 @@ function spawnRevealSparkles(rarity) {
 
 function finalizeReveal({ result, autoSubmitted, rulesMet }) {
   cancelRevealAnimation();
-  if (rulesMet) finishRules(rulesMet);
+  rulesMet?.forEach((isMet, i) => markRule(i, isMet));
 
   const boxEl = document.getElementById('reveal-box');
   const ptsEl = document.getElementById('reveal-pts');
@@ -786,6 +786,7 @@ function finalizeReveal({ result, autoSubmitted, rulesMet }) {
 
   if (footerEl) {
     footerEl.classList.remove('is-pending');
+    scrollToReveal();
   }
 
   spawnRevealSparkles(result.rarity);
@@ -850,9 +851,8 @@ function startEscalatorReveal({ result, autoSubmitted }) {
   }
 }
 
-/** Marks every rule, and brings the Next button into view if the ladder pushed it off the screen. */
-function finishRules(rulesMet) {
-  rulesMet.forEach((isMet, i) => markRule(i, isMet));
+/** Brings the Next button back into view if the note pushed it off the screen. */
+function scrollToReveal() {
   requestAnimationFrame(() => {
     document.getElementById('reveal-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
@@ -864,7 +864,8 @@ function startChecklistReveal({ result, autoSubmitted, rulesMet }) {
   const context = { result, autoSubmitted, rulesMet };
 
   if (result.points <= 0) {
-    finishRules(rulesMet);
+    rulesMet.forEach((isMet, i) => markRule(i, isMet));
+    scrollToReveal();
     playGameShowMiss();
     return;
   }
