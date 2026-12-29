@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_DISCOVERY_FILTERS, renderDiscoveries, renderDiscoveryResults, renderHome } from '../js/renderers.js';
-import { GUIDES, renderGuide } from '../js/howToPlay.js';
+import { GUIDES, renderDayPreview, renderGuide } from '../js/howToPlay.js';
 import { readFileSync } from 'node:fs';
 
 const questions = [
@@ -80,4 +80,19 @@ test('the homepage and privacy page show the copyright notice', () => {
   for (const html of [renderHome({ stats: { days: {} }, todayDay }), privacy]) {
     assert.match(html, /© 2026 Obsurd\. All rights reserved\./);
   }
+});
+
+test('the day preview lists the question types in order without showing the questions', () => {
+  const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
+  const bank = new Map(read('config').banks.flatMap((path) => read(path.slice(5, -5))).map((q) => [q.id, q]));
+  for (const dayEntry of read('days')) {
+    const dayQuestions = dayEntry.questions.map((id) => bank.get(id));
+    const html = renderDayPreview({ dayEntry, questions: dayQuestions, isToday: false });
+    const names = [...html.matchAll(/<strong>([^<]+) <small>(\d+)s/g)].map((m) => `${m[1]} ${m[2]}`);
+    assert.deepEqual(names, dayQuestions.map((q) => `${q.typeLabel} ${q.timeLimit}`), `Day ${dayEntry.day}`);
+    for (const { id, prompt } of dayQuestions) assert.ok(!html.includes(prompt) && !html.includes(id), id);
+    assert.match(html, new RegExp(`Play Day ${dayEntry.day}\\s`));
+  }
+  for (const [type, { brief }] of Object.entries(GUIDES)) assert.ok(brief?.length <= 45, type);
+  assert.match(renderDayPreview({ dayEntry: todayDay, questions: [], isToday: true }), /Play Today’s Game/);
 });
