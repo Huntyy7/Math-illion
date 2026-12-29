@@ -73,7 +73,7 @@ import {
 } from './renderers.js';
 import { updateOldCode } from './updateCode.js';
 import { renderGuide, renderHowToPlay } from './howToPlay.js';
-import { getRulesMet, markRule } from './checklist.js';
+import { CHECKLIST_RANKS, getRulesMet, markRule } from './checklist.js';
 import { createGaps, isGapsFull, pressGapKey, updateGaps } from './fillGaps.js';
 import { dealSweep, fitSweepTiles, revealSweep, updateSweep } from './cleanSweep.js';
 
@@ -84,6 +84,9 @@ const ESCALATOR_ORDER = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
 const ESCALATOR_POINTS = [10, 30, 60, 85, 100];
 // Ultra Dramatic pacing (ms pause before stepping onto each rung)
 const ULTRA_DRAMATIC_DELAYS = [220, 440, 720, 1050, 1480];
+// Checklist pacing: each rule, then the pause between Epic and Obsurd
+const RULE_STEP_MS = 420;
+const OBSURD_PAUSE_MS = 900;
 
 const TIER_LABELS = {
   common: 'Common',
@@ -735,8 +738,9 @@ function spawnRevealSparkles(rarity) {
   host.innerHTML = html;
 }
 
-function finalizeReveal({ result, autoSubmitted }) {
+function finalizeReveal({ result, autoSubmitted, rulesMet }) {
   cancelRevealAnimation();
+  if (rulesMet) finishRules(rulesMet);
 
   const boxEl = document.getElementById('reveal-box');
   const ptsEl = document.getElementById('reveal-pts');
@@ -789,6 +793,18 @@ function finalizeReveal({ result, autoSubmitted }) {
   playGameShowLand(result.rarity);
 }
 
+/** Moves the ladder up to a rung, before the final one lands. */
+function climbTo(step) {
+  document.querySelectorAll('#escalator-wrap .escalator-rung').forEach((el) => {
+    const idx = ESCALATOR_ORDER.indexOf(el.dataset.rung);
+    el.classList.toggle('is-passed', idx < step);
+    el.classList.toggle('is-climbing', idx === step);
+  });
+  const ptsEl = document.getElementById('reveal-pts');
+  if (ptsEl) ptsEl.textContent = `+${ESCALATOR_POINTS[step]} pts`;
+  playGameShowStep(step);
+}
+
 function startEscalatorReveal({ result, autoSubmitted }) {
   cancelRevealAnimation();
 
@@ -828,24 +844,55 @@ function startEscalatorReveal({ result, autoSubmitted }) {
         return;
       }
 
-      const wrapEl = document.getElementById('escalator-wrap');
-      const ptsEl = document.getElementById('reveal-pts');
-      if (wrapEl) {
-        wrapEl.querySelectorAll('.escalator-rung').forEach((el) => {
-          const idx = ESCALATOR_ORDER.indexOf(el.dataset.rung);
-          el.classList.remove('is-climbing', 'is-passed');
-          if (idx < step) el.classList.add('is-passed');
-          else if (idx === step) el.classList.add('is-climbing');
-        });
-      }
-      if (ptsEl) {
-        ptsEl.textContent = `+${ESCALATOR_POINTS[step]} pts`;
-      }
-      playGameShowStep(step);
+      climbTo(step);
     }, elapsed);
 
     state.revealTimers.push(stepTimer);
   }
+}
+
+/** Marks every rule, and brings the Next button into view if the ladder pushed it off the screen. */
+function finishRules(rulesMet) {
+  rulesMet.forEach((isMet, i) => markRule(i, isMet));
+  requestAnimationFrame(() => {
+    document.getElementById('reveal-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+}
+
+/** Marks a Checklist answer one rule at a time, with the ladder climbing as each one is ticked. */
+function startChecklistReveal({ result, autoSubmitted, rulesMet }) {
+  cancelRevealAnimation();
+  const context = { result, autoSubmitted, rulesMet };
+
+  if (result.points <= 0) {
+    finishRules(rulesMet);
+    playGameShowMiss();
+    return;
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    finalizeReveal(context);
+    return;
+  }
+
+  state.revealContext = context;
+  const isObsurd = result.rarity === 'mathillion';
+  const last = rulesMet.length - 1;
+  let matched = 0;
+  rulesMet.forEach((isMet, i) => {
+    state.revealTimers.push(setTimeout(() => {
+      if (i === last && !isObsurd) {
+        finalizeReveal(context);
+        return;
+      }
+      markRule(i, isMet);
+      if (isMet) climbTo(ESCALATOR_ORDER.indexOf(CHECKLIST_RANKS[++matched]));
+      // All five rules only reach Epic, so an Obsurd answer has one more rung to go
+      if (i === last) {
+        playGameShowTension(ESCALATOR_ORDER.length - 1);
+        state.revealTimers.push(setTimeout(() => finalizeReveal(context), OBSURD_PAUSE_MS));
+      }
+    }, (i + 1) * RULE_STEP_MS));
+  });
 }
 
 /* =========================================
@@ -2879,44 +2926,39 @@ function handleSubmission({ timedOut = false } = {}) {
     return;
   }
 
-  const showFeedback = () => {
-    if (!feedbackSlot) return;
-    feedbackSlot.innerHTML = renderFeedback({
-      question,
-      result,
-      isLast: state.currentIndex === state.roundQuestions.length - 1,
-      timedOut: finalTimedOut,
-      autoSubmitted: acceptedAtBuzzer
-    });
-    renderMath(feedbackSlot);
-
-    startEscalatorReveal({
-      result,
-      autoSubmitted: acceptedAtBuzzer
-    });
-
-    requestAnimationFrame(() => {
-      feedbackSlot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    });
-  };
+  if (!feedbackSlot) return;
+  feedbackSlot.innerHTML = renderFeedback({
+    question,
+    result,
+    isLast: state.currentIndex === state.roundQuestions.length - 1,
+    timedOut: finalTimedOut,
+    autoSubmitted: acceptedAtBuzzer
+  });
+  renderMath(feedbackSlot);
 
   const rulesMet = isChecklistQuestion(question) ? getRulesMet(question, answer) : null;
-  if (rulesMet) revealRules(rulesMet, showFeedback);
-  else showFeedback();
+  if (rulesMet) {
+    requestAnimationFrame(() => scrollToChecklistReveal(feedbackSlot));
+    startChecklistReveal({ result, autoSubmitted: acceptedAtBuzzer, rulesMet });
+    return;
+  }
+
+  startEscalatorReveal({
+    result,
+    autoSubmitted: acceptedAtBuzzer
+  });
+
+  requestAnimationFrame(() => {
+    feedbackSlot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
 }
 
-/** Marks a Checklist answer one rule at a time, then shows what it scored. */
-function revealRules(rulesMet, onDone) {
-  const STEP_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380;
-  let matched = 0;
-  rootEl.querySelector('.q-prompt').scrollIntoView({ block: 'start' });
-  rulesMet.forEach((isMet, i) => {
-    state.revealTimers.push(setTimeout(() => {
-      markRule(i, isMet);
-      if (isMet && STEP_MS) playGameShowStep(matched++);
-    }, (i + 1) * STEP_MS));
-  });
-  state.revealTimers.push(setTimeout(onDone, (rulesMet.length + 1.5) * STEP_MS));
+/** Keeps the rules and the ladder on screen together, with the question too if there's room. */
+function scrollToChecklistReveal(feedbackSlot) {
+  const promptEl = rootEl.querySelector('.q-prompt');
+  const height = feedbackSlot.getBoundingClientRect().bottom - promptEl.getBoundingClientRect().top;
+  const topEl = height <= window.innerHeight ? promptEl : document.getElementById('rules');
+  topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function handleSkipQuestion() {
