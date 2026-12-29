@@ -1,9 +1,9 @@
 /**
  * js/howToPlay.js
- * The How to Play page. To add a question type, add an entry to GUIDES: its name and time
+ * The How to Play page, and the preview of a day's question types. To add a question type, add an entry to GUIDES: its name and time
  * limit come from the question banks, and the menu starts new rows by itself.
  */
-import { escapeHtml, renderPageHeader } from './renderers.js';
+import { escapeHtml, getPlayLabel, renderPageHeader } from './renderers.js';
 
 const INK = '#111116';
 const LINE = '#a1a1aa';
@@ -16,9 +16,10 @@ const box = (x, y, w, h, isPicked = false, r = 4) =>
 const text = (x, y, value, size = 12, fill = INK) =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}">${value}</text>`;
 
-// Pictures are 64 × 48. Examples are made up, so they don't give away real answers.
+// `brief` is the short version shown before a day's first game. Pictures are 64 × 48. Examples are made up, so they don't give away real answers.
 export const GUIDES = {
   category_recall: {
+    brief: 'Name something that fits the category.',
     how: 'Type anything that fits the category.',
     question: 'Name a type of triangle',
     answer: 'Scalene',
@@ -28,6 +29,7 @@ export const GUIDES = {
       `<path d="M35 20h18M35 27h13M35 34h16" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>`
   },
   number_gen: {
+    brief: 'Give a number that follows the rule.',
     how: 'Type any number that follows the rule.',
     question: 'Write a multiple of 4',
     answer: '84',
@@ -36,6 +38,7 @@ export const GUIDES = {
       .join('')
   },
   letter_constraint: {
+    brief: 'Give an answer that follows the letter rule.',
     how: 'Type an answer that follows the letter rule.',
     question: 'Name a shape that contains the letter Q',
     answer: 'Square',
@@ -44,6 +47,7 @@ export const GUIDES = {
       text(32, 29, 'B', 14, RED) + text(47, 29, 'C', 14, '#71717a')
   },
   letter_rack: {
+    brief: 'Spell a maths word from the letters.',
     how: 'Spell a maths word using only the letters shown. You can use a letter more than once.',
     question: 'A, E, G, L, N, S',
     answer: 'Angles',
@@ -56,6 +60,7 @@ export const GUIDES = {
       .join('')
   },
   number_rack: {
+    brief: 'Use the numbers to make the target.',
     how: 'Make the target. Use each number once at most, and operations as often as you like. Use all five operations for 100 points.',
     question: 'Make 10 from 2, 3, 4, 5',
     answer: '2 × 3 + 4',
@@ -66,6 +71,7 @@ export const GUIDES = {
         .join('')
   },
   counterexample: {
+    brief: 'Give one example that proves it wrong.',
     how: 'You’re given a statement that isn’t always true. Give one example that proves it wrong.',
     question: '“Every even number is bigger than 3”',
     answer: '2',
@@ -76,6 +82,7 @@ export const GUIDES = {
       `<circle cx="49" cy="33" r="11" fill="${RED}"/><path d="M45 29l8 8m0-8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>`
   },
   grid_hunt: {
+    brief: 'Find one tile that’s correct.',
     how: 'Tap one tile that’s correct, then lock it in. Watch out, as some tiles are wrong.',
     question: 'Tap a tile equal to 10',
     answer: '5 + 5',
@@ -88,6 +95,7 @@ export const GUIDES = {
       .join('')
   },
   visual_grid_hunt: {
+    brief: 'Find one picture that’s correct.',
     how: 'The same as Grid Hunt, but with pictures. Tap one that’s correct, then lock it in.',
     question: 'Tap a shape with four sides',
     answer: 'The parallelogram',
@@ -97,6 +105,7 @@ export const GUIDES = {
       `<path d="M42 18l4-9h11l-5 9z" fill="${RED}"/>`
   },
   clean_sweep: {
+    brief: 'Find the correct tiles. One mistake scores 0.',
     how: [
       'Six of the 12 tiles are correct. Tap as many as you dare, then lock them in.',
       'The more you find, the more points you get, but <strong>one wrong tile scores 0</strong>. If time runs out, the tiles you’ve tapped are locked in.'
@@ -113,6 +122,7 @@ export const GUIDES = {
       .join('')
   },
   fill_gaps: {
+    brief: 'Fill in the gaps to make it true.',
     how: 'Tap a gap and type a number. Fill every gap to make it true. There are lots of right answers.',
     question: '□ × □ = 20',
     answer: '4 × 5 = 20',
@@ -121,6 +131,7 @@ export const GUIDES = {
       text(51, 28, '= 20', 9.5)
   },
   checklist: {
+    brief: 'Match as many of the five rules as you can.',
     how: [
       'Read the five rules, then give one answer that matches as many as you can. You don’t need them all to score well.',
       'One or two matches is Common, three is Uncommon, four is Rare and all five is Epic. One answer that matches all five is Obsurd.'
@@ -135,6 +146,7 @@ export const GUIDES = {
       .join('')
   },
   venn: {
+    brief: 'Find an answer that fits both circles.',
     how: 'Give an answer that fits both circles at once.',
     question: 'Multiple of 5 and even number',
     answer: '30',
@@ -144,6 +156,7 @@ export const GUIDES = {
       text(32, 28, '30', 12, RED)
   },
   dynamic_eval: {
+    brief: 'Build a calculation or equation that works.',
     how: 'Build a calculation, expression or equation that works. Mix different areas of maths to score more.',
     question: 'Write a calculation that makes 10',
     answer: '√100',
@@ -165,14 +178,50 @@ function getTypes(questions) {
   });
 }
 
+const renderGuideText = ({ how, question, answer }) => `
+  ${[how].flat().map((line) => `<p>${line}</p>`).join('')}
+  <p class="guide-example">${question}<strong>${answer}</strong></p>`;
+
 export function renderGuide(questions, type) {
   const { name, time } = getTypes(questions).find((entry) => entry.type === type);
   const guide = GUIDES[type];
   return `
     <h3>${escapeHtml(name)} <small>${time}</small></h3>
     ${renderPicture(guide)}
-    ${[guide.how].flat().map((line) => `<p>${line}</p>`).join('')}
-    <p class="guide-example">${guide.question}<strong>${guide.answer}</strong></p>`;
+    ${renderGuideText(guide)}`;
+}
+
+/** The types of question coming up, in order. It never shows the questions themselves. */
+export function renderDayPreview({ dayEntry, questions, isToday }) {
+  const rows = questions
+    .map(({ type, typeLabel, timeLimit }) => `
+      <li>
+        <details class="preview-row" name="preview">
+          <summary>
+            ${renderPicture(GUIDES[type])}
+            <span class="preview-text">
+              <strong>${escapeHtml(typeLabel)} <small>${timeLimit}s</small></strong>
+              <span class="preview-brief">${GUIDES[type].brief}</span>
+            </span>
+            <span class="day-accordion-chevron" aria-hidden="true">▼</span>
+          </summary>
+          <div class="preview-more">${renderGuideText(GUIDES[type])}</div>
+        </details>
+      </li>`)
+    .join('');
+
+  return `
+    <section class="card preview-card">
+      ${isToday ? `<span class="q-type-tag">Day ${dayEntry.day}</span>` : ''}
+      <h2>${isToday ? 'Today' : `Day ${dayEntry.day}`}’s Question Types</h2>
+      <p class="muted">Tap one to see how it works.</p>
+      <ol>${rows}</ol>
+    </section>
+    <div class="preview-play">
+      <button type="button" class="btn btn-primary" data-action="start-day" data-day="${dayEntry.day}">
+        ${getPlayLabel(null, isToday ? 'Today’s Game' : `Day ${dayEntry.day}`)}
+      </button>
+    </div>`;
 }
 
 export function renderHowToPlay(questions, rarityMeta) {

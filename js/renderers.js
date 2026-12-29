@@ -636,7 +636,7 @@ export function renderError(message) {
   `;
 }
 
-function getPlayLabel(record, name) {
+export function getPlayLabel(record, name) {
   if (record?.round) return `Continue ${name}`;
   return `${record?.completed ? 'Replay' : 'Play'} ${name}`;
 }

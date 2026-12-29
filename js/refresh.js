@@ -7,7 +7,7 @@ import { getTodayKey } from './stats.js';
 export const AWAY_MS = 10 * 60 * 1000;
 const CHECK_TIMEOUT_MS = 5000;
 // Not questions, results, account screens or bug reports, where something could be lost
-const SAFE_VIEWS = ['home', 'archive', 'leaderboard', 'discoveries', 'stats', 'how-to-play'];
+const SAFE_VIEWS = ['home', 'archive', 'leaderboard', 'discoveries', 'stats', 'how-to-play', 'preview'];
 
 export const isRefreshDue = ({ view, isTyping, isNewDay, awayMs }) =>
   SAFE_VIEWS.includes(view) && !isTyping && (isNewDay || awayMs >= AWAY_MS);
@@ -49,7 +49,7 @@ export function startRefresh({ onNewDay }) {
     const state = getState(awayMs);
     if (document.hidden || !isRefreshDue(state)) return;
     if (isReachable) {
-      history.replaceState({ page: state.isNewDay ? 'home' : state.view }, '');
+      history.replaceState({ page: state.isNewDay || state.view === 'preview' ? 'home' : state.view }, '');
       location.reload();
     } else if (state.isNewDay) {
       day = getTodayKey();

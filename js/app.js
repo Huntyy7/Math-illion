@@ -72,7 +72,7 @@ import {
   renderStats
 } from './renderers.js';
 import { updateOldCode } from './updateCode.js';
-import { renderGuide, renderHowToPlay } from './howToPlay.js';
+import { renderDayPreview, renderGuide, renderHowToPlay } from './howToPlay.js';
 import { CHECKLIST_RANKS, getRulesMet, markRule } from './checklist.js';
 import { createGaps, isGapsFull, pressGapKey, updateGaps } from './fillGaps.js';
 import { dealSweep, fitSweepTiles, revealSweep, updateSweep } from './cleanSweep.js';
@@ -2317,6 +2317,24 @@ function redrawStats() {
   else if (rootEl.querySelector('.discoveries-page')) drawDiscoveries();
 }
 
+/** Shows what's coming up before the first go at a day. Replays and unfinished games go straight in. */
+function openDay(dayNumber) {
+  const record = loadStats().days[dayNumber];
+  const dayEntry = state.days.find(({ day }) => day === dayNumber);
+  if (!dayEntry || record?.completed || record?.round) {
+    startDay(dayNumber);
+    return;
+  }
+  leaveRound();
+  setView('preview');
+  rootEl.innerHTML = renderDayPreview({
+    dayEntry,
+    questions: dayEntry.questions.map((id) => state.questionMap.get(id)).filter(Boolean),
+    isToday: getTodayDay()?.day === dayNumber
+  });
+  window.scrollTo({ top: 0 });
+}
+
 function startDay(dayNumber) {
   unlockAudio();
   cancelLeadIn();
@@ -3140,6 +3158,9 @@ rootEl.addEventListener('click', (event) => {
       showAccount('merge');
       break;
     case 'play-day':
+      openDay(Number(target.dataset.day));
+      break;
+    case 'start-day':
       startDay(Number(target.dataset.day));
       break;
     case 'play-all-test':
