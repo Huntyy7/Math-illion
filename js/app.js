@@ -84,9 +84,8 @@ const ESCALATOR_ORDER = ['common', 'uncommon', 'rare', 'epic', 'mathillion'];
 const ESCALATOR_POINTS = [10, 30, 60, 85, 100];
 // Ultra Dramatic pacing (ms pause before stepping onto each rung)
 const ULTRA_DRAMATIC_DELAYS = [220, 440, 720, 1050, 1480];
-// Checklist pacing: each rule, then the pause between Epic and Obsurd
-const RULE_STEP_MS = 420;
-const OBSURD_PAUSE_MS = 900;
+// Checklist uses the same pacing, but no rule is marked quicker than this
+const MIN_RULE_MS = 440;
 
 const TIER_LABELS = {
   common: 'Common',
@@ -875,23 +874,30 @@ function startChecklistReveal({ result, autoSubmitted, rulesMet }) {
   }
 
   state.revealContext = context;
-  const isObsurd = result.rarity === 'mathillion';
-  const last = rulesMet.length - 1;
+  const steps = rulesMet.map((isMet, i) => ({ rule: i, isMet }));
+  // All five rules only reach Epic, so an Obsurd answer has one more rung to go
+  if (result.rarity === 'mathillion') steps.push({ rung: ESCALATOR_ORDER.indexOf('mathillion') });
+
   let matched = 0;
-  rulesMet.forEach((isMet, i) => {
+  let elapsed = 0;
+  steps.forEach(({ rule, isMet, rung }, i) => {
+    // Each wait is as long as the next rung would take on other questions, whether or not the
+    // rule turns out to be met, so the pace doesn't give it away
+    const nextRung = rung ?? ESCALATOR_ORDER.indexOf(CHECKLIST_RANKS[matched + 1]);
+    if (isMet) matched++;
+    if (nextRung >= 3) {
+      state.revealTimers.push(setTimeout(() => playGameShowTension(nextRung), elapsed + 120));
+    }
+    elapsed += Math.max(MIN_RULE_MS, ULTRA_DRAMATIC_DELAYS[nextRung]);
+
     state.revealTimers.push(setTimeout(() => {
-      if (i === last && !isObsurd) {
+      if (i === steps.length - 1) {
         finalizeReveal(context);
         return;
       }
-      markRule(i, isMet);
-      if (isMet) climbTo(ESCALATOR_ORDER.indexOf(CHECKLIST_RANKS[++matched]));
-      // All five rules only reach Epic, so an Obsurd answer has one more rung to go
-      if (i === last) {
-        playGameShowTension(ESCALATOR_ORDER.length - 1);
-        state.revealTimers.push(setTimeout(() => finalizeReveal(context), OBSURD_PAUSE_MS));
-      }
-    }, (i + 1) * RULE_STEP_MS));
+      markRule(rule, isMet);
+      if (isMet) climbTo(nextRung);
+    }, elapsed));
   });
 }
 
