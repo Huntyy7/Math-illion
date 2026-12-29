@@ -120,6 +120,20 @@ export const GUIDES = {
       box(2, 15, 14, 18, true, 3) + text(9, 28, '4', 11, RED) + text(20.5, 28, '×', 10) + box(25, 15, 14, 18, false, 3) +
       text(51, 28, '= 20', 9.5)
   },
+  checklist: {
+    how: [
+      'Read the five rules, then give one answer that matches as many as you can. You don’t need them all to score well.',
+      'One or two matches is Common, three is Uncommon, four is Rare and all five is Epic. One answer that matches all five is Obsurd.'
+    ],
+    question: 'Even, over 10, a square number, a multiple of 3, under 20',
+    answer: '18 (Rare, as it isn’t a square number)',
+    picture: [true, true, false]
+      .map((isMet, i) =>
+        box(8, 4 + i * 14.5, 11, 11, isMet, 2.5) +
+        (isMet ? `<path d="M10.6 ${9.8 + i * 14.5}l2.2 2.3 4-4.6" fill="none" stroke="${RED}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : '') +
+        `<path d="M26 ${9.5 + i * 14.5}h${[30, 24, 28][i]}" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>`)
+      .join('')
+  },
   venn: {
     how: 'Give an answer that fits both circles at once.',
     question: 'Multiple of 5 and even number',

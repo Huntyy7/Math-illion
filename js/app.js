@@ -2,7 +2,7 @@
  * Obsurd Main Application Controller
  * Manages daily schedule, archive page, 16-of-37 Grid Hunt & Visual Grid Hunt deals,
  * Letter Rack & Number Rack tile input, keyboard shortcuts & shuffle, single-tile reveal,
- * 5s question lead-in countdown with tap-to-start skip, math keypad,
+ * Question lead-in countdown with tap-to-start skip, math keypad,
  * Ultra Dramatic Rarity Escalator, Game Show Web Audio & Discovery Tracking.
  */
 
@@ -60,6 +60,7 @@ import {
   renderDiscoveryResults,
   renderHome,
   renderArchive,
+  getLeadInSeconds,
   renderQuestion,
   renderSpellcheckSuggestion,
   renderAmbiguousPrompt,
@@ -72,10 +73,10 @@ import {
 } from './renderers.js';
 import { updateOldCode } from './updateCode.js';
 import { renderGuide, renderHowToPlay } from './howToPlay.js';
+import { getRulesMet, markRule } from './checklist.js';
 import { createGaps, isGapsFull, pressGapKey, updateGaps } from './fillGaps.js';
 import { dealSweep, fitSweepTiles, revealSweep, updateSweep } from './cleanSweep.js';
 
-const LEAD_IN_MS = 5000;
 const LEAD_IN_RING_CIRCUMFERENCE = 2 * Math.PI * 34;
 
 const SOUND_MUTE_KEY = 'mathillion_sound_muted';
@@ -142,7 +143,7 @@ const state = {
   selectedTileIndex: null,
   // The tiles tapped in Clean Sweep, by their place on the board
   sweepTiles: new Set(),
-  // What's typed in Fill the Gaps, and which gap is selected
+  // What's typed in Fill the Gaps or Checklist, and which gap is selected
   gaps: { values: [], selected: 0 },
   calcRoot: [],
   calcCursor: null,
@@ -170,8 +171,13 @@ function isSweepQuestion(question) {
   return question?.type === 'clean_sweep';
 }
 
+/** Fill the Gaps and Checklist share their boxes and keypad. */
 function isGapsQuestion(question) {
-  return question?.type === 'fill_gaps';
+  return question?.type === 'fill_gaps' || isChecklistQuestion(question);
+}
+
+function isChecklistQuestion(question) {
+  return question?.type === 'checklist';
 }
 
 function isLetterRackQuestion(question) {
@@ -478,7 +484,7 @@ function mountSoundToggle() {
 }
 
 /* =========================================
-   1. Question 5s Lead-In Controller
+   1. Question Lead-In Controller
    ========================================= */
 function cancelLeadIn() {
   if (state.leadInRaf !== null) {
@@ -646,10 +652,11 @@ function startLeadIn(question) {
 
   syncVisualViewport();
 
+  const leadInMs = getLeadInSeconds(question) * 1000;
   const ringEl = document.getElementById('leadin-ring-progress');
   const countEl = document.getElementById('leadin-count');
   const startTime = performance.now();
-  let lastWhole = Math.ceil(LEAD_IN_MS / 1000);
+  let lastWhole = Math.ceil(leadInMs / 1000);
 
   if (countEl) {
     countEl.textContent = String(lastWhole);
@@ -661,9 +668,10 @@ function startLeadIn(question) {
   const tick = (now) => {
     if (!state.inLeadIn) return;
 
-    const elapsed = now - startTime;
-    const remaining = Math.max(0, LEAD_IN_MS - elapsed);
-    const fraction = remaining / LEAD_IN_MS;
+    // The first frame can start just before startTime
+    const elapsed = Math.max(0, now - startTime);
+    const remaining = Math.max(0, leadInMs - elapsed);
+    const fraction = remaining / leadInMs;
 
     if (ringEl) {
       ringEl.style.strokeDashoffset = (LEAD_IN_RING_CIRCUMFERENCE * (1 - fraction)).toFixed(2);
@@ -2416,7 +2424,7 @@ function showQuestion(saved = null) {
     // The clock kept running while the player was away
     finishLeadIn({ elapsedMs: Math.max(0, Date.now() - saved.startsAt) });
   } else {
-    saveOpenQuestion(Date.now() + LEAD_IN_MS);
+    saveOpenQuestion(Date.now() + getLeadInSeconds(question) * 1000);
   }
 }
 
@@ -2570,7 +2578,8 @@ function handleGapsKeydown(event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target?.tagName)) return;
 
-  if (/^\d$/.test(event.key)) {
+  const hasPoint = Boolean(document.querySelector('#gap-pad [data-key="."]'));
+  if (/^\d$/.test(event.key) || (event.key === '.' && hasPoint)) {
     handleGapKey(event.key);
   } else if (event.key === 'Backspace') {
     event.preventDefault();
@@ -2870,7 +2879,8 @@ function handleSubmission({ timedOut = false } = {}) {
     return;
   }
 
-  if (feedbackSlot) {
+  const showFeedback = () => {
+    if (!feedbackSlot) return;
     feedbackSlot.innerHTML = renderFeedback({
       question,
       result,
@@ -2888,7 +2898,25 @@ function handleSubmission({ timedOut = false } = {}) {
     requestAnimationFrame(() => {
       feedbackSlot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
-  }
+  };
+
+  const rulesMet = isChecklistQuestion(question) ? getRulesMet(question, answer) : null;
+  if (rulesMet) revealRules(rulesMet, showFeedback);
+  else showFeedback();
+}
+
+/** Marks a Checklist answer one rule at a time, then shows what it scored. */
+function revealRules(rulesMet, onDone) {
+  const STEP_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380;
+  let matched = 0;
+  rootEl.querySelector('.q-prompt').scrollIntoView({ block: 'start' });
+  rulesMet.forEach((isMet, i) => {
+    state.revealTimers.push(setTimeout(() => {
+      markRule(i, isMet);
+      if (isMet && STEP_MS) playGameShowStep(matched++);
+    }, (i + 1) * STEP_MS));
+  });
+  state.revealTimers.push(setTimeout(onDone, (rulesMet.length + 1.5) * STEP_MS));
 }
 
 function handleSkipQuestion() {

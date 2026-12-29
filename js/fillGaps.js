@@ -182,7 +182,20 @@ export function showGaps(question, answer) {
    Drawing and Typing
    ========================================= */
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'delete', '0', 'next'];
-const KEY_LABELS = { delete: 'Delete', next: 'Next gap' };
+
+/** The keypad and submit button. Checklist uses this too. */
+export function renderGapPad({ nextLabel = 'Next gap', hasPoint = false } = {}) {
+  const labels = { delete: 'Delete', next: nextLabel, '.': '. (point)' };
+  const keys = hasPoint ? [...KEYS, '.'] : KEYS;
+  return `
+  <div class="gap-pad" id="gap-pad">
+    <div class="gap-keys">
+      ${keys.map((key) =>
+        `<button type="button" class="key-btn${labels[key] ? ' key-fn' : ''}" data-action="gap-key" data-key="${key}">${labels[key] ?? key}</button>`).join('')}
+    </div>
+    <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer" disabled>Lock in answer</button>
+  </div>`;
+}
 
 export const renderGaps = (question) => `
   <div class="gaps" id="gaps">
@@ -190,24 +203,20 @@ export const renderGaps = (question) => `
       (i) => `<button type="button" class="gap" data-action="select-gap" data-index="${i}"></button>`, question)}
   </div>
   <div id="gaps-hint" aria-live="polite"></div>
-  <div class="gap-pad" id="gap-pad">
-    <div class="gap-keys">
-      ${KEYS.map((key) =>
-        `<button type="button" class="key-btn${KEY_LABELS[key] ? ' key-fn' : ''}" data-action="gap-key" data-key="${key}">${KEY_LABELS[key] ?? key}</button>`).join('')}
-    </div>
-    <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer" disabled>Lock in answer</button>
-  </div>`;
+  ${renderGapPad()}`;
 
 export const createGaps = (question) => ({ values: (question.gaps ?? []).map(() => ''), selected: 0 });
 
-export const isGapsFull = ({ values }) => values.every(Boolean);
+export const isGapsFull = ({ values }) => values.every((value) => value && !value.endsWith('.'));
 
 /** Applies a key to the selected gap. `gaps` is changed in place. */
 export function pressGapKey(gaps, key) {
   const { values, selected } = gaps;
   if (key === 'delete') values[selected] = values[selected].slice(0, -1);
   else if (key === 'next') gaps.selected = (selected + 1) % values.length;
-  else if (values[selected].length < MAX_DIGITS && (key !== '0' || values[selected])) values[selected] += key;
+  else if (key === '.') {
+    if (values[selected] && !values[selected].includes('.')) values[selected] += key;
+  } else if (values[selected].length < MAX_DIGITS && (key !== '0' || values[selected])) values[selected] += key;
 }
 
 export function updateGaps(question, gaps, isLocked = false) {

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "season": 1,
-  "build": "37e4284a869c",
+  "build": "a322717fdbcd",
   "days": "data/days.json",
   "rarityMeta": {
     "common":     { "label": "Common",               "points": 10,  "css": "common" },
@@ -20,6 +20,7 @@
     "data/visual_grid_hunt.json",
     "data/clean_sweep.json",
     "data/fill_gaps.json",
+    "data/checklist.json",
     "data/venn.json",
     "data/dynamic_eval.json",
     "data/letter_rack.json",
