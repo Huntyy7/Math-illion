@@ -29,6 +29,7 @@ const STAT_TYPE_LABELS = {
   visual_grid_hunt: 'Visual Grid Hunt',
   clean_sweep: 'Clean Sweep',
   fill_gaps: 'Fill the Gaps',
+  checklist: 'Checklist',
   venn: 'Venn Diagram',
   dynamic_eval: 'Dynamic Eval'
 };

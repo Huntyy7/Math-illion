@@ -6,6 +6,7 @@
  */
 
 import { REAL_WORDS } from './realWords.js';
+import { CHECKLIST_RANKS, checkChecklist, getRulesMet, readChecklist } from './checklist.js';
 import { explainGaps, readGaps } from './fillGaps.js';
 
 export const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
@@ -5190,11 +5191,26 @@ function scoreGaps(question, answer, rarityMeta) {
   return buildResult(tier, rarityMeta, '', null, question.mathillionNote, key);
 }
 
+function scoreChecklist(question, answer, rarityMeta) {
+  const numbers = readChecklist(question, answer);
+  if (!numbers) return buildResult('miss', rarityMeta, 'No answer submitted.');
+  const problem = checkChecklist(question, numbers);
+  if (problem) return buildResult('miss', rarityMeta, problem);
+
+  const key = numbers.join(',');
+  const met = getRulesMet(question, answer).filter(Boolean).length;
+  if (!met) return buildResult('miss', rarityMeta, 'That doesn’t match any of the rules.');
+  const tier = question.tiers.mathillion.includes(key) ? 'mathillion' : CHECKLIST_RANKS[met];
+  const feedback = met === 5 ? 'You matched all 5 rules!' : `You matched ${met} of the 5 rules.`;
+  return buildResult(tier, rarityMeta, feedback, null, question.mathillionNote, key);
+}
+
 export function scoreAnswer(question, rawInput, rarityMeta) {
   const defaultNote = question.mathillionNote || '';
 
   if (question.type === 'clean_sweep') return scoreSweep(question, rawInput, rarityMeta);
   if (question.type === 'fill_gaps') return scoreGaps(question, rawInput, rarityMeta);
+  if (question.type === 'checklist') return scoreChecklist(question, rawInput, rarityMeta);
 
   if (question.type === 'grid_hunt' || question.type === 'visual_grid_hunt') {
     const tile = rawInput;

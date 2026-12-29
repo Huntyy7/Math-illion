@@ -34,7 +34,7 @@ const CONFIG = {
   // and anyone with a cached copy, get the same questions
   freezeHorizonDays: 3,
 
-  // With 8 active buckets and 5 slots/day, no bucket goes longer than 4 days
+  // With 10 active buckets and 5 slots/day, no bucket goes longer than 4 days
   maxTypeDroughtDays: 4,
 
   // Avoid scheduling a question within ±5 days of a future pinned day that uses it
@@ -63,7 +63,7 @@ const CONFIG = {
     { fromDay: 35, repeats: 3 }
   ],
 
-  // Grouped buckets (12 raw types -> 9 scheduling buckets).
+  // Grouped buckets (13 raw types -> 10 scheduling buckets).
   // Each bucket is used once a day at most, so Clean Sweep never shares a day with a grid hunt
   typeAliases: {
     visual_grid_hunt: 'grid_hunt',
@@ -75,6 +75,7 @@ const CONFIG = {
   // Expected raw types (used only to warn you if a file has a typo)
   expectedTypes: new Set([
     'category_recall',
+    'checklist',
     'clean_sweep',
     'counterexample',
     'dynamic_eval',
@@ -385,7 +386,7 @@ export function pickFairDay(rankedLists, { metPairs = new Set(), usedDays = new 
 export function buildSchedule({ questions, existingDays, todayUTC, startDateOverride, reset }) {
   const questionById = new Map(questions.map((q) => [q.id.trim(), q]));
 
-  // Group active (non-retired) questions into the 8 scheduling buckets
+  // Group active (non-retired) questions into the scheduling buckets
   const buckets = new Map();
   for (const q of questions) {
     if (q.retired === true) continue;

@@ -4565,3 +4565,145 @@ body[data-view='play'] .app-shell {
   text-align: right;
   font-weight: 800;
 }
+
+/* =========================================
+   4d. Checklist (shares its boxes and keypad with Fill the Gaps)
+   ========================================= */
+.rules-goal {
+  margin: -0.35rem 0 0.35rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--crimson, #dc143c);
+}
+
+.rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rules li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid #ececf0;
+  border-radius: 9px;
+  line-height: 1.3;
+  transition: background 0.2s ease;
+}
+
+.rules li:last-child {
+  border-color: transparent;
+}
+
+.rule-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px solid #a1a1aa;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.rules .is-met {
+  background: #ecfdf3;
+}
+
+.is-met .rule-box {
+  border-color: #15803d;
+  background: #15803d;
+  color: #ffffff;
+}
+
+.rules .is-missed {
+  color: var(--text-muted, #52525b);
+}
+
+.is-missed .rule-box {
+  border-color: var(--crimson, #dc143c);
+  background: #fff1f3;
+  color: var(--crimson, #dc143c);
+}
+
+.gaps.is-checklist {
+  min-height: 84px;
+}
+
+.gap-line.is-row {
+  gap: 6px;
+}
+
+.gap-line.is-row .gap {
+  width: 52px;
+}
+
+.gap-line.is-wordy {
+  gap: 10px;
+  font-size: 18px;
+}
+
+.gap-line .gap-term sup {
+  margin: 0;
+  transform: translateY(-14px);
+}
+
+.gap-line.is-worded .gap-term {
+  gap: 6px;
+}
+
+.gap-line sup .gap {
+  width: 46px;
+  height: 38px;
+  font-size: 18px;
+}
+
+.counter {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--crimson, #dc143c);
+}
+
+.counter.is-blue {
+  background: #2563eb;
+}
+
+.dice-faces {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.dice-faces .gap {
+  width: 64px;
+}
+
+.gap-keys [data-key="."] {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 350px) {
+  .gap-line.is-row .gap {
+    width: 45px;
+  }
+
+  .gap-line sup .gap {
+    width: 42px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -8,6 +8,7 @@
 import { getTileSvg } from './tileSvgRenderer.js';
 import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
 import { renderSweep } from './cleanSweep.js';
+import { renderChecklist, renderChecklistPad, showChecklist } from './checklist.js';
 import { renderGaps, showGaps } from './fillGaps.js';
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
@@ -23,6 +24,7 @@ const QUESTION_TYPE_LABELS = {
   visual_grid_hunt: 'Visual Grid Hunt',
   clean_sweep: 'Clean Sweep',
   fill_gaps: 'Fill the Gaps',
+  checklist: 'Checklist',
   venn: 'Venn Diagram',
   dynamic_eval: 'Dynamic Eval'
 };
@@ -955,7 +957,10 @@ export function renderArchive({ stats, previousDays, maxRoundScore, getNote = ()
 /* =========================================
    3. Question Mechanics, Lead-In Veil & Venn Diagram
    ========================================= */
-function renderLeadInStage(innerHtml, { compact = false } = {}) {
+/** How long the countdown before a question lasts. Questions with a lot to read have longer. */
+export const getLeadInSeconds = (question) => question?.leadIn ?? 5;
+
+function renderLeadInStage(innerHtml, { compact = false, seconds = 5 } = {}) {
   const radius = 34;
   const circumference = (2 * Math.PI * radius).toFixed(2);
 
@@ -970,7 +975,7 @@ function renderLeadInStage(innerHtml, { compact = false } = {}) {
         data-action="skip-leadin"
         role="button"
         tabindex="0"
-        aria-label="5 second countdown. Tap to start immediately."
+        aria-label="${seconds} second countdown. Tap to start immediately."
       >
         <div class="leadin-ring-wrap" aria-hidden="true">
           <svg class="leadin-ring-svg" viewBox="0 0 80 80">
@@ -985,7 +990,7 @@ function renderLeadInStage(innerHtml, { compact = false } = {}) {
               stroke-dashoffset="0"
             />
           </svg>
-          <span class="leadin-count" id="leadin-count">5</span>
+          <span class="leadin-count" id="leadin-count">${seconds}</span>
         </div>
         <span class="leadin-skip-pill">Tap to start</span>
       </div>
@@ -2127,6 +2132,11 @@ export function renderQuestion({
   } else if (question.type === 'fill_gaps') {
     mechanicHtml =
       `<p class="gap-rule">${formatMathHtml(question.rule)}</p>` + renderLeadInStage(renderGaps(question));
+  } else if (question.type === 'checklist') {
+    mechanicHtml =
+      `<p class="gap-rule">${formatMathHtml(question.rule)}</p>` +
+      renderChecklist(question, formatMathHtml) +
+      renderLeadInStage(renderChecklistPad(question), { seconds: getLeadInSeconds(question) });
   } else if (question.type === 'letter_rack') {
     mechanicHtml = renderLeadInStage(renderLetterRack(question));
   } else if (question.type === 'number_rack') {
@@ -2370,6 +2380,7 @@ function formatSummaryAnswer(value, question) {
   const str = String(value ?? '').trim();
   if (!str) return '';
   if (question?.type === 'fill_gaps') return formatMathHtml(showGaps(question, str));
+  if (question?.type === 'checklist') return formatMathHtml(showChecklist(question, str));
 
   const isGrid =
     question?.type === 'grid_hunt' || question?.type === 'visual_grid_hunt';

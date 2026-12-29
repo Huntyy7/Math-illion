@@ -1,0 +1,425 @@
+[
+  {
+    "id": "CL001",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Probability & Statistics",
+    "topics": [
+      "averages"
+    ],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Write five numbers",
+    "rule": "Whole numbers, starting from 1. You can repeat numbers, in any order.",
+    "layout": "fiveNumbers",
+    "gaps": [
+      "First number",
+      "Second number",
+      "Third number",
+      "Fourth number",
+      "Fifth number"
+    ],
+    "mathillionNote": "By adding some of these together, you can make every whole number from 1 to 31. It’s how computers store numbers.",
+    "tiers": {
+      "mathillion": [
+        "1,2,4,8,16"
+      ]
+    }
+  },
+  {
+    "id": "CL002",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Algebra",
+    "topics": [
+      "sequences",
+      "primes"
+    ],
+    "tier": "Higher",
+    "difficulty": 3,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Complete the $n$th term of this quadratic sequence",
+    "rule": "Whole numbers, starting from 1.",
+    "layout": "sequence",
+    "outline": "n² + □n + □",
+    "gaps": [
+      "Number of n",
+      "Number to add"
+    ],
+    "mathillionNote": "The first 39 terms of this sequence are all prime. The 40th finally breaks it, because it’s 41 × 41.",
+    "tiers": {
+      "mathillion": [
+        "1,41"
+      ]
+    }
+  },
+  {
+    "id": "CL003",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Probability & Statistics",
+    "topics": [
+      "probability"
+    ],
+    "tier": "Crossover",
+    "difficulty": 2,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Fill a bag with red and blue counters",
+    "rule": "You need at least one of each colour.",
+    "layout": "counters",
+    "gaps": [
+      "Number of red counters",
+      "Number of blue counters"
+    ],
+    "mathillionNote": "The chance of both being red is exactly ½, which is very rare. The only smaller bag that does it is 3 red and 1 blue. The next one up needs 85 red and 35 blue.",
+    "tiers": {
+      "mathillion": [
+        "15,6"
+      ]
+    }
+  },
+  {
+    "id": "CL004",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Geometry & Measures",
+    "topics": [
+      "angles"
+    ],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Write the three angles of a triangle",
+    "rule": "Whole numbers of degrees, in any order.",
+    "layout": "triangle",
+    "gaps": [
+      "First angle",
+      "Second angle",
+      "Third angle"
+    ],
+    "mathillionNote": "Join up 12, 3 and 7 on a clock face and you get exactly this triangle. No other clock triangle has three different angles that are all acute.",
+    "tiers": {
+      "mathillion": [
+        "45,60,75"
+      ]
+    }
+  },
+  {
+    "id": "CL005",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Ratio & Proportion",
+    "topics": [
+      "ratio"
+    ],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Write a ratio",
+    "rule": "Whole numbers, starting from 1.",
+    "layout": "ratio",
+    "gaps": [
+      "First part",
+      "Second part"
+    ],
+    "mathillionNote": "This is the exact shape of a sheet of A4 paper, which is 297 mm by 210 mm.",
+    "tiers": {
+      "mathillion": [
+        "99,70"
+      ]
+    }
+  },
+  {
+    "id": "CL006",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Probability & Statistics",
+    "topics": [
+      "probability"
+    ],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Number the six faces of a dice",
+    "rule": "Whole numbers, starting from 1. You can repeat numbers, in any order.",
+    "layout": "dice",
+    "gaps": [
+      "First face",
+      "Second face",
+      "Third face",
+      "Fourth face",
+      "Fifth face",
+      "Sixth face"
+    ],
+    "mathillionNote": "Roll it with a dice numbered 1, 2, 2, 3, 3, 4 and every total is exactly as likely as with two normal dice.",
+    "tiers": {
+      "mathillion": [
+        "1,3,4,5,6,8"
+      ]
+    }
+  },
+  {
+    "id": "CL007",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Number",
+    "topics": [
+      "powers"
+    ],
+    "tier": "Crossover",
+    "difficulty": 2,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Write a number in standard form",
+    "rule": "The first number can have up to 2 decimal places.",
+    "layout": "standardForm",
+    "gaps": [
+      "First number",
+      "Power of 10"
+    ],
+    "mathillionNote": "It’s 86,400, which is exactly how many seconds there are in a day.",
+    "tiers": {
+      "mathillion": [
+        "8.64,4"
+      ]
+    }
+  },
+  {
+    "id": "CL008",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Ratio & Proportion",
+    "topics": [
+      "percentages",
+      "money"
+    ],
+    "tier": "Crossover",
+    "difficulty": 1,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "An £80 game goes up in price, then down again",
+    "rule": "Whole number percentages, up to 100.",
+    "layout": "upThenDown",
+    "gaps": [
+      "Percentage up",
+      "Percentage down"
+    ],
+    "mathillionNote": "You’re back at exactly £80. Adding ¼ and then taking off ⅕ always gets you back to where you started, whatever the price.",
+    "tiers": {
+      "mathillion": [
+        "25,20"
+      ]
+    }
+  },
+  {
+    "id": "CL009",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Probability & Statistics",
+    "topics": [
+      "averages"
+    ],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Write four numbers",
+    "rule": "Whole numbers, starting from 1. You can repeat numbers, in any order.",
+    "layout": "fourNumbers",
+    "gaps": [
+      "First number",
+      "Second number",
+      "Third number",
+      "Fourth number"
+    ],
+    "mathillionNote": "Multiply any two of these numbers and add 1. You always get a square number, whichever two you pick.",
+    "tiers": {
+      "mathillion": [
+        "1,3,8,120"
+      ]
+    }
+  },
+  {
+    "id": "CL010",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Algebra",
+    "topics": [
+      "algebraic-expressions"
+    ],
+    "tier": "Crossover",
+    "difficulty": 3,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Complete the quadratic",
+    "rule": "Whole numbers, starting from 1.",
+    "layout": "quadratic",
+    "outline": "x² + □x + □",
+    "gaps": [
+      "Number of x",
+      "Number to add"
+    ],
+    "mathillionNote": "Change + 30 to − 30 and it still factorises. That hardly ever works, so there aren’t many pairs of numbers like 13 and 30.",
+    "tiers": {
+      "mathillion": [
+        "13,30"
+      ]
+    }
+  },
+  {
+    "id": "CL011",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Geometry & Measures",
+    "topics": [
+      "area-and-perimeter"
+    ],
+    "tier": "Crossover",
+    "difficulty": 2,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Choose the size of a solid cylinder",
+    "rule": "Whole numbers of cm.",
+    "layout": "cylinder",
+    "gaps": [
+      "Radius",
+      "Height"
+    ],
+    "mathillionNote": "The volume is 54π cm³ and the total surface area is 54π cm². Only three cylinders with whole-number sizes do this.",
+    "tiers": {
+      "mathillion": [
+        "3,6"
+      ]
+    }
+  },
+  {
+    "id": "CL012",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Number",
+    "topics": [
+      "factors-and-multiples"
+    ],
+    "tier": "Crossover",
+    "difficulty": 2,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Write two different numbers",
+    "rule": "Whole numbers, in any order.",
+    "layout": "twoNumbers",
+    "gaps": [
+      "First number",
+      "Second number"
+    ],
+    "mathillionNote": "Add up all the factors of 220 except itself and you get 284. Do the same with 284 and you get 220.",
+    "tiers": {
+      "mathillion": [
+        "220,284"
+      ]
+    }
+  },
+  {
+    "id": "CL013",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Number",
+    "topics": [
+      "factors-and-multiples",
+      "powers"
+    ],
+    "tier": "Crossover",
+    "difficulty": 3,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Fill in the powers to make a number",
+    "rule": "Each power is a whole number from 1 to 9.",
+    "layout": "primeFactors",
+    "outline": "$2^{□} \\times 3^{□} \\times 5^{□}$",
+    "gaps": [
+      "Power of 2",
+      "Power of 3",
+      "Power of 5"
+    ],
+    "mathillionNote": "It makes 1,440, which is exactly how many minutes there are in a day. It’s also what the angles in a 10-sided shape add up to.",
+    "tiers": {
+      "mathillion": [
+        "5,2,1"
+      ]
+    }
+  },
+  {
+    "id": "CL014",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Geometry & Measures",
+    "topics": [
+      "shapes"
+    ],
+    "tier": "Crossover",
+    "difficulty": 3,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Choose the two shorter sides of a right-angled triangle",
+    "rule": "Whole numbers of cm, in any order.",
+    "layout": "rightTriangle",
+    "gaps": [
+      "First side",
+      "Second side"
+    ],
+    "mathillionNote": "The hypotenuse is exactly 29 cm. Two sides that differ by just 1 almost never do this. After 3 and 4, this is the next pair, then it’s 119 and 120.",
+    "tiers": {
+      "mathillion": [
+        "20,21"
+      ]
+    }
+  },
+  {
+    "id": "CL015",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Geometry & Measures",
+    "topics": [
+      "area-and-perimeter"
+    ],
+    "tier": "Crossover",
+    "difficulty": 1,
+    "timeLimit": 60,
+    "leadIn": 10,
+    "inputMode": "gaps",
+    "prompt": "Write the length, width and height of a cuboid",
+    "rule": "Whole numbers of cm, in any order.",
+    "layout": "cuboid",
+    "gaps": [
+      "Length",
+      "Width",
+      "Height"
+    ],
+    "mathillionNote": "The longest straight line that fits inside is exactly 13 cm. It uses two famous triangles: 3, 4, 5 and then 5, 12, 13.",
+    "tiers": {
+      "mathillion": [
+        "3,4,12"
+      ]
+    }
+  }
+]
