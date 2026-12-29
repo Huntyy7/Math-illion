@@ -92,7 +92,8 @@ test('the day preview lists the question types in order without showing the ques
     assert.deepEqual(names, dayQuestions.map((q) => `${q.typeLabel} ${q.timeLimit}`), `Day ${dayEntry.day}`);
     for (const { id, prompt } of dayQuestions) assert.ok(!html.includes(prompt) && !html.includes(id), id);
     assert.match(html, new RegExp(`Play Day ${dayEntry.day}\\s`));
+    assert.match(html, new RegExp(`<h2>Day ${dayEntry.day}’s Question Types</h2>`));
   }
   for (const [type, { brief }] of Object.entries(GUIDES)) assert.ok(brief?.length <= 45, type);
-  assert.match(renderDayPreview({ dayEntry: todayDay, questions: [], isToday: true }), /Play Today’s Game/);
+  assert.match(renderDayPreview({ dayEntry: todayDay, questions: [], isToday: true }), /Today’s Question Types[\s\S]*Play Today’s Game/);
 });

@@ -212,8 +212,8 @@ export function renderDayPreview({ dayEntry, questions, isToday }) {
 
   return `
     <section class="card preview-card">
-      <span class="q-type-tag">Day ${dayEntry.day}${isToday ? ' · Today’s Game' : ''}</span>
-      <h2>Coming up</h2>
+      ${isToday ? `<span class="q-type-tag">Day ${dayEntry.day}</span>` : ''}
+      <h2>${isToday ? 'Today' : `Day ${dayEntry.day}`}’s Question Types</h2>
       <p class="muted">Tap one to see how it works.</p>
       <ol>${rows}</ol>
     </section>

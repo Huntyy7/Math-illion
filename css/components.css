@@ -4375,7 +4375,7 @@ body:is([data-view='play'], [data-view='preview']) .app-shell {
   color: #be123c;
 }
 
-/* What's coming up, before the first go at a day */
+/* The question types, before the first go at a day */
 .preview-card {
   text-align: center;
 }
