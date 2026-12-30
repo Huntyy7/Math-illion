@@ -106,3 +106,14 @@ test('Obsurd answers stay Obsurd in Discoveries, and other answers are never lif
   assert.deepEqual(found.mathillion, [example]);
   assert.ok(found[rarity].includes(plain));
 });
+
+test('every Obsurd answer is still Obsurd after the game is opened again', () => {
+  store.clear();
+  updateFoundAnswers(questions, config.rarityMeta);
+  for (const { id, challenges } of asked) {
+    for (const { example } of challenges) recordFoundAnswer({ questionId: id, rarity: 'mathillion', answerDisplay: example });
+  }
+  const before = loadStats().foundAnswers;
+  updateFoundAnswers(questions, config.rarityMeta);
+  assert.deepEqual(loadStats().foundAnswers, before);
+});

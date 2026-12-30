@@ -749,7 +749,9 @@ function rescoreFound(question, value, rarityMeta, savedRarity) {
   // Challenges change, so an Obsurd answer still counts if it completes any of them. Other
   // answers keep their normal score, as their challenge at the time was a different one.
   if (question.challenge) {
-    const isObsurd = savedRarity === 'mathillion' && getChallenges(question).some((challenge) =>
+    // Only tries challenges whose digits are all in the answer, so opening the game stays fast
+    const canFit = ({ digits = '' }) => [...digits].every((digit) => value.includes(digit));
+    const isObsurd = savedRarity === 'mathillion' && getChallenges(question).filter(canFit).some((challenge) =>
       scoreAnswer({ ...question, challenge }, value, rarityMeta).rarity === 'mathillion');
     if (isObsurd) return { rarity: 'mathillion', value };
     question = { ...question, challenge: null };
