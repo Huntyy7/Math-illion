@@ -1,5 +1,5 @@
 // Made by scripts/update-build.mjs. Run `npm run build-id` instead of editing this.
-export const BUILD = 'a015330b1dce';
+export const BUILD = '37d63e3e18dc';
 export const CODE_FILES = [
   'css/components.css',
   'css/theme.css',

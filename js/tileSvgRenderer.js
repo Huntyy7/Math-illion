@@ -20,16 +20,22 @@ function wrapSvg(inner) {
   return `<svg viewBox="0 0 120 96" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
 }
 
+/** From the baseline to the middle of a capital or digit, as a share of the font size. */
+const MIDDLE = 0.36;
+
 function haloText(
   x,
   y,
   text,
-  { size = 11, weight = 800, fill = '#111116', anchor = 'middle', baseline = 'central', extra = '' } = {}
+  { size = 11, weight = 800, fill = '#111116', anchor = 'middle', extra = '' } = {}
 ) {
   // Letters on their own are curly, like x everywhere else
   const label = String(text).replace(/(?<![a-zA-Z&])[xy](?![a-zA-Z])/g, (letter) =>
     `<tspan font-family="KaTeX_Math,serif" font-style="italic" font-size="${+(size * 1.2).toFixed(1)}">${letter}</tspan>`);
-  return `<text x="${x}" y="${y}" font-family="Inter,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="${baseline}" stroke="#ffffff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round" ${extra}>${label}</text>`;
+  // Moves the baseline down to centre the text on y. dominant-baseline="central" would do it, but Safari
+  // centres each font separately, which lifts the curly letters and makes 3x look like a power.
+  const baseline = +(Number(y) + size * MIDDLE).toFixed(2);
+  return `<text x="${x}" y="${baseline}" font-family="Inter,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" stroke="#ffffff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round" ${extra}>${label}</text>`;
 }
 
 function degToRad(deg) {
