@@ -5285,6 +5285,10 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
     return buildResult('miss', rarityMeta, 'Be more specific.', null, '', '', true);
   }
 
+  if (question.fitsAllThree?.includes(norm)) {
+    return buildResult('miss', rarityMeta, 'That fits all three circles, not exactly two.');
+  }
+
   if (question.inputMode === 'fraction') {
     const feedback = explainFraction(norm, question.properOnly);
     if (feedback) return buildResult('miss', rarityMeta, feedback);
