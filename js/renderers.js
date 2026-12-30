@@ -736,6 +736,13 @@ export const renderPageHeader = (title) => `
     <span class="stats-header-spacer" aria-hidden="true"></span>
   </header>`;
 
+/** Switches between the player's own collection and the leaderboard. */
+export const renderDiscoveryTabs = (current) => `
+  <div class="leaderboard-toggle" role="group" aria-label="Show">
+    <button type="button" data-action="show-collection" aria-pressed="${current === 'collection'}">My collection</button>
+    <button type="button" data-action="show-discovery-board" aria-pressed="${current === 'board'}">Leaderboard</button>
+  </div>`;
+
 // A function because STATS_DISCOVERY_META is set further down this file
 const DISCOVERY_TIERS = () => [...STATS_DISCOVERY_META].reverse();
 const DISCOVERY_PAGE_SIZE = 15;
@@ -802,10 +809,12 @@ export function renderDiscoveries({ stats, days, questionMap, filters = DEFAULT_
   return `
     <div class="stats-page discoveries-page">
       ${renderPageHeader('Discoveries')}
+      ${renderDiscoveryTabs('collection')}
       <section class="stats-card discoveries-intro">
         ${
           rows.length
             ? `<p><strong>${countOf(total, 'answer')} found</strong> across ${countOf(rows.length, 'question')}.</p>
+               <p class="discovery-place"></p>
                <p class="muted">A “?” means you haven’t found an answer at that rarity yet.</p>
                <div class="discovery-filters">
                  ${select('type', 'Question type', listOptions('type', ({ type }) => type, 'All types'))}

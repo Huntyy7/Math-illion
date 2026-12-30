@@ -2,7 +2,7 @@
 
 import { sync } from './account.js';
 import { request } from './api.js';
-import { escapeHtml } from './renderers.js';
+import { escapeHtml, renderDiscoveryTabs, renderPageHeader } from './renderers.js';
 import { getGuestTries, isAccountOpen, loadStats } from './stats.js';
 
 const BOARD_SIZE = 20;
@@ -51,8 +51,12 @@ const view = {
 
 const isOpen = () => Boolean(view.root?.querySelector('.leaderboard-page'));
 
+const isDiscoveries = () => view.period === 'all';
+
 const getDetail = (row) =>
-  view.period === 'week'
+  isDiscoveries()
+    ? `${row.obsurd} Obsurd`
+    : view.period === 'week'
     ? plural(row.games, 'game')
     : view.type === 'best'
       ? plural(row.tries, 'try', 'tries')
@@ -69,6 +73,7 @@ const renderRow = (row, name, isYou) => `
 /** Why a day the player has finished isn't on the board. */
 function getMissingReason({ isLoggedIn, you }) {
   if (view.period === 'week' || !isLoggedIn || you) return '';
+  if (isDiscoveries()) return 'Finish a day’s game while you’re logged in to start your total.';
   if (!loadStats().days[view.days[view.dayIndex].day]?.completed) return '';
   return view.type === 'first'
     ? 'Your first score isn’t on this board, because this day was first played without an account. You can still replay it to get on the best score board.'
@@ -97,7 +102,7 @@ function renderBoard(reply) {
         ? `<ol class="leaderboard-list">
             ${entries.map((row) => renderRow(row, escapeHtml(row.username), row.isYou)).join('')}
           </ol>`
-        : '<p>No scores here yet.</p>'
+        : `<p>${isDiscoveries() ? 'Nobody’s on this board yet.' : 'No scores here yet.'}</p>`
     }
     ${
       you && isJoined && !isListed
@@ -118,7 +123,7 @@ function renderJoin({ isLoggedIn, isJoined }) {
   return isJoined
     ? `<p>You’re on the leaderboard as ${name}.</p>
        <button type="button" class="stats-btn" data-join="false">Leave the leaderboard</button>`
-    : `<p>You’re not on the leaderboard. If you join, anyone can see your username, ${name}, and your scores, including from days you’ve already played. You can leave at any time.</p>
+    : `<p>You’re not on the leaderboard. If you join, anyone can see your username, ${name}, your scores and how many rarities you’ve found, including from days you’ve already played. You can leave at any time.</p>
        <button type="button" class="stats-btn" data-join="true">Join the leaderboard</button>`;
 }
 
@@ -135,10 +140,29 @@ const toggle = (label, options, current, name) => `
 const RULES = {
   first: 'Your first try at the day. Days you play later are marked.',
   best: 'Your best score, however many tries it takes. If scores are equal, fewer tries comes first.',
-  week: 'First scores from games played on the day, added up from Monday to Sunday.'
+  week: 'First scores from games played on the day, added up from Monday to Sunday.',
+  all: 'Score 1 for each rarity you find on a question, up to 5 a question. If totals are equal, more Obsurd answers comes first. Only games you finish while logged in count.'
 };
 
+function drawDiscoveryBoard(status) {
+  view.root.innerHTML = `
+    <div class="stats-page leaderboard-page is-discoveries">
+      ${renderPageHeader('Discoveries')}
+      ${renderDiscoveryTabs('board')}
+      <section class="stats-card">
+        <h3>Most rarities found</h3>
+        <p class="account-hint">${RULES.all}</p>
+        <div aria-live="polite">${view.reply ? renderBoard(view.reply) : `<p>${escapeHtml(status)}</p>`}</div>
+      </section>
+      ${view.reply ? `<section class="stats-card">${renderJoin(view.reply)}</section>` : ''}
+    </div>`;
+}
+
 function draw(status = '') {
+  if (isDiscoveries()) {
+    drawDiscoveryBoard(status);
+    return;
+  }
   const isWeek = view.period === 'week';
   const list = isWeek ? view.weeks : view.days;
   const index = isWeek ? view.weekIndex : view.dayIndex;
@@ -177,8 +201,8 @@ async function refresh() {
   try {
     await sync();
     const reply = await load(
-      view.period === 'week'
-        ? { type: 'week', week: view.weeks[view.weekIndex] }
+      isDiscoveries() ? { type: 'discoveries' }
+        : view.period === 'week' ? { type: 'week', week: view.weeks[view.weekIndex] }
         : { type: view.type, day: view.days[view.dayIndex].day }
     );
     if (!isCurrent()) return;
@@ -220,19 +244,40 @@ function handleClick(event) {
   refresh();
 }
 
-/** `days` are the days open so far, oldest first. Opens on `day`, or on today. */
-export function showLeaderboard(root, { days, day, type = 'first' }) {
+function open(root, changes) {
   if (view.root !== root) root.addEventListener('click', handleClick);
-  const index = days.findIndex((entry) => entry.day === day);
-  const weeks = [...new Set(days.map(({ date }) => getWeek(date)))];
-  Object.assign(view, {
-    root, days, weeks, type, period: 'day',
-    dayIndex: index === -1 ? days.length - 1 : index,
-    weekIndex: weeks.length - 1
-  });
+  Object.assign(view, { root, ...changes });
   draw();
   window.scrollTo({ top: 0 });
   refresh();
+}
+
+export const showDiscoveryBoard = (root) => open(root, { period: 'all' });
+
+/** `days` are the days open so far, oldest first. Opens on `day`, or on today. */
+export function showLeaderboard(root, { days, day, type = 'first' }) {
+  const index = days.findIndex((entry) => entry.day === day);
+  const weeks = [...new Set(days.map(({ date }) => getWeek(date)))];
+  open(root, {
+    days, weeks, type, period: 'day',
+    dayIndex: index === -1 ? days.length - 1 : index,
+    weekIndex: weeks.length - 1
+  });
+}
+
+/** Says where the player comes for discoveries, on their collection page. */
+export async function showDiscoveryPlace(slot) {
+  if (!isAccountOpen()) return;
+  try {
+    await sync();
+    const { you, isJoined } = await load({ type: 'discoveries' });
+    if (!slot.isConnected || !you) return;
+    slot.textContent = isJoined
+      ? `You’re ${getOrdinal(you.place)} for rarities found, with ${you.score}.`
+      : `You’d be ${getOrdinal(you.place)} for rarities found if you joined the leaderboard.`;
+  } catch {
+    // It's only a bonus, so leave it out if the server can't be reached
+  }
 }
 
 /**

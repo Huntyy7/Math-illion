@@ -299,14 +299,15 @@ export async function downloadData(ctx) {
   const { db } = ctx;
   const player = await requirePlayer(ctx);
   const list = async (sql) => (await db.prepare(sql).bind(player.id).all()).results;
-  const [days, foundAnswers, logins, weeks] = await Promise.all([
+  const [days, foundAnswers, logins, weeks, discoveries] = await Promise.all([
     list(`SELECT season, day, first_score, best_score, hit_mathillion, on_time, server_scored,
             board_first, board_best, board_tries, details, finished_at, updated_at FROM day_results WHERE player_id = ? ORDER BY season, day`),
-    list(`SELECT season, question_id, rarity, answer FROM found_answers
+    list(`SELECT season, question_id, rarity, answer, checked_rank FROM found_answers
             WHERE player_id = ? ORDER BY season, question_id, answer`),
     list(`SELECT created_at, expires_at, stay_signed_in FROM sessions
             WHERE player_id = ? ORDER BY created_at`),
-    list('SELECT season, week, total, games FROM week_totals WHERE player_id = ? ORDER BY season, week')
+    list('SELECT season, week, total, games FROM week_totals WHERE player_id = ? ORDER BY season, week'),
+    list('SELECT season, total, obsurd FROM discovery_totals WHERE player_id = ? ORDER BY season')
   ]);
   return {
     account: {
@@ -320,6 +321,7 @@ export async function downloadData(ctx) {
     days: days.map((day) => ({ ...day, details: JSON.parse(day.details) })),
     foundAnswers,
     weeks,
+    discoveries,
     logins
   };
 }
@@ -345,6 +347,7 @@ export async function cleanUp(db, now = Date.now()) {
     db.prepare('DELETE FROM login_attempts WHERE resets_at <= ?').bind(now),
     db.prepare('DELETE FROM day_results WHERE season < ?').bind(config.season),
     db.prepare('DELETE FROM found_answers WHERE season < ?').bind(config.season),
-    db.prepare('DELETE FROM week_totals WHERE season < ?').bind(config.season)
+    db.prepare('DELETE FROM week_totals WHERE season < ?').bind(config.season),
+    db.prepare('DELETE FROM discovery_totals WHERE season < ?').bind(config.season)
   ]);
 }
