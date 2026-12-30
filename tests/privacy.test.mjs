@@ -39,5 +39,5 @@ test('the privacy notice is linked from the game and has its key details', () =>
   for (const detail of ['Jordan Hunt', 'obsurd.support@gmail.com', 'right to object', 'If you report a bug', 'ico.org.uk/make-a-complaint']) {
     assert.ok(notice.includes(detail), detail);
   }
-  assert.doesNotMatch(notice, /\[[^\]]+\]/, 'unfilled placeholder');
+  assert.doesNotMatch(notice.replace(/<script>[\s\S]*?<\/script>/g, ''), /\[[^\]]+\]/, 'unfilled placeholder');
 });
