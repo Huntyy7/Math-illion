@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { questions, score, scoreById } from './helpers.mjs';
+import { describeRule } from '../js/challenge.js';
 import { renderQuestion } from '../js/renderers.js';
 
 const CASES = {
@@ -13,8 +14,8 @@ const CASES = {
     fails: ['x=2+2+2/2', 'x+2.2=2+2+2/2+2.2', '2.2x=2.2(2+2+2/2)', 'x=2+2+2.2/2.2', 'x+2.2−2.2=2+2+2/2', 'x=2.0+2+2/2', 'x=2.5*2']
   },
   DE002: {
-    completes: ['32/sin(32-2)', '32÷sin(33−3)', '33/sin(32−2)−2', '32/sin(3*(32-22))', '2^(3/sin(32-2))'],
-    fails: ['2^(3+3)', '32+32+sin(23)-sin(23)', '2*32+sin(3-3)', '32*2*sin(30)/sin(30)', '32*2*sin(2*3*3*(2+3))', '(32+32)*sin(33)^(2-2)', '2*32*(sin(22)^2+cos(22)^2)']
+    completes: ['32/sin(32-2)', '32*2*sin(2*3*3*(2+3))', '32÷sin(33−3)', '33/sin(32−2)−2', '32/sin(3*(32-22))', '2^(3/sin(32-2))'],
+    fails: ['2^(3+3)', '32+32+sin(23)-sin(23)', '2*32+sin(3-3)', '32*2*sin(30)/sin(30)', '(32+32)*sin(33)^(2-2)', '2*32*(sin(22)^2+cos(22)^2)']
   },
   DE003: {
     completes: ['√6*tan(66-6)', '6tan(66−6)÷√6', '√6/tan(6*6-6)'],
@@ -33,8 +34,8 @@ const CASES = {
     fails: ['4^x/4^x', '4^x-4^x+4/4', '(2+4)^x/(4+2)^x', '2^x*2^(-x)', '2^x*2^(-x)+4-4', '4^(2x-2x)', '24^x/24^x', '(2+2)^x/4^x', 'x/x', '(4-2-2/2)^x']
   },
   DE007: {
-    completes: ['99+tan(5*9)', '99+tan(55−5−5)', '99−tan(95+95−55)'],
-    fails: ['95+5', '95+5+tan(9-9)', '95+5+tan(9)-tan(9)', '(95+5)*tan(45)', '95+5*tan(5*9)', '99+tan(45)']
+    completes: ['99+tan(5*9)', '95+5*tan(5*9)', '(95+5)÷tan(5×9)', '99+tan(55−5−5)', '99−tan(95+95−55)'],
+    fails: ['95+5', '95+5+tan(9-9)', '95+5+tan(9)-tan(9)', '(95+5)*tan(45)', '99+tan(45)']
   },
   DE008: {
     completes: ['3^x=3/3^3', '3/3^x=3^3', '3^3*3^x=3', '3^(x+3)=3'],
@@ -95,7 +96,6 @@ test('a near miss says why it isn’t Obsurd, and other answers say nothing', ()
   assert.match(noteFor('DE002', 'sin(32−32)+2^(2×3)'), /^So close to the Obsurd Challenge! sin\(32 − 32\) is 0, so it changes nothing and doesn’t count\.$/);
   assert.match(noteFor('DE009', 'x×x+√x×√x'), /√x × √x is just x, so the √ cancels out/);
   assert.match(noteFor('DE006', '2^x×2^(−x)+4−4'), /4 − 4 is 0, so it changes nothing/);
-  assert.match(noteFor('DE007', '(95+5)×tan(9×5)'), /tan\(9 × 5\) is 1, so multiplying by it changes nothing/);
   assert.match(noteFor('DE001', 'x+2.2=2+2+2÷2+2.2'), /2\.2 is on both sides, so it cancels out/);
   assert.match(noteFor('DE001', 'x=2+2+2.2÷2.2'), /2\.2 ÷ 2\.2 is just 1, so the decimal makes no difference/);
   for (const answer of ['32+32', '2^(3!)', '32÷sin(32−2)', '2^(2×3)', '32÷sin(30)', '58+3!']) assert.equal(noteFor('DE002', answer), '', answer);
@@ -112,4 +112,30 @@ test('extra parts that do nothing don’t lose the challenge, but still have to 
     ['DE001', 'x+2.2×2=2+2+2÷2+2.2×2', false], ['DE001', 'x+2.2×2=2+2+2÷2+2.2+2.2', false],
     ['DE002', 'sin(32−32)+2^(2×3)', false], ['DE002', '2^(2×3)×sin(32−2)÷sin(33−3)', false]
   ]) assert.equal(scoreById(id, answer) === 'mathillion', isMet, `${id}: ${answer}`);
+});
+
+test('exact trig values count when they make 1, but not trig of 0 or trig that cancels out', () => {
+  const isMet = (id, challenge, answer) =>
+    score({ ...asked.find((question) => question.id === id), challenge }, answer).rarity === 'mathillion';
+  const tan = { text: '', digits: '459', use: ['tan'] };
+  const sin = { text: '', digits: '239', use: ['sin'] };
+  for (const answer of ['(95+4+5÷5)×tan(45)', '(95+4+5÷5)÷tan(9×5)', '(95+4+5÷5)×tan(45)+tan(5−5)']) assert.ok(isMet('DE007', tan, answer), answer);
+  for (const answer of [
+    '95+4+5÷5+tan(5−5)', '(95+4+5÷5)×tan(45)÷tan(45)', '(95+4+5÷5)×tan(45)÷tan(9×5)', '(95+4+5÷5)×tan(4)÷tan(4)',
+    '95+5+tan(45)−tan(9×5)', '(95+4+5÷5)×tan(45)^(5−5)'
+  ]) assert.ok(!isMet('DE007', tan, answer), answer);
+  assert.ok(isMet('DE002', sin, '2^(9−3)×sin(92−2)'));
+  assert.ok(!isMet('DE002', sin, '2^(9−3)+sin(2×92−2−2)'), 'sin(180) is 0');
+  assert.ok(!isMet('DE002', { ...sin, use: ['cos'] }, '2^(9−3)×cos(9−9)'), 'cos(0)');
+  assert.ok(!isMet('DE001', { text: '', digits: '45', use: ['tan'] }, 'x×tan(45)=5×tan(45)'));
+  assert.ok(!isMet('DE001', { text: '', digits: '459', use: ['tan'] }, 'x×tan(45)=(9−4)×tan(5×9)'));
+  // It can't be used to sneak digits into a challenge that doesn't ask for it
+  assert.ok(!isMet('DE011', { text: '', digits: '459', use: ['sqrt'] }, '(9+9+√9+√9)×tan(45)'));
+});
+
+test('the rule under a challenge fits what it asks for', () => {
+  const ruleFor = (use) => describeRule({ use });
+  assert.equal(ruleFor(['tan']), 'Adding 0, cancelling out or using tan(0) doesn’t count.');
+  assert.equal(ruleFor(['sqrt', 'sin']), 'The √ must change your answer. Adding 0, cancelling out or using sin(0) doesn’t count.');
+  assert.equal(ruleFor(['decimal']), 'The decimal must change your answer. Adding 0, multiplying by 1 or cancelling out doesn’t count.');
 });
