@@ -161,7 +161,7 @@ export const GUIDES = {
       'Build a calculation, expression or equation that works. Harder maths scores more.',
       '<strong>One harder idea is Rare.</strong> Put one inside another, or use <var class="math-var">x</var> in two different ones, for Epic. For 36, 30 + 3! is Rare but (3!)<sup>2</sup> is Epic.',
       'For 100 points, tap <strong>Try the Obsurd Challenge</strong> under the question. It’s different for every question, and it changes each time you replay a day. You can ignore it if you like.',
-      '<strong>In the challenge, everything it asks for must change your answer.</strong> If it says to include sin, then adding sin(0) doesn’t count, because that’s just adding 0. Nor does sin(20) − sin(20), because it cancels out. Exact trig values count, even if they make 1, as long as the angle isn’t 0.'
+      '<strong>In the challenge, everything it asks for must change your answer.</strong> If it says to include sin, then adding sin(0) or sin(180) doesn’t count, because they’re both 0. Nor does sin(20) − sin(20), because it cancels out. Multiplying by a trig value that makes 1 does count, unless its angle is 0.'
     ],
     question: 'Write a calculation that makes 10',
     answer: '√100',
