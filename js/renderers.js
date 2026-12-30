@@ -2108,6 +2108,17 @@ export function isMathKeypadQuestion(question) {
   );
 }
 
+/** Hidden until it's tapped, so nobody feels they have to try it. */
+function renderChallenge({ text, digits }) {
+  const joined = digits ? `${digits[0]}${digits.at(-1)}` : '';
+  const tip = digits ? `<span>${digits.length > 1 ? 'Use both digits. ' : ''}You can join them, like ${joined}.</span>` : '';
+  return `
+    <div class="challenge">
+      <button type="button" class="challenge-btn" data-action="toggle-challenge" aria-expanded="false" aria-controls="challenge-text">Try the Obsurd Challenge</button>
+      <p id="challenge-text" hidden>${formatMathHtml(text)}${tip}</p>
+    </div>`;
+}
+
 export function renderQuestion({
   dayNumber,
   question,
@@ -2178,6 +2189,7 @@ export function renderQuestion({
         ${rematchPillHtml}
       </div>
       <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
+      ${question.challenge ? renderChallenge(question.challenge) : ''}
 
       ${mechanicHtml}
       <div id="feedback-slot"></div>
@@ -2290,7 +2302,8 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
     result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
   let noteHtml = '';
 
-  if (question.type !== 'dynamic_eval' && !(question.type === 'number_rack' && isScored)) {
+  const isPlainEval = question.type === 'dynamic_eval' && result.rarity !== 'mathillion';
+  if (!isPlainEval && !(question.type === 'number_rack' && isScored)) {
     if (result.rarity === 'mathillion' && noteText) {
       noteHtml = `<p class="reveal-note">${formatMathHtml(noteText)}</p>`;
     } else if (timedOut && result.suggestion) {

@@ -37,3 +37,10 @@ test('correct fraction answers are accepted', () => {
   assert.notEqual(scoreById('DE001', halfX), 'miss');
   assert.notEqual(scoreById('DE002', serializeCalcList([frac(['1', '6'], ['2']), sq])), 'miss');
 });
+
+test('a multiplied power keeps its brackets, so 2^(2x) is not read as 2² × x', () => {
+  const power = (body) => serializeCalcList([...toks('2'), { type: 'pow', body: toks(body) }]);
+  assert.equal(power('2x'), '2^(2x)');
+  assert.equal(power('x'), '2^x');
+  assert.equal(power('10'), '2^10');
+});

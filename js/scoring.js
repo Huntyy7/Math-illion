@@ -6,6 +6,7 @@
  */
 
 import { REAL_WORDS } from './realWords.js';
+import { isTackedOn, meetsChallenge } from './challenge.js';
 import { CHECKLIST_RANKS, checkChecklist, getRulesMet, readChecklist } from './checklist.js';
 import { explainGaps, readGaps } from './fillGaps.js';
 
@@ -5098,6 +5099,20 @@ function scoreExpressionForm(question, rawInput) {
 /* =========================================
    4. Master Answer Scorer
    ========================================= */
+/** Only the question's own challenge scores Obsurd. Tacking a function on to a plain number is Rare at most. */
+function applyChallenge(question, rawInput, result) {
+  if (result.rarity === 'miss') return result;
+  const sides = normalizeEquationString(rawInput, { keepSpaces: true }).split('=').map(parseAst);
+  const x = question.evalAt ?? question.targetValues?.[0] ?? (question.targetVariable ? question.targetValue : null);
+  if (meetsChallenge(question.challenge, sides, { x, evaluate: evalAst, parse: parseAst })) {
+    return { rarity: 'mathillion', feedback: question.mathillionNote };
+  }
+  if (result.rarity !== 'mathillion' && result.rarity !== 'epic') return result;
+  // √18 can't be made by tacking something on to a plain number
+  const isPlainTarget = !question.targetExpression?.includes('√');
+  return { ...result, rarity: isPlainTarget && isTackedOn(sides) ? 'rare' : 'epic' };
+}
+
 function buildResult(
   rarity,
   rarityMeta,
@@ -5257,10 +5272,13 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
   }
 
   if (question.type === 'dynamic_eval') {
-    const evalResult =
+    const evalResult = applyChallenge(
+      question,
+      trimmed,
       question.inputMode === 'expression'
         ? scoreExpression(question, trimmed)
-        : scoreEquation(question, trimmed);
+        : scoreEquation(question, trimmed)
+    );
     const note =
       evalResult.rarity === 'mathillion'
         ? (evalResult.feedback || defaultNote)

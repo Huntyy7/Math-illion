@@ -3169,6 +3169,13 @@ rootEl.addEventListener('click', (event) => {
     case 'go-home':
       showHome();
       break;
+    case 'toggle-challenge': {
+      const isOpen = target.getAttribute('aria-expanded') === 'true';
+      target.setAttribute('aria-expanded', String(!isOpen));
+      target.textContent = isOpen ? 'Try the Obsurd Challenge' : 'Hide the Obsurd Challenge';
+      document.getElementById('challenge-text').hidden = isOpen;
+      break;
+    }
     case 'skip-leadin':
       finishLeadIn({ byUserGesture: true });
       break;

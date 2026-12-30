@@ -157,7 +157,10 @@ export const GUIDES = {
   },
   dynamic_eval: {
     brief: 'Build a calculation or equation that works.',
-    how: 'Build a calculation, expression or equation that works. Mix different areas of maths to score more.',
+    how: [
+      'Build a calculation, expression or equation that works. Harder maths scores more.',
+      'For 100 points, tap <strong>Try the Obsurd Challenge</strong> under the question. It’s different every time, and you can ignore it if you like.'
+    ],
     question: 'Write a calculation that makes 10',
     answer: '√100',
     picture: box(3, 12, 58, 24) + text(32, 29, '√100 = 10', 10.5)
