@@ -47,6 +47,10 @@ const CONFIG = {
   minEasyPerDay: 2,
   dayDifficulty: { min: 7, max: 9 },
 
+  // Foundation students may not have met Higher-only topics, so a Higher question is never on
+  // the same day as another one, or within this many days of one. 7 means one in any 7 days
+  higherGapDays: 7,
+
   // How far down each bucket's list to look for a better fit on topic and difficulty
   topicSearchDepth: 8,
 
@@ -296,12 +300,15 @@ const getTopics = (question) => (Array.isArray(question.topics) ? question.topic
 
 const getDifficulty = (question) => question.difficulty ?? 2;
 
+const isHigher = (question) => question?.tier === 'Higher';
+
 /** How far a day's questions are from a fair spread of difficulty. 0 means they fit the rules. */
 export function getUnfairness(questions) {
   const levels = questions.map(getDifficulty);
   const total = levels.reduce((sum, level) => sum + level, 0);
   const { min, max } = CONFIG.dayDifficulty;
   return (
+    Math.max(0, questions.filter(isHigher).length - 1) +
     Math.max(0, levels.filter((level) => level === 3).length - CONFIG.maxHardPerDay) +
     Math.max(0, CONFIG.minEasyPerDay - levels.filter((level) => level === 1).length) +
     Math.max(0, min - total, total - max)
@@ -423,6 +430,7 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
 
   // Pre-index future pinned days so we avoid scheduling a question right next to its pinned day
   const pinnedDaysByQuestion = new Map();
+  const higherDays = new Set();
   if (!reset) {
     for (const d of sortedExisting) {
       if (!d?.pinned || !d.date) continue;
@@ -430,6 +438,7 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       for (const id of qIds) {
         if (!pinnedDaysByQuestion.has(id)) pinnedDaysByQuestion.set(id, []);
         pinnedDaysByQuestion.get(id).push(d.day);
+        if (isHigher(questionById.get(id))) higherDays.add(d.day);
       }
     }
   }
@@ -461,6 +470,7 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       if (q) {
         bucketLastUsedDay.set(getQuestionBucket(q), dayNum);
         rawTypeLastUsedDay.set(q.type.trim(), dayNum);
+        if (isHigher(q)) higherDays.add(dayNum);
       }
     }
   };
@@ -476,8 +486,16 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
     );
   };
 
-  const rankQuestionsInBucket = (bucketName, dayNum) => {
+  /** The questions a bucket can give on this day, leaving out Higher ones if another is too close. */
+  const getPool = (bucketName, dayNum) => {
     const pool = buckets.get(bucketName) || [];
+    const isTooClose = [...higherDays].some((day) => Math.abs(day - dayNum) < CONFIG.higherGapDays);
+    const allowed = isTooClose ? pool.filter((q) => !isHigher(q)) : pool;
+    return allowed.length ? allowed : pool;
+  };
+
+  const rankQuestionsInBucket = (bucketName, dayNum) => {
+    const pool = getPool(bucketName, dayNum);
     return [...pool].sort((a, b) => {
       const aId = a.id.trim();
       const bId = b.id.trim();
@@ -514,7 +532,7 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       return last === -1 || dayNum - last >= CONFIG.minRestDays;
     };
     const stats = activeBucketNames.map((bucket) => {
-      const pool = buckets.get(bucket);
+      const pool = getPool(bucket, dayNum);
       // Day the bucket's longest-rested question was last used (-1 if it has an unused one)
       let oldestUse = Infinity;
       let unusedCount = 0;
