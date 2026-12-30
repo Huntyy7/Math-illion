@@ -43,6 +43,23 @@ test('factorials are only an occasional challenge', () => {
   }
 });
 
+const getKind = (challenge) => (challenge.divideBy ? 'divide' : challenge.use.join());
+
+test('no kind of rule takes over a question, or comes up twice in a row while there are others left', () => {
+  store.clear();
+  for (const question of asked) {
+    const all = getChallenges(question);
+    const counts = Object.groupBy(all, getKind);
+    for (const [kind, { length }] of Object.entries(counts)) assert.ok(length <= all.length * 0.3, `${question.id} ${kind}: ${length}`);
+    let last = getKind(useDayChallenge(question, 1).challenge);
+    for (let i = 1; i < all.length / 2; i++) {
+      const next = getKind(pickRandomChallenge(question).challenge);
+      assert.notEqual(next, last, question.id);
+      last = next;
+    }
+  }
+});
+
 test('the first go at a day has the same challenge every time, and a later day has another', () => {
   const question = get('DE001');
   assert.equal(withDayChallenge(question, 4).challenge.text, withDayChallenge(question, 4).challenge.text);

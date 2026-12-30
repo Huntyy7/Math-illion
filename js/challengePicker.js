@@ -2,6 +2,7 @@
  * js/challengePicker.js
  * Picks a random Obsurd Challenge each time a day is replayed, so the same answer can't be used again.
  * It remembers which ones this browser has had, and only repeats one when the rest have all come up.
+ * It also avoids the same kind of rule twice in a row, such as two that both say to divide.
  */
 import { getChallenges, withDayChallenge } from './challenge.js';
 
@@ -9,13 +10,17 @@ const SEEN_KEY = 'mathillion_challenges_v1';
 let seenNow = {};
 
 function loadSeen() {
+  let saved;
   try {
-    const saved = JSON.parse(localStorage.getItem(SEEN_KEY));
-    if (saved && typeof saved === 'object') return saved;
+    saved = localStorage.getItem(SEEN_KEY);
   } catch {
-    // Storage is blocked, or nothing is saved
+    return seenNow; // Storage is blocked
   }
-  return seenNow;
+  try {
+    return JSON.parse(saved) ?? {};
+  } catch {
+    return {};
+  }
 }
 
 function remember(id, texts) {
@@ -32,6 +37,8 @@ const getSeen = (question) => {
   return Array.isArray(seen) ? seen : [];
 };
 
+const getKind = (challenge) => (challenge?.divideBy ? 'divide' : challenge?.use.join());
+
 export function pickRandomChallenge(question) {
   const all = getChallenges(question);
   if (all.length < 2) return question;
@@ -41,6 +48,9 @@ export function pickRandomChallenge(question) {
     seen = seen.slice(-1);
     fresh = all.filter(({ text }) => !seen.includes(text));
   }
+  const lastKind = getKind(all.find(({ text }) => text === seen.at(-1)));
+  const varied = fresh.filter((item) => getKind(item) !== lastKind);
+  if (varied.length) fresh = varied;
   const challenge = fresh[Math.floor(Math.random() * fresh.length)];
   remember(question.id, [...seen, challenge.text]);
   return { ...question, challenge };
