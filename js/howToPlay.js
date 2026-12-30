@@ -146,8 +146,8 @@ export const GUIDES = {
       .join('')
   },
   venn: {
-    brief: 'Find an answer that fits both circles.',
-    how: 'Give an answer that fits both circles at once.',
+    brief: 'Find an answer that fits the shaded part.',
+    how: 'Give an answer that fits the shaded part of the circles.',
     question: 'Multiple of 5 and even number',
     answer: '30',
     picture:

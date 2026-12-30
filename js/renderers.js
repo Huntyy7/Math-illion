@@ -874,7 +874,7 @@ function renderDiscoveryPrompt(question) {
   }
   const prompt = formatMathHtml(question.prompt);
   const extra = question.type === 'letter_rack' ? question.rack.map(escapeHtml).join(' ')
-    : question.type === 'venn' ? `${formatMathHtml(question.leftLabel)} <em>and</em> ${formatMathHtml(question.rightLabel)}`
+    : question.type === 'venn' ? [question.leftLabel, question.rightLabel, question.thirdLabel].filter(Boolean).map(formatMathHtml).join(question.exactlyTwo ? ' <em>·</em> ' : ' <em>and</em> ')
     : question.outline ? formatMathHtml(question.outline)
     : '';
   return extra ? `${prompt}<small>${extra}</small>` : prompt;
@@ -1011,20 +1011,40 @@ function renderLeadInStage(innerHtml, { compact = false, seconds = 5 } = {}) {
   `;
 }
 
-function renderVennDiagram(leftLabel, rightLabel) {
+/** Three circles, with either the middle shaded or the three parts where exactly two overlap. */
+function renderTripleVenn(isExactlyTwo) {
+  const parts = isExactlyTwo
+    ? [
+        ['M160 26.09A62 62 0 0 1 179.02 82.69A62 62 0 0 0 140.98 82.69A62 62 0 0 1 160 26.09Z', 160, 64],
+        ['M140.98 82.69A62 62 0 0 0 160 117.31A62 62 0 0 1 98.98 130.71A62 62 0 0 1 140.98 82.69Z', 122, 116],
+        ['M179.02 82.69A62 62 0 0 1 160 117.31A62 62 0 0 0 221.02 130.71A62 62 0 0 0 179.02 82.69Z', 198, 116]
+      ]
+    : [['M140.98 82.69A62 62 0 0 1 179.02 82.69A62 62 0 0 1 160 117.31A62 62 0 0 1 140.98 82.69Z', 160, 100]];
+  return `
+      <svg class="venn-svg is-triple" viewBox="52 6 216 200" role="img" aria-label="Three overlapping circles, with ${isExactlyTwo ? 'the parts inside exactly two of them' : 'the middle part, inside all three,'} shaded">
+        <circle class="venn-circle" cx="118" cy="71.7" r="62" />
+        <circle class="venn-circle" cx="202" cy="71.7" r="62" />
+        <circle class="venn-circle" cx="160" cy="141.7" r="62" />
+        ${parts.map(([d]) => `<path class="venn-lens" d="${d}" />`).join('')}
+        ${parts.map(([, x, y]) => `<text x="${x}" y="${y}" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="800">?</text>`).join('')}
+      </svg>`;
+}
+
+function renderVennDiagram({ leftLabel, rightLabel, thirdLabel, exactlyTwo }) {
   return `
     <div class="venn-headers">
       <div class="venn-header-col">${formatMathHtml(leftLabel)}</div>
       <div class="venn-header-col">${formatMathHtml(rightLabel)}</div>
     </div>
     <div class="venn-wrap">
-      <svg class="venn-svg" viewBox="0 0 320 148" role="img" aria-label="Venn diagram intersection">
+      ${thirdLabel ? renderTripleVenn(exactlyTwo) : `<svg class="venn-svg" viewBox="0 0 320 148" role="img" aria-label="Venn diagram intersection">
         <circle class="venn-circle" cx="116" cy="74" r="64" />
         <circle class="venn-circle" cx="204" cy="74" r="64" />
         <path class="venn-lens" d="M 160 27.52 A 64 64 0 0 1 160 120.48 A 64 64 0 0 1 160 27.52 Z" />
         <text x="160" y="80" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800">?</text>
-      </svg>
+      </svg>`}
     </div>
+    ${thirdLabel ? `<div class="venn-header-col venn-third">${formatMathHtml(thirdLabel)}</div>` : ''}
   `;
 }
 
@@ -2170,7 +2190,7 @@ export function renderQuestion({
   } else {
     const vennHtml =
       question.type === 'venn'
-        ? renderVennDiagram(question.leftLabel, question.rightLabel)
+        ? renderVennDiagram(question)
         : '';
     const usesMathPad = isMathKeypadQuestion(question);
     const inputHtml = usesMathPad
@@ -2203,7 +2223,9 @@ export function renderQuestion({
         <span class="q-type-tag">${escapeHtml(getQuestionTypeLabel(question))}</span>
         ${rematchPillHtml}
       </div>
-      <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
+      <h2 class="q-prompt">${question.exactlyTwo
+        ? formatMathHtml(question.prompt).replace('exactly two', '<u>exactly two</u>')
+        : formatMathHtml(question.prompt)}</h2>
       ${question.challenge ? renderChallenge(question.challenge) : ''}
 
       ${mechanicHtml}

@@ -1271,6 +1271,15 @@ summary,
   height: auto;
 }
 
+.venn-svg.is-triple {
+  max-width: 216px;
+}
+
+.venn-third {
+  margin: -0.7rem 0 1rem;
+  text-align: center;
+}
+
 .venn-circle {
   fill: rgba(15, 15, 18, 0.03);
   stroke: rgba(15, 15, 18, 0.35);
