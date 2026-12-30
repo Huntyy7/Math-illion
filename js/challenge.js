@@ -3,12 +3,14 @@
  * The Obsurd Challenge in Dynamic Evaluation, the only way to score 100 there.
  * It works on answers already read and found to be correct by scoring.js.
  *
- * A question's `challenge` has:
+ * A question has its original `challenge` and a list of `challenges`. Each has:
  *   text      what the player sees
  *   digits    the only digits allowed, all of which must be used ('' for no numbers at all)
- *   use       what must do some work: sqrt, sin, cos, tan, power, decimal or xPower (x in a power)
+ *   use       what must do some work: sqrt, sin, cos, tan, power, decimal or xPower (x in a power),
+ *             negativePower or factorial
  *   squareX   true if x² is allowed as well
  *   divideBy  instead of the rest: divide by this, with no brackets on top
+ *   example   an answer that completes it, so the tests can prove that it's possible
  */
 const EPS = 1e-9;
 const PROBES = [1.3, 2.7, 4.1];
@@ -26,8 +28,27 @@ const isKind = {
   tan: (node) => node.type === 'func' && node.name === 'tan',
   power: (node) => isBin(node, '^'),
   decimal: (node) => node.type === 'num' && Boolean(node.text?.includes('.')) && !Number.isInteger(node.value),
-  xPower: (node) => isBin(node, '^') && hasX(node.right)
+  xPower: (node) => isBin(node, '^') && hasX(node.right),
+  negativePower: (node, evaluate, x) => isBin(node, '^') && evaluate(node.right, x) < 0,
+  factorial: (node) => node.type === 'postfix'
 };
+
+/** Every challenge a question can have. All of them have been checked to have an answer. */
+export const getChallenges = ({ challenge, challenges = [] }) => (challenge ? [challenge, ...challenges] : []);
+
+/** The question with the challenge everyone gets on their first go at a day, so first scores are fair. */
+export function withDayChallenge(question, day) {
+  const all = getChallenges(question);
+  if (!all.length) return question;
+  const start = [...question.id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 0);
+  return { ...question, challenge: all[(start + day) % all.length] };
+}
+
+/** The question with the challenge that was shown, or its original one if that isn't in the list. */
+export function withNamedChallenge(question, text) {
+  const challenge = getChallenges(question).find((item) => item.text === text);
+  return challenge ? { ...question, challenge } : question;
+}
 
 /** The terms of a sum, or the factors of a product, each with how it's joined on: 1 or -1. */
 function flatten(node, [joins, undoes], sign = 1) {
@@ -145,7 +166,7 @@ function isDividedBy(root, divisor, evaluate) {
   return flatten(root.left, ['+', '-']).every(({ node }) => !listNodes(node).some((part) => isBin(part, ['+', '-', '/'])));
 }
 
-const PART_NAMES = { sqrt: '√ part', sin: 'sin part', cos: 'cos part', tan: 'tan part', power: 'power', decimal: 'decimal', xPower: 'power' };
+const PART_NAMES = { sqrt: '√ part', sin: 'sin part', cos: 'cos part', tan: 'tan part', power: 'power', decimal: 'decimal', xPower: 'power', negativePower: 'power', factorial: 'factorial' };
 const explainMiss = (part) => `So close to the Obsurd Challenge! ${part} cancels out or does nothing here, so it doesn’t count.`;
 
 /**
@@ -173,12 +194,12 @@ export function checkChallenge(challenge, sides, { x = null, evaluate, parse }) 
   const getDigits = (node) => getNumbers(node).map(({ text }) => text).join('').replace(/[-.]/g, '');
   const usesAll = (node) => [...challenge.digits].every((digit) => getDigits(node).includes(digit));
   const findIdle = (node) => challenge.use.find((kind) =>
-    !listNodes(node).some((part) => isKind[kind](part) && doesWork(part, kind, node, at, evaluate)));
+    !listNodes(node).some((part) => isKind[kind](part, evaluate, at) && doesWork(part, kind, node, at, evaluate)));
 
   // π and e have no digits as typed
   if (getNumbers(root).some(({ text }) => !text)) return missed;
   if ([...getDigits(root)].some((digit) => !challenge.digits.includes(digit))) return missed;
-  if (!usesAll(root) || !challenge.use.every((kind) => listNodes(root).some(isKind[kind]))) return missed;
+  if (!usesAll(root) || !challenge.use.every((kind) => listNodes(root).some((part) => isKind[kind](part, evaluate, at)))) return missed;
 
   const found = cores();
   if (found.some((core) => usesAll(core) && !findIdle(core))) return { isMet: true, why: '' };

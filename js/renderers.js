@@ -2114,7 +2114,7 @@ export function isMathKeypadQuestion(question) {
 /** Hidden until it's tapped, so nobody feels they have to try it. */
 function renderChallenge({ text, digits }) {
   const joined = digits ? `${digits[0]}${digits.at(-1)}` : '';
-  const tip = digits ? `<span>${digits.length > 1 ? 'Use both digits. ' : ''}You can join them, like ${joined}.</span>` : '';
+  const tip = digits ? `<span>${digits.length > 1 ? `Use ${digits.length > 2 ? `all ${digits.length}` : 'both'} digits. ` : ''}You can join them, like ${joined}.</span>` : '';
   const reminder = digits == null ? '' : '<span>Parts that do nothing don’t count.</span>';
   return `
     <div class="challenge">
