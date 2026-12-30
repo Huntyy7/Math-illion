@@ -98,7 +98,7 @@ test('a near miss says why it isn’t Obsurd, and other answers say nothing', ()
   assert.match(noteFor('DE006', '2^x×2^(−x)+4−4'), /4 − 4 is 0, so it changes nothing/);
   assert.match(noteFor('DE001', 'x+2.2=2+2+2÷2+2.2'), /2\.2 is on both sides, so it cancels out/);
   assert.match(noteFor('DE001', 'x=2+2+2.2÷2.2'), /2\.2 ÷ 2\.2 is just 1, so the decimal makes no difference/);
-  for (const answer of ['32+32', '2^(3!)', '32÷sin(32−2)', '2^(2×3)', '32÷sin(30)', '58+3!']) assert.equal(noteFor('DE002', answer), '', answer);
+  for (const answer of ['32+32', '2^(3!)', '32÷sin(32−2)', '2^(2×3)', '58+3!']) assert.equal(noteFor('DE002', answer), '', answer);
 });
 
 test('extra parts that do nothing don’t lose the challenge, but still have to follow its rules', () => {
@@ -138,4 +138,20 @@ test('the rule under a challenge fits what it asks for', () => {
   assert.equal(ruleFor(['tan']), 'Adding 0, cancelling out or using tan(0) doesn’t count.');
   assert.equal(ruleFor(['sqrt', 'sin']), 'The √ must change your answer. Adding 0, cancelling out or using sin(0) doesn’t count.');
   assert.equal(ruleFor(['decimal']), 'The decimal must change your answer. Adding 0, multiplying by 1 or cancelling out doesn’t count.');
+});
+
+test('one digit that isn’t allowed is pointed out, if it’s the only problem', () => {
+  const noteFor = (id, challenge, answer) =>
+    score({ ...asked.find((question) => question.id === id), challenge }, answer).scoreNote;
+  const tan = { text: '', digits: '3', use: ['power', 'tan'] };
+  assert.equal(noteFor('DE008', tan, 'tan(3^3+3^3−3^2)−3=x'),
+    'So close to the Obsurd Challenge! You used a 2, but only 3s are allowed. Powers count too.');
+  assert.equal(noteFor('DE008', tan, 'tan(3^3+3×6)−3=x'), 'So close to the Obsurd Challenge! You used a 6, but only 3s are allowed.');
+  assert.equal(noteFor('DE002', { text: '', digits: '23', use: ['sin'] }, '32÷sin(38−8)'),
+    'So close to the Obsurd Challenge! You used an 8, but only 2s and 3s are allowed.');
+  assert.equal(noteFor('DE009', { text: '', digits: '', use: ['sqrt'] }, '4x+√x+√x'),
+    'So close to the Obsurd Challenge! You used a 4, but no numbers are allowed.');
+  assert.match(noteFor('DE002', { text: '', digits: '23', use: ['sin'] }, '32÷sin(30)'), /You used a 0/);
+  // Two wrong digits, a missing part, or a part that does nothing isn't close enough for this message
+  for (const answer of ['tan(45)−3=x', '3^2−9−2=x', '3^3−29=x']) assert.equal(noteFor('DE008', tan, answer), '', answer);
 });

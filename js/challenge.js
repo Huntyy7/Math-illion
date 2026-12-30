@@ -291,6 +291,14 @@ function explainMiss(kind, root, sides, points, evaluate, trig) {
   return `So close to the Obsurd Challenge! ${fact}, so ${effect} and doesn’t count.`;
 }
 
+const formatList = (items) => items.join(', ').replace(/, ([^,]*)$/, ' and $1');
+
+/** For an answer that would have worked without one digit that isn't allowed, like the 2 in 3². */
+function explainDigit(digit, digits, isOnlyInPowers) {
+  const allowed = digits ? `only ${formatList([...digits].map((item) => `${item}s`))} are allowed` : 'no numbers are allowed';
+  return `So close to the Obsurd Challenge! You used ${digit === '8' ? 'an' : 'a'} ${digit}, but ${allowed}.${isOnlyInPowers ? ' Powers count too.' : ''}`;
+}
+
 /**
  * `sides` is the answer: one part for an expression, two for an equation. `x` is the value that
  * makes it true, or null if it's true for every x. If it isn't met but it looks as if it should be,
@@ -320,11 +328,19 @@ export function checkChallenge(challenge, sides, { x = null, evaluate, parse }) 
 
   // π and e have no digits as typed
   if (getNumbers(root).some(({ text }) => !text)) return missed;
-  if ([...getDigits(root)].some((digit) => !challenge.digits.includes(digit))) return missed;
+  const strays = [...new Set(getDigits(root))].filter((digit) => !challenge.digits.includes(digit));
+  if (strays.length > 1) return missed;
   if (!usesAll(root) || !challenge.use.every((kind) => listNodes(root).some((part) => isKind[kind](part, evaluate, at)))) return missed;
 
   const found = cores();
-  if (found.some((core) => usesAll(core) && !findIdle(core))) return { isMet: true, why: '' };
+  const isDone = found.some((core) => usesAll(core) && !findIdle(core));
+  if (strays.length) {
+    const inPowers = listNodes(root).filter((node) => isBin(node, '^')).flatMap((node) => getNumbers(node.right));
+    const withStray = getNumbers(root).filter(({ text }) => text.includes(strays[0]));
+    const isOnlyInPowers = withStray.every((node) => inPowers.includes(node));
+    return isDone ? { ...missed, why: explainDigit(strays[0], challenge.digits, isOnlyInPowers) } : missed;
+  }
+  if (isDone) return { isMet: true, why: '' };
   const idle = found.map(findIdle).find(Boolean);
   return { ...missed, why: explainMiss(idle, root, sides, x == null ? PROBES : [x], evaluate, challenge.use) };
 }
