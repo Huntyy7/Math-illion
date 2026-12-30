@@ -92,9 +92,12 @@ test('every challenge is hidden behind its button', () => {
 
 test('a near miss says why it isn’t Obsurd, and other answers say nothing', () => {
   const noteFor = (id, answer) => score(asked.find((question) => question.id === id), answer).scoreNote;
-  assert.match(noteFor('DE002', 'sin(32−32)+2^(2×3)'), /^So close to the Obsurd Challenge! The sin part/);
-  assert.match(noteFor('DE009', 'x×x+√x×√x'), /The √ part/);
-  assert.match(noteFor('DE006', '2^x×2^(−x)+4−4'), /Part of your answer/);
+  assert.match(noteFor('DE002', 'sin(32−32)+2^(2×3)'), /^So close to the Obsurd Challenge! sin\(32 − 32\) is 0, so it changes nothing and doesn’t count\.$/);
+  assert.match(noteFor('DE009', 'x×x+√x×√x'), /√x × √x is just x, so the √ cancels out/);
+  assert.match(noteFor('DE006', '2^x×2^(−x)+4−4'), /4 − 4 is 0, so it changes nothing/);
+  assert.match(noteFor('DE007', '(95+5)×tan(9×5)'), /tan\(9 × 5\) is 1, so multiplying by it changes nothing/);
+  assert.match(noteFor('DE001', 'x+2.2=2+2+2÷2+2.2'), /2\.2 is on both sides, so it cancels out/);
+  assert.match(noteFor('DE001', 'x=2+2+2.2÷2.2'), /2\.2 ÷ 2\.2 is just 1, so the decimal makes no difference/);
   for (const answer of ['32+32', '2^(3!)', '32÷sin(32−2)', '2^(2×3)', '32÷sin(30)', '58+3!']) assert.equal(noteFor('DE002', answer), '', answer);
 });
 

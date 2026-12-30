@@ -50,6 +50,9 @@ export function withNamedChallenge(question, text) {
   return challenge ? { ...question, challenge } : question;
 }
 
+/** What a challenge asks for, in a few words, such as "√ and tan". */
+export const nameParts = ({ use = [] }) => [...new Set(use.map((kind) => PART_NAMES[kind]))].join(' and ');
+
 /** The terms of a sum, or the factors of a product, each with how it's joined on: 1 or -1. */
 function flatten(node, [joins, undoes], sign = 1) {
   if (joins === '+' && node.type === 'unary') return flatten(node.arg, [joins, undoes], -sign);
@@ -166,8 +169,93 @@ function isDividedBy(root, divisor, evaluate) {
   return flatten(root.left, ['+', '-']).every(({ node }) => !listNodes(node).some((part) => isBin(part, ['+', '-', '/'])));
 }
 
-const PART_NAMES = { sqrt: '√ part', sin: 'sin part', cos: 'cos part', tan: 'tan part', power: 'power', decimal: 'decimal', xPower: 'power', negativePower: 'power', factorial: 'factorial' };
-const explainMiss = (part) => `So close to the Obsurd Challenge! ${part} cancels out or does nothing here, so it doesn’t count.`;
+const PART_NAMES = { sqrt: '√', sin: 'sin', cos: 'cos', tan: 'tan', power: 'power', decimal: 'decimal', xPower: 'power', negativePower: 'power', factorial: 'factorial' };
+
+const isSimple = ({ type }) => type === 'num' || type === 'var';
+
+/** An answer's parts as the player would write them. */
+function toText(node, outer = 0) {
+  if (node.type === 'num') return node.text || String(node.value);
+  if (node.type === 'var') return 'x';
+  if (node.type === 'postfix') return `${toText(node.arg, 5)}!`;
+  if (node.type === 'unary') return outer ? `(−${toText(node.arg, 2)})` : `−${toText(node.arg, 2)}`;
+  if (node.type === 'func') {
+    if (node.name === 'sqrt') return isSimple(node.arg) ? `√${toText(node.arg)}` : `√(${toText(node.arg)})`;
+    return `${node.name}(${toText(node.arg)})`;
+  }
+  if (node.type !== 'bin') return '';
+  const level = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 }[node.op];
+  const isStrict = node.op === '-' || node.op === '/';
+  const text = node.op === '^'
+    ? `${toText(node.left, 5)}^${isSimple(node.right) ? toText(node.right) : `(${toText(node.right)})`}`
+    : `${toText(node.left, level)} ${{ '+': '+', '-': '−', '*': '×', '/': '÷' }[node.op]} ${toText(node.right, level + Number(isStrict))}`;
+  return outer > level ? `(${text})` : text;
+}
+
+/** Says which part of the player's own answer makes no difference, and why. */
+function explainMiss(kind, root, sides, points, evaluate) {
+  const at = points[0];
+  const name = kind ? PART_NAMES[kind] : 'part';
+  const isTarget = (node) => listNodes(node).some((part) => (kind ? isKind[kind](part, evaluate, at) : part.type === 'num'));
+  const isSame = (a, b) => keyOf(a) === keyOf(b);
+  const reasons = [];
+  const visit = (node, isTop = false) => {
+    childrenOf(node).forEach((child) => visit(child));
+    const isSum = isBin(node, ['+', '-']);
+    if (!isSum && !isBin(node, ['*', '/'])) return;
+    const ops = isSum ? ['+', '-'] : ['*', '/'];
+    const parts = flatten(node, ops);
+    if (parts.length > 10) return;
+    const { length: leftCount } = isTop && sides.length > 1 ? flatten(sides[0], ops) : parts;
+    const nothing = isSum ? 0 : 1;
+    for (let picks = 1; picks < 2 ** parts.length - 1; picks++) {
+      const picked = parts.filter((_, index) => picks & (1 << index));
+      if (!picked.some((part) => isTarget(part.node))) continue;
+      if (!points.every((x) => isNear(picked.reduce((total, part) => isSum
+        ? total + part.sign * evaluate(part.node, x)
+        : total * evaluate(part.node, x) ** part.sign, nothing), nothing))) continue;
+      const text = toText(join(picked, ops));
+      const onLeft = picked.filter((part) => parts.indexOf(part) < leftCount).length;
+      let why = [`${text} is ${nothing}`, 'it changes nothing'];
+      if (picked.length === 1) {
+        const effect = isSum ? 'it changes nothing' : `${picked[0].sign > 0 ? 'multiplying' : 'dividing'} by it changes nothing`;
+        why = [`${toText(picked[0].node)} is ${nothing}`, effect];
+      } else if (onLeft && onLeft < picked.length) {
+        if (picked.length > 2 || !isSame(picked[0].node, picked[1].node)) continue;
+        why = [`${toText(picked[0].node)} is on both sides`, 'it cancels out'];
+      }
+      reasons.push({ why, size: listNodes(join(picked, ops)).length });
+    }
+  };
+  visit(root, true);
+
+  for (const node of listNodes(root)) {
+    // 2.2 ÷ 2.2 and 4^(2 − 2) are just 1
+    const isJustOne = isBin(node, ['/', '^']) && isTarget(node) && points.every((x) => isNear(evaluate(node, x), 1));
+    if (isJustOne) reasons.push({ why: [`${toText(node)} is just 1`, `the ${name} makes no difference`], size: 40 });
+  }
+  if (kind === 'sqrt') {
+    for (const node of listNodes(root)) {
+      if (isBin(node, ['*', '/'])) {
+        const roots = flatten(node, ['*', '/']).filter((part) => isKind.sqrt(part.node));
+        const twin = roots.find((part) => roots.some((other) => other !== part && other.sign === part.sign && isSame(other.node, part.node)));
+        const text = twin && toText(twin.node);
+        if (twin) reasons.push({ why: [`${text} × ${text} is just ${toText(twin.node.arg)}`, 'the √ cancels out'], size: 50 });
+      }
+      const isSquare = isKind.sqrt(node) && ((isBin(node.arg, '^') && isNear(evaluate(node.arg.right, at), 2)) ||
+        (isBin(node.arg, '*') && isSame(node.arg.left, node.arg.right)));
+      if (isSquare) reasons.push({ why: [`${toText(node)} is just ${toText(node.arg.left)}`, 'the √ cancels out'], size: 50 });
+    }
+  }
+  if (!reasons.length && sides.length > 1) {
+    const [left, right] = sides.map((side) => flatten(side, ['*', '/']));
+    const twin = left.find((part) => isTarget(part.node) && right.some((other) => other.sign === part.sign && isSame(other.node, part.node)));
+    if (twin) reasons.push({ why: [`${toText(twin.node)} is on both sides`, 'it cancels out'], size: 50 });
+  }
+  const [best] = reasons.sort((a, b) => a.size - b.size);
+  const [fact, effect] = best?.why ?? [`Your answer would be the same without the ${name}`, 'it makes no difference'];
+  return `So close to the Obsurd Challenge! ${fact}, so ${effect} and doesn’t count.`;
+}
 
 /**
  * `sides` is the answer: one part for an expression, two for an equation. `x` is the value that
@@ -204,7 +292,7 @@ export function checkChallenge(challenge, sides, { x = null, evaluate, parse }) 
   const found = cores();
   if (found.some((core) => usesAll(core) && !findIdle(core))) return { isMet: true, why: '' };
   const idle = found.map(findIdle).find(Boolean);
-  return { ...missed, why: explainMiss(idle ? `The ${PART_NAMES[idle]}` : 'Part of your answer') };
+  return { ...missed, why: explainMiss(idle, root, sides, x == null ? PROBES : [x], evaluate) };
 }
 
 const isAdvanced = (node) =>
