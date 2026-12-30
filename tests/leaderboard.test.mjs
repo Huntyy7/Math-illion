@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { config, days, questions } from './helpers.mjs';
 import { setUp } from './test-server.mjs';
+import { SWEEP_FOUND } from '../js/scoring.js';
 import { USERNAME_ADJECTIVES, USERNAME_NOUNS } from '../js/usernames.js';
 import { getGuestPlace, getOrdinal, renderLastWeek } from '../js/leaderboardView.js';
-import { getLeaderboard, getWeek, setJoined } from '../server/leaderboard.js';
-import { mergeGuestStats, saveRound } from '../server/progress.js';
+import { getLeaderboard, getWeek, setJoined, updateDiscoveries } from '../server/leaderboard.js';
+import { insertFound, mergeGuestStats, saveRound } from '../server/progress.js';
 import { cleanUp } from '../server/accounts.js';
 
 const { season } = config;
@@ -208,4 +209,76 @@ test('the winner line reads naturally however many tie', () => {
   assert.match(read('A', 'B', 'C'), /A , B and C with/);
   assert.match(read('A', 'B', 'C', 'D'), /4 players tied with 900/);
   assert.doesNotMatch(renderLastWeek({ usernames: ['<b>'], score: 1 }), /<b>/);
+});
+
+test('discoveries count each rarity once a question, and only from answers the server scored', async () => {
+  const { db, all, addPlayer, board } = await setUpBoard();
+  const player = await addPlayer();
+  const pick = (id, rarity, n = 0) => {
+    const { tiles, tiers } = byId.get(id);
+    const list = tiles ? tiles.filter((tile) => tile.rarity === rarity).map((tile) => tile.id ?? tile.html) : tiers[rarity];
+    return String(list[n]?.display ?? list[n]?.answer ?? list[n]);
+  };
+  const LISTED = ['category_recall', 'letter_constraint', 'grid_hunt'];
+  const entry = days.find((d) => d.questions.some((id) => LISTED.includes(byId.get(id).type)));
+  const id = entry.questions.find((item) => LISTED.includes(byId.get(item).type));
+  const play = (answer) => saveRound({
+    db, token: player.token, now: noon(entry),
+    body: {
+      season, roundId: crypto.randomUUID(), day: entry.day, startedAsToday: true,
+      answers: entry.questions.map((questionId) => ({ questionId, answer: questionId === id ? answer : '' }))
+    }
+  });
+  const mine = async () => {
+    const { you } = await board('discoveries', entry, player);
+    return you && [you.score, you.obsurd];
+  };
+
+  await mergeGuestStats({
+    db, token: player.token, now: LATER, body: { season, days: {}, foundAnswers: { [id]: { rare: [pick(id, 'rare')] } } }
+  });
+  assert.equal(await mine(), null, 'copied from guest play');
+  await play(pick(id, 'common'));
+  assert.deepEqual(await mine(), [1, 0]);
+  await play(pick(id, 'common', 1));
+  assert.deepEqual(await mine(), [1, 0], 'a second Common');
+  await play(pick(id, 'mathillion'));
+  assert.deepEqual(await mine(), [2, 1]);
+  await play(pick(id, 'rare'));
+  assert.deepEqual(await mine(), [3, 1], 'found again, but checked this time');
+  assert.equal(all('SELECT * FROM found_answers').length, 4);
+});
+
+test('discovery ties go to more Obsurd answers, and only players who joined appear', async () => {
+  const { db, addPlayer, board } = await setUpBoard();
+  const people = [await addPlayer(), await addPlayer(), await addPlayer(), await addPlayer({ join: false })];
+  for (const [i, [total, obsurd]] of [[5, 1], [5, 3], [5, 1], [9, 2]].entries()) {
+    db.sqlite.prepare(`INSERT INTO discovery_totals SELECT id, ?, ?, ? FROM players WHERE username = ?`)
+      .run(season, total, obsurd, people[i].username);
+  }
+  const { entries } = await board('discoveries', first);
+  assert.deepEqual(entries.map(({ place, score, obsurd }) => [place, score, obsurd]), [[1, 5, 3], [2, 5, 1], [2, 5, 1]]);
+  assert.equal(entries[0].username, people[1].username);
+  assert.equal((await board('discoveries', first, people[0])).you.place, 2);
+  const hidden = await board('discoveries', first, people[3]);
+  assert.deepEqual([hidden.isJoined, hidden.you.place], [false, 1]);
+});
+
+test('Clean Sweep and changing challenges keep their best result, and count properly', async () => {
+  const { db, all, addPlayer } = await setUpBoard();
+  const { username } = await addPlayer();
+  const { id } = db.sqlite.prepare('SELECT id FROM players WHERE username = ?').get(username);
+  const save = (...found) => db.batch([insertFound(db, id, found, { isChecked: true }), updateDiscoveries(db, id)]);
+  const total = () => ({ ...all('SELECT total, obsurd FROM discovery_totals')[0] });
+  const sweep = (rarity) => ({ questionId: 'CS001', rarity, answer: SWEEP_FOUND });
+  await save(sweep('uncommon'));
+  assert.deepEqual(total(), { total: 2, obsurd: 0 });
+  await save(sweep('epic'));
+  await save(sweep('common'));
+  assert.deepEqual(total(), { total: 4, obsurd: 0 });
+  assert.equal(all('SELECT rarity FROM found_answers')[0].rarity, 'epic');
+  // The same answer under a different challenge isn't another discovery, even with a space in it
+  await save({ questionId: 'DE002', rarity: 'epic', answer: '8×8' });
+  await save({ questionId: 'DE002', rarity: 'mathillion', answer: '8 × 8' });
+  assert.deepEqual(total(), { total: 5, obsurd: 1 });
 });

@@ -145,12 +145,13 @@ test('new players are off the leaderboard, and deleting one deletes all their da
       VALUES ('${id}', 'Prime-Vector-100${id}', 's', 's', 'h', 1, 1)`);
     run(`INSERT INTO sessions VALUES ('t${id}', '${id}', 1, 2, 0)`);
     run(`INSERT INTO day_results (player_id, season, day, first_score, best_score, hit_mathillion, on_time, server_scored, details, finished_at, updated_at) VALUES ('${id}', 1, 1, 50, 50, 0, 1, 1, '[]', 1, 1)`);
-    run(`INSERT INTO found_answers VALUES ('${id}', 1, 'LC001', 'common', 'x')`);
+    run(`INSERT INTO found_answers VALUES ('${id}', 1, 'LC001', 'common', 'x', 1)`);
+    run(`INSERT INTO discovery_totals VALUES ('${id}', 1, 1, 0)`);
   }
   assert.equal(db.sqlite.prepare('SELECT SUM(show_on_leaderboard) AS n FROM players').get().n, 0);
   assert.throws(() => run(`UPDATE players SET username = 'prime-vector-100A' WHERE id = 'b'`), /UNIQUE/);
   run(`DELETE FROM players WHERE id = 'a'`);
-  for (const table of ['players', 'sessions', 'day_results', 'found_answers']) {
+  for (const table of ['players', 'sessions', 'day_results', 'found_answers', 'discovery_totals']) {
     assert.equal(count(db, table), 1, table);
   }
 });

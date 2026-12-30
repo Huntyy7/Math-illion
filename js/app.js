@@ -11,7 +11,7 @@ import { showAccountView } from './accountView.js';
 import { withDayChallenge } from './challenge.js';
 import { pickRandomChallenge, useDayChallenge } from './challengePicker.js';
 import { getLoginState, getMergeableGuest, isMergeOffered, sync } from './account.js';
-import { getFirstScoreWarning, showLeaderboard, showPlace } from './leaderboardView.js';
+import { getFirstScoreWarning, showDiscoveryBoard, showDiscoveryPlace, showLeaderboard, showPlace } from './leaderboardView.js';
 import { startLogo } from './logo.js';
 import { startRefresh, takeRefreshedPage } from './refresh.js';
 import { createTimer, updateTimerUI } from './timer.js';
@@ -2081,6 +2081,8 @@ const getDiscoveryData = () => ({
 function drawDiscoveries() {
   rootEl.innerHTML = renderDiscoveries(getDiscoveryData());
   renderMath(rootEl);
+  const place = rootEl.querySelector('.discovery-place');
+  if (place) showDiscoveryPlace(place);
 }
 
 /** Only redraws the list, so the filter being used keeps its place. */
@@ -3165,6 +3167,12 @@ rootEl.addEventListener('click', (event) => {
     case 'clear-discovery-filters':
       discoveryFilters = { ...DEFAULT_DISCOVERY_FILTERS, sort: discoveryFilters.sort };
       drawDiscoveries();
+      break;
+    case 'show-collection':
+      showDiscoveries();
+      break;
+    case 'show-discovery-board':
+      showDiscoveryBoard(rootEl);
       break;
     case 'open-leaderboard':
       openLeaderboard(Number(target.dataset.day));

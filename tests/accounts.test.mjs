@@ -130,13 +130,15 @@ test('players can download their data, and only their own', async () => {
   await signUp(NAME_2);
   for (const { id, username } of all('SELECT id, username FROM players')) {
     db.sqlite.exec(`INSERT INTO day_results (player_id, season, day, first_score, best_score, hit_mathillion, on_time, server_scored, details, finished_at, updated_at) VALUES ('${id}', 1, 1, 50, 60, 0, 1, 1, '["${username}"]', 1, 1)`);
-    db.sqlite.exec(`INSERT INTO found_answers VALUES ('${id}', 1, 'LC001', 'common', '${username}')`);
+    db.sqlite.exec(`INSERT INTO found_answers VALUES ('${id}', 1, 'LC001', 'common', '${username}', 1)`);
+    db.sqlite.exec(`INSERT INTO discovery_totals VALUES ('${id}', 1, 1, 0)`);
   }
   const data = await call('account/data', null, { token });
   assert.equal(data.account.username, NAME);
   assert.deepEqual(data.days.map((d) => d.details), [[NAME]]);
   assert.deepEqual(data.foundAnswers.map((f) => f.answer), [NAME]);
   assert.equal(data.logins.length, 1);
+  assert.deepEqual(data.discoveries, [{ season: 1, total: 1, obsurd: 0 }]);
   assert.doesNotMatch(JSON.stringify(data), /hash|salt/i);
   assert.equal((await call('account/data')).status, 401);
 });

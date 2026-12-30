@@ -106,6 +106,19 @@ export const MIGRATIONS = [
       PRIMARY KEY (player_id, season, week)
     ) STRICT, WITHOUT ROWID`,
     'CREATE INDEX week_totals_board ON week_totals (season, week, total DESC)'
+  ],
+  [
+    // The best rarity the server has marked an answer as: 1 for Common up to 5 for Obsurd.
+    // 0 means it was copied in from guest play, so it can't count for the leaderboard.
+    'ALTER TABLE found_answers ADD COLUMN checked_rank INTEGER NOT NULL DEFAULT 0',
+    `CREATE TABLE discovery_totals (
+      player_id TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+      season INTEGER NOT NULL,
+      total INTEGER NOT NULL,
+      obsurd INTEGER NOT NULL,
+      PRIMARY KEY (player_id, season)
+    ) STRICT, WITHOUT ROWID`,
+    'CREATE INDEX discovery_totals_board ON discovery_totals (season, total DESC, obsurd DESC)'
   ]
 ];
 

@@ -5,7 +5,7 @@ import {
 } from '../js/stats.js';
 import { countAttempt, getSecret, requirePlayer } from './accounts.js';
 import { ApiError, jsonText } from './http.js';
-import { updateWeek } from './leaderboard.js';
+import { updateDiscoveries, updateWeek } from './leaderboard.js';
 import { config, days as schedule, questionMap } from './questions.js';
 import { getUkTime, scoreRound } from './rounds.js';
 
@@ -72,16 +72,27 @@ const updateDay = (db, playerId, record, { previous, board, now }) =>
       board?.best ?? null, board?.tries ?? null, board?.runs ?? null, playerId, config.season, record.day, previous
     );
 
-/** One statement however many answers there are, to stay inside the free plan's limits. */
-const insertFound = (db, playerId, found) =>
+const getRank = (column) =>
+  `CASE ${column} WHEN 'mathillion' THEN 5 WHEN 'epic' THEN 4 WHEN 'rare' THEN 3 WHEN 'uncommon' THEN 2 ELSE 1 END`;
+
+/**
+ * One statement however many answers there are, to stay inside the free plan's limits. An answer
+ * found before keeps its best rarity. `isChecked` is for answers the server scored itself.
+ */
+export const insertFound = (db, playerId, found, { isChecked }) =>
   db
     .prepare(
-      `INSERT OR IGNORE INTO found_answers (player_id, season, question_id, rarity, answer)
-       SELECT ?1, ?2, value ->> 0, value ->> 1, value ->> 2 FROM json_each(?3)`
+      `INSERT INTO found_answers (player_id, season, question_id, rarity, answer, checked_rank)
+       SELECT ?1, ?2, value ->> 0, value ->> 1, value ->> 2, ?4 * ${getRank('value ->> 1')}
+       FROM json_each(?3) WHERE true
+       ON CONFLICT DO UPDATE SET
+         rarity = CASE WHEN ${getRank('excluded.rarity')} > ${getRank('rarity')} THEN excluded.rarity ELSE rarity END,
+         checked_rank = MAX(checked_rank, excluded.checked_rank)`
     )
     .bind(
       playerId, config.season,
-      JSON.stringify(found.map(({ questionId, rarity, answer }) => [questionId, rarity, answer]))
+      JSON.stringify(found.map(({ questionId, rarity, answer }) => [questionId, rarity, answer])),
+      Number(isChecked)
     );
 
 /** Scores and saves a finished round. Sending the same round twice only saves it once. */
@@ -128,7 +139,8 @@ export async function saveRound(ctx) {
       row
         ? updateDay(db, player.id, record, { previous: row.details, board, now })
         : insertDay(db, player.id, record, { serverScored: true, onTime: result.onTime, board, now }),
-      insertFound(db, player.id, result.found),
+      insertFound(db, player.id, result.found, { isChecked: true }),
+      updateDiscoveries(db, player.id),
       ...(!row && result.onTime ? [updateWeek(db, player.id, result.date)] : [])
     ]);
     if (meta.changes) return reply(isNewBest);
@@ -196,7 +208,7 @@ export async function mergeGuestStats(ctx) {
       ? updateDay(db, player.id, mergeDayRecords(JSON.parse(previous), record), { previous, now })
       : insertDay(db, player.id, record, { serverScored: false, onTime: record.onTime, now });
   });
-  if (found.length) statements.push(insertFound(db, player.id, found));
+  if (found.length) statements.push(insertFound(db, player.id, found, { isChecked: false }));
   const floor = Math.min(guest.bestStreakFloor, schedule.length);
   if (floor > player.best_streak_floor) {
     statements.push(

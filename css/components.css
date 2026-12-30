@@ -4171,6 +4171,14 @@ body:is([data-view='play'], [data-view='preview']) .app-shell {
 }
 
 /* Discoveries */
+.discovery-place {
+  font-weight: 700;
+}
+
+.discovery-place:empty {
+  display: none;
+}
+
 .discoveries-intro p {
   margin: 0;
   text-align: center;
@@ -4671,6 +4679,20 @@ body[data-view='preview'] .app-shell {
 .leaderboard-detail {
   font-size: 0.75rem;
   color: var(--stats-muted);
+}
+
+/* The Obsurd count goes under the name, so names fit on one line on small phones */
+.is-discoveries .leaderboard-row {
+  grid-template-columns: 1.8rem minmax(0, 1fr) 2.8rem;
+  row-gap: 0;
+}
+
+.is-discoveries .leaderboard-detail {
+  grid-area: 2 / 2;
+}
+
+.is-discoveries :is(.leaderboard-place, .leaderboard-score) {
+  grid-row: 1 / 3;
 }
 
 .leaderboard-score {

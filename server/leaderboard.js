@@ -3,6 +3,7 @@
  * is told their own place.
  */
 
+import { SWEEP_FOUND } from '../js/scoring.js';
 import { requirePlayer } from './accounts.js';
 import { ApiError } from './http.js';
 import { config, days as schedule } from './questions.js';
@@ -33,7 +34,28 @@ export function updateWeek(db, playerId, date) {
     .bind(playerId, config.season, week, JSON.stringify(days));
 }
 
-// `better` finds scores that beat the player's own: ?3 is their score and ?4 their tries
+/**
+ * Counts the rarities a player has found on each question, up to 5 a question. An answer only
+ * counts at its best rarity, however it was spaced. Clean Sweep only saves its best result, so
+ * that ticks off the rarities below it too.
+ */
+export function updateDiscoveries(db, playerId) {
+  return db
+    .prepare(
+      `INSERT INTO discovery_totals (player_id, season, total, obsurd)
+       SELECT ?1, ?2, SUM(found), SUM(best = 5) FROM (
+         SELECT IIF(key = ?3, MAX(rank), COUNT(DISTINCT rank)) AS found, MAX(rank) AS best FROM (
+           SELECT question_id, lower(replace(answer, ' ', '')) AS key, MAX(checked_rank) AS rank
+           FROM found_answers WHERE player_id = ?1 AND season = ?2 AND checked_rank > 0
+           GROUP BY question_id, key
+         ) GROUP BY question_id
+       ) HAVING COUNT(*) > 0
+       ON CONFLICT DO UPDATE SET total = excluded.total, obsurd = excluded.obsurd`
+    )
+    .bind(playerId, config.season, SWEEP_FOUND.toLowerCase().replaceAll(' ', ''));
+}
+
+// `better` finds scores that beat the player's own: ?3 is their score and ?4 what settles a tie
 const BOARDS = {
   first: {
     table: 'day_results', period: 'day',
@@ -55,10 +77,19 @@ const BOARDS = {
     counts: 'total IS NOT NULL',
     order: 'total DESC',
     better: 'total > ?3 AND ?4 = 0'
+  },
+  // One board for the whole season, so its period is always the same
+  discoveries: {
+    table: 'discovery_totals', period: "'all'", tieBreak: 'obsurd',
+    columns: 'total AS score, obsurd',
+    counts: 'total > 0',
+    order: 'total DESC, obsurd DESC',
+    better: '(total > ?3 OR (total = ?3 AND obsurd > ?4))'
   }
 };
 
 function getPeriod(type, query, now) {
+  if (type === 'discoveries') return 'all';
   const today = getUkTime(new Date(now)).date;
   if (type === 'week') {
     const week = query.get('week');
@@ -94,7 +125,7 @@ export async function getLeaderboard(ctx) {
   const { db, query, now } = ctx;
   const type = query.get('type');
   if (!Object.hasOwn(BOARDS, type)) throw new ApiError(400, 'bad_request');
-  const { table, period, columns, counts, order, better } = BOARDS[type];
+  const { table, period, columns, counts, order, better, tieBreak = 'tries' } = BOARDS[type];
   const value = getPeriod(type, query, now);
   const player = await getOptionalPlayer(ctx);
   const isJoined = player?.show_on_leaderboard === 1;
@@ -109,7 +140,7 @@ export async function getLeaderboard(ctx) {
       .all();
   const { results } = await readTop(value);
 
-  const isTied = (a, b) => a.score === b.score && a.tries === b.tries;
+  const isTied = (a, b) => a.score === b.score && a[tieBreak] === b[tieBreak];
   let place = 0;
   const entries = results.map(({ player_id: id, ...row }, i) => {
     if (i === 0 || !isTied(row, results[i - 1])) place = i + 1;
@@ -127,7 +158,7 @@ export async function getLeaderboard(ctx) {
   if (mine) {
     const { ahead } = await db
       .prepare(`SELECT COUNT(*) AS ahead ${joined} AND ${better}`)
-      .bind(config.season, value, mine.score, mine.tries)
+      .bind(config.season, value, mine.score, mine[tieBreak])
       .first();
     you = { place: ahead + 1, ...mine };
   }
