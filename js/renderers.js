@@ -677,7 +677,7 @@ function renderTodayCards(todayDay, record, isAnimated) {
   return `<ol class="today-tiles ${isAnimated ? 'is-animated' : ''}">${cards.join('')}</ol>`;
 }
 
-export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOffered = false, note = '', username = '', isAnimated = true }) {
+export function renderHome({ stats, todayDay, testCount = 0, isMergeOffered = false, note = '', username = '', isAnimated = true }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
 
   return `
@@ -718,9 +718,13 @@ export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOf
       ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
       <button type="button" class="home-how-link" data-open="how-to-play">New here? How to Play</button>
     </section>
-    <button class="btn btn-secondary home-test-btn" type="button" data-action="play-all-test">
-      Test Mode: All Questions (${totalQuestionsCount})
-    </button>
+    ${
+      testCount
+        ? `<button class="btn btn-secondary home-test-btn" type="button" data-action="play-all-test">
+      Test Mode: All Questions (${testCount})
+    </button>`
+        : ''
+    }
     <p class="home-footer">
       <a href="privacy.html" class="home-footer-link">Privacy</a>
       <button type="button" class="home-footer-link" data-open="report">Report a bug</button>

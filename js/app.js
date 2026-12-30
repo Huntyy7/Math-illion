@@ -10,7 +10,7 @@ import { showBugReport } from './bugReport.js';
 import { showAccountView } from './accountView.js';
 import { withDayChallenge } from './challenge.js';
 import { pickRandomChallenge, useDayChallenge } from './challengePicker.js';
-import { getLoginState, getMergeableGuest, isMergeOffered, sync } from './account.js';
+import { canUseTestMode, getLoginState, getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showDiscoveryBoard, showDiscoveryPlace, showLeaderboard, showPlace } from './leaderboardView.js';
 import { startLogo } from './logo.js';
 import { startRefresh, takeRefreshedPage } from './refresh.js';
@@ -2124,7 +2124,7 @@ function showHome() {
     isMergeOffered: isMergeOffered(state.config.season),
     note: getHomeNote(todayDay, stats),
     username: getLoginState() === 'in' ? stats.playerName : '',
-    totalQuestionsCount: state.questions.length
+    testCount: canUseTestMode() ? state.questions.length : 0
   });
 }
 
@@ -2393,7 +2393,7 @@ function startAllQuestionsTest() {
   unlockAudio();
   cancelLeadIn();
   cancelRevealAnimation();
-  if (!state.questions.length) return;
+  if (!state.questions.length || !canUseTestMode()) return;
 
   state.isTestMode = true;
   state.isRoundSaved = false;

@@ -51,7 +51,12 @@ export const getLoginState = () => {
   return needsLogin ? 'ended' : 'in';
 };
 
+let isTester = false;
+/** Only the owner's account gets Test Mode. The server decides, each time stats load. */
+export const canUseTestMode = () => isTester && getLoginState() === 'in';
+
 function start(reply, staySignedIn, season) {
+  isTester = false;
   openAccount({ username: reply.username, token: reply.token, staySignedIn, season });
   needsLogin = false;
 }
@@ -143,8 +148,10 @@ async function sendPendingRounds() {
 async function loadServerStats(season) {
   const token = getToken();
   const saved = await request('stats', { token });
+  if (getToken() !== token) return;
+  isTester = saved.isTester === true;
   // A round finished meanwhile is newer than this reply
-  if (getToken() !== token || loadPendingRounds().length || saved.season !== season) return;
+  if (loadPendingRounds().length || saved.season !== season) return;
   applyServerStats(saved);
 }
 

@@ -97,3 +97,8 @@ test('the day preview lists the question types in order without showing the ques
   for (const [type, { brief }] of Object.entries(GUIDES)) assert.ok(brief?.length <= 45, type);
   assert.match(renderDayPreview({ dayEntry: todayDay, questions: [], isToday: true }), /Today’s Question Types[\s\S]*Play Today’s Game/);
 });
+
+test('the homepage has no Test Mode button unless it is asked for', () => {
+  assert.doesNotMatch(renderHome({ stats: { days: {} }, todayDay }), /test mode|play-all-test/i);
+  assert.match(renderHome({ stats: { days: {} }, todayDay, testCount: 230 }), /Test Mode: All Questions \(230\)/);
+});
