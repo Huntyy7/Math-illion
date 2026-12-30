@@ -298,3 +298,16 @@ test('two different harder ideas that both use x are Epic', () => {
     ['DE001', '2^x+sin(x−x)=32', 'rare'], ['DE006', 'x×x^(−1)', 'rare'], ['DE006', '2^x×2^(−x)', 'rare']
   ]);
 });
+
+test('powers too big for rounding are still compared properly', () => {
+  for (const answer of ['25^x−5^(2x)+(5×5)/(5^2)', '(25^x+1)−5^(2x)', '56^x−7^x×8^x+1', '99^x−99^x+1']) {
+    assert.equal(scoreById('DE006', answer), 'uncommon', answer);
+  }
+  for (const answer of [
+    '25^x−5^(2x)+1.0001', '25^x−5^(2x+0.0000001)+1', '25^x−25^x×1.0000000000001+1', '1+2^(x−99)',
+    '1+25^x×10^(−20)', '1+sin(180x)', 'cos(360x)'
+  ]) assert.equal(scoreById('DE006', answer), 'miss', answer);
+  assert.equal(scoreById('DE004', '25^x+2x+6.001−5^(2x)'), 'miss');
+  // It's only 2x + 6 with something that cancels out added on
+  assert.equal(scoreById('DE004', '25^x+2x+6−5^(2x)'), 'miss');
+});
