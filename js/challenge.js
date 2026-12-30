@@ -115,29 +115,37 @@ function isDividedBy(root, divisor, evaluate) {
   return flatten(root.left, ['+', '-']).every(({ node }) => !listNodes(node).some((part) => isBin(part, ['+', '-', '/'])));
 }
 
+const PART_NAMES = { sqrt: '√ part', sin: 'sin part', cos: 'cos part', tan: 'tan part', power: 'power', decimal: 'decimal', xPower: 'power' };
+const explainMiss = (part) => `So close to the Obsurd Challenge! ${part} cancels out or does nothing here, so it doesn’t count.`;
+
 /**
  * `sides` is the answer: one part for an expression, two for an equation. `x` is the value that
- * makes it true, or null if it's true for every x.
+ * makes it true, or null if it's true for every x. If it isn't met but it looks as if it should be,
+ * `why` explains it.
  */
-export function meetsChallenge(challenge, sides, { x = null, evaluate, parse }) {
-  if (!challenge) return false;
+export function checkChallenge(challenge, sides, { x = null, evaluate, parse }) {
+  const missed = { isMet: false, why: '' };
+  if (!challenge) return missed;
   const root = sides.length > 1 ? { type: 'bin', op: '-', left: sides[0], right: sides[1] } : sides[0];
-  if (challenge.divideBy) return isDividedBy(root, parse(challenge.divideBy), evaluate);
+  if (challenge.divideBy) return { ...missed, isMet: isDividedBy(root, parse(challenge.divideBy), evaluate) };
 
   const nodes = listNodes(root);
   const isSquareX = (node) => isBin(node, '^') && node.left.type === 'var' && node.right.type === 'num' && node.right.value === 2;
   const exempt = challenge.squareX ? nodes.filter(isSquareX).map((node) => node.right) : [];
   const numbers = nodes.filter((node) => node.type === 'num' && !exempt.includes(node));
   // π and e have no digits as typed
-  if (numbers.some(({ text }) => !text)) return false;
+  if (numbers.some(({ text }) => !text)) return missed;
   const typed = numbers.map(({ text }) => text).join('').replace(/[-.]/g, '');
-  if ([...typed].some((digit) => !challenge.digits.includes(digit))) return false;
-  if ([...challenge.digits].some((digit) => !typed.includes(digit))) return false;
+  if ([...typed].some((digit) => !challenge.digits.includes(digit))) return missed;
+  if ([...challenge.digits].some((digit) => !typed.includes(digit))) return missed;
+  if (!challenge.use.every((kind) => nodes.some(isKind[kind]))) return missed;
 
-  if (hasPadding(root, x ?? PROBES[0], evaluate)) return false;
-
-  return challenge.use.every((kind) =>
-    nodes.some((node) => isKind[kind](node) && doesWork(node, kind, root, x ?? PROBES[0], evaluate)));
+  const at = x ?? PROBES[0];
+  const idle = challenge.use.find((kind) =>
+    !nodes.some((node) => isKind[kind](node) && doesWork(node, kind, root, at, evaluate)));
+  if (idle) return { ...missed, why: explainMiss(`The ${PART_NAMES[idle]}`) };
+  if (hasPadding(root, at, evaluate)) return { ...missed, why: explainMiss('Part of your answer') };
+  return { isMet: true, why: '' };
 }
 
 const isAdvanced = (node) =>

@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { questions, scoreById } from './helpers.mjs';
+import { questions, score, scoreById } from './helpers.mjs';
 import { renderQuestion } from '../js/renderers.js';
 
 const CASES = {
@@ -88,4 +88,13 @@ test('every challenge is hidden behind its button', () => {
     const html = renderQuestion({ question, index: 0, total: 5, score: 0, day: 1 });
     assert.match(html, /aria-expanded="false"[^>]*>Try the Obsurd Challenge<[\s\S]*<p id="challenge-text" hidden>/, question.id);
   }
+});
+
+test('a near miss says why it isn’t Obsurd, and other answers say nothing', () => {
+  const noteFor = (id, answer) => score(asked.find((question) => question.id === id), answer).scoreNote;
+  assert.match(noteFor('DE002', 'sin(32−32)+2^(2×3)'), /^So close to the Obsurd Challenge! The sin part/);
+  assert.match(noteFor('DE009', 'x×x+√x×√x'), /The √ part/);
+  assert.match(noteFor('DE002', '32÷sin(32−2)+22−22'), /Part of your answer/);
+  assert.match(noteFor('DE002', '58+3!'), /Rare at most/);
+  for (const answer of ['32+32', '2^(3!)', '32÷sin(32−2)', '2^(2×3)', '32÷sin(30)']) assert.doesNotMatch(noteFor('DE002', answer), /Challenge/, answer);
 });

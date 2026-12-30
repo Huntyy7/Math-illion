@@ -6,7 +6,7 @@
  */
 
 import { REAL_WORDS } from './realWords.js';
-import { isTackedOn, meetsChallenge } from './challenge.js';
+import { checkChallenge, isTackedOn } from './challenge.js';
 import { CHECKLIST_RANKS, checkChecklist, getRulesMet, readChecklist } from './checklist.js';
 import { explainGaps, readGaps } from './fillGaps.js';
 
@@ -5104,13 +5104,19 @@ function applyChallenge(question, rawInput, result) {
   if (result.rarity === 'miss') return result;
   const sides = normalizeEquationString(rawInput, { keepSpaces: true }).split('=').map(parseAst);
   const x = question.evalAt ?? question.targetValues?.[0] ?? (question.targetVariable ? question.targetValue : null);
-  if (meetsChallenge(question.challenge, sides, { x, evaluate: evalAst, parse: parseAst })) {
+  const { isMet, why } = checkChallenge(question.challenge, sides, { x, evaluate: evalAst, parse: parseAst });
+  if (isMet) {
     return { rarity: 'mathillion', feedback: question.mathillionNote };
   }
-  if (result.rarity !== 'mathillion' && result.rarity !== 'epic') return result;
+  if (result.rarity !== 'mathillion' && result.rarity !== 'epic') return { ...result, scoreNote: why };
   // √18 can't be made by tacking something on to a plain number
   const isPlainTarget = !question.targetExpression?.includes('√');
-  return { ...result, rarity: isPlainTarget && isTackedOn(sides) ? 'rare' : 'epic' };
+  const isCapped = isPlainTarget && isTackedOn(sides);
+  return {
+    ...result,
+    rarity: isCapped ? 'rare' : 'epic',
+    scoreNote: why || (isCapped ? 'The plain numbers do most of the work here, so this is Rare at most.' : '')
+  };
 }
 
 function buildResult(
@@ -5289,7 +5295,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
         ?.replace('an equivalent expression in a different form', 'a different calculation that makes the same number')
         .replace(/(an )?expression/g, (_, an) => (an ? 'a calculation' : 'calculation'))
       : evalResult.feedback;
-    return buildResult(evalResult.rarity, rarityMeta, feedback, null, note);
+    return { ...buildResult(evalResult.rarity, rarityMeta, feedback, null, note), scoreNote: evalResult.scoreNote ?? '' };
   }
 
   if (question.type === 'letter_rack') {

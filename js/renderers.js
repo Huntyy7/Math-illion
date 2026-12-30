@@ -2112,10 +2112,11 @@ export function isMathKeypadQuestion(question) {
 function renderChallenge({ text, digits }) {
   const joined = digits ? `${digits[0]}${digits.at(-1)}` : '';
   const tip = digits ? `<span>${digits.length > 1 ? 'Use both digits. ' : ''}You can join them, like ${joined}.</span>` : '';
+  const reminder = digits == null ? '' : '<span>Every part has to change the answer.</span>';
   return `
     <div class="challenge">
       <button type="button" class="challenge-btn" data-action="toggle-challenge" aria-expanded="false" aria-controls="challenge-text">Try the Obsurd Challenge</button>
-      <p id="challenge-text" hidden>${formatMathHtml(text)}${tip}</p>
+      <p id="challenge-text" hidden>${formatMathHtml(text)}${tip}${reminder}</p>
     </div>`;
 }
 
@@ -2303,7 +2304,9 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
   let noteHtml = '';
 
   const isPlainEval = question.type === 'dynamic_eval' && result.rarity !== 'mathillion';
-  if (!isPlainEval && !(question.type === 'number_rack' && isScored)) {
+  if (isPlainEval && result.scoreNote) {
+    noteHtml = `<p class="reveal-note muted">${formatMathHtml(result.scoreNote)}</p>`;
+  } else if (!isPlainEval && !(question.type === 'number_rack' && isScored)) {
     if (result.rarity === 'mathillion' && noteText) {
       noteHtml = `<p class="reveal-note">${formatMathHtml(noteText)}</p>`;
     } else if (timedOut && result.suggestion) {
