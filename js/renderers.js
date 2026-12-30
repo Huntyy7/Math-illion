@@ -548,7 +548,7 @@ function formatPlainMathTokens(escaped) {
     .replace(/&lt;(\/?(?:em|strong|nobr))&gt;/gi, '<$1>');
 
   out = out.replace(
-    /(<[^>]+>)|\b(\d+)\/(\d+)\b/g,
+    /(<[^>]+>)|(?<![\w.^])(\d*\.?\d+)\/(\d*\.?\d+)\b/g,
     (match, tag, num, den) =>
       tag
         ? tag
@@ -561,7 +561,7 @@ function formatPlainMathTokens(escaped) {
   );
 
   out = out.replace(
-    /(<[^>]+>)|\^([-−]?[0-9a-zA-Z]+)/g,
+    /(<[^>]+>)|\^([-−]?(?:\d*\.\d+|[0-9a-zA-Z]+))/g,
     (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
   );
 
