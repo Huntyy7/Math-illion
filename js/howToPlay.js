@@ -159,9 +159,9 @@ export const GUIDES = {
     brief: 'Build a calculation or equation that works.',
     how: [
       'Build a calculation, expression or equation that works. Harder maths scores more.',
+      '<strong>One harder idea is Rare.</strong> Put one inside another, or use <var class="math-var">x</var> in two different ones, for Epic. For 36, 30 + 3! is Rare but (3!)<sup>2</sup> is Epic.',
       'For 100 points, tap <strong>Try the Obsurd Challenge</strong> under the question. It’s different for every question, and you can ignore it if you like.',
-      '<strong>In the challenge, parts that do nothing are ignored.</strong> Adding sin(0) doesn’t count as using sin.',
-      '<strong>One harder idea is Rare.</strong> Put one inside another, or use x in two different ones, for Epic. For 36, 30 + 3! is Rare but (3!)<sup>2</sup> is Epic.'
+      '<strong>In the challenge, parts that do nothing are ignored.</strong> Adding sin(0) doesn’t count as using sin.'
     ],
     question: 'Write a calculation that makes 10',
     answer: '√100',

@@ -53,6 +53,7 @@ import {
   restoreGridTiles,
   getTileKey,
   renderVisualTileSummary,
+  withCurlyX,
   renderLoading,
   renderError,
   DEFAULT_DISCOVERY_FILTERS,
@@ -1144,7 +1145,7 @@ function updateEquationDisplay() {
   if (!displayEl) return;
 
   if (state.calcRoot.length === 0) {
-    displayEl.textContent = displayEl.dataset.emptyLabel || 'Enter your answer…';
+    displayEl.innerHTML = withCurlyX(escapeHtml(displayEl.dataset.emptyLabel || 'Enter your answer…'));
     displayEl.classList.add('is-empty');
   } else {
     displayEl.innerHTML = renderCalcListHtml(state.calcRoot);

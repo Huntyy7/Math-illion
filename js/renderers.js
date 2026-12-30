@@ -595,12 +595,15 @@ function formatPlainMathTokens(escaped) {
     .replace(/⁴/g, '<sup>4</sup>')
     .replace(/⁶/g, '<sup>6</sup>');
 
-  out = out.replace(
+  return withCurlyX(out);
+}
+
+/** Sets x on its own in a curly maths font, so it can't be mistaken for ×. Takes text that's already safe as HTML. */
+export function withCurlyX(html) {
+  return html.replace(
     /(<[^>]+>)|((?<![a-zA-Z])x(?![a-zA-Z]))/g,
     (match, tag) => (tag ? tag : '<var class="math-var">x</var>')
   );
-
-  return out;
 }
 
 /* =========================================
@@ -1849,14 +1852,14 @@ function renderMathKeypad(question) {
         class="key-btn ${item.cls}"
         data-action="key-press"
         data-key="${escapeHtml(item.key)}"
-      >${escapeHtml(item.label)}</button>
+      >${withCurlyX(escapeHtml(item.label))}</button>
     `
   ).join('');
 
   return `
     <div id="spellcheck-slot" aria-live="polite"></div>
     <div id="math-display" class="math-display is-empty" data-empty-label="${escapeHtml(emptyPrompt)}" aria-live="polite">
-      ${escapeHtml(emptyPrompt)}
+      ${withCurlyX(escapeHtml(emptyPrompt))}
     </div>
     <div class="sci-keypad">${buttons}</div>
     <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer">
@@ -1961,7 +1964,7 @@ function renderNumberRack(question) {
   const checklistChipsHtml = checklistOps
     .map((op) => {
       const isPower = op === '^';
-      const labelHtml = isPower ? 'x<sup>y</sup>' : escapeHtml(op);
+      const labelHtml = isPower ? `<span>${withCurlyX('x<sup>y</sup>')}</span>` : escapeHtml(op);
       return `<span class="nr-op-chip" data-op="${escapeHtml(op)}" title="${escapeHtml(NUMBER_RACK_OP_ARIA[op] || op)}">${labelHtml}</span>`;
     })
     .join('');
@@ -2005,7 +2008,7 @@ function renderNumberRack(question) {
   const opTilesHtml = operators
     .map((op) => {
       const isPower = op === '^';
-      const labelHtml = isPower ? 'x<sup>y</sup>' : escapeHtml(op);
+      const labelHtml = isPower ? `<span>${withCurlyX('x<sup>y</sup>')}</span>` : escapeHtml(op);
       const ariaLabel = NUMBER_RACK_OP_ARIA[op] || op;
       return `
         <button
