@@ -157,7 +157,12 @@ export const GUIDES = {
   },
   dynamic_eval: {
     brief: 'Build a calculation or equation that works.',
-    how: 'Build a calculation, expression or equation that works. Mix different areas of maths to score more.',
+    how: [
+      'Build a calculation, expression or equation that works. Harder maths scores more.',
+      '<strong>One harder idea is Rare.</strong> Put one inside another, or use <var class="math-var">x</var> in two different ones, for Epic. For 36, 30 + 3! is Rare but (3!)<sup>2</sup> is Epic.',
+      'For 100 points, tap <strong>Try the Obsurd Challenge</strong> under the question. It’s different for every question, and you can ignore it if you like.',
+      '<strong>In the challenge, parts that do nothing are ignored.</strong> Adding sin(0) doesn’t count as using sin.'
+    ],
     question: 'Write a calculation that makes 10',
     answer: '√100',
     picture: box(3, 12, 58, 24) + text(32, 29, '√100 = 10', 10.5)

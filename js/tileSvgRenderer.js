@@ -26,7 +26,10 @@ function haloText(
   text,
   { size = 11, weight = 800, fill = '#111116', anchor = 'middle', baseline = 'central', extra = '' } = {}
 ) {
-  return `<text x="${x}" y="${y}" font-family="Inter,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="${baseline}" stroke="#ffffff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round" ${extra}>${text}</text>`;
+  // Letters on their own are curly, like x everywhere else
+  const label = String(text).replace(/(?<![a-zA-Z&])[xy](?![a-zA-Z])/g, (letter) =>
+    `<tspan font-family="KaTeX_Math,serif" font-style="italic" font-size="${+(size * 1.2).toFixed(1)}">${letter}</tspan>`);
+  return `<text x="${x}" y="${y}" font-family="Inter,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="${baseline}" stroke="#ffffff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round" ${extra}>${label}</text>`;
 }
 
 function degToRad(deg) {
@@ -199,8 +202,8 @@ function graphAxes(ox, oy, { grid = true, step = 12, xLbl = 'x', yLbl = 'y' } = 
     <line x1="${ox}" y1="90" x2="${ox}" y2="6"/>
     <polyline points="${ox - 2.8},10 ${ox},6 ${ox + 2.8},10" fill="none"/>
   </g>`;
-  if (xLbl) g += `<text x="114" y="${oy - 4}" font-size="8.5" font-style="italic" font-weight="700" fill="#64748b" text-anchor="end">${xLbl}</text>`;
-  if (yLbl) g += `<text x="${ox + 5}" y="12" font-size="8.5" font-style="italic" font-weight="700" fill="#64748b">${yLbl}</text>`;
+  if (xLbl) g += `<text x="114" y="${oy - 4}" font-family="KaTeX_Math,serif" font-size="10" font-style="italic" font-weight="700" fill="#64748b" text-anchor="end">${xLbl}</text>`;
+  if (yLbl) g += `<text x="${ox + 5}" y="12" font-family="KaTeX_Math,serif" font-size="10" font-style="italic" font-weight="700" fill="#64748b">${yLbl}</text>`;
   return g;
 }
 
@@ -298,8 +301,8 @@ function xyTableSvg({ xs, ys }) {
     <path d="M ${x0 + 7} ${y0} L ${x0 + labelW} ${y0} L ${x0 + labelW} ${y0 + h} L ${x0 + 7} ${y0 + h} Q ${x0} ${y0 + h} ${x0} ${y0 + h - 7} L ${x0} ${y0 + 7} Q ${x0} ${y0} ${x0 + 7} ${y0} Z" fill="rgba(220, 20, 60, 0.14)"/>
     <line x1="${x0}" y1="${y0 + 24}" x2="${x0 + w}" y2="${y0 + 24}" stroke="${STROKE}" stroke-width="1.5"/>
     ${lines}
-    <text x="${x0 + labelW / 2}" y="${y0 + 16}" font-size="11.5" font-style="italic" font-weight="800" fill="#be123c" text-anchor="middle">x</text>
-    <text x="${x0 + labelW / 2}" y="${y0 + 40}" font-size="11.5" font-style="italic" font-weight="800" fill="#be123c" text-anchor="middle">y</text>
+    <text x="${x0 + labelW / 2}" y="${y0 + 16}" font-family="KaTeX_Math,serif" font-size="14" font-style="italic" font-weight="800" fill="#be123c" text-anchor="middle">x</text>
+    <text x="${x0 + labelW / 2}" y="${y0 + 40}" font-family="KaTeX_Math,serif" font-size="14" font-style="italic" font-weight="800" fill="#be123c" text-anchor="middle">y</text>
     ${texts}
   `);
 }

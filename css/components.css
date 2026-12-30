@@ -1288,7 +1288,9 @@ summary,
    ========================================= */
 .math-var {
   font-style: italic;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: KaTeX_Math, "Times New Roman", serif;
+  font-size: 1.12em;
+  line-height: 1;
   padding: 0 1px;
 }
 
@@ -4816,4 +4818,33 @@ body[data-view='preview'] .app-shell {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The Obsurd Challenge in Dynamic Evaluation, hidden until it's tapped */
+.challenge {
+  margin: -0.35rem 0 0.85rem;
+  text-align: center;
+}
+.challenge-btn {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  border: 1.5px solid var(--crimson, #dc143c);
+  border-radius: 999px;
+  background: none;
+  color: var(--crimson, #dc143c);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.challenge p {
+  margin: 0.55rem 0 0;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.challenge p span {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-muted, #52525b);
 }

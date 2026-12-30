@@ -72,7 +72,9 @@ export function serializeCalcList(list, forDisplay = false) {
         const b = serializeCalcList(node.body, forDisplay);
         // Keep a following digit out of the exponent (x² then 3 is not x^23)
         const digitFollows = next?.type === 'tok' && /^[0-9.]/.test(next.val);
-        return isSimpleAtom(b) && !digitFollows ? `^${b}` : `^(${b})`;
+        // 2^(2x) needs its brackets, or it would be read as 2² × x
+        const isSingle = /^([0-9.]+|[a-z])$/i.test(b);
+        return isSingle && !digitFollows ? `^${b}` : `^(${b})`;
       }
       if (node.type === 'sqrt') {
         return `√(${serializeCalcList(node.body)})`;

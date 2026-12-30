@@ -53,6 +53,7 @@ import {
   restoreGridTiles,
   getTileKey,
   renderVisualTileSummary,
+  withCurlyX,
   renderLoading,
   renderError,
   DEFAULT_DISCOVERY_FILTERS,
@@ -1144,7 +1145,7 @@ function updateEquationDisplay() {
   if (!displayEl) return;
 
   if (state.calcRoot.length === 0) {
-    displayEl.textContent = displayEl.dataset.emptyLabel || 'Enter your answer…';
+    displayEl.innerHTML = withCurlyX(escapeHtml(displayEl.dataset.emptyLabel || 'Enter your answer…'));
     displayEl.classList.add('is-empty');
   } else {
     displayEl.innerHTML = renderCalcListHtml(state.calcRoot);
@@ -3169,6 +3170,13 @@ rootEl.addEventListener('click', (event) => {
     case 'go-home':
       showHome();
       break;
+    case 'toggle-challenge': {
+      const isOpen = target.getAttribute('aria-expanded') === 'true';
+      target.setAttribute('aria-expanded', String(!isOpen));
+      target.textContent = isOpen ? 'Try the Obsurd Challenge' : 'Hide the Obsurd Challenge';
+      document.getElementById('challenge-text').hidden = isOpen;
+      break;
+    }
     case 'skip-leadin':
       finishLeadIn({ byUserGesture: true });
       break;

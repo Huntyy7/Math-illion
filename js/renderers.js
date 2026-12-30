@@ -548,7 +548,7 @@ function formatPlainMathTokens(escaped) {
     .replace(/&lt;(\/?(?:em|strong|nobr))&gt;/gi, '<$1>');
 
   out = out.replace(
-    /(<[^>]+>)|\b(\d+)\/(\d+)\b/g,
+    /(<[^>]+>)|(?<![\w.^])(\d*\.?\d+)\/(\d*\.?\d+)\b/g,
     (match, tag, num, den) =>
       tag
         ? tag
@@ -561,7 +561,7 @@ function formatPlainMathTokens(escaped) {
   );
 
   out = out.replace(
-    /(<[^>]+>)|\^([-−]?[0-9a-zA-Z]+)/g,
+    /(<[^>]+>)|\^([-−]?(?:\d*\.\d+|[0-9a-zA-Z]+))/g,
     (match, tag, exp) => (tag ? tag : `<sup>${exp}</sup>`)
   );
 
@@ -595,12 +595,15 @@ function formatPlainMathTokens(escaped) {
     .replace(/⁴/g, '<sup>4</sup>')
     .replace(/⁶/g, '<sup>6</sup>');
 
-  out = out.replace(
+  return withCurlyX(out);
+}
+
+/** Sets x on its own in a curly maths font, so it can't be mistaken for ×. Takes text that's already safe as HTML. */
+export function withCurlyX(html) {
+  return html.replace(
     /(<[^>]+>)|((?<![a-zA-Z])x(?![a-zA-Z]))/g,
     (match, tag) => (tag ? tag : '<var class="math-var">x</var>')
   );
-
-  return out;
 }
 
 /* =========================================
@@ -1849,14 +1852,14 @@ function renderMathKeypad(question) {
         class="key-btn ${item.cls}"
         data-action="key-press"
         data-key="${escapeHtml(item.key)}"
-      >${escapeHtml(item.label)}</button>
+      >${withCurlyX(escapeHtml(item.label))}</button>
     `
   ).join('');
 
   return `
     <div id="spellcheck-slot" aria-live="polite"></div>
     <div id="math-display" class="math-display is-empty" data-empty-label="${escapeHtml(emptyPrompt)}" aria-live="polite">
-      ${escapeHtml(emptyPrompt)}
+      ${withCurlyX(escapeHtml(emptyPrompt))}
     </div>
     <div class="sci-keypad">${buttons}</div>
     <button class="btn btn-primary" type="button" id="submit-btn" data-action="submit-answer">
@@ -1961,7 +1964,7 @@ function renderNumberRack(question) {
   const checklistChipsHtml = checklistOps
     .map((op) => {
       const isPower = op === '^';
-      const labelHtml = isPower ? 'x<sup>y</sup>' : escapeHtml(op);
+      const labelHtml = isPower ? `<span>${withCurlyX('x<sup>y</sup>')}</span>` : escapeHtml(op);
       return `<span class="nr-op-chip" data-op="${escapeHtml(op)}" title="${escapeHtml(NUMBER_RACK_OP_ARIA[op] || op)}">${labelHtml}</span>`;
     })
     .join('');
@@ -2005,7 +2008,7 @@ function renderNumberRack(question) {
   const opTilesHtml = operators
     .map((op) => {
       const isPower = op === '^';
-      const labelHtml = isPower ? 'x<sup>y</sup>' : escapeHtml(op);
+      const labelHtml = isPower ? `<span>${withCurlyX('x<sup>y</sup>')}</span>` : escapeHtml(op);
       const ariaLabel = NUMBER_RACK_OP_ARIA[op] || op;
       return `
         <button
@@ -2108,6 +2111,18 @@ export function isMathKeypadQuestion(question) {
   );
 }
 
+/** Hidden until it's tapped, so nobody feels they have to try it. */
+function renderChallenge({ text, digits }) {
+  const joined = digits ? `${digits[0]}${digits.at(-1)}` : '';
+  const tip = digits ? `<span>${digits.length > 1 ? 'Use both digits. ' : ''}You can join them, like ${joined}.</span>` : '';
+  const reminder = digits == null ? '' : '<span>Parts that do nothing don’t count.</span>';
+  return `
+    <div class="challenge">
+      <button type="button" class="challenge-btn" data-action="toggle-challenge" aria-expanded="false" aria-controls="challenge-text">Try the Obsurd Challenge</button>
+      <p id="challenge-text" hidden>${formatMathHtml(text)}${tip}${reminder}</p>
+    </div>`;
+}
+
 export function renderQuestion({
   dayNumber,
   question,
@@ -2178,6 +2193,7 @@ export function renderQuestion({
         ${rematchPillHtml}
       </div>
       <h2 class="q-prompt">${formatMathHtml(question.prompt)}</h2>
+      ${question.challenge ? renderChallenge(question.challenge) : ''}
 
       ${mechanicHtml}
       <div id="feedback-slot"></div>
@@ -2290,7 +2306,10 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
     result.mathillionNote || (result.rarity === 'mathillion' ? question.mathillionNote : '');
   let noteHtml = '';
 
-  if (question.type !== 'dynamic_eval' && !(question.type === 'number_rack' && isScored)) {
+  const isPlainEval = question.type === 'dynamic_eval' && result.rarity !== 'mathillion';
+  if (isPlainEval && result.scoreNote) {
+    noteHtml = `<p class="reveal-note muted">${formatMathHtml(result.scoreNote)}</p>`;
+  } else if (!isPlainEval && !(question.type === 'number_rack' && isScored)) {
     if (result.rarity === 'mathillion' && noteText) {
       noteHtml = `<p class="reveal-note">${formatMathHtml(noteText)}</p>`;
     } else if (timedOut && result.suggestion) {

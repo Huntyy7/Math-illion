@@ -12,32 +12,20 @@
     "prompt": "Write an equation with a solution of x = 5",
     "targetVariable": "x",
     "targetValue": 5,
-    "keys": [
-      "7", "8", "9", "÷",
-      "4", "5", "6", "×",
-      "1", "2", "3", "-",
-      "x", "0", "=", "+",
-      "(", ")", "^", "√",
-      ".", "!", "⌫", "C"
-    ],
+    "keys": ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "-", "x", "0", "=", "+", "(", ")", "^", "√", ".", "!", "⌫", "C"],
     "tierSummaries": {
-      "common": "x = 5 or one-step linear equations (e.g. x = 5, x + 3 = 8, 2x = 10)",
+      "common": "x = 5 or one-step linear equations (e.g. x = 5, x + 3 = 8, 2x = 10), or adding a trig or log value that's just 0 or 1 (e.g. x + sin(0°) = 5)",
       "uncommon": "Two-step linear equations (e.g. 2x + 1 = 11), one-step linear equations with a power or root (e.g. x + 4 = 3², 2x = √100), or single-step squares, cubes, roots, and reciprocals (e.g. x² = 25, x³ = 125, 10/x = 2)",
-      "rare": "One-step powers with power > 3 (e.g. x⁴ = 625), multi-step powers, roots, or reciprocals (e.g. x² + 4 = 29, √(x + 4) = 3), brackets (e.g. 3(x − 2) = 9), unknowns on both sides (e.g. 4x − 3 = 2x + 7), or zero/unit trig/log identities (e.g. x + sin(0°) = 5)",
-      "epic": "Single-concept advanced equations: expanded quadratics (x² − 7x + 10 = 0), fractional or negative indices ((x + 4)^(1/2) = 3, x^(-1) = 0.2), exponentials (2^x = 32), advanced algebraic fractions ((x + 7)/(x − 2) = 4), multi-step radicals (√(3x + 1) = 4, √(x + 4) = x − 2), multi-feature linear equations (3(x + 1)/2 = 2x − 1), or exact trig/logs/factorials (sin(6x°) = 0.5, log(2x) = 1, x! = 120)",
-      "mathillion": "Combine 2 or more distinct non-linear GCSE concepts (e.g. √(x + 4) = 6 × sin(30°), 2^x = 4! + 8) or use the 3–4–5 Pythagorean triple (3² + 4² = x²)"
+      "rare": "One-step powers with power > 3 (e.g. x⁴ = 625), multi-step powers, roots, or reciprocals (e.g. x² + 4 = 29, √(x + 4) = 3), brackets (e.g. 3(x − 2) = 9), or unknowns on both sides (e.g. 4x − 3 = 2x + 7), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2^x = 32, x! = 120, x² − 7x + 10 = 0)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. tan(9x) = 5! ÷ 24x, √(x² + 11) = 6, √(x! + 1) = 11, sin(x² + 5) = 0.5)",
+      "mathillion": "Completes the Obsurd Challenge (e.g. x + x = 22 ÷ 2.2)"
     },
-    "mathillionNote": "Mathematical synthesis! Combining multiple GCSE concepts (or the 3–4–5 Pythagorean triple) is Absolutely Obsurd!",
-    "mathillionPatterns": [
-      "3^2+4^2=x^2",
-      "4^2+3^2=x^2",
-      "x^2=3^2+4^2",
-      "x^2=4^2+3^2",
-      "x=√(3^2+4^2)",
-      "√(3^2+4^2)=x",
-      "x=√(4^2+3^2)",
-      "√(4^2+3^2)=x"
-    ]
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 2s, and include a decimal",
+      "digits": "2",
+      "use": ["decimal"]
+    }
   },
   {
     "id": "DE002",
@@ -53,19 +41,18 @@
     "prompt": "Write a calculation that makes 64",
     "targetValue": 64,
     "tierSummaries": {
-      "common": "Single-step arithmetic (e.g. 32 + 32, 8 × 8, 128 ÷ 2)",
+      "common": "Single-step arithmetic (e.g. 32 + 32, 8 × 8, 128 ÷ 2), or adding a trig or log value that's just 0 or 1 (e.g. 64 + sin(0°))",
       "uncommon": "Two-step arithmetic (e.g. 6 × 10 + 4) or single-step squares, cubes, and roots (e.g. 8², 4³, √4096)",
-      "rare": "Higher integer powers (e.g. 2⁶), multi-step powers, roots, or brackets (e.g. (2 + 2)³, 7² + 15), or zero/unit trig/log identities (e.g. 64 + sin(0°))",
-      "epic": "Fractional or negative indices (e.g. 16^(3/2), (1/2)^(-6)), combined powers and roots (e.g. √(16³)), or single-concept trig, logs, and factorials (e.g. 32 ÷ sin(30°), 4! × 2 + 16)",
-      "mathillion": "Combine 2 or more distinct GCSE concepts from Powers & Roots, Trigonometry, Logarithms, and Factorials (e.g. (16 × sin(30°))², 2^(3!), 4^(log(1000)))"
+      "rare": "Higher integer powers (e.g. 2⁶), or multi-step powers, roots, or brackets (e.g. (2 + 2)³, 7² + 15), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. (1/2)^(-6), 32 ÷ sin(30))",
+      "epic": "One harder idea inside another, or harder algebra (e.g. 2^(3!), (16 × sin(30))², 16^(3/2))",
+      "mathillion": "Completes the Obsurd Challenge (e.g. 32 ÷ sin(32 − 2))"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!",
-    "mathillionPatterns": [
-      "(16*sin(30))^2",
-      "(sin(30)*16)^2",
-      "2^(4!/4)",
-      "2^(3!)"
-    ]
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 2s and 3s, and include sin",
+      "digits": "23",
+      "use": ["sin"]
+    }
   },
   {
     "id": "DE003",
@@ -83,16 +70,16 @@
     "tierSummaries": {
       "common": "Trivial rewrites, arithmetic inside a single root, or zero/unit trig/log identities on √18 (e.g. √(9 × 2), √9 × √2, 18^(1/2), √(10 + 8), √(36 ÷ 2), √18 + sin(0°))",
       "uncommon": "Simplified surd form (3√2), scaled fractions (6√2 ÷ 2), like-surd sums (2√2 + √2), index forms (3 × 2^(1/2)), or powers inside a root (√(3² × 2), √(3² + 3²))",
-      "rare": "Unsimplified surd sums (√8 + √2, √50 − √8), reverse rationalising (6 ÷ √2), or higher roots and indices (324^(1/4), 5832^(1/6))",
-      "epic": "Nested roots (√(9 + √81), ∛(18√18)), factorial/index combos (√(3! × 3)), or exact trigonometry (6 × sin(45°))",
-      "mathillion": "Cross-topic exact surd identities using logarithms (3√(log(100))), reciprocal trig (3 ÷ cos(45°)), or surd conjugates (3 ÷ (√2 − 1) − 3)"
+      "rare": "Unsimplified surd sums (√8 + √2, √50 − √8), reverse rationalising (6 ÷ √2), or higher roots and indices (324^(1/4), 5832^(1/6)), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 6 × sin(45), 3 ÷ cos(45))",
+      "epic": "One harder idea inside another, or harder algebra (e.g. √(3! × 3), ∛(18√18), 3 ÷ (√2 − 1) − 3)",
+      "mathillion": "Completes the Obsurd Challenge (e.g. √6 × tan(66 − 6))"
     },
-    "mathillionNote": "Cross-topic exact surd identity — Absolutely Obsurd!",
-    "mathillionPatterns": [
-      "3√(log(100))",
-      "3/cos(45)",
-      "3/(√(2)-1)-3"
-    ]
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 6s, and include √ and tan",
+      "digits": "6",
+      "use": ["sqrt", "tan"]
+    }
   },
   {
     "id": "DE004",
@@ -108,17 +95,17 @@
     "prompt": "Write an expression equivalent to $2x + 6$",
     "targetExpression": "2x + 6",
     "tierSummaries": {
-      "common": "Single-step linear simplification with 3 terms (e.g. 3x − x + 6, x + x + 6, 2x + 4 + 2)",
+      "common": "Single-step linear simplification with 3 terms (e.g. 3x − x + 6, x + x + 6, 2x + 4 + 2), or adding a trig or log value that's just 0 or 1 (e.g. 2x + 6 + sin(0°))",
       "uncommon": "Factorised or scaled forms (e.g. 2(x + 3), (4x + 12) ÷ 2) or multi-step linear simplification with 4+ terms (e.g. 5x + 10 − 3x − 4)",
-      "rare": "Expand-and-simplify bracketed expressions (e.g. 2(x + 1) + 4, 3(x + 2) − x), embedded numeric powers/roots (e.g. 2x + √36), or zero/unit trig/log identities (e.g. 2x + 6 + sin(0°))",
-      "epic": "Non-linear algebraic cancellation (e.g. (x + 2)² − (x + 1)² + 3, (2x² + 6x) ÷ x) or single-concept trig, logs, factorials, or fractional/negative indices (e.g. 4x × sin(30°) + 6, 2x + 3!)",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. (2x² + 8x + 6) ÷ (x + 1), 4x × sin(30°) + 3!)"
+      "rare": "Expand-and-simplify bracketed expressions (e.g. 2(x + 1) + 4, 3(x + 2) − x), or embedded numeric powers/roots (e.g. 2x + √36), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. (2x² + 6x) ÷ x, 2x + 3!)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. (x + 2)² − (x + 1)² + 3, (4x² − 36) ÷ (2x − 6))",
+      "mathillion": "Completes the Obsurd Challenge (e.g. (2x² + 8x + 6) ÷ (x + 1))"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!",
-    "mathillionPatterns": [
-      "(2x^2+8x+6)/(x+1)",
-      "4x*sin(30)+3!"
-    ]
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Divide by (x + 1), with no brackets on top",
+      "divideBy": "x+1"
+    }
   },
   {
     "id": "DE005",
@@ -135,20 +122,18 @@
     "evalAt": 3,
     "targetValue": 10,
     "tierSummaries": {
-      "common": "Single-step linear expressions (e.g. x + 7, 13 − x)",
+      "common": "Single-step linear expressions (e.g. x + 7, 13 − x), or adding a trig or log value that's just 0 or 1 (e.g. x + 7 + sin(0°))",
       "uncommon": "Two-step linear expressions (e.g. 3x + 1, 4x − 2, 2x + 4)",
-      "rare": "Multi-step powers, roots, brackets, reciprocals (e.g. x² + 1, 2(x + 2), 30 ÷ x, √(x + 97)), or zero/unit trig/log identities (e.g. x + 7 + sin(0°))",
-      "epic": "Exponentials (e.g. 2^x + 2), factorials (e.g. x! + 4, (x + 1)! − 14), exact trig/logs (e.g. 20 × sin(10x°), 10 × log(3x + 1)), combined powers and roots (e.g. √(x² + 7) + 2x), fractional/negative indices, or multi-layer algebraic fractions",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. x! + 2², 2^x + log(100), log(100) + x² − 1)"
+      "rare": "Multi-step powers, roots, brackets, reciprocals (e.g. x² + 1, 2(x + 2), 30 ÷ x, √(x + 97)), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2^x + 2, x! + 4, 20 × sin(10x))",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. x! + 2^x − 4, √(x² + 7) + 2x, √(x! + 3) + 7)",
+      "mathillion": "Completes the Obsurd Challenge (e.g. (x^x + x) ÷ x)"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!",
-    "mathillionPatterns": [
-      "x!+2^2",
-      "2^2+x!",
-      "2^x+log(100)",
-      "log(100)+x^2-1",
-      "x^2+log(100)-1"
-    ]
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only x and no numbers, and include a power",
+      "digits": "",
+      "use": ["power"]
+    }
   },
   {
     "id": "DE006",
@@ -165,21 +150,18 @@
     "requireVariable": true,
     "targetValue": 1,
     "tierSummaries": {
-      "common": "Direct self-cancelling identities (e.g. x ÷ x, x − x + 1, 0 × x + 1)",
+      "common": "Direct self-cancelling identities (e.g. x ÷ x, x − x + 1, 0 × x + 1), or adding a trig or log value that's just 0 or 1 (e.g. x ÷ x + sin(0°))",
       "uncommon": "Bracketed, powered, or multi-step self-cancelling identities (e.g. (x + 1) ÷ (x + 1), x² ÷ x², 2x − 2x + 1) or zero index (x⁰)",
-      "rare": "Bracketed zero-index identities (e.g. (x + 1)⁰), or zero/unit trig/log identities (e.g. x ÷ x + sin(0°))",
-      "epic": "Negative-index reciprocals (e.g. x × x^(-1)), exponential cancellation (e.g. 2^x × 2^(-x)), or non-trivial algebraic fractions (e.g. (2x + 2) ÷ (2(x + 1)))",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. sin(x)² + cos(x)², (x² − 1) ÷ ((x − 1)(x + 1)), tan(x) ÷ (sin(x) ÷ cos(x)))"
+      "rare": "Bracketed zero-index identities (e.g. (x + 1)⁰), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. x × x^(-1), 2^x × 2^(-x))",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. sin(x)² + cos(x)², (x² − 1) ÷ ((x − 1)(x + 1)))",
+      "mathillion": "Completes the Obsurd Challenge (e.g. 4^x ÷ 2^(2x))"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!",
-    "mathillionPatterns": [
-      "sin(x)^2+cos(x)^2",
-      "cos(x)^2+sin(x)^2",
-      "(x^2-1)/((x-1)*(x+1))",
-      "(x^2-1)/((x+1)*(x-1))",
-      "tan(x)/(sin(x)/cos(x))",
-      "tan(x)*cos(x)/sin(x)"
-    ]
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 2s and 4s, with x as a power of each",
+      "digits": "24",
+      "use": ["xPower"]
+    }
   },
   {
     "id": "DE007",
@@ -197,11 +179,16 @@
     "tierSummaries": {
       "common": "Single-step arithmetic (e.g. 50 + 50, 4 × 25, 200 ÷ 2)",
       "uncommon": "Two-step arithmetic or a single square, cube or root (e.g. 9 × 10 + 10, 10²)",
-      "rare": "Higher powers, multi-step powers, roots or brackets (e.g. 8² + 6², (3 + 7)²)",
-      "epic": "Fractional or negative indices, combined powers and roots, or a single use of trig, logs or factorials (e.g. 1000^(2/3), 200 × sin(30), 4! × 4 + 4)",
-      "mathillion": "Combine 2 or more distinct GCSE concepts from Powers & Roots, Trigonometry, Logarithms, and Factorials (e.g. (20 × sin(30))², 10^(log(100)))"
+      "rare": "Higher powers, multi-step powers, roots or brackets (e.g. 8² + 6², (3 + 7)²), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 10000^(1/2), 5! − 20)",
+      "epic": "One harder idea inside another, or harder algebra (e.g. 1000^(2/3), (20 × sin(30))², (4 + 3!)²)",
+      "mathillion": "Completes the Obsurd Challenge (e.g. 99 + tan(5 × 9))"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!"
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 5s and 9s, and include tan",
+      "digits": "59",
+      "use": ["tan"]
+    }
   },
   {
     "id": "DE008",
@@ -220,11 +207,16 @@
     "tierSummaries": {
       "common": "One-step linear equations (e.g. x + 5 = 3, 3x = −6)",
       "uncommon": "Two-step linear equations (e.g. 2x + 7 = 3), or a single square or cube (e.g. x² = 4, x³ = −8)",
-      "rare": "Multi-step powers and roots (e.g. x² + 1 = 5, √(x + 11) = 3), brackets (e.g. 2(x + 5) = 6), or unknowns on both sides (e.g. 5x + 4 = 2x − 2)",
-      "epic": "Expanded quadratics (e.g. x² + 5x + 6 = 0), exponentials (e.g. 2^x = 1/4), or a single use of trig, logs or factorials (e.g. x + log(100) = 0)",
-      "mathillion": "Combine 2 or more distinct non-linear GCSE concepts (e.g. x + 3! = 2², x² = log(10000))"
+      "rare": "Multi-step powers and roots (e.g. x² + 1 = 5, √(x + 11) = 3), brackets (e.g. 2(x + 5) = 6), or unknowns on both sides (e.g. 5x + 4 = 2x − 2), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2^x = 1/4, x² + 5x + 6 = 0, log(x + 12) = 1)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. 2^x = −1 ÷ 2x, √(x² − 3) = 1, √((x + 5)! + 3) = 3)",
+      "mathillion": "Completes the Obsurd Challenge (e.g. 3^x = 3 ÷ 3^3)"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!"
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 3s, with x as a power",
+      "digits": "3",
+      "use": ["xPower"]
+    }
   },
   {
     "id": "DE009",
@@ -243,11 +235,16 @@
     "tierSummaries": {
       "common": "Single-step linear expressions (e.g. x + 16, 5x, 24 − x)",
       "uncommon": "Two-step linear expressions (e.g. 3x + 8, 6x − 4)",
-      "rare": "Powers, roots, brackets or reciprocals (e.g. x² + 4, 4(x + 1), 80 ÷ x)",
-      "epic": "Exponentials, factorials, trig, logs, or fractional or negative indices (e.g. 2^x + 4, x! − 4)",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. 2^x + 2 × log(100), x! − 2 × log(100))"
+      "rare": "Powers, roots, brackets or reciprocals (e.g. x² + 4, 4(x + 1), 80 ÷ x), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2^x + 4, x! − 4)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. 2^x + √x + 2, 2^(√x) + 16, √(x² + 9) + 15)",
+      "mathillion": "Completes the Obsurd Challenge (e.g. x × x + √x + √x)"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!"
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only x and no numbers, and include √",
+      "digits": "",
+      "use": ["sqrt"]
+    }
   },
   {
     "id": "DE010",
@@ -265,11 +262,16 @@
     "tierSummaries": {
       "common": "Single-step arithmetic (e.g. 2 ÷ 6, 10 ÷ 30, 4 ÷ 12)",
       "uncommon": "Two-step arithmetic or a single square, cube or root (e.g. 2 ÷ 3 − 1 ÷ 3, 2 × 3 ÷ 18)",
-      "rare": "Higher powers, multi-step powers, roots or brackets (e.g. √(1 ÷ 9), (1 + 2) ÷ 9, 3 ÷ 3²)",
-      "epic": "Fractional or negative indices, combined powers and roots, or a single use of trig, logs or factorials (e.g. 3^(-1), 27^(-1/3), 2 ÷ 3!)",
-      "mathillion": "Combine 2 or more distinct GCSE concepts from Powers & Roots, Trigonometry, Logarithms, and Factorials (e.g. tan(30)^2, log(100) ÷ 3!, sin(30)^2 + 1 ÷ 12)"
+      "rare": "Higher powers, multi-step powers, roots or brackets (e.g. √(1 ÷ 9), (1 + 2) ÷ 9, 3 ÷ 3²), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 3^(-1), 2 ÷ 3!)",
+      "epic": "One harder idea inside another, or harder algebra (e.g. 27^(-1/3), 9^(-sin(30)), √(3^(-2)))",
+      "mathillion": "Completes the Obsurd Challenge (e.g. 9^(4.4 − 4.9))"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!"
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 4s and 9s, and include a power and a decimal",
+      "digits": "49",
+      "use": ["power", "decimal"]
+    }
   },
   {
     "id": "DE011",
@@ -288,11 +290,16 @@
     "tierSummaries": {
       "common": "One square root with up to one more step (e.g. √16 + 20, √9 × 8, √576)",
       "uncommon": "A square root with two more steps (e.g. √16 × 5 + 4)",
-      "rare": "More than one root, or a calculation inside the root (e.g. √16 + √400, √(25 − 9) × 6)",
-      "epic": "A square root combined with another power (e.g. √36 × 2²)",
-      "mathillion": "A square root combined with trigonometry, logarithms or factorials (e.g. √16!, (√25)! ÷ 5)"
+      "rare": "More than one root, or a calculation inside the root (e.g. √16 + √400, √(25 − 9) × 6), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. √36 × 2², √9! × 4)",
+      "epic": "One harder idea inside another, or harder algebra (e.g. √(3! × 96), √(8² × 9))",
+      "mathillion": "Completes the Obsurd Challenge (e.g. 8 × √(87 − 78))"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!"
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 7s and 8s",
+      "digits": "78",
+      "use": ["sqrt"]
+    }
   },
   {
     "id": "DE012",
@@ -306,15 +313,20 @@
     "inputMode": "expression",
     "placeholder": "Build a calculation between 7 and 8…",
     "prompt": "Write a calculation that makes a number between 7 and 8",
-    "targetRange": [7,8],
+    "targetRange": [7, 8],
     "tierSummaries": {
       "common": "Single-step arithmetic (e.g. 15 ÷ 2, 5 + 2.5)",
       "uncommon": "Two-step arithmetic, π, or a single square or square root (e.g. √55, 3π − 2)",
-      "rare": "Multi-step powers, roots or brackets (e.g. √40 + 1, √50 + 0.1)",
-      "epic": "Fractional indices, or a single use of trig, logs or factorials (e.g. 20^(2/3), 7 + sin(30))",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. √(4! + 30))"
+      "rare": "Multi-step powers, roots or brackets (e.g. √40 + 1, √50 + 0.1), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 7 + sin(30), 7^1.01)",
+      "epic": "One harder idea inside another, or harder algebra (e.g. 20^(2/3), √(2 × 4! + 6))",
+      "mathillion": "Completes the Obsurd Challenge (e.g. 5 + 5 × cos(5 + 55))"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!"
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 5s, and include cos",
+      "digits": "5",
+      "use": ["cos"]
+    }
   },
   {
     "id": "DE013",
@@ -333,11 +345,16 @@
     "tierSummaries": {
       "common": "Single-step arithmetic (e.g. 100 ÷ 2, 60 − 10)",
       "uncommon": "Two-step arithmetic or a single root (e.g. 200 ÷ 2 − 50, √2500)",
-      "rare": "Multi-step powers, roots or brackets (e.g. 8² − 14, √10000 ÷ 2)",
-      "epic": "Fractional indices, or a single use of trig, logs or factorials (e.g. 5! − 70, 100 ÷ log(100))",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. 10² ÷ log(100))"
+      "rare": "Multi-step powers, roots or brackets (e.g. 8² − 14, √10000 ÷ 2), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2500^(1/2), 5! − 70)",
+      "epic": "One harder idea inside another, or harder algebra (e.g. √(10⁴ ÷ 4))",
+      "mathillion": "Completes the Obsurd Challenge (e.g. 25 ÷ sin(55 − 25))"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!"
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 2s and 5s, and include sin",
+      "digits": "25",
+      "use": ["sin"]
+    }
   },
   {
     "id": "DE014",
@@ -351,15 +368,21 @@
     "inputMode": "equation",
     "prompt": "Write an equation that works for both x = 3 and x = −3",
     "targetVariable": "x",
-    "targetValues": [3,-3],
+    "targetValues": [3, -3],
     "keys": ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "-", "x", "0", "=", "+", "(", ")", "^", "√", ".", "!", "⌫", "C"],
     "tierSummaries": {
       "common": "x² written as another square (e.g. x² = 3²)",
       "uncommon": "A single square with simple numbers (e.g. x² = 9, x² = 10 − 1)",
-      "rare": "Multi-step powers, roots or brackets (e.g. x² + 1 = 10, (x − 3)(x + 3) = 0)",
-      "epic": "x on both sides or a multi-step root (e.g. x ÷ 3 = 3 ÷ x, √(x² + 16) = 5)",
-      "mathillion": "Combine 2 or more distinct GCSE concepts (e.g. x² + 3! = 15, 2^(x²) = 512)"
+      "rare": "Multi-step powers, roots or brackets (e.g. x² + 1 = 10, (x − 3)(x + 3) = 0), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. x ÷ 3 = 3 ÷ x, x^(-2) = 1/9)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. √(x² + 7) = 4, 2^(x²) = 512)",
+      "mathillion": "Completes the Obsurd Challenge (e.g. √(5 × 5 − x²) = 5 − 5 ÷ 5)"
     },
-    "mathillionNote": "Mathematical synthesis! Combining 2 or more distinct GCSE concepts is Absolutely Obsurd!"
+    "mathillionNote": "Obsurd Challenge complete!",
+    "challenge": {
+      "text": "Use only 5s, as well as x², and include √",
+      "digits": "5",
+      "use": ["sqrt"],
+      "squareX": true
+    }
   }
 ]
