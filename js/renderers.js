@@ -695,9 +695,9 @@ export function renderHome({ stats, todayDay, totalQuestionsCount = 0, isMergeOf
       </div>
 
       <p class="home-intro">
-        <strong class="is-crimson">5 rapid-fire</strong> GCSE maths prompts.
-        <strong class="is-epic">Obscure answers</strong> score higher. Hunt down the
-        <strong class="is-mathillion no-break">Absolutely Obsurd</strong> answer for <strong class="is-mathillion">100 pts</strong>.
+        <strong class="is-crimson">5 GCSE maths puzzles</strong> a day. Any right answer scores, but
+        <strong class="is-epic">obscure ones</strong> score more. Can you find the
+        <strong class="is-mathillion no-break">Absolutely Obsurd</strong> answer for <strong class="is-mathillion no-break">100 pts</strong>?
       </p>
 
       ${renderTodayCards(todayDay, todayRec, isAnimated)}
