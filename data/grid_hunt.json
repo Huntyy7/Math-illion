@@ -457,7 +457,7 @@
     "difficulty": 3,
     "timeLimit": 30,
     "inputMode": "grid",
-    "prompt": "Tap a point on the circle $$x^{2} + y^{2} = 25$$",
+    "prompt": "Tap a pair of values $(x, y)$ that fits $$x^{2} + y^{2} = 25$$",
     "tiles": [
       { "html": "$(3, 4)$", "rarity": "common" },
       { "html": "$(4, 3)$", "rarity": "common" },
