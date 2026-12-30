@@ -145,7 +145,7 @@
   {
     "day": 12,
     "date": "2027-01-02",
-    "locked": false,
+    "locked": true,
     "pinned": false,
     "questions": [
       "CE007",
@@ -283,6 +283,19 @@
       "LC012",
       "NG012",
       "DE006"
+    ]
+  },
+  {
+    "day": 23,
+    "date": "2027-01-13",
+    "locked": false,
+    "pinned": false,
+    "questions": [
+      "VGH005",
+      "V018",
+      "CR024",
+      "LC002",
+      "CE004"
     ]
   }
 ]
