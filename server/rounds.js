@@ -3,6 +3,7 @@
  * so a made-up score can't be saved.
  */
 
+import { withDayChallenge, withNamedChallenge } from '../js/challenge.js';
 import { scoreAnswer } from '../js/scoring.js';
 import { config, days, questionMap } from './questions.js';
 
@@ -62,11 +63,12 @@ function cleanTime(value, question) {
 const fail = (error) => ({ ok: false, error });
 
 /**
- * `round` is `{ day, startedAsToday, answers: [{ questionId, answer, skipped, timedOut, timeTakenSec }] }`.
+ * `round` is `{ day, startedAsToday, answers: [{ questionId, answer, skipped, timedOut, timeTakenSec, challenge }] }`.
  * An `answer` is the typed text, the tile's key for the two grid hunts,
- * or a JSON list of tile keys for Clean Sweep.
+ * or a JSON list of tile keys for Clean Sweep. `challenge` is the Obsurd Challenge that was shown.
+ * With `isFirst`, only the day's own challenge counts, so nobody can choose theirs for the leaderboard.
  */
-export function scoreRound(round, { now = new Date(), schedule = days } = {}) {
+export function scoreRound(round, { now = new Date(), schedule = days, isFirst = false } = {}) {
   const entry = schedule.find(({ day }) => day === round?.day);
   if (!entry) return fail('unknown_day');
 
@@ -85,7 +87,8 @@ export function scoreRound(round, { now = new Date(), schedule = days } = {}) {
   const items = [];
   const found = [];
   for (const raw of answers) {
-    const question = questionMap.get(raw.questionId);
+    const asked = questionMap.get(raw.questionId);
+    const question = isFirst ? withDayChallenge(asked, entry.day) : withNamedChallenge(asked, raw.challenge);
     const answer = raw.answer ?? '';
     if (typeof answer !== 'string' || answer.length > getMaxLength(question)) return fail('bad_answer');
 

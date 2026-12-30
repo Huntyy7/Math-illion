@@ -5,6 +5,7 @@
  * Scientific Calculator, Escalator Reveal, Summary & Stats Page.
  */
 
+import { describeRule } from './challenge.js';
 import { getTileSvg } from './tileSvgRenderer.js';
 import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
 import { renderSweep } from './cleanSweep.js';
@@ -2112,10 +2113,11 @@ export function isMathKeypadQuestion(question) {
 }
 
 /** Hidden until it's tapped, so nobody feels they have to try it. */
-function renderChallenge({ text, digits }) {
+function renderChallenge(challenge) {
+  const { text, digits } = challenge;
   const joined = digits ? `${digits[0]}${digits.at(-1)}` : '';
-  const tip = digits ? `<span>${digits.length > 1 ? 'Use both digits. ' : ''}You can join them, like ${joined}.</span>` : '';
-  const reminder = digits == null ? '' : '<span>Parts that do nothing don’t count.</span>';
+  const tip = digits ? `<span>${digits.length > 1 ? `Use ${digits.length > 2 ? `all ${digits.length}` : 'both'} digits. ` : ''}You can join them, like ${joined}.</span>` : '';
+  const reminder = digits == null ? '' : `<span>${describeRule(challenge)}</span>`;
   return `
     <div class="challenge">
       <button type="button" class="challenge-btn" data-action="toggle-challenge" aria-expanded="false" aria-controls="challenge-text">Try the Obsurd Challenge</button>

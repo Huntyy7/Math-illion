@@ -4,6 +4,7 @@ import { config, days, questions } from './helpers.mjs';
 import { NAME, NAME_2, setUp } from './test-server.mjs';
 import { mergeGuestStats, saveRound } from '../server/progress.js';
 import { cleanUp } from '../server/accounts.js';
+import { getChallenges, withDayChallenge } from '../js/challenge.js';
 import { normalizeImportedStats } from '../js/stats.js';
 
 const { season } = config;
@@ -195,4 +196,21 @@ test('the nightly clean-up removes scores from before a launch reset', async () 
   db.sqlite.exec(`UPDATE day_results SET season = ${season - 1}; UPDATE found_answers SET season = ${season - 1}`);
   await cleanUp(db, Date.now());
   assert.equal(all('SELECT * FROM day_results').length + all('SELECT * FROM found_answers').length, 0);
+});
+
+test('a first go only earns Obsurd from the day’s own challenge, and a replay from the one shown', async () => {
+  const { save } = await setUpPlayer();
+  const entry = days.find(({ questions: ids }) => ids.includes('DE001'));
+  const question = byId.get('DE001');
+  const daily = withDayChallenge(question, entry.day).challenge;
+  const other = getChallenges(question).find(({ digits }) => digits === '8' && daily.digits !== '8');
+  const play = () => {
+    const body = round(entry);
+    const item = body.answers.find(({ questionId }) => questionId === 'DE001');
+    Object.assign(item, { answer: other.example, challenge: other.text });
+    return save(entry, body);
+  };
+  const first = await play();
+  assert.ok(first.score > 0 && first.score < 100, String(first.score));
+  assert.equal((await play()).score, 100);
 });

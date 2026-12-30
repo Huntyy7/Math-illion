@@ -3,12 +3,14 @@
  * The Obsurd Challenge in Dynamic Evaluation, the only way to score 100 there.
  * It works on answers already read and found to be correct by scoring.js.
  *
- * A question's `challenge` has:
+ * A question has its original `challenge` and a list of `challenges`. Each has:
  *   text      what the player sees
  *   digits    the only digits allowed, all of which must be used ('' for no numbers at all)
- *   use       what must do some work: sqrt, sin, cos, tan, power, decimal or xPower (x in a power)
+ *   use       what must do some work: sqrt, sin, cos, tan, power, decimal or xPower (x in a power),
+ *             negativePower or factorial
  *   squareX   true if x² is allowed as well
  *   divideBy  instead of the rest: divide by this, with no brackets on top
+ *   example   an answer that completes it, so the tests can prove that it's possible
  */
 const EPS = 1e-9;
 const PROBES = [1.3, 2.7, 4.1];
@@ -26,8 +28,37 @@ const isKind = {
   tan: (node) => node.type === 'func' && node.name === 'tan',
   power: (node) => isBin(node, '^'),
   decimal: (node) => node.type === 'num' && Boolean(node.text?.includes('.')) && !Number.isInteger(node.value),
-  xPower: (node) => isBin(node, '^') && hasX(node.right)
+  xPower: (node) => isBin(node, '^') && hasX(node.right),
+  negativePower: (node, evaluate, x) => isBin(node, '^') && evaluate(node.right, x) < 0,
+  factorial: (node) => node.type === 'postfix'
 };
+
+/** Every challenge a question can have. All of them have been checked to have an answer. */
+export const getChallenges = ({ challenge, challenges = [] }) => (challenge ? [challenge, ...challenges] : []);
+
+/** The question with the challenge everyone gets on their first go at a day, so first scores are fair. */
+export function withDayChallenge(question, day) {
+  const all = getChallenges(question);
+  if (!all.length) return question;
+  const start = [...question.id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 0);
+  return { ...question, challenge: all[(start + day) % all.length] };
+}
+
+/** The question with the challenge that was shown, or its original one if that isn't in the list. */
+export function withNamedChallenge(question, text) {
+  const challenge = getChallenges(question).find((item) => item.text === text);
+  return challenge ? { ...question, challenge } : question;
+}
+
+/** The rule about parts that do nothing, for what this challenge asks for. */
+export function describeRule({ use = [] }) {
+  const trig = use.find((kind) => TRIG.includes(kind));
+  const others = [...new Set(use.filter((kind) => !TRIG.includes(kind)).map((kind) => PART_NAMES[kind]))].join(' and ');
+  const start = others ? `The ${others} must change your answer. ` : '';
+  return start + (trig
+    ? `Adding 0, cancelling out or using ${trig}(0) doesn’t count.`
+    : 'Adding 0, multiplying by 1 or cancelling out doesn’t count.');
+}
 
 /** The terms of a sum, or the factors of a product, each with how it's joined on: 1 or -1. */
 function flatten(node, [joins, undoes], sign = 1) {
@@ -58,8 +89,31 @@ function join(parts, [joins, undoes]) {
   return rest.reduce((left, { node, sign }) => ({ type: 'bin', op: sign > 0 ? joins : undoes, left, right: node }), start);
 }
 
+const TRIG = ['sin', 'cos', 'tan'];
+const isTrigOf = (node, names) => node.type === 'func' && names.includes(node.name);
+
+/**
+ * True if some of the terms of a sum, or the factors of a product, do nothing: they make 0 or 1.
+ * `trig` lists functions whose exact values count even when they make 1, such as × tan(45). They
+ * still need an angle that isn't 0, and tan(45) ÷ tan(45) still cancels out.
+ */
+function isNothing(picked, isSum, points, evaluate, trig) {
+  const makesNothing = points.every((x) => isSum
+    ? isNear(picked.reduce((sum, part) => sum + part.sign * evaluate(part.node, x), 0), 0)
+    : isNear(picked.reduce((product, part) => product * evaluate(part.node, x) ** part.sign, 1), 1));
+  if (!makesNothing || isSum) return makesNothing;
+  const uses = new Map();
+  for (const { node, sign } of picked) {
+    const angle = isTrigOf(node, trig) ? evaluate(node.arg, points[0]) : 0;
+    if (isNear(angle, 0)) continue;
+    const key = `${node.name} ${angle.toFixed(6)}`;
+    uses.set(key, (uses.get(key) ?? 0) + sign);
+  }
+  return [...uses.values()].every((count) => count === 0);
+}
+
 /** Every way to take one part that cancels out, like + sin(0), + 4 − 4 or × 2 ÷ 2, out of the answer. */
-function removePadding(root, points, evaluate) {
+function removePadding(root, points, evaluate, trig) {
   const shorter = [];
   const visit = (node, rebuild) => {
     for (const side of ['left', 'right', 'arg']) {
@@ -70,12 +124,9 @@ function removePadding(root, points, evaluate) {
     const ops = isSum ? ['+', '-'] : ['*', '/'];
     const parts = flatten(node, ops);
     if (parts.length > 10) return;
-    const isNothing = (picked) => points.every((x) => isSum
-      ? isNear(picked.reduce((sum, part) => sum + part.sign * evaluate(part.node, x), 0), 0)
-      : isNear(picked.reduce((product, part) => product * evaluate(part.node, x) ** part.sign, 1), 1));
     for (let picks = 1; picks < 2 ** parts.length - 1; picks++) {
       const isPicked = (_, index) => picks & (1 << index);
-      if (isNothing(parts.filter(isPicked))) shorter.push(rebuild(join(parts.filter((part, index) => !isPicked(part, index)), ops)));
+      if (isNothing(parts.filter(isPicked), isSum, points, evaluate, trig)) shorter.push(rebuild(join(parts.filter((part, index) => !isPicked(part, index)), ops)));
     }
   };
   visit(root, (node) => node);
@@ -83,13 +134,13 @@ function removePadding(root, points, evaluate) {
 }
 
 /** The answer with everything that does nothing taken out. There can be more than one way to do it. */
-function getCores(root, points, evaluate) {
+function getCores(root, points, evaluate, trig = []) {
   const cores = [];
   const queue = [root];
   const seen = new Set([keyOf(root)]);
   while (queue.length && seen.size < 200) {
     const node = queue.shift();
-    const shorter = removePadding(node, points, evaluate);
+    const shorter = removePadding(node, points, evaluate, trig);
     if (!shorter.length) cores.push(node);
     for (const next of shorter) {
       if (seen.has(keyOf(next))) continue;
@@ -118,7 +169,10 @@ function doesWork(target, kind, root, x, evaluate) {
   const isSamePower = (node) =>
     isBin(target, '^') && isBin(node, '^') &&
     isNear(evaluate(node.left, x), evaluate(target.left, x)) && isNear(evaluate(node.right, x), evaluate(target.right, x));
-  const nudged = swapNodes(root, (node) => keyOf(node) === key || isSamePower(node), { type: 'num', value: value * 1.0371 + 0.0113 });
+  // So are tan(45) and tan(9 × 5), but sin(55 + x) = sin(5 + 55) is a fair equation
+  const isSameTrig = (node) =>
+    isTrigOf(target, TRIG) && isTrigOf(node, [target.name]) && !hasX(target) && !hasX(node) && isNear(evaluate(node.arg, x), evaluate(target.arg, x));
+  const nudged = swapNodes(root, (node) => keyOf(node) === key || isSamePower(node) || isSameTrig(node), { type: 'num', value: value * 1.0371 + 0.0113 });
   if (isNear(evaluate(nudged, x), evaluate(root, x))) return false;
 
   const nodes = listNodes(root);
@@ -145,8 +199,91 @@ function isDividedBy(root, divisor, evaluate) {
   return flatten(root.left, ['+', '-']).every(({ node }) => !listNodes(node).some((part) => isBin(part, ['+', '-', '/'])));
 }
 
-const PART_NAMES = { sqrt: '√ part', sin: 'sin part', cos: 'cos part', tan: 'tan part', power: 'power', decimal: 'decimal', xPower: 'power' };
-const explainMiss = (part) => `So close to the Obsurd Challenge! ${part} cancels out or does nothing here, so it doesn’t count.`;
+const PART_NAMES = { sqrt: '√', sin: 'sin', cos: 'cos', tan: 'tan', power: 'power', decimal: 'decimal', xPower: 'power', negativePower: 'power', factorial: 'factorial' };
+
+const isSimple = ({ type }) => type === 'num' || type === 'var';
+
+/** An answer's parts as the player would write them. */
+function toText(node, outer = 0) {
+  if (node.type === 'num') return node.text || String(node.value);
+  if (node.type === 'var') return 'x';
+  if (node.type === 'postfix') return `${toText(node.arg, 5)}!`;
+  if (node.type === 'unary') return outer ? `(−${toText(node.arg, 2)})` : `−${toText(node.arg, 2)}`;
+  if (node.type === 'func') {
+    if (node.name === 'sqrt') return isSimple(node.arg) ? `√${toText(node.arg)}` : `√(${toText(node.arg)})`;
+    return `${node.name}(${toText(node.arg)})`;
+  }
+  if (node.type !== 'bin') return '';
+  const level = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 }[node.op];
+  const isStrict = node.op === '-' || node.op === '/';
+  const text = node.op === '^'
+    ? `${toText(node.left, 5)}^${isSimple(node.right) ? toText(node.right) : `(${toText(node.right)})`}`
+    : `${toText(node.left, level)} ${{ '+': '+', '-': '−', '*': '×', '/': '÷' }[node.op]} ${toText(node.right, level + Number(isStrict))}`;
+  return outer > level ? `(${text})` : text;
+}
+
+/** Says which part of the player's own answer makes no difference, and why. */
+function explainMiss(kind, root, sides, points, evaluate, trig) {
+  const at = points[0];
+  const name = kind ? PART_NAMES[kind] : 'part';
+  const isTarget = (node) => listNodes(node).some((part) => (kind ? isKind[kind](part, evaluate, at) : part.type === 'num'));
+  const isSame = (a, b) => keyOf(a) === keyOf(b);
+  const reasons = [];
+  const visit = (node, isTop = false) => {
+    childrenOf(node).forEach((child) => visit(child));
+    const isSum = isBin(node, ['+', '-']);
+    if (!isSum && !isBin(node, ['*', '/'])) return;
+    const ops = isSum ? ['+', '-'] : ['*', '/'];
+    const parts = flatten(node, ops);
+    if (parts.length > 10) return;
+    const { length: leftCount } = isTop && sides.length > 1 ? flatten(sides[0], ops) : parts;
+    const nothing = isSum ? 0 : 1;
+    for (let picks = 1; picks < 2 ** parts.length - 1; picks++) {
+      const picked = parts.filter((_, index) => picks & (1 << index));
+      if (!picked.some((part) => isTarget(part.node))) continue;
+      if (!isNothing(picked, isSum, points, evaluate, trig)) continue;
+      const text = toText(join(picked, ops));
+      const onLeft = picked.filter((part) => parts.indexOf(part) < leftCount).length;
+      let why = [`${text} is ${nothing}`, 'it changes nothing'];
+      if (picked.length === 1) {
+        const effect = isSum ? 'it changes nothing' : `${picked[0].sign > 0 ? 'multiplying' : 'dividing'} by it changes nothing`;
+        why = [`${toText(picked[0].node)} is ${nothing}`, effect];
+      } else if (onLeft && onLeft < picked.length) {
+        if (picked.length > 2 || !isSame(picked[0].node, picked[1].node)) continue;
+        why = [`${toText(picked[0].node)} is on both sides`, 'it cancels out'];
+      }
+      reasons.push({ why, size: listNodes(join(picked, ops)).length });
+    }
+  };
+  visit(root, true);
+
+  for (const node of listNodes(root)) {
+    // 2.2 ÷ 2.2 and 4^(2 − 2) are just 1
+    const isJustOne = isBin(node, ['/', '^']) && isTarget(node) && points.every((x) => isNear(evaluate(node, x), 1));
+    if (isJustOne) reasons.push({ why: [`${toText(node)} is just 1`, `the ${name} makes no difference`], size: 40 });
+  }
+  if (kind === 'sqrt') {
+    for (const node of listNodes(root)) {
+      if (isBin(node, ['*', '/'])) {
+        const roots = flatten(node, ['*', '/']).filter((part) => isKind.sqrt(part.node));
+        const twin = roots.find((part) => roots.some((other) => other !== part && other.sign === part.sign && isSame(other.node, part.node)));
+        const text = twin && toText(twin.node);
+        if (twin) reasons.push({ why: [`${text} × ${text} is just ${toText(twin.node.arg)}`, 'the √ cancels out'], size: 50 });
+      }
+      const isSquare = isKind.sqrt(node) && ((isBin(node.arg, '^') && isNear(evaluate(node.arg.right, at), 2)) ||
+        (isBin(node.arg, '*') && isSame(node.arg.left, node.arg.right)));
+      if (isSquare) reasons.push({ why: [`${toText(node)} is just ${toText(node.arg.left)}`, 'the √ cancels out'], size: 50 });
+    }
+  }
+  if (!reasons.length && sides.length > 1) {
+    const [left, right] = sides.map((side) => flatten(side, ['*', '/']));
+    const twin = left.find((part) => isTarget(part.node) && right.some((other) => other.sign === part.sign && isSame(other.node, part.node)));
+    if (twin) reasons.push({ why: [`${toText(twin.node)} is on both sides`, 'it cancels out'], size: 50 });
+  }
+  const [best] = reasons.sort((a, b) => a.size - b.size);
+  const [fact, effect] = best?.why ?? [`Your answer would be the same without the ${name}`, 'it makes no difference'];
+  return `So close to the Obsurd Challenge! ${fact}, so ${effect} and doesn’t count.`;
+}
 
 /**
  * `sides` is the answer: one part for an expression, two for an equation. `x` is the value that
@@ -159,7 +296,7 @@ export function checkChallenge(challenge, sides, { x = null, evaluate, parse }) 
   const root = sides.length > 1 ? { type: 'bin', op: '-', left: sides[0], right: sides[1] } : sides[0];
   const at = x ?? PROBES[0];
   // Extra parts that do nothing are ignored, so they can't earn the challenge or lose it
-  const cores = () => getCores(root, x == null ? PROBES : [x], evaluate).filter((core) => sides.length < 2 || hasX(core));
+  const cores = () => getCores(root, x == null ? PROBES : [x], evaluate, challenge.use).filter((core) => sides.length < 2 || hasX(core));
   if (challenge.divideBy) {
     return { ...missed, isMet: cores().some((core) => isDividedBy(core, parse(challenge.divideBy), evaluate)) };
   }
@@ -173,17 +310,17 @@ export function checkChallenge(challenge, sides, { x = null, evaluate, parse }) 
   const getDigits = (node) => getNumbers(node).map(({ text }) => text).join('').replace(/[-.]/g, '');
   const usesAll = (node) => [...challenge.digits].every((digit) => getDigits(node).includes(digit));
   const findIdle = (node) => challenge.use.find((kind) =>
-    !listNodes(node).some((part) => isKind[kind](part) && doesWork(part, kind, node, at, evaluate)));
+    !listNodes(node).some((part) => isKind[kind](part, evaluate, at) && doesWork(part, kind, node, at, evaluate)));
 
   // π and e have no digits as typed
   if (getNumbers(root).some(({ text }) => !text)) return missed;
   if ([...getDigits(root)].some((digit) => !challenge.digits.includes(digit))) return missed;
-  if (!usesAll(root) || !challenge.use.every((kind) => listNodes(root).some(isKind[kind]))) return missed;
+  if (!usesAll(root) || !challenge.use.every((kind) => listNodes(root).some((part) => isKind[kind](part, evaluate, at)))) return missed;
 
   const found = cores();
   if (found.some((core) => usesAll(core) && !findIdle(core))) return { isMet: true, why: '' };
   const idle = found.map(findIdle).find(Boolean);
-  return { ...missed, why: explainMiss(idle ? `The ${PART_NAMES[idle]}` : 'Part of your answer') };
+  return { ...missed, why: explainMiss(idle, root, sides, x == null ? PROBES : [x], evaluate, challenge.use) };
 }
 
 const isAdvanced = (node) =>

@@ -4,6 +4,7 @@
  */
 
 import { SWEEP_FOUND, TIER_ORDER, isSvgMarkup, normalizeFoundKey, scoreAnswer } from './scoring.js';
+import { getChallenges } from './challenge.js';
 import { generateUsername, isValidGeneratedUsername } from './usernames.js';
 
 const STATS_KEY = 'mathillion_stats_v3';
@@ -744,7 +745,18 @@ function buildVisualSvgLookup(question, resolveTileSvg) {
 let currentBank = null;
 
 /** What an answer found earlier counts as now, or null if it's no longer accepted. */
-function rescoreFound(question, value, rarityMeta) {
+function rescoreFound(question, value, rarityMeta, savedRarity) {
+  // Challenges change, so an Obsurd answer still counts if it completes any of them. Other
+  // answers keep their normal score, as their challenge at the time was a different one.
+  if (question.challenge) {
+    // Only tries challenges whose digits are all in the answer, so opening the game stays fast
+    const canFit = ({ digits = '' }) => [...digits].every((digit) => value.includes(digit));
+    const isObsurd = savedRarity === 'mathillion' && getChallenges(question).filter(canFit).some((challenge) =>
+      scoreAnswer({ ...question, challenge }, value, rarityMeta).rarity === 'mathillion');
+    if (isObsurd) return { rarity: 'mathillion', value };
+    question = { ...question, challenge: null };
+  }
+
   const isVisual = question.type === 'visual_grid_hunt';
   const input = isVisual || question.type === 'grid_hunt'
     ? question.tiles.find((tile) => (isVisual ? tile.id : tile.html || tile.label) === value)
@@ -770,7 +782,7 @@ function refileFoundAnswers(foundAnswers) {
     const next = {};
     for (const tier of TIER_ORDER) {
       for (const saved of tiers[tier] ?? []) {
-        const { rarity, value } = rescoreFound(question, saved, rarityMeta) ?? { rarity: tier, value: saved };
+        const { rarity, value } = rescoreFound(question, saved, rarityMeta, tier) ?? { rarity: tier, value: saved };
         const key = normalizeFoundKey(value);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -913,6 +925,11 @@ export function recordFoundAnswer({ questionId, rarity, answerDisplay, answerId 
   if (!Array.isArray(stats.foundAnswers[questionId][rarity])) {
     stats.foundAnswers[questionId][rarity] = [];
   }
+
+  // An Obsurd answer scores less against a different challenge, but it isn't a new discovery
+  const isChallengeAnswer = currentBank?.questionMap.get(questionId)?.challenge && rarity !== 'mathillion' &&
+    stats.foundAnswers[questionId].mathillion?.some((item) => normalizeFoundKey(item) === normalizeFoundKey(storedValue));
+  if (isChallengeAnswer) return { stats, isNewDiscovery: false };
 
   const list = stats.foundAnswers[questionId][rarity];
   const candidateKeys = new Set([normalizeFoundKey(storedValue)]);
@@ -1101,6 +1118,7 @@ export function recordRunComplete({
         answers: history.map((item) => ({
           questionId: item.question.id,
           answer: item.result.points > 0 ? item.answer || item.answerDisplay : '',
+          ...(item.question.challenge ? { challenge: item.question.challenge.text } : {}),
           skipped: Boolean(item.skipped),
           timedOut: Boolean(item.timedOut),
           timeTakenSec: item.timeTakenSec ?? null

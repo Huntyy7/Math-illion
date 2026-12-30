@@ -8,6 +8,8 @@
 
 import { showBugReport } from './bugReport.js';
 import { showAccountView } from './accountView.js';
+import { withDayChallenge } from './challenge.js';
+import { pickRandomChallenge, useDayChallenge } from './challengePicker.js';
 import { getLoginState, getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showLeaderboard, showPlace } from './leaderboardView.js';
 import { startLogo } from './logo.js';
@@ -1973,7 +1975,7 @@ function handleNrGlobalKeydown(event) {
 function recordAnsweredRounds() {
   for (const { day, date, round } of Object.values(loadStats().days)) {
     if (!round || round.items.length < round.questionIds.length) continue;
-    const history = restoreHistory(round);
+    const history = restoreHistory(round, day);
     recordRunComplete({
       day,
       date,
@@ -1987,12 +1989,13 @@ function recordAnsweredRounds() {
 
 const getTotalScore = (history) => history.reduce((sum, item) => sum + item.result.points, 0);
 
-function restoreHistory(round) {
+function restoreHistory(round, day) {
   return round.items.map((item) => {
     const { label, css } = state.config.rarityMeta[item.rarity];
+    const question = state.questionMap.get(item.questionId);
     return {
       ...item,
-      question: state.questionMap.get(item.questionId) || { ...item, id: item.questionId },
+      question: question ? withDayChallenge(question, day) : { ...item, id: item.questionId },
       result: { rarity: item.rarity, points: item.points, label, css },
       timeTakenSec: item.timeTakenSec ?? undefined
     };
@@ -2367,10 +2370,11 @@ function startDay(dayNumber) {
   state.startedAsToday = round ? round.startedAsToday : isToday;
   state.activeDay = dayEntry;
   state.currentAttempt = attemptNumber;
+  // Everyone's first go has the same challenge. Each replay gets a random one.
   state.roundQuestions = round
-    ? round.questionIds.map((id) => state.questionMap.get(id))
-    : resolvedQuestions;
-  state.history = round ? restoreHistory(round) : [];
+    ? round.questionIds.map((id) => useDayChallenge(state.questionMap.get(id), dayEntry.day))
+    : resolvedQuestions.map(pickRandomChallenge);
+  state.history = round ? restoreHistory(round, dayEntry.day) : [];
   state.currentIndex = state.history.length;
 
   if (state.currentIndex >= state.roundQuestions.length) {
@@ -2394,7 +2398,7 @@ function startAllQuestionsTest() {
     questions: state.questions.map((q) => q.id)
   };
   state.currentAttempt = 1;
-  state.roundQuestions = [...state.questions];
+  state.roundQuestions = state.questions.map(pickRandomChallenge);
   state.currentIndex = 0;
   state.history = [];
 

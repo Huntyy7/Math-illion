@@ -98,7 +98,8 @@ export async function saveRound(ctx) {
   }
   await countAttempt(ctx, await getSecret(db), 'roundsByPlayer', player.id);
 
-  const result = scoreRound(body, { now: new Date(now) });
+  const isFirst = !(await getDay(db, player.id, Number(body.day) || 0));
+  const result = scoreRound(body, { now: new Date(now), isFirst });
   if (!result.ok) throw new ApiError(400, result.error);
   const history = result.items.map((item) => ({
     ...item,
