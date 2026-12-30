@@ -174,11 +174,11 @@
     "locked": false,
     "pinned": false,
     "questions": [
-      "CL006",
+      "DE007",
       "V019",
-      "NR001",
-      "CE014",
-      "DE014"
+      "CL006",
+      "LR001",
+      "CE014"
     ]
   },
   {
@@ -278,11 +278,11 @@
     "locked": false,
     "pinned": false,
     "questions": [
-      "CL015",
       "GH012",
-      "LC012",
+      "DE005",
+      "LC013",
       "NG012",
-      "DE006"
+      "CL014"
     ]
   },
   {
@@ -291,10 +291,10 @@
     "locked": false,
     "pinned": false,
     "questions": [
-      "VGH005",
-      "V018",
-      "CR024",
       "LC002",
+      "VGH003",
+      "CR024",
+      "NG015",
       "CE004"
     ]
   }
