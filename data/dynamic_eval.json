@@ -17,7 +17,7 @@
       "common": "x = 5 or one-step linear equations (e.g. x = 5, x + 3 = 8, 2x = 10), or adding a trig or log value that's just 0 or 1 (e.g. x + sin(0°) = 5)",
       "uncommon": "Two-step linear equations (e.g. 2x + 1 = 11), one-step linear equations with a power or root (e.g. x + 4 = 3², 2x = √100), or single-step squares, cubes, roots, and reciprocals (e.g. x² = 25, x³ = 125, 10/x = 2)",
       "rare": "One-step powers with power > 3 (e.g. x⁴ = 625), multi-step powers, roots, or reciprocals (e.g. x² + 4 = 29, √(x + 4) = 3), brackets (e.g. 3(x − 2) = 9), or unknowns on both sides (e.g. 4x − 3 = 2x + 7), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2^x = 32, x! = 120, x² − 7x + 10 = 0)",
-      "epic": "One harder idea inside another, or harder algebra (e.g. √(x² + 11) = 6, √(x! + 1) = 11, sin(x² + 5) = 0.5)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. tan(9x) = 5! ÷ 24x, √(x² + 11) = 6, √(x! + 1) = 11, sin(x² + 5) = 0.5)",
       "mathillion": "Completes the Obsurd Challenge (e.g. x + x = 22 ÷ 2.2)"
     },
     "mathillionNote": "Obsurd Challenge complete!",
@@ -98,7 +98,7 @@
       "common": "Single-step linear simplification with 3 terms (e.g. 3x − x + 6, x + x + 6, 2x + 4 + 2), or adding a trig or log value that's just 0 or 1 (e.g. 2x + 6 + sin(0°))",
       "uncommon": "Factorised or scaled forms (e.g. 2(x + 3), (4x + 12) ÷ 2) or multi-step linear simplification with 4+ terms (e.g. 5x + 10 − 3x − 4)",
       "rare": "Expand-and-simplify bracketed expressions (e.g. 2(x + 1) + 4, 3(x + 2) − x), or embedded numeric powers/roots (e.g. 2x + √36), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. (2x² + 6x) ÷ x, 2x + 3!)",
-      "epic": "One harder idea inside another, or harder algebra (e.g. (x + 2)² − (x + 1)² + 3, (4x² − 36) ÷ (2x − 6))",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. (x + 2)² − (x + 1)² + 3, (4x² − 36) ÷ (2x − 6))",
       "mathillion": "Completes the Obsurd Challenge (e.g. (2x² + 8x + 6) ÷ (x + 1))"
     },
     "mathillionNote": "Obsurd Challenge complete!",
@@ -125,7 +125,7 @@
       "common": "Single-step linear expressions (e.g. x + 7, 13 − x), or adding a trig or log value that's just 0 or 1 (e.g. x + 7 + sin(0°))",
       "uncommon": "Two-step linear expressions (e.g. 3x + 1, 4x − 2, 2x + 4)",
       "rare": "Multi-step powers, roots, brackets, reciprocals (e.g. x² + 1, 2(x + 2), 30 ÷ x, √(x + 97)), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2^x + 2, x! + 4, 20 × sin(10x))",
-      "epic": "One harder idea inside another, or harder algebra (e.g. √(x² + 7) + 2x, √(x! + 3) + 7)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. x! + 2^x − 4, √(x² + 7) + 2x, √(x! + 3) + 7)",
       "mathillion": "Completes the Obsurd Challenge (e.g. (x^x + x) ÷ x)"
     },
     "mathillionNote": "Obsurd Challenge complete!",
@@ -153,7 +153,7 @@
       "common": "Direct self-cancelling identities (e.g. x ÷ x, x − x + 1, 0 × x + 1), or adding a trig or log value that's just 0 or 1 (e.g. x ÷ x + sin(0°))",
       "uncommon": "Bracketed, powered, or multi-step self-cancelling identities (e.g. (x + 1) ÷ (x + 1), x² ÷ x², 2x − 2x + 1) or zero index (x⁰)",
       "rare": "Bracketed zero-index identities (e.g. (x + 1)⁰), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. x × x^(-1), 2^x × 2^(-x))",
-      "epic": "One harder idea inside another, or harder algebra (e.g. sin(x)² + cos(x)², (x² − 1) ÷ ((x − 1)(x + 1)))",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. sin(x)² + cos(x)², (x² − 1) ÷ ((x − 1)(x + 1)))",
       "mathillion": "Completes the Obsurd Challenge (e.g. 4^x ÷ 2^(2x))"
     },
     "mathillionNote": "Obsurd Challenge complete!",
@@ -208,7 +208,7 @@
       "common": "One-step linear equations (e.g. x + 5 = 3, 3x = −6)",
       "uncommon": "Two-step linear equations (e.g. 2x + 7 = 3), or a single square or cube (e.g. x² = 4, x³ = −8)",
       "rare": "Multi-step powers and roots (e.g. x² + 1 = 5, √(x + 11) = 3), brackets (e.g. 2(x + 5) = 6), or unknowns on both sides (e.g. 5x + 4 = 2x − 2), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2^x = 1/4, x² + 5x + 6 = 0, log(x + 12) = 1)",
-      "epic": "One harder idea inside another, or harder algebra (e.g. √(x² − 3) = 1, √((x + 5)! + 3) = 3)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. 2^x = −1 ÷ 2x, √(x² − 3) = 1, √((x + 5)! + 3) = 3)",
       "mathillion": "Completes the Obsurd Challenge (e.g. 3^x = 3 ÷ 3^3)"
     },
     "mathillionNote": "Obsurd Challenge complete!",
@@ -236,7 +236,7 @@
       "common": "Single-step linear expressions (e.g. x + 16, 5x, 24 − x)",
       "uncommon": "Two-step linear expressions (e.g. 3x + 8, 6x − 4)",
       "rare": "Powers, roots, brackets or reciprocals (e.g. x² + 4, 4(x + 1), 80 ÷ x), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. 2^x + 4, x! − 4)",
-      "epic": "One harder idea inside another, or harder algebra (e.g. 2^(√x) + 16, √(x² + 9) + 15)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. 2^x + √x + 2, 2^(√x) + 16, √(x² + 9) + 15)",
       "mathillion": "Completes the Obsurd Challenge (e.g. x × x + √x + √x)"
     },
     "mathillionNote": "Obsurd Challenge complete!",
@@ -374,7 +374,7 @@
       "common": "x² written as another square (e.g. x² = 3²)",
       "uncommon": "A single square with simple numbers (e.g. x² = 9, x² = 10 − 1)",
       "rare": "Multi-step powers, roots or brackets (e.g. x² + 1 = 10, (x − 3)(x + 3) = 0), or one harder idea on its own, such as a function, a negative power or a quadratic (e.g. x ÷ 3 = 3 ÷ x, x^(-2) = 1/9)",
-      "epic": "One harder idea inside another, or harder algebra (e.g. √(x² + 7) = 4, 2^(x²) = 512)",
+      "epic": "One harder idea inside another, two different ones that both use x, or harder algebra (e.g. √(x² + 7) = 4, 2^(x²) = 512)",
       "mathillion": "Completes the Obsurd Challenge (e.g. √(5 × 5 − x²) = 5 − 5 ÷ 5)"
     },
     "mathillionNote": "Obsurd Challenge complete!",

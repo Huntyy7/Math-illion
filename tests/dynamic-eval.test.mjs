@@ -288,3 +288,13 @@ test('every answer listed for Rare and Epic scores it', () => {
     }
   }
 });
+
+test('two different harder ideas that both use x are Epic', () => {
+  check([
+    ['DE001', 'tan(x×9)=5!÷(12×2x)', 'epic'], ['DE001', 'tan(9x)=log(2x)', 'epic'], ['DE001', 'x!+2^x=152', 'epic'],
+    ['DE001', 'tan(9x)=5!÷120', 'rare'], ['DE001', '2^x=x²+7', 'rare'], ['DE001', 'x!=24x', 'rare'], ['DE001', 'tan(9x)=1', 'rare'],
+    // Undoing each other, or doing nothing, doesn't count as two
+    ['DE005', '10^(log(x))+7', 'rare'], ['DE001', 'log(10^x)=5', 'rare'], ['DE001', 'x!+sin(36x)=120', 'rare'],
+    ['DE001', '2^x+sin(x−x)=32', 'rare'], ['DE006', 'x×x^(−1)', 'rare'], ['DE006', '2^x×2^(−x)', 'rare']
+  ]);
+});

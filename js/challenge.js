@@ -272,8 +272,36 @@ function isHardAlgebra(node, points, evaluate) {
       isSquare(inner) && isBin(inner.left, ['+', '-']))).length >= 2;
 }
 
+/** The different harder ideas that use x, such as tan and dividing by x in tan(9x) = 5! ÷ 24x. x² is too simple to count. */
+function countIdeasWithX(root, points, evaluate) {
+  const nodes = listNodes(root);
+  const isChanging = (node) => points.some((x) => !isNear(evaluate(node, x), evaluate(node, x + 1.7)));
+  // Pairs that undo each other: log(10^x), 10^(log(x)), √(x²) and (√x)²
+  const undone = nodes.flatMap((node) => {
+    if (isLog(node) && isBin(node.arg, '^')) return [node, node.arg];
+    if (isBin(node, '^') && isLog(node.right)) return [node, node.right];
+    if (isRoot(node) && isBin(node.arg, '^') && node.arg.left.type === 'var') return [node];
+    if (isBin(node, '^') && isRoot(node.left)) return [node.left];
+    return [];
+  });
+  const getKind = (node) => {
+    if (isBin(node, '/')) return hasX(node.right) && isChanging(node.right) ? 'reciprocal' : '';
+    if (!isIdea(node) || !hasX(node) || !isChanging(node) || undone.includes(node)) return '';
+    if (node.type === 'postfix') return 'factorial';
+    if (isTrig(node)) return 'trig';
+    if (isLog(node)) return 'log';
+    if (isRoot(node)) return 'root';
+    if (!isBin(node, '^')) return '';
+    if (hasX(node.right)) return 'xPower';
+    const index = evaluate(node.right, 0);
+    if (!Number.isInteger(index)) return 'root';
+    return index < 0 ? 'reciprocal' : '';
+  };
+  return new Set(nodes.map(getKind).filter(Boolean)).size;
+}
+
 /**
- * Epic needs one harder idea inside another, or harder algebra. A single one, such as x! = 120, isn't enough.
+ * Epic needs one harder idea inside another, two different ones that both use x, or harder algebra. A single one, such as x! = 120, isn't enough.
  * Parts that do nothing are taken out first.
  */
 export function isEpicWork(sides, { x = null, evaluate }) {
@@ -283,7 +311,7 @@ export function isEpicWork(sides, { x = null, evaluate }) {
     if (sides.length > 1 && !hasX(core)) return false;
     const nodes = listNodes(core);
     const trigs = new Set(nodes.filter((node) => isTrig(node) && hasX(node)).map(({ name }) => name));
-    if (trigs.size > 1) return true;
+    if (trigs.size > 1 || countIdeasWithX(core, points, evaluate) > 1) return true;
     const inLogs = nodes.filter(isLog).map((node) => node.arg);
     return nodes.some((node) => {
       if ((isMixedPower(node, evaluate) && !inLogs.includes(node)) || isHardAlgebra(node, points, evaluate)) return true;
