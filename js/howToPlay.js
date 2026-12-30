@@ -160,7 +160,7 @@ export const GUIDES = {
     how: [
       'Build a calculation, expression or equation that works. Harder maths scores more.',
       'For 100 points, tap <strong>Try the Obsurd Challenge</strong> under the question. It’s different for every question, and you can ignore it if you like.',
-      '<strong>In the challenge, every part has to do a job.</strong> Adding sin(0) or multiplying by 1 changes nothing, so it doesn’t count.',
+      '<strong>In the challenge, parts that do nothing are ignored.</strong> Adding sin(0) doesn’t count as using sin.',
       '<strong>Adding a function to a plain number is Rare at most.</strong> For 36, 30 + 3! is Rare but (3!)<sup>2</sup> is Epic.'
     ],
     question: 'Write a calculation that makes 10',

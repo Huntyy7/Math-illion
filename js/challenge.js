@@ -46,28 +46,58 @@ const swapNodes = (node, isMatch, replacement) => {
   return copy;
 };
 
-/** True if some parts, including `target`, cancel out and leave others behind. */
-function isCancelled(parts, target, total) {
-  if (parts.length < 2 || parts.length > 10) return false;
-  const holder = parts.findIndex(({ node }) => node === target);
-  if (holder < 0) return false;
-  for (let picks = 1; picks < 2 ** parts.length - 1; picks++) {
-    if (picks & (1 << holder) && total(parts.filter((_, i) => picks & (1 << i)))) return true;
+/** Puts flattened parts back together. */
+function join(parts, [joins, undoes]) {
+  const [first, ...rest] = [...parts].sort((a, b) => b.sign - a.sign);
+  let start = first.node;
+  if (first.sign < 0) {
+    start = joins === '+'
+      ? { type: 'unary', op: '-', arg: first.node }
+      : { type: 'bin', op: '/', left: { type: 'num', value: 1, text: '' }, right: first.node };
   }
-  return false;
+  return rest.reduce((left, { node, sign }) => ({ type: 'bin', op: sign > 0 ? joins : undoes, left, right: node }), start);
 }
 
-/** True if part of the answer cancels out, like + 4 − 4 or × 2 ÷ 2. */
-function hasPadding(root, x, evaluate) {
-  return listNodes(root).some((node) => {
+/** Every way to take one part that cancels out, like + sin(0), + 4 − 4 or × 2 ÷ 2, out of the answer. */
+function removePadding(root, points, evaluate) {
+  const shorter = [];
+  const visit = (node, rebuild) => {
+    for (const side of ['left', 'right', 'arg']) {
+      if (node[side]) visit(node[side], (child) => rebuild({ ...node, [side]: child }));
+    }
     const isSum = isBin(node, ['+', '-']);
-    if (!isSum && !isBin(node, ['*', '/'])) return false;
-    const parts = flatten(node, isSum ? ['+', '-'] : ['*', '/']);
-    const total = isSum
-      ? (picked) => isNear(picked.reduce((sum, part) => sum + part.sign * evaluate(part.node, x), 0), 0)
-      : (picked) => isNear(picked.reduce((product, part) => product * evaluate(part.node, x) ** part.sign, 1), 1);
-    return parts.some(({ node: part }) => isCancelled(parts, part, total));
-  });
+    if (!isSum && !isBin(node, ['*', '/'])) return;
+    const ops = isSum ? ['+', '-'] : ['*', '/'];
+    const parts = flatten(node, ops);
+    if (parts.length > 10) return;
+    const isNothing = (picked) => points.every((x) => isSum
+      ? isNear(picked.reduce((sum, part) => sum + part.sign * evaluate(part.node, x), 0), 0)
+      : isNear(picked.reduce((product, part) => product * evaluate(part.node, x) ** part.sign, 1), 1));
+    for (let picks = 1; picks < 2 ** parts.length - 1; picks++) {
+      const isPicked = (_, index) => picks & (1 << index);
+      if (isNothing(parts.filter(isPicked))) shorter.push(rebuild(join(parts.filter((part, index) => !isPicked(part, index)), ops)));
+    }
+  };
+  visit(root, (node) => node);
+  return shorter;
+}
+
+/** The answer with everything that does nothing taken out. There can be more than one way to do it. */
+function getCores(root, points, evaluate) {
+  const cores = [];
+  const queue = [root];
+  const seen = new Set([keyOf(root)]);
+  while (queue.length && seen.size < 200) {
+    const node = queue.shift();
+    const shorter = removePadding(node, points, evaluate);
+    if (!shorter.length) cores.push(node);
+    for (const next of shorter) {
+      if (seen.has(keyOf(next))) continue;
+      seen.add(keyOf(next));
+      queue.push(next);
+    }
+  }
+  return cores;
 }
 
 /** Adding 0, multiplying by 1, or undoing something straight away doesn't count as using it. */
@@ -127,25 +157,33 @@ export function checkChallenge(challenge, sides, { x = null, evaluate, parse }) 
   const missed = { isMet: false, why: '' };
   if (!challenge) return missed;
   const root = sides.length > 1 ? { type: 'bin', op: '-', left: sides[0], right: sides[1] } : sides[0];
-  if (challenge.divideBy) return { ...missed, isMet: isDividedBy(root, parse(challenge.divideBy), evaluate) };
-
-  const nodes = listNodes(root);
-  const isSquareX = (node) => isBin(node, '^') && node.left.type === 'var' && node.right.type === 'num' && node.right.value === 2;
-  const exempt = challenge.squareX ? nodes.filter(isSquareX).map((node) => node.right) : [];
-  const numbers = nodes.filter((node) => node.type === 'num' && !exempt.includes(node));
-  // π and e have no digits as typed
-  if (numbers.some(({ text }) => !text)) return missed;
-  const typed = numbers.map(({ text }) => text).join('').replace(/[-.]/g, '');
-  if ([...typed].some((digit) => !challenge.digits.includes(digit))) return missed;
-  if ([...challenge.digits].some((digit) => !typed.includes(digit))) return missed;
-  if (!challenge.use.every((kind) => nodes.some(isKind[kind]))) return missed;
-
   const at = x ?? PROBES[0];
-  const idle = challenge.use.find((kind) =>
-    !nodes.some((node) => isKind[kind](node) && doesWork(node, kind, root, at, evaluate)));
-  if (idle) return { ...missed, why: explainMiss(`The ${PART_NAMES[idle]}`) };
-  if (hasPadding(root, at, evaluate)) return { ...missed, why: explainMiss('Part of your answer') };
-  return { isMet: true, why: '' };
+  // Extra parts that do nothing are ignored, so they can't earn the challenge or lose it
+  const cores = () => getCores(root, x == null ? PROBES : [x], evaluate).filter((core) => sides.length < 2 || hasX(core));
+  if (challenge.divideBy) {
+    return { ...missed, isMet: cores().some((core) => isDividedBy(core, parse(challenge.divideBy), evaluate)) };
+  }
+
+  const getNumbers = (node) => {
+    const nodes = listNodes(node);
+    const isSquareX = (part) => isBin(part, '^') && part.left.type === 'var' && part.right.type === 'num' && part.right.value === 2;
+    const exempt = challenge.squareX ? nodes.filter(isSquareX).map((part) => part.right) : [];
+    return nodes.filter((part) => part.type === 'num' && !exempt.includes(part));
+  };
+  const getDigits = (node) => getNumbers(node).map(({ text }) => text).join('').replace(/[-.]/g, '');
+  const usesAll = (node) => [...challenge.digits].every((digit) => getDigits(node).includes(digit));
+  const findIdle = (node) => challenge.use.find((kind) =>
+    !listNodes(node).some((part) => isKind[kind](part) && doesWork(part, kind, node, at, evaluate)));
+
+  // π and e have no digits as typed
+  if (getNumbers(root).some(({ text }) => !text)) return missed;
+  if ([...getDigits(root)].some((digit) => !challenge.digits.includes(digit))) return missed;
+  if (!usesAll(root) || !challenge.use.every((kind) => listNodes(root).some(isKind[kind]))) return missed;
+
+  const found = cores();
+  if (found.some((core) => usesAll(core) && !findIdle(core))) return { isMet: true, why: '' };
+  const idle = found.map(findIdle).find(Boolean);
+  return { ...missed, why: explainMiss(idle ? `The ${PART_NAMES[idle]}` : 'Part of your answer') };
 }
 
 const isAdvanced = (node) =>

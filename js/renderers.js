@@ -2112,7 +2112,7 @@ export function isMathKeypadQuestion(question) {
 function renderChallenge({ text, digits }) {
   const joined = digits ? `${digits[0]}${digits.at(-1)}` : '';
   const tip = digits ? `<span>${digits.length > 1 ? 'Use both digits. ' : ''}You can join them, like ${joined}.</span>` : '';
-  const reminder = digits == null ? '' : '<span>Every part has to change the answer.</span>';
+  const reminder = digits == null ? '' : '<span>Parts that do nothing don’t count.</span>';
   return `
     <div class="challenge">
       <button type="button" class="challenge-btn" data-action="toggle-challenge" aria-expanded="false" aria-controls="challenge-text">Try the Obsurd Challenge</button>

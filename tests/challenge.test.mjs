@@ -94,7 +94,20 @@ test('a near miss says why it isn’t Obsurd, and other answers say nothing', ()
   const noteFor = (id, answer) => score(asked.find((question) => question.id === id), answer).scoreNote;
   assert.match(noteFor('DE002', 'sin(32−32)+2^(2×3)'), /^So close to the Obsurd Challenge! The sin part/);
   assert.match(noteFor('DE009', 'x×x+√x×√x'), /The √ part/);
-  assert.match(noteFor('DE002', '32÷sin(32−2)+22−22'), /Part of your answer/);
+  assert.match(noteFor('DE006', '2^x×2^(−x)+4−4'), /Part of your answer/);
   assert.match(noteFor('DE002', '58+3!'), /Rare at most/);
   for (const answer of ['32+32', '2^(3!)', '32÷sin(32−2)', '2^(2×3)', '32÷sin(30)']) assert.doesNotMatch(noteFor('DE002', answer), /Challenge/, answer);
+});
+
+test('extra parts that do nothing don’t lose the challenge, but still have to follow its rules', () => {
+  for (const [id, answer, isMet] of [
+    ['DE001', 'x=sin(2−2)+22/2.2÷2', true], ['DE001', 'x+22=22÷2.2÷2+22', true], ['DE001', 'x=22÷2.2÷2×2÷2', true],
+    ['DE002', 'sin(32−32)+32÷sin(32−2)', true], ['DE002', '32÷sin(32−2)+22−22', true], ['DE004', '(2x²+8x+6)÷(x+1)+sin(0)', true],
+    ['DE006', '4^x÷2^(2x)+2−2', true], ['DE009', 'x×x+√x+√x+x−x', true], ['DE013', '25÷sin(55−25)−sin(5−5)', true],
+    // 0 isn't an allowed digit
+    ['DE001', 'x=sin(0)+22÷2.2÷2', false],
+    // What's left doesn't do it
+    ['DE001', 'x+2.2×2=2+2+2÷2+2.2×2', false], ['DE001', 'x+2.2×2=2+2+2÷2+2.2+2.2', false],
+    ['DE002', 'sin(32−32)+2^(2×3)', false], ['DE002', '2^(2×3)×sin(32−2)÷sin(33−3)', false]
+  ]) assert.equal(scoreById(id, answer) === 'mathillion', isMet, `${id}: ${answer}`);
 });
