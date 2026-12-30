@@ -4109,6 +4109,22 @@ body:is([data-view='play'], [data-view='preview']) .app-shell {
   overflow-wrap: anywhere;
 }
 
+/* Shown after tapping Share result */
+.share-slot {
+  font-size: 0.88rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.share-slot:empty {
+  display: none;
+}
+
+.share-slot label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
 /* Homepage */
 .today-card {
   text-align: center;

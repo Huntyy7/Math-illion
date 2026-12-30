@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SHARE_LINK, buildShareText, shareText } from '../js/share.js';
+import { renderSummary } from '../js/renderers.js';
+import { TIERS, config } from './helpers.mjs';
+
+const day = { day: 9, score: 285, maxScore: 500, rarities: ['epic', 'uncommon', 'common', 'miss', 'mathillion'] };
+
+test('a shared result has the day, score, squares and a plain link, and nothing else', () => {
+  assert.equal(buildShareText(day), 'Obsurd Day 9: 285/500\n🟪🟩⬜⬛⭐\nhttps://obsurd.co.uk');
+  assert.match(buildShareText({ ...day, isReplay: true }), /^Obsurd Day 9 \(replay\): /);
+  assert.doesNotMatch(SHARE_LINK, /[?#]/);
+});
+
+test('every rarity has its own symbol', () => {
+  const symbols = [...TIERS, 'miss'].map((rarity) => buildShareText({ ...day, rarities: [rarity] }).split('\n')[1]);
+  assert.equal(new Set(symbols).size, 6);
+});
+
+test('phones use the share menu, and anything else copies', async () => {
+  const done = [];
+  const nav = {
+    share: async ({ text }) => done.push(`shared ${text}`),
+    clipboard: { writeText: async (text) => done.push(`copied ${text}`) }
+  };
+  assert.equal(await shareText('A', { nav, isTouch: true }), 'shared');
+  assert.equal(await shareText('B', { nav, isTouch: false }), 'copied');
+  assert.deepEqual(done, ['shared A', 'copied B']);
+
+  const fail = (name) => async () => { throw Object.assign(new Error(), { name }); };
+  assert.equal(await shareText('C', { nav: { ...nav, share: fail('AbortError') }, isTouch: true }), 'cancelled');
+  assert.equal(await shareText('D', { nav: { ...nav, share: fail('NotAllowedError') }, isTouch: true }), 'copied');
+  assert.equal(await shareText('E', { nav: {}, isTouch: true }), 'blocked');
+});
+
+test('Share result is on a finished day, but not in Test Mode', () => {
+  const summary = (isTestMode) => renderSummary({
+    dayEntry: { day: 9 }, isToday: true, isTestMode, history: [], totalScore: 0, dayRecord: { bestScore: 0 }, rarityMeta: config.rarityMeta
+  });
+  assert.match(summary(false), /data-action="share-result"/);
+  assert.doesNotMatch(summary(true), /share-result/);
+});
+
+test('the link preview picture exists at the size given', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const [, path] = html.match(/og:image" content="https:\/\/obsurd\.co\.uk\/([^"]+)"/);
+  const png = readFileSync(new URL(`../${path}`, import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 300_000, 'WhatsApp skips large pictures');
+});
