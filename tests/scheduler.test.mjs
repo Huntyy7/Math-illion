@@ -197,3 +197,24 @@ test('a big batch added later is also shared out, 2 new questions a day', () => 
     assert.equal(d.questions.filter((id) => id.includes('NEW')).length, 2, d.date);
   }
 });
+
+const higherIds = new Set(questions.filter((q) => q.tier === 'Higher').map((q) => q.id));
+const getHigherDays = (days) =>
+  days.flatMap((d) => d.questions.filter((id) => higherIds.has(id)).map(() => d.day));
+
+test('there is never more than one Higher question in any 7 days, but they all still come up', () => {
+  const days = getHigherDays(mature);
+  days.slice(1).forEach((day, i) => assert.ok(day - days[i] >= 7, `days ${days[i]} and ${day}`));
+  const seen = new Set(mature.flatMap((d) => d.questions));
+  for (const id of higherIds) assert.ok(seen.has(id), id);
+});
+
+test('Higher questions also keep away from a pinned one still to come', () => {
+  const today = addDays(START, 120);
+  const target = addDays(today, 10);
+  const pinned = mature.map((d) =>
+    d.date === target ? { ...d, pinned: true, questions: ['CR001', 'LC001', 'NG001', 'V001', 'DE006'] } : d);
+  const open = run(questions, pinned, today).filter((d) => d.date > addDays(today, 3));
+  const day = open.find((d) => d.date === target).day;
+  assert.deepEqual(getHigherDays(open.filter((d) => Math.abs(d.day - day) < 7)), [day]);
+});

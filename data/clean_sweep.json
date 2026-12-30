@@ -209,7 +209,7 @@
     "difficulty": 3,
     "timeLimit": 60,
     "inputMode": "sweep",
-    "prompt": "Tap the irrational numbers",
+    "prompt": "Tap the irrational numbers (decimals that never end or repeat)",
     "tiles": [
       { "html": "$\\sqrt{2}$", "level": "easy" },
       { "html": "$\\sqrt{3}$", "level": "easy" },
@@ -440,7 +440,7 @@
     "difficulty": 3,
     "timeLimit": 60,
     "inputMode": "sweep",
-    "prompt": "Tap the fractions that give terminating decimals",
+    "prompt": "Tap the fractions that give terminating decimals (ones that stop)",
     "tiles": [
       { "html": "$\\frac{1}{2}$", "level": "easy" },
       { "html": "$\\frac{1}{4}$", "level": "easy" },
