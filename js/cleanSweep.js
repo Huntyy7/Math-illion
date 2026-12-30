@@ -89,7 +89,7 @@ export function updateSweep(selected, rarityMeta, { isFull = false } = {}) {
   } else {
     const { label, points, colour } = rankOf(count, rarityMeta);
     live.innerHTML =
-      `${count} selected: <b style="color:${colour}">${label}, ${points} points</b><br>if ${count === 1 ? 'it’s correct' : 'they’re all correct'}`;
+      `${count} selected: <b class="sweep-rarity" style="--r:${colour}">${label}, ${points} points</b><br>if ${count === 1 ? 'it’s correct' : 'they’re all correct'}`;
   }
 }
 

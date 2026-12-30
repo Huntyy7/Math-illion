@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f4f4f7" />
+  <script>
+    // Before the page draws, so dark mode never flashes white. js/theme.js has the button.
+    try {
+      if (localStorage.getItem('mathillion_theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+        document.querySelector('meta[name="theme-color"]').content = '#111115';
+      }
+    } catch { /* No storage: stay light */ }
+  </script>
   <title>Privacy | Obsurd</title>
   <link rel="icon" href="img/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="img/icon-192.png" type="image/png" sizes="192x192" />
@@ -27,7 +36,7 @@
       <p>You can contact me about anything here at <a href="mailto:obsurd.support@gmail.com">obsurd.support@gmail.com</a>.</p>
 
       <h3>What’s saved</h3>
-      <p>Your browser saves a made-up username, a random ID, your scores, streaks, answer times, the answers you’ve given, which Obsurd Challenges you’ve had and your sound setting. This lets the game show your stats and carry on where you left off. I can’t see any of it.</p>
+      <p>Your browser saves a made-up username, a random ID, your scores, streaks, answer times, the answers you’ve given, which Obsurd Challenges you’ve had and your sound and dark mode settings. This lets the game show your stats and carry on where you left off. I can’t see any of it.</p>
       <p>It stays there until you reset your stats or clear your browser’s data. After a reset, the browser still remembers which days have been played on it, to keep the leaderboard fair. There are no adverts and no tracking cookies.</p>
 
       <h3>Who else is involved</h3>
@@ -54,7 +63,7 @@
 
       <p>If anything here is confusing, email me or ask an adult you trust to go through it with you.</p>
       <p class="muted">Obsurd is run by Jordan Hunt.</p>
-      <p class="muted">Last updated: 27 December 2026</p>
+      <p class="muted">Last updated: 30 December 2026</p>
       <p class="muted">© 2026 Obsurd. All rights reserved.</p>
     </article>
   </main>

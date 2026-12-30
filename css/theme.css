@@ -1,10 +1,6 @@
+/* The colours that change in dark mode are at the top of components.css */
 :root {
   --bg: #f4f4f7;
-  --surface: #ffffff;
-  --surface-alt: #f7f7fa;
-  --text: #111116;
-  --text-muted: #52525b;
-  --border: #dcdce2;
   --crimson: #dc143c;
   --rarity-mathillion: #d97706;
 }

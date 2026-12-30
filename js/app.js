@@ -75,6 +75,7 @@ import {
   renderStats
 } from './renderers.js';
 import { updateOldCode } from './updateCode.js';
+import { mountThemeToggle } from './theme.js';
 import { renderDayPreview, renderGuide, renderHowToPlay } from './howToPlay.js';
 import { CHECKLIST_RANKS, getRulesMet, markRule } from './checklist.js';
 import { createGaps, isGapsFull, pressGapKey, updateGaps } from './fillGaps.js';
@@ -3354,6 +3355,7 @@ window.addEventListener('resize', fitGridTiles);
 
 async function init() {
   mountSoundToggle();
+  mountThemeToggle();
   syncVisualViewport();
   setView('loading');
   rootEl.innerHTML = renderLoading();
