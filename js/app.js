@@ -76,6 +76,7 @@ import {
 } from './renderers.js';
 import { updateOldCode } from './updateCode.js';
 import { mountThemeToggle } from './theme.js';
+import { buildShareText, shareText } from './share.js';
 import { renderDayPreview, renderGuide, renderHowToPlay } from './howToPlay.js';
 import { CHECKLIST_RANKS, getRulesMet, markRule } from './checklist.js';
 import { createGaps, isGapsFull, pressGapKey, updateGaps } from './fillGaps.js';
@@ -3132,7 +3133,28 @@ function finishRound() {
     rarityMeta: state.config.rarityMeta
   });
   renderMath(rootEl);
+  state.shareText = buildShareText({
+    day: state.activeDay.day,
+    score: totalScore,
+    maxScore: state.history.length * state.config.rarityMeta.mathillion.points,
+    rarities: state.history.map(({ result }) => result.rarity),
+    isReplay: state.currentAttempt > 1
+  });
   showPlace(document.getElementById('place-slot'), { day: state.activeDay.day, record: dayRecord });
+}
+
+async function shareResult() {
+  const text = state.shareText;
+  const outcome = await shareText(text);
+  const slot = document.getElementById('share-slot');
+  if (!slot) return;
+  if (outcome === 'copied') {
+    slot.textContent = 'Copied. Paste it into a message.';
+  } else if (outcome === 'blocked') {
+    slot.innerHTML = `<label for="share-text">Copy this to share it:</label><textarea id="share-text" class="stats-backup-input" rows="3" readonly>${escapeHtml(text)}</textarea>`;
+  } else {
+    slot.textContent = '';
+  }
 }
 
 /* =========================================
@@ -3174,6 +3196,9 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'show-discovery-board':
       showDiscoveryBoard(rootEl);
+      break;
+    case 'share-result':
+      shareResult();
       break;
     case 'open-leaderboard':
       openLeaderboard(Number(target.dataset.day));

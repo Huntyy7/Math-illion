@@ -2653,7 +2653,9 @@ export function renderSummary({
         ${
           isTestMode
             ? ''
-            : `<button class="btn btn-secondary" type="button" data-action="open-leaderboard" data-day="${dayEntry.day}">Leaderboard</button>`
+            : `<button class="btn btn-secondary" type="button" data-action="share-result">Share result</button>
+               <div id="share-slot" class="share-slot" role="status"></div>
+               <button class="btn btn-secondary" type="button" data-action="open-leaderboard" data-day="${dayEntry.day}">Leaderboard</button>`
         }
         <button class="btn btn-secondary" type="button" data-action="go-home">
           Return Home
