@@ -98,8 +98,14 @@ const isTrigOf = (node, names) => node.type === 'func' && names.includes(node.na
  * still need an angle that isn't 0, and tan(45) ÷ tan(45) still cancels out.
  */
 function isNothing(picked, isSum, points, evaluate, trig) {
+  // Big numbers that cancel, such as 56^x − 7^x × 8^x, leave a little rounding behind
+  const cancels = (x) => {
+    const values = picked.map((part) => part.sign * evaluate(part.node, x));
+    const leftOver = Math.abs(values.reduce((sum, value) => sum + value, 0));
+    return leftOver < Math.max(EPS, 1e-13 * Math.max(...values.map(Math.abs)));
+  };
   const makesNothing = points.every((x) => isSum
-    ? isNear(picked.reduce((sum, part) => sum + part.sign * evaluate(part.node, x), 0), 0)
+    ? cancels(x)
     : isNear(picked.reduce((product, part) => product * evaluate(part.node, x) ** part.sign, 1), 1));
   if (!makesNothing || isSum) return makesNothing;
   const uses = new Map();

@@ -2667,6 +2667,20 @@ function areEqualAt(lhs, rhs, xVal) {
   return Math.abs(a.v - b.v) <= error;
 }
 
+/** True if the numbers are too big or too small at this value of x for rounding to give a fair comparison. */
+function isTooRoughAt(lhs, rhs, xVal) {
+  const a = evalWithError(lhs, xVal);
+  const b = evalWithError(rhs, xVal);
+  return a.lossy || b.lossy || 8 * (a.e + b.e) > 1e-6 * Math.max(1, Math.abs(b.v));
+}
+
+/**
+ * For answers that must be true for every x. Where rounding gets in the way, such as 25^8.9 − 5^17.8,
+ * it uses the nearest whole number instead, as those are worked out exactly.
+ */
+const areEqualNear = (lhs, rhs, xVal) =>
+  areEqualAt(lhs, rhs, xVal) || (isTooRoughAt(lhs, rhs, xVal) && areEqualAt(lhs, rhs, Math.round(xVal)));
+
 function hasTooLargeFactorial(node, xVal) {
   return astMatches(node, (n) => n.type === 'postfix' && evalAst(n.arg, xVal) > MAX_FACTORIAL);
 }
@@ -2685,13 +2699,12 @@ const PADDING_PROBES = [-4.3, -1.7, 0.7, 2.3, 4.1, 8.9, 1, 3, 6, 12, 20];
 
 function isAlways(node, expected) {
   if (!nodeHasVar(node)) return false;
-  const vals = PADDING_PROBES.map((x) => evalWithError(node, x)).filter(
-    (r) => Number.isFinite(r.v) && Number.isFinite(r.e)
-  );
-  return (
-    vals.length >= 3 &&
-    vals.every((r) => !r.lossy && r.e < 1e-6 && Math.abs(r.v - expected) <= 8 * r.e)
-  );
+  const target = { type: 'num', value: expected };
+  const points = PADDING_PROBES.filter((x) => {
+    const { v, e } = evalWithError(node, x);
+    return Number.isFinite(v) && Number.isFinite(e);
+  });
+  return points.length >= 3 && points.every((x) => areEqualNear(node, target, x));
 }
 
 /** How much credit a node could earn. Padding drops the fanciest option, so 6 + 3! − 6 keeps the 6. */
@@ -4835,7 +4848,7 @@ function scoreExpressionForm(question, rawInput) {
         if (pt < 0) missingNeg = true;
         continue;
       }
-      if (!areEqualAt(exprAst, targetAst, pt)) {
+      if (!areEqualNear(exprAst, targetAst, pt)) {
         return { rarity: 'miss', feedback: 'That expression is not equivalent for all values of x.' };
       }
     }
@@ -4918,7 +4931,7 @@ function scoreExpressionForm(question, rawInput) {
       const ev = evalAst(exprAst, pt);
       if (Number.isFinite(ev)) {
         validPts++;
-        if (!areEqualAt(exprAst, targetNum, pt)) {
+        if (!areEqualNear(exprAst, targetNum, pt)) {
           return {
             rarity: 'miss',
             feedback: `Your expression must always equal ${question.targetValue} (it failed at x = ${pt}).`
