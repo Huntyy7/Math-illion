@@ -6,7 +6,7 @@
  */
 
 import { REAL_WORDS } from './realWords.js';
-import { checkChallenge, isTackedOn } from './challenge.js';
+import { checkChallenge, checkEpic, isTackedOn } from './challenge.js';
 import { CHECKLIST_RANKS, checkChecklist, getRulesMet, readChecklist } from './checklist.js';
 import { explainGaps, readGaps } from './fillGaps.js';
 
@@ -5061,10 +5061,15 @@ function applyChallenge(question, rawInput, result) {
   // √18 can't be made by tacking something on to a plain number
   const isPlainTarget = !question.targetExpression?.includes('√');
   const isCapped = isPlainTarget && isTackedOn(sides);
+  const { isEpic: isDeep, isToppedUp } = checkEpic(sides, { x, evaluate: evalAst });
+  const isEpic = isDeep && !isCapped;
+  const cappedNote = isCapped || isToppedUp
+    ? 'The plain numbers do most of the work here, so this is Rare at most.'
+    : 'One harder idea is Rare. For Epic, use one inside another, like a power inside a root.';
   return {
     ...result,
-    rarity: isCapped ? 'rare' : 'epic',
-    scoreNote: why || (isCapped ? 'The plain numbers do most of the work here, so this is Rare at most.' : '')
+    rarity: isEpic ? 'epic' : 'rare',
+    scoreNote: why || (isEpic ? '' : cappedNote)
   };
 }
 

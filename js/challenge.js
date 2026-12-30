@@ -206,3 +206,90 @@ export function isTackedOn(sides) {
   const advanced = parts.filter((part) => listNodes(part).some(isAdvanced));
   return advanced.length > 0 && !advanced.some(hasX) && advanced.length < parts.length;
 }
+
+const isRoot = (node) => node.type === 'func' && ['sqrt', 'cbrt'].includes(node.name);
+const isLog = (node) => node.type === 'func' && ['log', 'ln'].includes(node.name);
+const isTrig = (node) => node.type === 'func' && ['sin', 'cos', 'tan'].includes(node.name);
+const isIdea = (node) => node.type === 'postfix' || node.type === 'func' || isBin(node, '^');
+
+/** True if an idea is only a small extra beside a much bigger plain number, as in √(4090 + 3!) or √(x² + 91). */
+function isTopUp(inner, outer, points, evaluate) {
+  const size = (node) => Math.max(...points.map((x) => Math.abs(evaluate(node, x))));
+  return childrenOf(outer).flatMap(listNodes).filter((node) => isBin(node, ['+', '-'])).some((sum) => {
+    const parts = flatten(sum, ['+', '-']).map(({ node }) => node);
+    const own = parts.find((part) => listNodes(part).includes(inner));
+    const plain = parts.filter((part) => !hasX(part) && !listNodes(part).some(isIdea));
+    return own && plain.reduce((total, part) => total + size(part), 0) > 2 * size(own);
+  });
+}
+
+/** Finds one harder idea inside another, such as 2^(3!), (16 × sin(30))² or √(x² + 11). */
+function findNested(outer, points, evaluate) {
+  const isWholePower = (node) => isBin(node, '^') && points.every((x) => Number.isInteger(evaluate(node.right, x)));
+  const innerIdeas = childrenOf(outer).flatMap(listNodes).filter(isIdea);
+  return innerIdeas.filter((inner) => {
+    // 2^(5 + sin(90)) is just 2^6
+    if (points.every((x) => [0, 1, -1].some((value) => isNear(evaluate(inner, x), value)))) return false;
+    // (2²)³ is only index laws
+    if (isBin(outer, '^') && isWholePower(inner)) return hasX(outer.right) && hasX(inner);
+    // log(10^64), 10^(log(64)), √√16 and (√8)⁴ undo each other or are one idea written twice
+    if (isLog(outer) && isBin(outer.arg, '^')) return false;
+    if (isBin(outer, '^') && isLog(outer.right) && points.every((x) =>
+      isNear(evaluate(outer.left, x), outer.right.name === 'log' ? 10 : Math.E))) return false;
+    if (isRoot(outer) && (outer.arg === inner && isRoot(inner))) return false;
+    if (isWholePower(outer) && isRoot(inner) && outer.left === inner) return false;
+    return true;
+  });
+}
+
+/** A power that is a root as well as a power or a reciprocal, such as 16^(3/2) or 27^(−1/3). */
+function isMixedPower(node, evaluate) {
+  if (!isBin(node, '^') || hasX(node.right)) return false;
+  const index = evaluate(node.right, 0);
+  if (!Number.isFinite(index) || Number.isInteger(index)) return false;
+  const isSimpleFraction = [2, 3, 4, 5, 6].some((bottom) => isNear(index * bottom, Math.round(index * bottom)));
+  return isSimpleFraction && (index < 0 || !isNear(1 / index, Math.round(1 / index)));
+}
+
+/** Algebra with x² terms that has to be factorised, expanded or rationalised. */
+function isHardAlgebra(node, points, evaluate) {
+  const isSumWith = (part, isMatch) => isBin(part, ['+', '-']) && listNodes(part).some(isMatch);
+  const isSquare = (part) => isBin(part, '^') && hasX(part.left) && points.every((x) => evaluate(part.right, x) >= 2);
+  if (isBin(node, '/')) {
+    const factors = flatten(node.right, ['*', '/']).map((part) => part.node);
+    // 3 ÷ (√2 − 1)
+    if (factors.some((part) => isSumWith(part, (inner) => isRoot(inner) && !hasX(inner)))) return true;
+    // (x² − 1) ÷ (x + 1)
+    return factors.some((part) => isSumWith(part, ({ type }) => type === 'var')) && listNodes(node.left).some(isSquare);
+  }
+  // (x + 2)² − (x + 1)²
+  return isBin(node, ['+', '-']) &&
+    flatten(node, ['+', '-']).filter((part) => listNodes(part.node).some((inner) =>
+      isSquare(inner) && isBin(inner.left, ['+', '-']))).length >= 2;
+}
+
+/**
+ * Epic needs one harder idea inside another, or harder algebra. A single one, such as x! = 120, isn't enough.
+ * Parts that do nothing are taken out first. `isToppedUp` is true if only a plain number stops it.
+ */
+export function checkEpic(sides, { x = null, evaluate }) {
+  const root = sides.length > 1 ? { type: 'bin', op: '-', left: sides[0], right: sides[1] } : sides[0];
+  const points = x == null ? PROBES : [x];
+  let isToppedUp = false;
+  const isEpic = getCores(root, points, evaluate).some((core) => {
+    if (sides.length > 1 && !hasX(core)) return false;
+    const nodes = listNodes(core);
+    const trigs = new Set(nodes.filter((node) => isTrig(node) && hasX(node)).map(({ name }) => name));
+    if (trigs.size > 1) return true;
+    const inLogs = nodes.filter(isLog).map((node) => node.arg);
+    return nodes.some((node) => {
+      if ((isMixedPower(node, evaluate) && !inLogs.includes(node)) || isHardAlgebra(node, points, evaluate)) return true;
+      if (!isIdea(node)) return false;
+      const nested = findNested(node, points, evaluate);
+      if (nested.some((inner) => !isTopUp(inner, node, points, evaluate))) return true;
+      isToppedUp ||= nested.length > 0;
+      return false;
+    });
+  });
+  return { isEpic, isToppedUp };
+}
