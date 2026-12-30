@@ -21,6 +21,7 @@ The homepage logo is drawn in `index.html` so its cards can move (`js/logo.js`).
 Cloudflare deploys the server from this repository when `main` changes, using `wrangler.jsonc` and `server/`. In the game, `js/account.js` handles accounts and `js/accountView.js` draws their screens.
 - `server/rounds.js` scores rounds with the game's own `js/scoring.js`, from answers rather than points.
 - `server/accounts.js` handles sign up, log in, recovery codes, data download and account deletion. Passwords never reach the server. Sign-ups stay closed until `SIGN_UPS_OPEN` in `wrangler.jsonc` is `yes`. Until then, only someone with the private test code can sign up. It's a secret called `TEST_CODE` in Cloudflare, to delete at launch.
+- Test Mode only shows for one account. Its username is a secret called `TESTER` in Cloudflare, so change that too if the username changes. It must be a secret, as deploying replaces plain text variables.
 - `server/progress.js` saves rounds to accounts and merges in guest stats, using the day rules in `js/stats.js`.
 - `server/leaderboard.js` ranks accounts that have joined the leaderboard. `js/leaderboardView.js` draws the page.
 - `server/schema.js` is the database layout. The server applies new steps itself, so add steps to the end and never edit live ones.

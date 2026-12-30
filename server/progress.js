@@ -3,7 +3,7 @@
 import {
   addRunToDay, createDayRecord, mergeDayRecords, normalizeImportedStats
 } from '../js/stats.js';
-import { countAttempt, getSecret, requirePlayer } from './accounts.js';
+import { countAttempt, getSecret, isTester, requirePlayer } from './accounts.js';
 import { ApiError, jsonText } from './http.js';
 import { updateDiscoveries, updateWeek } from './leaderboard.js';
 import { config, days as schedule, questionMap } from './questions.js';
@@ -245,6 +245,7 @@ export async function getStats(ctx) {
     rows.results.map((row) => `${JSON.stringify(String(row[key]))}:${row[value]}`).join(',');
   return jsonText(
     `{"season":${config.season},"username":${JSON.stringify(player.username)},` +
+      (isTester(ctx, player) ? '"isTester":true,' : '') +
       `"bestStreakFloor":${player.best_streak_floor},"days":{${join(days, 'day', 'details')}},` +
       `"foundAnswers":{${join(found, 'question_id', 'tiers')}}}`
   );

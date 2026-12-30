@@ -25,6 +25,7 @@ const stats = await import('../js/stats.js');
 let server;
 let online;
 let sent;
+let tester;
 
 // The game talks to the real server code through a pretend network
 globalThis.fetch = async (url, { body, headers }) => {
@@ -32,7 +33,7 @@ globalThis.fetch = async (url, { body, headers }) => {
   if (!online) throw new TypeError('offline');
   const { status, headers: _, ...reply } = await server.call(
     url.split('/api/')[1], body && JSON.parse(body),
-    { token: headers.authorization?.slice(7), origin: GAME }
+    { token: headers.authorization?.slice(7), origin: GAME, tester }
   );
   return { ok: status === 200, json: async () => reply };
 };
@@ -43,6 +44,7 @@ beforeEach(async () => {
   server = await setUp();
   online = true;
   sent = [];
+  tester = undefined;
   stats.applySeason(season);
 });
 
@@ -213,4 +215,27 @@ test('the game knows if someone is logged in', async () => {
   online = true;
   await account.logOut();
   assert.equal(account.getLoginState(), 'out');
+});
+
+test('Test Mode is only for the account named in Cloudflare, while it is logged in', async () => {
+  const load = () => account.sync({ season, reload: true });
+  assert.equal(account.canUseTestMode(), false);
+  const { name } = await signUp();
+  await load();
+  assert.equal(account.canUseTestMode(), false, 'no name saved');
+  tester = generateUsername();
+  await load();
+  assert.equal(account.canUseTestMode(), false, 'someone else');
+
+  tester = ` ${name.toUpperCase().replaceAll('-', ' ')} `;
+  await load();
+  assert.equal(account.canUseTestMode(), true);
+  assert.ok(!localStorage.dump().includes('isTester') && !sessionStorage.dump().includes('isTester'));
+
+  await account.logOut();
+  assert.equal(account.canUseTestMode(), false);
+  await signUp();
+  assert.equal(account.canUseTestMode(), false, 'the next person on this device');
+  await load();
+  assert.equal(account.canUseTestMode(), false);
 });

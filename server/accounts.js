@@ -285,6 +285,15 @@ export async function changeUsername(ctx) {
   return { username };
 }
 
+/**
+ * Whether to show this player the Test Mode button. The owner's username is saved as a secret
+ * called TESTER in Cloudflare. Phones may add spaces, or a capital letter.
+ */
+export function isTester({ tester }, player) {
+  const name = cleanName(tester).replace(/\s+/g, '-').toLowerCase();
+  return name !== '' && name === player.username.toLowerCase();
+}
+
 export async function getAccount(ctx) {
   const player = await requirePlayer(ctx);
   return {
