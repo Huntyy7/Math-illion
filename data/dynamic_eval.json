@@ -751,7 +751,7 @@
     "timeLimit": 60,
     "inputMode": "expression",
     "placeholder": "Build a calculation between 7 and 8…",
-    "prompt": "Write a calculation that makes a number between 7 and 8",
+    "prompt": "Write a calculation that makes a number between 7 and 8 (not inclusive)",
     "targetRange": [7, 8],
     "tierSummaries": {
       "common": "Single-step arithmetic (e.g. 15 ÷ 2, 5 + 2.5)",
