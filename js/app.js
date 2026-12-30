@@ -143,6 +143,7 @@ const state = {
   startedAsToday: false,
   currentAttempt: 0,
   roundQuestions: [],
+  lastTry: null,
   currentIndex: 0,
   currentTiles: [],
   selectedTileIndex: null,
@@ -2801,6 +2802,8 @@ function handleSubmission({ timedOut = false } = {}) {
   // Tiles are final once they're locked in. Other answers can be tried again
   const isTiles = isGridQuestion(question) || isSweepQuestion(question);
   if (!timedOut && !isTiles && result.points === 0) {
+    const hint = result.ambiguous ? 'Be more specific.' : result.suggestion ? `Did you mean ${result.suggestion}?` : result.feedback;
+    state.lastTry = { submittedText: gapsHint ? '' : answerDisplay, result: { feedback: hint } };
     clearPendingDuplicate(question);
     clearInputsForRetry(question);
 
@@ -2854,6 +2857,12 @@ function handleSubmission({ timedOut = false } = {}) {
     }
   }
 
+  // The message is kept if it's still showing when time runs out
+  const isStillShowing = Boolean(
+    spellcheckSlot?.innerHTML.trim() || (gapsHint ?? feedbackSlot)?.querySelector('.feedback-box:not(.duplicate-box)')
+  );
+  const lastTry = timedOut && result.points === 0 && isStillShowing ? state.lastTry : null;
+  state.lastTry = null;
   clearPendingDuplicate(question);
 
   const rawTimeLimit = Number(question.timeLimit);
@@ -2962,7 +2971,8 @@ function handleSubmission({ timedOut = false } = {}) {
     result,
     isLast: state.currentIndex === state.roundQuestions.length - 1,
     timedOut: finalTimedOut,
-    autoSubmitted: acceptedAtBuzzer
+    autoSubmitted: acceptedAtBuzzer,
+    lastTry
   });
   renderMath(feedbackSlot);
 

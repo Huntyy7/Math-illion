@@ -2244,11 +2244,12 @@ export function renderAmbiguousPrompt(message = 'Be more specific') {
   `;
 }
 
-export function renderRetryPrompt({ submittedText, result, question = null }) {
+/** `isOver` keeps the message on screen once time has run out. */
+export function renderRetryPrompt({ submittedText, result, question = null, isOver = false }) {
   const hint =
     result.feedback && result.feedback !== 'Not in the accepted answer bank.'
       ? result.feedback
-      : 'Not quite — try again before time runs out!';
+      : isOver ? 'Not quite.' : 'Not quite — try again before time runs out!';
   const previewHtml = submittedText
     ? `<span class="muted" style="font-size:0.85rem;">“${
         question
@@ -2260,9 +2261,9 @@ export function renderRetryPrompt({ submittedText, result, question = null }) {
     : '';
 
   return `
-    <div class="feedback-box" role="status" aria-live="polite">
+    <div class="feedback-box${isOver ? ' last-try' : ''}" role="status" aria-live="polite">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
-        <span class="rarity-badge badge-miss">Try Again</span>
+        <span class="rarity-badge badge-miss">${isOver ? 'Your Last Try' : 'Try Again'}</span>
         ${previewHtml}
       </div>
       <p style="margin:0.45rem 0 0; font-size:0.9rem;">${formatMathHtml(hint)}</p>
@@ -2296,7 +2297,8 @@ export const renderNextButton = (isLast) =>
     isLast ? 'View Summary →' : 'Next Question →'
   }</button>`;
 
-export function renderFeedback({ question, result, isLast, timedOut, autoSubmitted = false }) {
+/** `lastTry` is the message still showing when time ran out, so the player can finish reading it. */
+export function renderFeedback({ question, result, isLast, timedOut, autoSubmitted = false, lastTry = null }) {
   const isScored = result.points > 0 && result.rarity !== 'miss';
   const initialHeadline = isScored
     ? '+0 pts'
@@ -2309,7 +2311,9 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
   let noteHtml = '';
 
   const isPlainEval = question.type === 'dynamic_eval' && result.rarity !== 'mathillion';
-  if (isPlainEval && result.scoreNote) {
+  if (lastTry) {
+    noteHtml = '';
+  } else if (isPlainEval && result.scoreNote) {
     noteHtml = `<p class="reveal-note muted">${formatMathHtml(result.scoreNote)}</p>`;
   } else if (!isPlainEval && !(question.type === 'number_rack' && isScored)) {
     if (result.rarity === 'mathillion' && noteText) {
@@ -2349,6 +2353,7 @@ export function renderFeedback({ question, result, isLast, timedOut, autoSubmitt
     : '';
 
   return `
+    ${lastTry ? renderRetryPrompt({ ...lastTry, isOver: true }) : ''}
     <div class="feedback-box reveal-box ${isScored ? 'is-climbing' : 'landed-miss'}" id="reveal-box">
       <div class="reveal-pts-header">
         <strong class="reveal-pts-value" id="reveal-pts">${initialHeadline}</strong>
