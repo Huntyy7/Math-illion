@@ -14,9 +14,9 @@
     "targetValue": 5,
     "keys": ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "-", "x", "0", "=", "+", "(", ")", "^", "√", ".", "!", "⌫", "C"],
     "tierSummaries": {
-      "common": "x = 5 or one-step linear equations (e.g. x = 5, x + 3 = 8, 2x = 10)",
+      "common": "x = 5 or one-step linear equations (e.g. x = 5, x + 3 = 8, 2x = 10), or adding a trig or log value that's just 0 or 1 (e.g. x + sin(0°) = 5)",
       "uncommon": "Two-step linear equations (e.g. 2x + 1 = 11), one-step linear equations with a power or root (e.g. x + 4 = 3², 2x = √100), or single-step squares, cubes, roots, and reciprocals (e.g. x² = 25, x³ = 125, 10/x = 2)",
-      "rare": "One-step powers with power > 3 (e.g. x⁴ = 625), multi-step powers, roots, or reciprocals (e.g. x² + 4 = 29, √(x + 4) = 3), brackets (e.g. 3(x − 2) = 9), unknowns on both sides (e.g. 4x − 3 = 2x + 7), or zero/unit trig/log identities (e.g. x + sin(0°) = 5). The most you can score by adding a function to a plain number, such as + 3!",
+      "rare": "One-step powers with power > 3 (e.g. x⁴ = 625), multi-step powers, roots, or reciprocals (e.g. x² + 4 = 29, √(x + 4) = 3), brackets (e.g. 3(x − 2) = 9), or unknowns on both sides (e.g. 4x − 3 = 2x + 7). The most you can score by adding a function to a plain number, such as + 3!",
       "epic": "Single-concept advanced equations: expanded quadratics (x² − 7x + 10 = 0), fractional or negative indices ((x + 4)^(1/2) = 3, x^(-1) = 0.2), exponentials (2^x = 32), advanced algebraic fractions ((x + 7)/(x − 2) = 4), multi-step radicals (√(3x + 1) = 4, √(x + 4) = x − 2), multi-feature linear equations (3(x + 1)/2 = 2x − 1), or exact trig/logs/factorials (sin(6x°) = 0.5, log(2x) = 1, x! = 120)",
       "mathillion": "Completes the Obsurd Challenge (e.g. x + x = 22 ÷ 2.2)"
     },
@@ -41,9 +41,9 @@
     "prompt": "Write a calculation that makes 64",
     "targetValue": 64,
     "tierSummaries": {
-      "common": "Single-step arithmetic (e.g. 32 + 32, 8 × 8, 128 ÷ 2)",
+      "common": "Single-step arithmetic (e.g. 32 + 32, 8 × 8, 128 ÷ 2), or adding a trig or log value that's just 0 or 1 (e.g. 64 + sin(0°))",
       "uncommon": "Two-step arithmetic (e.g. 6 × 10 + 4) or single-step squares, cubes, and roots (e.g. 8², 4³, √4096)",
-      "rare": "Higher integer powers (e.g. 2⁶), multi-step powers, roots, or brackets (e.g. (2 + 2)³, 7² + 15), or zero/unit trig/log identities (e.g. 64 + sin(0°)). The most you can score by adding a function to a plain number, such as + 3!",
+      "rare": "Higher integer powers (e.g. 2⁶), or multi-step powers, roots, or brackets (e.g. (2 + 2)³, 7² + 15). The most you can score by adding a function to a plain number, such as + 3!",
       "epic": "Fractional or negative indices (e.g. 16^(3/2), (1/2)^(-6)), combined powers and roots (e.g. √(16³)), or trig, logs and factorials that do the real work (e.g. (16 × sin(30°))², 2^(3!))",
       "mathillion": "Completes the Obsurd Challenge (e.g. 32 ÷ sin(32 − 2))"
     },
@@ -95,9 +95,9 @@
     "prompt": "Write an expression equivalent to $2x + 6$",
     "targetExpression": "2x + 6",
     "tierSummaries": {
-      "common": "Single-step linear simplification with 3 terms (e.g. 3x − x + 6, x + x + 6, 2x + 4 + 2)",
+      "common": "Single-step linear simplification with 3 terms (e.g. 3x − x + 6, x + x + 6, 2x + 4 + 2), or adding a trig or log value that's just 0 or 1 (e.g. 2x + 6 + sin(0°))",
       "uncommon": "Factorised or scaled forms (e.g. 2(x + 3), (4x + 12) ÷ 2) or multi-step linear simplification with 4+ terms (e.g. 5x + 10 − 3x − 4)",
-      "rare": "Expand-and-simplify bracketed expressions (e.g. 2(x + 1) + 4, 3(x + 2) − x), embedded numeric powers/roots (e.g. 2x + √36), or zero/unit trig/log identities (e.g. 2x + 6 + sin(0°)). The most you can score by adding a function to a plain number, such as + 3!",
+      "rare": "Expand-and-simplify bracketed expressions (e.g. 2(x + 1) + 4, 3(x + 2) − x), or embedded numeric powers/roots (e.g. 2x + √36). The most you can score by adding a function to a plain number, such as + 3!",
       "epic": "Non-linear algebraic cancellation (e.g. (x + 2)² − (x + 1)² + 3, (2x² + 6x) ÷ x) or trig, logs, factorials, or fractional/negative indices used on x (e.g. log(10^(2x + 6)))",
       "mathillion": "Completes the Obsurd Challenge (e.g. (2x² + 8x + 6) ÷ (x + 1))"
     },
@@ -122,9 +122,9 @@
     "evalAt": 3,
     "targetValue": 10,
     "tierSummaries": {
-      "common": "Single-step linear expressions (e.g. x + 7, 13 − x)",
+      "common": "Single-step linear expressions (e.g. x + 7, 13 − x), or adding a trig or log value that's just 0 or 1 (e.g. x + 7 + sin(0°))",
       "uncommon": "Two-step linear expressions (e.g. 3x + 1, 4x − 2, 2x + 4)",
-      "rare": "Multi-step powers, roots, brackets, reciprocals (e.g. x² + 1, 2(x + 2), 30 ÷ x, √(x + 97)), or zero/unit trig/log identities (e.g. x + 7 + sin(0°)). The most you can score by adding a function to a plain number, such as + 3!",
+      "rare": "Multi-step powers, roots, brackets, reciprocals (e.g. x² + 1, 2(x + 2), 30 ÷ x, √(x + 97)). The most you can score by adding a function to a plain number, such as + 3!",
       "epic": "Exponentials (e.g. 2^x + 2), factorials (e.g. x! + 4, (x + 1)! − 14), exact trig/logs (e.g. 20 × sin(10x°), 10 × log(3x + 1)), combined powers and roots (e.g. √(x² + 7) + 2x), fractional/negative indices, or multi-layer algebraic fractions",
       "mathillion": "Completes the Obsurd Challenge (e.g. (x^x + x) ÷ x)"
     },
@@ -150,9 +150,9 @@
     "requireVariable": true,
     "targetValue": 1,
     "tierSummaries": {
-      "common": "Direct self-cancelling identities (e.g. x ÷ x, x − x + 1, 0 × x + 1)",
+      "common": "Direct self-cancelling identities (e.g. x ÷ x, x − x + 1, 0 × x + 1), or adding a trig or log value that's just 0 or 1 (e.g. x ÷ x + sin(0°))",
       "uncommon": "Bracketed, powered, or multi-step self-cancelling identities (e.g. (x + 1) ÷ (x + 1), x² ÷ x², 2x − 2x + 1) or zero index (x⁰)",
-      "rare": "Bracketed zero-index identities (e.g. (x + 1)⁰), or zero/unit trig/log identities (e.g. x ÷ x + sin(0°)). The most you can score by adding a function to a plain number, such as + 3!",
+      "rare": "Bracketed zero-index identities (e.g. (x + 1)⁰). The most you can score by adding a function to a plain number, such as + 3!",
       "epic": "Negative-index reciprocals (e.g. x × x^(-1)), exponential cancellation (e.g. 2^x × 2^(-x)), or non-trivial algebraic fractions (e.g. (2x + 2) ÷ (2(x + 1)))",
       "mathillion": "Completes the Obsurd Challenge (e.g. 4^x ÷ 2^(2x))"
     },
