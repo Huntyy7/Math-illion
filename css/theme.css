@@ -41,6 +41,7 @@ body {
 .brand-title img {
   display: block;
   width: min(169px, 45vw);
+  max-width: 100%;
   height: auto;
 }
 

@@ -1,6 +1,6 @@
 /**
  * js/theme.js
- * The dark mode button on the homepage. The game starts light, and each browser remembers its own choice.
+ * The dark mode button, next to the sound button. The game starts light, and each browser remembers its own choice.
  * index.html and privacy.html apply a saved choice before the page draws.
  */
 export const THEME_KEY = 'mathillion_theme';

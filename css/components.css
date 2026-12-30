@@ -4080,17 +4080,6 @@ body:not([data-view='play'], [data-view='preview']) #home-btn {
   display: none;
 }
 
-body:not([data-view='home']) #theme-toggle-btn {
-  display: none;
-}
-
-/* Leaves room for the dark mode button on very small phones */
-@media (max-width: 359px) {
-  body[data-view='home'] .brand-title svg {
-    width: 118px;
-  }
-}
-
 body:is([data-view='play'], [data-view='preview']) .app-shell {
   padding-bottom: 2.25rem;
 }
