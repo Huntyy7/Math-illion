@@ -95,8 +95,7 @@ test('a near miss says why it isn’t Obsurd, and other answers say nothing', ()
   assert.match(noteFor('DE002', 'sin(32−32)+2^(2×3)'), /^So close to the Obsurd Challenge! The sin part/);
   assert.match(noteFor('DE009', 'x×x+√x×√x'), /The √ part/);
   assert.match(noteFor('DE006', '2^x×2^(−x)+4−4'), /Part of your answer/);
-  assert.match(noteFor('DE002', '58+3!'), /Rare at most/);
-  for (const answer of ['32+32', '2^(3!)', '32÷sin(32−2)', '2^(2×3)', '32÷sin(30)']) assert.doesNotMatch(noteFor('DE002', answer), /Challenge/, answer);
+  for (const answer of ['32+32', '2^(3!)', '32÷sin(32−2)', '2^(2×3)', '32÷sin(30)', '58+3!']) assert.equal(noteFor('DE002', answer), '', answer);
 });
 
 test('extra parts that do nothing don’t lose the challenge, but still have to follow its rules', () => {

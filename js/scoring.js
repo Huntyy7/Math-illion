@@ -6,7 +6,7 @@
  */
 
 import { REAL_WORDS } from './realWords.js';
-import { checkChallenge, checkEpic, isTackedOn } from './challenge.js';
+import { checkChallenge, isEpicWork, isTackedOn } from './challenge.js';
 import { CHECKLIST_RANKS, checkChecklist, getRulesMet, readChecklist } from './checklist.js';
 import { explainGaps, readGaps } from './fillGaps.js';
 
@@ -5060,17 +5060,8 @@ function applyChallenge(question, rawInput, result) {
   if (result.rarity !== 'mathillion' && result.rarity !== 'epic') return { ...result, scoreNote: why };
   // √18 can't be made by tacking something on to a plain number
   const isPlainTarget = !question.targetExpression?.includes('√');
-  const isCapped = isPlainTarget && isTackedOn(sides);
-  const { isEpic: isDeep, isToppedUp } = checkEpic(sides, { x, evaluate: evalAst });
-  const isEpic = isDeep && !isCapped;
-  const cappedNote = isCapped || isToppedUp
-    ? 'The plain numbers do most of the work here, so this is Rare at most.'
-    : 'One harder idea is Rare. For Epic, use one inside another, like a power inside a root.';
-  return {
-    ...result,
-    rarity: isEpic ? 'epic' : 'rare',
-    scoreNote: why || (isEpic ? '' : cappedNote)
-  };
+  const isEpic = !(isPlainTarget && isTackedOn(sides)) && isEpicWork(sides, { x, evaluate: evalAst });
+  return { ...result, rarity: isEpic ? 'epic' : 'rare', scoreNote: why };
 }
 
 function buildResult(

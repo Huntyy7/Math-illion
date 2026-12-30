@@ -212,14 +212,14 @@ const isLog = (node) => node.type === 'func' && ['log', 'ln'].includes(node.name
 const isTrig = (node) => node.type === 'func' && ['sin', 'cos', 'tan'].includes(node.name);
 const isIdea = (node) => node.type === 'postfix' || node.type === 'func' || isBin(node, '^');
 
-/** True if an idea is only a small extra beside a much bigger plain number, as in √(4090 + 3!) or √(x² + 91). */
+/** True if an idea is only an extra beside a bigger plain number, as in √(4090 + 3!) or √(12 + 3!). */
 function isTopUp(inner, outer, points, evaluate) {
   const size = (node) => Math.max(...points.map((x) => Math.abs(evaluate(node, x))));
   return childrenOf(outer).flatMap(listNodes).filter((node) => isBin(node, ['+', '-'])).some((sum) => {
     const parts = flatten(sum, ['+', '-']).map(({ node }) => node);
     const own = parts.find((part) => listNodes(part).includes(inner));
     const plain = parts.filter((part) => !hasX(part) && !listNodes(part).some(isIdea));
-    return own && plain.reduce((total, part) => total + size(part), 0) > 2 * size(own);
+    return own && plain.reduce((total, part) => total + size(part), 0) > size(own);
   });
 }
 
@@ -230,6 +230,8 @@ function findNested(outer, points, evaluate) {
   return innerIdeas.filter((inner) => {
     // 2^(5 + sin(90)) is just 2^6
     if (points.every((x) => [0, 1, -1].some((value) => isNear(evaluate(inner, x), value)))) return false;
+    // √81 is only a 9 in disguise
+    if (isRoot(inner) && !hasX(inner) && Number.isInteger(evaluate(inner, 0))) return false;
     // (2²)³ is only index laws
     if (isBin(outer, '^') && isWholePower(inner)) return hasX(outer.right) && hasX(inner);
     // log(10^64), 10^(log(64)), √√16 and (√8)⁴ undo each other or are one idea written twice
@@ -237,6 +239,8 @@ function findNested(outer, points, evaluate) {
     if (isBin(outer, '^') && isLog(outer.right) && points.every((x) =>
       isNear(evaluate(outer.left, x), outer.right.name === 'log' ? 10 : Math.E))) return false;
     if (isRoot(outer) && (outer.arg === inner && isRoot(inner))) return false;
+    // √(4! × 4!) is only 4!
+    if (outer.name === 'sqrt' && isBin(outer.arg, '*') && keyOf(outer.arg.left) === keyOf(outer.arg.right)) return false;
     if (isWholePower(outer) && isRoot(inner) && outer.left === inner) return false;
     return true;
   });
@@ -270,13 +274,12 @@ function isHardAlgebra(node, points, evaluate) {
 
 /**
  * Epic needs one harder idea inside another, or harder algebra. A single one, such as x! = 120, isn't enough.
- * Parts that do nothing are taken out first. `isToppedUp` is true if only a plain number stops it.
+ * Parts that do nothing are taken out first.
  */
-export function checkEpic(sides, { x = null, evaluate }) {
+export function isEpicWork(sides, { x = null, evaluate }) {
   const root = sides.length > 1 ? { type: 'bin', op: '-', left: sides[0], right: sides[1] } : sides[0];
   const points = x == null ? PROBES : [x];
-  let isToppedUp = false;
-  const isEpic = getCores(root, points, evaluate).some((core) => {
+  return getCores(root, points, evaluate).some((core) => {
     if (sides.length > 1 && !hasX(core)) return false;
     const nodes = listNodes(core);
     const trigs = new Set(nodes.filter((node) => isTrig(node) && hasX(node)).map(({ name }) => name));
@@ -285,11 +288,7 @@ export function checkEpic(sides, { x = null, evaluate }) {
     return nodes.some((node) => {
       if ((isMixedPower(node, evaluate) && !inLogs.includes(node)) || isHardAlgebra(node, points, evaluate)) return true;
       if (!isIdea(node)) return false;
-      const nested = findNested(node, points, evaluate);
-      if (nested.some((inner) => !isTopUp(inner, node, points, evaluate))) return true;
-      isToppedUp ||= nested.length > 0;
-      return false;
+      return findNested(node, points, evaluate).some((inner) => !isTopUp(inner, node, points, evaluate));
     });
   });
-  return { isEpic, isToppedUp };
 }
