@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_DISCOVERY_FILTERS, renderDiscoveries, renderDiscoveryResults, renderHome } from '../js/renderers.js';
+import { DEFAULT_DISCOVERY_FILTERS, getMonthJump, renderArchive, renderDiscoveries, renderDiscoveryResults, renderHome } from '../js/renderers.js';
 import { GUIDES, renderDayPreview, renderGuide } from '../js/howToPlay.js';
 import { readFileSync } from 'node:fs';
 
@@ -101,4 +101,50 @@ test('the day preview lists the question types in order without showing the ques
 test('the homepage has no Test Mode button unless it is asked for', () => {
   assert.doesNotMatch(renderHome({ stats: { days: {} }, todayDay }), /test mode|play-all-test/i);
   assert.match(renderHome({ stats: { days: {} }, todayDay, testCount: 230 }), /Test Mode: All Questions \(230\)/);
+});
+
+const archiveDays = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-02-01']
+  .map((date, i) => ({ day: i + 1, date, questions: ['CR001'] }));
+
+test('Previous Days shows one month, with the chosen day underneath', () => {
+  const stats = { days: { 3: { completed: true, firstScore: 200, bestScore: 245 }, 4: { attempts: 1 } } };
+  const show = (selectedDay, days = archiveDays) =>
+    renderArchive({ stats, previousDays: days, selectedDay, today: '2027-02-02', maxRoundScore: 500 });
+  const january = show(3);
+  assert.match(january, /January 2027/);
+  assert.match(january, /1 of 2 played/);
+  assert.equal(january.match(/data-action="archive-day"/g).length, 2);
+  assert.match(january, /Friday 1 January, Day 3, best score 245 out of 500/);
+  assert.match(january, /Day 4, started/);
+  assert.match(january, /data-action="play-day" data-day="3"/);
+  assert.equal(january.match(/<div class="cal-grid">[\s\S]*?<b>1</)[0].match(/<span><\/span>/g).length, 4, '1 January 2027 is a Friday');
+  assert.match(show(null), /February 2027/, 'it opens on the newest day');
+  assert.match(show(99), /data-action="play-day" data-day="5"/);
+  assert.match(show(null), /Today/);
+  const countDays = (html) => html.match(/class="cal-day/g).length;
+  assert.equal(countDays(january), 31, 'a finished month is shown in full');
+  assert.equal(countDays(show(null)), 7, 'weeks still to come are left off');
+  assert.match(show(null, []), /No previous days/);
+});
+
+test('the month arrows go to the newest day in the next month that has one', () => {
+  assert.equal(getMonthJump(archiveDays, 3, -1), 2);
+  assert.equal(getMonthJump(archiveDays, 1, 1), 4);
+  assert.equal(getMonthJump(archiveDays, 1, -1), null);
+  assert.equal(getMonthJump(archiveDays, 5, 1), null);
+});
+
+test('a previous day shows its cards and scores like the homepage', () => {
+  const show = (record) => renderArchive({ stats: { days: { 3: record } }, previousDays: archiveDays, selectedDay: 3, maxRoundScore: 500 });
+  const firstRunBreakdown = [{ questionId: 'CR001', rarity: 'epic', points: 85 }];
+  const bestRun = [{ questionId: 'CR001', rarity: 'mathillion', points: 100 }];
+  const played = show({ completed: true, firstScore: 85, bestScore: 100, firstRunBreakdown, bestRun });
+  assert.match(played, /Question 1: Obsurd, 100 points/);
+  assert.doesNotMatch(played, /your first try/);
+  const unsaved = show({ completed: true, firstScore: 85, bestScore: 100, completedRuns: 4, replays: {}, firstRunBreakdown });
+  assert.match(unsaved, /Question 1: Epic, 85 points[\s\S]*These cards show your first try/);
+  assert.match(played, /<strong>85<\/strong> first score[\s\S]*<strong>100<\/strong> best score/);
+  assert.match(show(undefined), /not played yet/);
+  assert.doesNotMatch(show(undefined), /first score/);
+  assert.doesNotMatch(show({ completed: true, firstScore: 85, bestScore: 100 }), /not played yet/, 'an early save has no cards');
 });

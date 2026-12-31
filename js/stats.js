@@ -154,6 +154,30 @@ function normalizeItem(raw) {
   };
 }
 
+const toBestItem = (raw) => {
+  const { questionId, rarity, points } = normalizeItem(raw);
+  return { questionId, rarity, points };
+};
+
+const sumPoints = (items) => items.reduce((sum, { points }) => sum + points, 0);
+
+/**
+ * How each question went in a day's best run, or null if that isn't known. `bestRun` is only
+ * saved when a replay beats the first try. Older days didn't save it, but if there was only
+ * one replay, its results can be read from the replay counts.
+ */
+export function getBestItems(record) {
+  const first = record.firstRunBreakdown;
+  if (first && record.bestScore === record.firstScore) return first;
+  const isBest = (items) => items.length > 0 && sumPoints(items) === record.bestScore;
+  if (isBest(record.bestRun ?? [])) return record.bestRun;
+  const replays = Object.entries(record.replays ?? {});
+  if (record.completedRuns !== 2 || !replays.every(([, { played }]) => played === 1)) return null;
+  const only = replays.map(([questionId, { rarities, totalPoints }]) =>
+    ({ questionId, rarity: STAT_RARITIES.find((key) => rarities[key]) ?? 'miss', points: totalPoints }));
+  return isBest(only) ? only : null;
+}
+
 function normalizeRound(raw) {
   if (!isPlainObject(raw) || !Array.isArray(raw.questionIds)) return null;
   const questionIds = raw.questionIds.map(cleanQuestionId);
@@ -216,6 +240,8 @@ function normalizeDay(raw, dayNum) {
     lastPlayedAt: cleanTimestamp(raw.lastPlayedAt)
   };
 
+  const bestRun = Array.isArray(raw.bestRun) ? raw.bestRun.filter(isPlainObject).slice(0, 10).map(toBestItem) : [];
+  if (completed && bestRun.length) day.bestRun = bestRun;
   const round = completed ? null : normalizeRound(raw.round);
   if (round) day.round = round;
   return day;
@@ -1030,6 +1056,7 @@ export function addRunToDay(record, { score, attemptNumber, isToday = false, his
   const isFirstCompletion = !record.completed;
   const prevBest = record.bestScore;
   const isNewBest = score > 0 && (isFirstCompletion || score > prevBest);
+  const hadBestItems = Boolean(getBestItems(record));
 
   record.completed = true;
   record.completedRuns += 1;
@@ -1043,6 +1070,9 @@ export function addRunToDay(record, { score, attemptNumber, isToday = false, his
     record.bestScoreAttempt = attemptNumber ?? record.attempts;
   }
   const items = (Array.isArray(history) ? history : []).map(normalizeHistoryItem);
+  if (!isFirstCompletion && items.length && (score > prevBest || (score === prevBest && !hadBestItems))) {
+    record.bestRun = items.map(toBestItem);
+  }
   if (items.some((item) => item.rarity === 'mathillion')) {
     record.hitMathillion = true;
   }
@@ -1084,6 +1114,9 @@ export function mergeDayRecords(account, guest) {
   if (guest.bestScore > account.bestScore) {
     merged.bestScore = guest.bestScore;
     merged.bestScoreAttempt = guest.bestScoreAttempt;
+    const guestBest = getBestItems(guest);
+    delete merged.bestRun;
+    if (guestBest) merged.bestRun = guestBest.map(toBestItem);
   }
   if ((guest.lastPlayedAt ?? '') > (account.lastPlayedAt ?? '')) {
     merged.lastPlayedAt = guest.lastPlayedAt;

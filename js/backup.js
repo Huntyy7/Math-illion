@@ -125,7 +125,8 @@ function packStats(stats) {
       items.map(packItem).join('|'),
       replays.map(([, entry]) => packReplay(entry)).join('|'),
       sameOrder ? 0 : replays.map(([id, entry]) => getQuestionIndex(id, entry)).join(),
-      d.round
+      d.round,
+      (d.bestRun ?? []).map((item) => [item.questionId, RARITIES.indexOf(item.rarity), item.points].join()).join('|')
     ]);
   });
 
@@ -192,7 +193,7 @@ function unpackStats(packed) {
   const days = {};
   for (const [
     day, dateOffset, flags = 0, attempts, completedRuns, firstScore, bestScore, bestScoreAttempt,
-    order = '', items = '', replays = '', replayOrder = 0, round
+    order = '', items = '', replays = '', replayOrder = 0, round, bestRun = ''
   ] of packed.days) {
     const asked = splitNumbers(order).map(getQuestion);
     const replayed = replayOrder === 0 ? asked : splitNumbers(replayOrder).map(getQuestion);
@@ -215,7 +216,11 @@ function unpackStats(packed) {
       replays: Object.fromEntries(
         splitList(replays, '|').map((text, i) => unpackReplay(text, replayed[i]))
       ),
-      round
+      round,
+      bestRun: splitList(bestRun, '|').map((text) => {
+        const [questionId, rarity, points] = text.split(',');
+        return { questionId, rarity: RARITIES[rarity], points: Number(points) };
+      })
     };
   }
 

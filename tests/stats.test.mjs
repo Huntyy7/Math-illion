@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import {
   applySeason,
+  getBestItems,
   getDisplayStreak,
   getStatsSummary,
   getStreaks,
   loadStats,
+  mergeDayRecords,
   recordRunComplete,
   recordRunStart,
   resetLocalStats,
@@ -199,7 +201,9 @@ const withoutLastPlayed = (stats) => ({
 
 test('a backup code restores everything except login details', async () => {
   applySeason(1);
+  play(1, 10, { history: [entry('CR001')] });
   play(1, 100, { history: [entry('CR001', 'mathillion', 100)] });
+  assert.equal(loadStats().days[1].bestRun.length, 1);
   start(2);
   saveRoundAnswer(2, entry('CR001'));
   const before = loadStats();
@@ -319,4 +323,41 @@ test('hand-edited short codes are checked too', async () => {
   for (const days of [undefined, 5, [null], [[1, 2, 1, 1, 1, 1, 1, 1, '0', '1|1|1']], [[1, 1e300]]]) {
     await assert.rejects(readBackupCode(encode({ ...base, labels: [], questions: [], days }), 1), /damaged/);
   }
+});
+
+test('the cards from the best run are saved, and only a better score replaces them', () => {
+  const run = (...points) => play(1, points[0] + points[1], {
+    history: [entry('CR001', points[0] === 60 ? 'rare' : 'common', points[0]), entry('LC001', points[1] === 60 ? 'rare' : 'common', points[1])]
+  });
+  const best = () => getBestItems(loadStats().days[1]).map((item) => item.points);
+  run(10, 60);
+  assert.deepEqual(best(), [10, 60]);
+  assert.equal(loadStats().days[1].bestRun, undefined, 'the first try is already saved');
+  run(10, 10);
+  assert.deepEqual(best(), [10, 60]);
+  run(60, 60);
+  assert.deepEqual(best(), [60, 60]);
+  run(60, 10);
+  assert.deepEqual(best(), [60, 60]);
+  assert.deepEqual(loadStats().days[1].firstRunBreakdown.map((item) => item.points), [10, 60]);
+});
+
+test('older days work out their best cards only when it is certain', () => {
+  play(1, 10, { history: [entry('CR001')] });
+  play(1, 60, { history: [entry('CR001', 'rare', 60)] });
+  const { bestRun, ...older } = loadStats().days[1];
+  assert.deepEqual(getBestItems(older), bestRun);
+  assert.equal(getBestItems({ ...older, completedRuns: 3 }), null);
+  assert.equal(getBestItems({ ...older, bestScore: 70 }), null);
+  assert.equal(getBestItems({ ...older, bestRun: [{ questionId: 'CR001', rarity: 'epic', points: 85 }], completedRuns: 3 }), null, 'cards must add up to the score');
+});
+
+test('a better guest score brings its cards with it', () => {
+  play(1, 10, { history: [entry('CR001')] });
+  const account = loadStats().days[1];
+  store.clear();
+  play(1, 60, { history: [entry('CR001', 'rare', 60)] });
+  const guest = loadStats().days[1];
+  assert.deepEqual(getBestItems(mergeDayRecords(account, guest)).map((item) => item.rarity), ['rare']);
+  assert.deepEqual(getBestItems(mergeDayRecords(guest, account)).map((item) => item.rarity), ['rare']);
 });

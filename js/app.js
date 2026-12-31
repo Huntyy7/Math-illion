@@ -62,6 +62,7 @@ import {
   renderDiscoveries,
   renderDiscoveryResults,
   renderHome,
+  getMonthJump,
   renderArchive,
   getLeadInSeconds,
   renderQuestion,
@@ -2135,12 +2136,28 @@ function showHome() {
   });
 }
 
+// The day chosen on Previous Days, so it's still there after playing it
+let archiveDay = null;
+
+/** Moves to another day or month without losing keyboard focus. */
+function updateArchive(day, focusOn) {
+  if (day === null) return;
+  archiveDay = day;
+  drawArchive();
+  rootEl.querySelector(`${focusOn}:not(:disabled)`)?.focus({ preventScroll: true });
+}
+
+const getPreviousDays = () => getLiveDays().slice(0, -1);
+
 function showArchive() {
   leaveRound();
   setView('archive');
+  drawArchive();
+}
+
+function drawArchive() {
   const liveDays = getLiveDays();
   const todayDay = liveDays[liveDays.length - 1];
-  const previousDays = liveDays.slice(0, -1).reverse();
   const stats = loadStats();
   const guest = isAccountOpen() ? getMergeableGuest(state.config.season) : null;
   const maxRoundScore =
@@ -2148,7 +2165,9 @@ function showArchive() {
 
   rootEl.innerHTML = renderArchive({
     stats,
-    previousDays,
+    previousDays: getPreviousDays(),
+    selectedDay: archiveDay,
+    today: todayDay?.date,
     maxRoundScore,
     getNote: ({ day }) => getFirstScoreWarning(day, `Day ${day}`),
     canAddGuestDay: ({ day }) => Boolean(guest?.days[day]?.completed && !stats.days[day]?.completed)
@@ -3212,6 +3231,15 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'offer-merge':
       showAccount('merge');
+      break;
+    case 'archive-day':
+      updateArchive(Number(target.dataset.day), `[data-action="archive-day"][data-day="${target.dataset.day}"]`);
+      break;
+    case 'archive-month':
+      updateArchive(
+        getMonthJump(getPreviousDays(), Number(rootEl.querySelector('.cal-detail [data-day]').dataset.day), Number(target.dataset.step)),
+        `[data-action="archive-month"][data-step="${target.dataset.step}"]`
+      );
       break;
     case 'play-day':
       openDay(Number(target.dataset.day));
