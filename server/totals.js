@@ -10,6 +10,8 @@ import { getUkTime } from './rounds.js';
 
 const RARITIES = Object.keys(config.rarityMeta);
 const MAX_SECONDS = 600;
+/** The game opens each day by the player's own clock, and the first places on Earth are 14 hours ahead of UTC. */
+const FIRST_ZONE_MS = 14 * 60 * 60 * 1000;
 
 function readItem(raw, questionId) {
   const isKnown = raw?.questionId === questionId && RARITIES.includes(raw.rarity);
@@ -35,7 +37,8 @@ export async function addToTotals(ctx) {
   if (body.season !== config.season) throw new ApiError(409, 'old_season');
   const { date } = getUkTime(new Date(now));
   const entry = days.find(({ day }) => day === body.day);
-  if (!entry || entry.date > date) throw new ApiError(400, 'day_not_open');
+  const latestDate = new Date(now + FIRST_ZONE_MS).toISOString().slice(0, 10);
+  if (!entry || entry.date > latestDate) throw new ApiError(400, 'day_not_open');
   if (!Array.isArray(body.items) || body.items.length !== entry.questions.length) {
     throw new ApiError(400, 'bad_request');
   }
