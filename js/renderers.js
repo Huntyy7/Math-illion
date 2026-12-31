@@ -884,71 +884,108 @@ function renderDiscoveryPrompt(question) {
   return extra ? `${prompt}<small>${extra}</small>` : prompt;
 }
 
-export function renderArchive({ stats, previousDays, maxRoundScore, getNote = () => '', canAddGuestDay = () => false }) {
-  const rowsHtml = previousDays.length
-    ? previousDays
-        .map((entry) => {
-          const rec = stats.days?.[String(entry.day)] || null;
-          const hasCompleted = Boolean(rec?.completed);
-          const firstScoreDisplay =
-            rec && rec.firstScore !== null && rec.firstScore !== undefined
-              ? `${rec.firstScore}`
-              : '—';
-          const bestScoreDisplay = hasCompleted ? `${rec.bestScore}` : '—';
-          const mathillionsDisplay = countDayMathillions(stats, entry);
-          const note = getNote(entry);
+const formatDate = (date, options) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options }).format(new Date(`${date}T00:00:00Z`));
+const getMonth = (entry) => entry.date.slice(0, 7);
 
-          const headerScorePill = hasCompleted
-            ? `<span class="status-pill status-done">Best: ${rec.bestScore} / ${maxRoundScore}</span>`
-            : `<span class="status-pill">Best: —</span>`;
+/** The newest day in the month that is `step` months of games away from this day, or null. */
+export function getMonthJump(previousDays, day, step) {
+  const months = [...new Set(previousDays.map(getMonth))].sort();
+  const current = getMonth(previousDays.find((entry) => entry.day === day));
+  const target = months[months.indexOf(current) + step];
+  const inMonth = previousDays.filter((entry) => getMonth(entry) === target);
+  return inMonth.length ? Math.max(...inMonth.map((entry) => entry.day)) : null;
+}
 
-          return `
-            <details class="day-accordion">
-              <summary class="day-accordion-summary">
-                <span class="day-accordion-title">Day ${entry.day}</span>
-                <div class="day-accordion-right">
-                  ${headerScorePill}
-                  <span class="day-accordion-chevron" aria-hidden="true">▼</span>
-                </div>
-              </summary>
+/** One month of days, starting on a Monday. Days with a game can be tapped. */
+function renderCalendar({ stats, previousDays, selected, today, maxRoundScore }) {
+  const month = getMonth(selected);
+  const byDate = new Map(previousDays.map((entry) => [entry.date, entry]));
+  const first = new Date(`${month}-01T00:00:00Z`);
+  const blanks = (first.getUTCDay() + 6) % 7;
+  const length = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const inMonth = previousDays.filter((entry) => getMonth(entry) === month);
+  const played = inMonth.filter((entry) => stats.days?.[entry.day]?.completed).length;
 
-              <div class="day-accordion-body">
-                <div class="stats-strip" style="margin-bottom:0.85rem;">
-                  <div class="stat-box">
-                    <div class="stat-val">${firstScoreDisplay}</div>
-                    <div class="stat-lbl">First Score</div>
-                  </div>
-                  <div class="stat-box">
-                    <div class="stat-val">${bestScoreDisplay}</div>
-                    <div class="stat-lbl">Best Score</div>
-                  </div>
-                  <div class="stat-box">
-                    <div class="stat-val">${mathillionsDisplay}</div>
-                    <div class="stat-lbl">Obsurd answers</div>
-                  </div>
-                </div>
+  // Weeks that haven't started yet are left off, so the Play button stays near the top
+  const lastDate = [today, ...inMonth.map((entry) => entry.date)].filter((date) => date.startsWith(month)).sort().at(-1);
+  const isFinished = today.slice(0, 7) > month;
+  const weeks = Math.ceil((blanks + Number(lastDate.slice(8))) / 7);
+  const shown = isFinished ? length : Math.min(length, weeks * 7 - blanks);
 
-                <button
-                  class="btn btn-primary"
-                  type="button"
-                  data-action="play-day"
-                  data-day="${entry.day}"
-                >
-                  ${getPlayLabel(rec, `Day ${entry.day}`)}
-                </button>
-                ${renderRoundNote(rec)}
-                ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
-                ${
-                  canAddGuestDay(entry)
-                    ? '<button class="btn btn-secondary" type="button" data-action="offer-merge">Add the guest score to my account</button>'
-                    : ''
-                }
-              </div>
-            </details>
-          `;
-        })
-        .join('')
-    : `<p class="muted" style="margin:0 0 1rem;">No previous days available yet.</p>`;
+  const cells = Array.from({ length: shown }, (_, i) => {
+    const date = `${month}-${String(i + 1).padStart(2, '0')}`;
+    const entry = byDate.get(date);
+    if (!entry) {
+      const isToday = date === today;
+      return `<span class="cal-day is-empty ${isToday ? 'is-today' : ''}"><b>${i + 1}</b>${isToday ? '<small>Today</small>' : ''}</span>`;
+    }
+    const rec = stats.days?.[entry.day];
+    const [state, mark, label] = rec?.completed
+      ? ['is-played', rec.bestScore, `best score ${rec.bestScore} out of ${maxRoundScore}`]
+      : rec ? ['is-started', '…', 'started'] : ['', '–', 'not played'];
+    return `<button
+      type="button"
+      class="cal-day ${state}"
+      data-action="archive-day"
+      data-day="${entry.day}"
+      aria-pressed="${entry === selected}"
+      aria-label="${formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}, Day ${entry.day}, ${label}"
+    ><b>${i + 1}</b><small>${mark}</small></button>`;
+  }).join('');
+
+  const renderArrow = (step, arrow, label) =>
+    `<button type="button" class="cal-arrow" data-action="archive-month" data-step="${step}" aria-label="${label}" ${
+      getMonthJump(previousDays, selected.day, step) === null ? 'disabled' : ''
+    }>${arrow}</button>`;
+
+  return `
+    <div class="cal-head">
+      ${renderArrow(-1, '◀&#xFE0E;', 'Earlier month')}
+      <div aria-live="polite">
+        <strong>${formatDate(`${month}-01`, { month: 'long', year: 'numeric' })}</strong>
+        <span>${played} of ${inMonth.length} played</span>
+      </div>
+      ${renderArrow(1, '▶&#xFE0E;', 'Later month')}
+    </div>
+    <div class="cal-grid">
+      ${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((name) => `<span class="cal-name" aria-hidden="true">${name}</span>`).join('')}
+      ${'<span></span>'.repeat(blanks)}
+      ${cells}
+    </div>`;
+}
+
+/** The chosen day's scores and its Play button. */
+function renderArchiveDay({ stats, entry, note, canAddGuest }) {
+  const rec = stats.days?.[entry.day] || null;
+  const boxes = [
+    [rec?.firstScore ?? '—', 'First Score'],
+    [rec?.completed ? rec.bestScore : '—', 'Best Score'],
+    [countDayMathillions(stats, entry), 'Obsurd answers']
+  ];
+  return `
+    <div class="cal-detail" id="cal-detail">
+      <h3>Day ${entry.day}<span>${formatDate(entry.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h3>
+      <div class="stats-strip">
+        ${boxes.map(([value, label]) => `
+          <div class="stat-box">
+            <div class="stat-val">${value}</div>
+            <div class="stat-lbl">${label}</div>
+          </div>`).join('')}
+      </div>
+      <button class="btn btn-primary" type="button" data-action="play-day" data-day="${entry.day}">
+        ${getPlayLabel(rec, `Day ${entry.day}`)}
+      </button>
+      ${renderRoundNote(rec)}
+      ${note ? `<p class="muted home-play-note">${escapeHtml(note)}</p>` : ''}
+      ${canAddGuest ? '<button class="btn btn-secondary" type="button" data-action="offer-merge">Add the guest score to my account</button>' : ''}
+    </div>`;
+}
+
+/** Previous Days: a month at a time, opening on `selectedDay` or the newest one. */
+export function renderArchive({ stats, previousDays, selectedDay = null, today = '', maxRoundScore, getNote = () => '', canAddGuestDay = () => false }) {
+  const newest = previousDays.reduce((best, entry) => (!best || entry.day > best.day ? entry : best), null);
+  const selected = previousDays.find((entry) => entry.day === selectedDay) ?? newest;
 
   return `
     <section class="card">
@@ -956,14 +993,13 @@ export function renderArchive({ stats, previousDays, maxRoundScore, getNote = ()
         <span class="q-type-tag" style="margin-bottom:0.4rem;">Archive</span>
         <h2 style="margin:0 0 0.25rem;">Previous Days</h2>
         <p class="muted" style="margin:0; font-size:0.9rem;">
-          Tap any day to view your scores and play.
+          Tap a day to play it. Green days show your best score.
         </p>
       </div>
-
-      <div class="archive-list" style="margin:1rem 0 1.15rem;">
-        ${rowsHtml}
-      </div>
-
+      ${selected
+        ? renderCalendar({ stats, previousDays, selected, today, maxRoundScore }) +
+          renderArchiveDay({ stats, entry: selected, note: getNote(selected), canAddGuest: canAddGuestDay(selected) })
+        : '<p class="muted" style="margin:1rem 0;">No previous days available yet.</p>'}
       <button class="btn btn-secondary" type="button" data-action="go-home">
         Return Home
       </button>
