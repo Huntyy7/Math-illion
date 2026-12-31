@@ -4,6 +4,7 @@ import { sync } from './account.js';
 import { request } from './api.js';
 import { escapeHtml, renderDiscoveryTabs, renderPageHeader } from './renderers.js';
 import { getGuestTries, isAccountOpen, loadStats } from './stats.js';
+import { IS_PUBLIC_TESTING, LEADERBOARD_TEST_NOTE } from './testing.js';
 
 const BOARD_SIZE = 20;
 
@@ -127,6 +128,12 @@ function renderJoin({ isLoggedIn, isJoined }) {
        <button type="button" class="stats-btn" data-join="true">Join the leaderboard</button>`;
 }
 
+// While accounts are closed, guests aren't told to make one
+const renderJoinCard = () =>
+  view.reply && (view.reply.isLoggedIn || !IS_PUBLIC_TESTING)
+    ? `<section class="stats-card">${renderJoin(view.reply)}</section>`
+    : '';
+
 const toggle = (label, options, current, name) => `
   <div class="leaderboard-toggle" role="group" aria-label="${label}">
     ${options
@@ -149,12 +156,13 @@ function drawDiscoveryBoard(status) {
     <div class="stats-page leaderboard-page is-discoveries">
       ${renderPageHeader('Discoveries')}
       ${renderDiscoveryTabs('board')}
+      ${LEADERBOARD_TEST_NOTE}
       <section class="stats-card">
         <h3>Most rarities found</h3>
         <p class="account-hint">${RULES.all}</p>
         <div aria-live="polite">${view.reply ? renderBoard(view.reply) : `<p>${escapeHtml(status)}</p>`}</div>
       </section>
-      ${view.reply ? `<section class="stats-card">${renderJoin(view.reply)}</section>` : ''}
+      ${renderJoinCard()}
     </div>`;
 }
 
@@ -178,6 +186,7 @@ function draw(status = '') {
         <h2 class="stats-title">Leaderboard</h2>
         <span class="stats-header-spacer" aria-hidden="true"></span>
       </header>
+      ${LEADERBOARD_TEST_NOTE}
       <section class="stats-card">
         ${toggle('Show', [['day', 'Day'], ['week', 'Week']], view.period, 'period')}
         <div class="leaderboard-nav">
@@ -189,7 +198,7 @@ function draw(status = '') {
         <p class="account-hint">${RULES[isWeek ? 'week' : view.type]}</p>
         <div aria-live="polite">${view.reply ? renderBoard(view.reply) : `<p>${escapeHtml(status)}</p>`}</div>
       </section>
-      ${view.reply ? `<section class="stats-card">${renderJoin(view.reply)}</section>` : ''}
+      ${renderJoinCard()}
     </div>`;
 }
 
@@ -285,6 +294,7 @@ export async function showDiscoveryPlace(slot) {
  * is never sent.
  */
 export async function showPlace(slot, { day, record }) {
+  if (IS_PUBLIC_TESTING && !isAccountOpen()) return;
   const isFirst = record.completedRuns === 1;
   const type = isFirst ? 'first' : 'best';
   const label = isFirst ? 'first' : 'best';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { config, days, questions } from './helpers.mjs';
+import { config, days, questions, score } from './helpers.mjs';
 import { NAME, NAME_2, setUp } from './test-server.mjs';
 import { mergeGuestStats, saveRound } from '../server/progress.js';
 import { cleanUp } from '../server/accounts.js';
@@ -8,7 +8,6 @@ import { getChallenges, withDayChallenge } from '../js/challenge.js';
 import { normalizeImportedStats } from '../js/stats.js';
 
 const { season } = config;
-const [first, second] = days;
 const noon = (entry) => Date.parse(`${entry.date}T12:00:00Z`);
 const byId = new Map(questions.map((q) => [q.id, q]));
 
@@ -35,9 +34,16 @@ const round = (entry, rarity = null, extra = {}) => ({
   ...extra
 });
 
+// The first two days with an answer for every rarity these tests use, whatever the schedule is.
+// Clean Sweep and some others are answered in a different way.
+const canAnswer = (entry) => ['common', 'epic'].every((rarity) =>
+  entry.questions.every((id) => byId.get(id).type !== 'clean_sweep' && answerFor(byId.get(id), rarity)));
+const [first, second] = days.filter(canAnswer);
+
 async function setUpPlayer() {
   const context = await setUp();
-  const { token } = await context.signUp();
+  // Days can be weeks ahead of the real clock, so a short login would run out
+  const { token } = await context.signUp(NAME, { staySignedIn: true });
   const { db, call } = context;
   const at = (now, body, as = token) => ({ db, body, now, token: as });
   return {
@@ -201,13 +207,19 @@ test('the nightly clean-up removes scores from before a launch reset', async () 
 
 test('a first go only earns Obsurd from the day’s own challenge, and a replay from the one shown', async () => {
   const { save } = await setUpPlayer();
-  const entry = days.find(({ questions: ids }) => ids.includes('DE001'));
-  const question = byId.get('DE001');
-  const daily = withDayChallenge(question, entry.day).challenge;
-  const other = getChallenges(question).find(({ digits }) => digits === '8' && daily.digits !== '8');
+  // Any scheduled question with another challenge whose example isn't Obsurd for the day's own one
+  const [{ entry, question, other }] = days.flatMap((day) => day.questions.flatMap((id) => {
+    const asked = byId.get(id);
+    const daily = withDayChallenge(asked, day.day);
+    const found = getChallenges(asked).find(({ example }) => {
+      const { points } = score(daily, example);
+      return points > 0 && points < 100;
+    });
+    return found ? [{ entry: day, question: asked, other: found }] : [];
+  }));
   const play = () => {
     const body = round(entry);
-    const item = body.answers.find(({ questionId }) => questionId === 'DE001');
+    const item = body.answers.find(({ questionId }) => questionId === question.id);
     Object.assign(item, { answer: other.example, challenge: other.text });
     return save(entry, body);
   };

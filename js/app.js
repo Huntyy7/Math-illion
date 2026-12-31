@@ -9,6 +9,7 @@
 import { showBugReport } from './bugReport.js';
 import { showAccountView } from './accountView.js';
 import { withDayChallenge } from './challenge.js';
+import { IS_PUBLIC_TESTING } from './testing.js';
 import { pickRandomChallenge, useDayChallenge } from './challengePicker.js';
 import { canUseTestMode, getLoginState, getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showDiscoveryBoard, showDiscoveryPlace, showLeaderboard, showPlace } from './leaderboardView.js';
@@ -2016,7 +2017,7 @@ function restoreHistory(round, day) {
 function getHomeNote({ day }, stats) {
   const login = getLoginState();
   if (login === 'ended') return 'Your login has ended. Log in again to save your latest scores.';
-  if (login === 'out' && !stats.days[day]) {
+  if (!IS_PUBLIC_TESTING && login === 'out' && !stats.days[day]) {
     return 'You’re not logged in. If you have an account, log in first so this game counts for the leaderboard.';
   }
   return getFirstScoreWarning(day, 'Today’s game');

@@ -1,5 +1,5 @@
 // Made by scripts/update-build.mjs. Run `npm run build-id` instead of editing this.
-export const BUILD = '17911e321a83';
+export const BUILD = '22fcd0d9ab13';
 export const CODE_FILES = [
   'css/components.css',
   'css/theme.css',
@@ -24,6 +24,7 @@ export const CODE_FILES = [
   'js/scoring.js',
   'js/share.js',
   'js/stats.js',
+  'js/testing.js',
   'js/theme.js',
   'js/tileSvgRenderer.js',
   'js/timer.js',

@@ -3907,6 +3907,33 @@
 }
 
 /* Account Pages */
+/* The yellow notes shown during public testing (js/testing.js) */
+.test-note {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--gold-3);
+  border-radius: 12px;
+  background: var(--gold-2);
+  color: var(--brown-text);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.stats-page .test-note {
+  margin: 0;
+}
+
+.test-note button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .home-notice {
   margin-bottom: 1rem;
 }

@@ -1,5 +1,6 @@
 /** The account screens: sign up, log in, recovery and managing an account. */
 
+import { IS_PUBLIC_TESTING } from './testing.js';
 import * as account from './account.js';
 import {
   getTodayKey, isAccountOpen, keepGuestSeparate, loadGuestStats, loadPendingRounds, loadStats
@@ -62,14 +63,20 @@ const act = (name, label, style = '') =>
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+const SIGN_UP_LABEL = IS_PUBLIC_TESTING ? 'I have a test code' : 'Create an account';
+
 const VIEWS = {
   guest: {
     title: 'Account',
     body: () => `
       <p>You don’t need an account to play. Without one, your stats stay in this browser.</p>
-      <p>With one, your stats are saved online too, so you can use them on any device.</p>
+      ${
+        IS_PUBLIC_TESTING
+          ? '<p class="test-note"><strong>Accounts open at launch.</strong> For now, only invited testers can make one.</p>'
+          : '<p>With one, your stats are saved online too, so you can use them on any device.</p>'
+      }
       <div class="account-actions">
-        <button type="button" class="stats-btn" data-go="signup">Create an account</button>
+        <button type="button" class="stats-btn" data-go="signup">${SIGN_UP_LABEL}</button>
         <button type="button" class="stats-btn" data-go="login">Log in</button>
       </div>`
   },
@@ -117,7 +124,7 @@ const VIEWS = {
         ${submit('Log in')}
       </form>
       <p>${go('recover', 'I’ve forgotten my username or password')}</p>
-      <p>${go('signup', 'Create an account')}</p>`,
+      <p>${go('signup', SIGN_UP_LABEL)}</p>`,
     submit: async (form, view) => {
       await account.logIn({ ...form, season: view.season });
       await view.enter();
@@ -351,7 +358,10 @@ const ACTIONS = {
 function getDefaults(name) {
   if (name === 'signup') {
     const { playerName } = loadGuestStats();
-    return { username: isValidGeneratedUsername(playerName) ? playerName : generateUsername() };
+    return {
+      username: isValidGeneratedUsername(playerName) ? playerName : generateUsername(),
+      askTestCode: IS_PUBLIC_TESTING
+    };
   }
   if (name === 'username') return { username: generateUsername() };
   if (name === 'login' && isAccountOpen()) return { username: loadStats().playerName };

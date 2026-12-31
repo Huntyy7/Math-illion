@@ -9,6 +9,7 @@ import { describeRule } from './challenge.js';
 import { getTileSvg } from './tileSvgRenderer.js';
 import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
 import { getBestItems } from './stats.js';
+import { HOME_TEST_NOTE } from './testing.js';
 import { renderSweep } from './cleanSweep.js';
 import { renderChecklist, renderChecklistPad, showChecklist } from './checklist.js';
 import { renderGaps, showGaps } from './fillGaps.js';
@@ -682,6 +683,7 @@ export function renderHome({ stats, todayDay, testCount = 0, isMergeOffered = fa
   const todayRec = stats.days?.[String(todayDay.day)] || null;
 
   return `
+    ${HOME_TEST_NOTE}
     ${
       isMergeOffered
         ? `<section class="card home-notice">
