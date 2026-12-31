@@ -10,6 +10,8 @@ import { showBugReport } from './bugReport.js';
 import { showAccountView } from './accountView.js';
 import { withDayChallenge } from './challenge.js';
 import { IS_PUBLIC_TESTING } from './testing.js';
+import { areTotalsOn, sendTotals, setTotals } from './totals.js';
+import { showTotals } from './totalsView.js';
 import { pickRandomChallenge, useDayChallenge } from './challengePicker.js';
 import { canUseTestMode, getLoginState, getMergeableGuest, isMergeOffered, sync } from './account.js';
 import { getFirstScoreWarning, showDiscoveryBoard, showDiscoveryPlace, showLeaderboard, showPlace } from './leaderboardView.js';
@@ -48,6 +50,7 @@ import {
 } from './stats.js';
 import { createBackupCode, readBackupCode } from './backup.js';
 import {
+  QUESTION_TYPE_LABELS,
   escapeHtml,
   shuffle,
   isMathKeypadQuestion,
@@ -2133,7 +2136,8 @@ function showHome() {
     isMergeOffered: isMergeOffered(state.config.season),
     note: getHomeNote(todayDay, stats),
     username: getLoginState() === 'in' ? stats.playerName : '',
-    testCount: canUseTestMode() ? state.questions.length : 0
+    testCount: canUseTestMode() ? state.questions.length : 0,
+    isTotalsOn: areTotalsOn()
   });
 }
 
@@ -3167,6 +3171,15 @@ function finishRound() {
     rarities: state.history.map(({ result }) => result.rarity),
     isReplay: state.currentAttempt > 1
   });
+  // The owner's own games would skew them
+  if (!canUseTestMode()) {
+    sendTotals({
+      season: state.config.season,
+      day: state.activeDay.day,
+      isFirstTry: dayRecord.completedRuns === 1,
+      history: state.history
+    });
+  }
   showPlace(document.getElementById('place-slot'), { day: state.activeDay.day, record: dayRecord });
 }
 
@@ -3250,6 +3263,17 @@ rootEl.addEventListener('click', (event) => {
       break;
     case 'play-all-test':
       startAllQuestionsTest();
+      break;
+    case 'show-totals':
+      leaveRound();
+      setView('totals');
+      showTotals(rootEl, { questionMap: state.questionMap, typeNames: QUESTION_TYPE_LABELS, rarityMeta: state.config.rarityMeta });
+      window.scrollTo({ top: 0 });
+      break;
+    case 'switch-totals':
+      setTotals(target.dataset.on === 'true');
+      showHome();
+      rootEl.querySelector('[data-action="switch-totals"]').focus({ preventScroll: true });
       break;
     case 'go-home':
       showHome();

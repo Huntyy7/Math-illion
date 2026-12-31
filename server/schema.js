@@ -119,6 +119,35 @@ export const MIGRATIONS = [
       PRIMARY KEY (player_id, season)
     ) STRICT, WITHOUT ROWID`,
     'CREATE INDEX discovery_totals_board ON discovery_totals (season, total DESC, obsurd DESC)'
+  ],
+  [
+    // Anonymous totals from everyone, for improving the questions. Never linked to a player
+    `CREATE TABLE question_totals (
+      season INTEGER NOT NULL,
+      question_id TEXT NOT NULL,
+      is_first INTEGER NOT NULL CHECK (is_first IN (0, 1)),
+      played INTEGER NOT NULL,
+      common INTEGER NOT NULL,
+      uncommon INTEGER NOT NULL,
+      rare INTEGER NOT NULL,
+      epic INTEGER NOT NULL,
+      mathillion INTEGER NOT NULL,
+      miss INTEGER NOT NULL,
+      skipped INTEGER NOT NULL,
+      timed_out INTEGER NOT NULL,
+      seconds INTEGER NOT NULL,
+      timed INTEGER NOT NULL,
+      PRIMARY KEY (season, question_id, is_first)
+    ) STRICT, WITHOUT ROWID`,
+    `CREATE TABLE date_totals (
+      season INTEGER NOT NULL,
+      date TEXT NOT NULL,
+      games INTEGER NOT NULL,
+      first_games INTEGER NOT NULL,
+      first_score INTEGER NOT NULL,
+      new_players INTEGER NOT NULL,
+      PRIMARY KEY (season, date)
+    ) STRICT, WITHOUT ROWID`
   ]
 ];
 

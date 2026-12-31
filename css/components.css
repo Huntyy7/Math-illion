@@ -3882,6 +3882,51 @@
   color: inherit;
 }
 
+.home-totals {
+  margin: 0.9rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.totals-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.totals-page p,
+.totals-page h3 {
+  margin: 0;
+}
+
+.totals-page .account-hint {
+  color: var(--stats-muted);
+  font-size: 0.84rem;
+}
+
+.totals-scroll {
+  overflow-x: auto;
+}
+
+.totals-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.totals-table th,
+.totals-table td {
+  padding: 0.4rem 0.35rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.totals-table th:first-child {
+  text-align: left;
+}
+
 .home-footer {
   margin: 0.75rem 0 0;
   text-align: center;
