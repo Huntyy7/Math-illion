@@ -35,6 +35,16 @@ test('finished games are added together, and nothing says who played', async () 
   }
 });
 
+test('games count where the day has already started, ahead of the UK', async () => {
+  const { db, all } = await setUp();
+  const start = Date.parse(`${entry.date}T00:00:00Z`);
+  const hours = 60 * 60 * 1000;
+  await assert.rejects(send(db, game(), start - 14 * hours - 1), { code: 'day_not_open' });
+  await send(db, game(), start - 14 * hours);
+  await send(db, game(), start - 8 * hours);
+  assert.equal(all('SELECT SUM(games) AS games FROM date_totals')[0].games, 2);
+});
+
 test('made-up results are refused', async () => {
   const { db, all } = await setUp();
   const refused = (body, error, at) => assert.rejects(send(db, body, at), (e) => e.code === error);
