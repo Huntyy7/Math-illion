@@ -63,6 +63,7 @@ test('the first attempt sets the first score, and replays only raise the best', 
   const high = await save(first, round(first, 'common'));
   assert.ok(high.score > 0);
   assert.equal(high.isNewBest, true);
+  assert.equal(high.record.bestRun.reduce((sum, { points }) => sum + points, 0), high.score, 'the best cards are saved with the account');
   await save(first, round(first));
 
   const [row] = all('SELECT * FROM day_results');

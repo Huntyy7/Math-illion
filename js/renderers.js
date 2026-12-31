@@ -8,6 +8,7 @@
 import { describeRule } from './challenge.js';
 import { getTileSvg } from './tileSvgRenderer.js';
 import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
+import { getBestItems } from './stats.js';
 import { renderSweep } from './cleanSweep.js';
 import { renderChecklist, renderChecklistPad, showChecklist } from './checklist.js';
 import { renderGaps, showGaps } from './fillGaps.js';
@@ -645,9 +646,12 @@ function renderRoundNote(record) {
   `;
 }
 
-/** Five face-down cards, one per question. Each turns over to show how the first try went. */
+/** Five face-down cards, one per question. Each turns over to show how the best run went. */
 function renderDayCards(dayEntry, record, isAnimated) {
-  const items = record?.round?.items || record?.firstRunBreakdown || [];
+  const best = record?.completed ? getBestItems(record) : null;
+  const items = record?.round?.items || best || record?.firstRunBreakdown || [];
+  // Some early saves have a score but not how each question went
+  if (record?.completed && !items.length) return '';
   const cards = dayEntry.questions.map((id, i) => {
     const item = items.find(({ questionId }) => questionId === id);
     const tier = STATS_RARITY_META.find(({ key }) => key === item?.rarity);
@@ -662,7 +666,9 @@ function renderDayCards(dayEntry, record, isAnimated) {
         }
       </li>`;
   });
-  return `<ol class="today-tiles ${isAnimated ? 'is-animated' : ''}">${cards.join('')}</ol>`;
+  return `
+    <ol class="today-tiles ${isAnimated ? 'is-animated' : ''}">${cards.join('')}</ol>
+    ${record?.completed && !best ? '<p class="muted today-tiles-note">These cards show your first try</p>' : ''}`;
 }
 
 const renderDayScores = (record, bestLabel) => (record?.completed
@@ -946,12 +952,10 @@ function renderCalendar({ stats, previousDays, selected, today, maxRoundScore })
 /** The chosen day's cards and scores, like the homepage, with its Play button. */
 function renderArchiveDay({ stats, entry, note, canAddGuest }) {
   const rec = stats.days?.[entry.day] || null;
-  // Some early saves have a score but not how each question went
-  const hasCards = !rec?.completed || rec.firstRunBreakdown;
   return `
     <div class="cal-detail">
       <h3>Day ${entry.day}<span>${formatDate(entry.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h3>
-      ${hasCards ? renderDayCards(entry, rec, true) : ''}
+      ${renderDayCards(entry, rec, true)}
       ${renderDayScores(rec, 'best score')}
       <button class="btn btn-primary" type="button" data-action="play-day" data-day="${entry.day}">
         ${getPlayLabel(rec, `Day ${entry.day}`)}

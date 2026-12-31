@@ -137,8 +137,12 @@ test('the month arrows go to the newest day in the next month that has one', () 
 test('a previous day shows its cards and scores like the homepage', () => {
   const show = (record) => renderArchive({ stats: { days: { 3: record } }, previousDays: archiveDays, selectedDay: 3, maxRoundScore: 500 });
   const firstRunBreakdown = [{ questionId: 'CR001', rarity: 'epic', points: 85 }];
-  const played = show({ completed: true, firstScore: 85, bestScore: 100, firstRunBreakdown });
-  assert.match(played, /Question 1: Epic, 85 points/);
+  const bestRun = [{ questionId: 'CR001', rarity: 'mathillion', points: 100 }];
+  const played = show({ completed: true, firstScore: 85, bestScore: 100, firstRunBreakdown, bestRun });
+  assert.match(played, /Question 1: Obsurd, 100 points/);
+  assert.doesNotMatch(played, /your first try/);
+  const unsaved = show({ completed: true, firstScore: 85, bestScore: 100, completedRuns: 4, replays: {}, firstRunBreakdown });
+  assert.match(unsaved, /Question 1: Epic, 85 points[\s\S]*These cards show your first try/);
   assert.match(played, /<strong>85<\/strong> first score[\s\S]*<strong>100<\/strong> best score/);
   assert.match(show(undefined), /not played yet/);
   assert.doesNotMatch(show(undefined), /first score/);

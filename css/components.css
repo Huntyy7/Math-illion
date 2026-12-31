@@ -364,6 +364,12 @@
   font-weight: 600;
 }
 
+.today-tiles-note {
+  margin: -0.4rem 0 0.6rem;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
 /* A smaller set of the homepage cards */
 .cal-detail .today-tiles {
   gap: 0.3rem;
