@@ -11,29 +11,29 @@
     "inputMode": "grid",
     "prompt": "Tap a tile that is equivalent to $\\frac{1}{2}$",
     "tiles": [
-      { "html": "0.5", "rarity": "common" },
-      { "html": "50%", "rarity": "common" },
-      { "html": "$\\frac{2}{4}$", "rarity": "common" },
-      { "html": "$\\frac{5}{10}$", "rarity": "common" },
-      { "html": "$\\frac{50}{100}$", "rarity": "common" },
+      { "html": "0.5", "rarity": "common", "why": "0.5 is 5 tenths, which is a half" },
+      { "html": "50%", "rarity": "common", "why": "50% means 50 out of 100, which is a half" },
+      { "html": "$\\frac{2}{4}$", "rarity": "common", "why": "2 is half of 4" },
+      { "html": "$\\frac{5}{10}$", "rarity": "common", "why": "5 is half of 10" },
+      { "html": "$\\frac{50}{100}$", "rarity": "common", "why": "50 is half of 100" },
 
-      { "html": "$\\frac{12}{24}$", "rarity": "uncommon" },
-      { "html": "$\\frac{15}{30}$", "rarity": "uncommon" },
-      { "html": "$\\frac{17}{34}$", "rarity": "uncommon" },
-      { "html": "$1 \\div 2$", "rarity": "uncommon" },
-      { "html": "$0.25 \\times 2$", "rarity": "uncommon" },
+      { "html": "$\\frac{12}{24}$", "rarity": "uncommon", "why": "12 is half of 24" },
+      { "html": "$\\frac{15}{30}$", "rarity": "uncommon", "why": "15 is half of 30" },
+      { "html": "$\\frac{17}{34}$", "rarity": "uncommon", "why": "17 is half of 34" },
+      { "html": "$1 \\div 2$", "rarity": "uncommon", "why": "1 ÷ 2 = 0.5" },
+      { "html": "$0.25 \\times 2$", "rarity": "uncommon", "why": "0.25 × 2 = 0.5" },
 
-      { "html": "$2^{-1}$", "rarity": "rare" },
-      { "html": "$\\sqrt{0.25}$", "rarity": "rare" },
-      { "html": "$\\sqrt{\\frac{1}{4}}$", "rarity": "rare" },
-      { "html": "$4^{-\\frac{1}{2}}$", "rarity": "rare" },
-      { "html": "$\\frac{1}{\\sqrt{4}}$", "rarity": "rare" },
+      { "html": "$2^{-1}$", "rarity": "rare", "why": "A power of −1 means 1 ÷ 2" },
+      { "html": "$\\sqrt{0.25}$", "rarity": "rare", "why": "0.5 × 0.5 = 0.25, so the square root is 0.5" },
+      { "html": "$\\sqrt{\\frac{1}{4}}$", "rarity": "rare", "why": "1/2 × 1/2 = 1/4, so the square root is 1/2" },
+      { "html": "$4^{-\\frac{1}{2}}$", "rarity": "rare", "why": "The square root of 4 is 2, and the minus makes it 1 ÷ 2" },
+      { "html": "$\\frac{1}{\\sqrt{4}}$", "rarity": "rare", "why": "The square root of 4 is 2, so it’s 1 ÷ 2" },
 
-      { "html": "$\\sin(30^{\\circ})$", "rarity": "epic" },
-      { "html": "$\\cos(60^{\\circ})$", "rarity": "epic" },
-      { "html": "$\\frac{\\sqrt{3}}{\\sqrt{12}}$", "rarity": "epic" },
-      { "html": "$\\frac{\\sqrt{2}}{\\sqrt{8}}$", "rarity": "epic" },
-      { "html": "$16^{-\\frac{1}{4}}$", "rarity": "epic" },
+      { "html": "$\\sin(30^{\\circ})$", "rarity": "epic", "why": "sin(30°) is exactly 0.5" },
+      { "html": "$\\cos(60^{\\circ})$", "rarity": "epic", "why": "cos(60°) is exactly 0.5" },
+      { "html": "$\\frac{\\sqrt{3}}{\\sqrt{12}}$", "rarity": "epic", "why": "√12 = 2√3, so the top is half of the bottom" },
+      { "html": "$\\frac{\\sqrt{2}}{\\sqrt{8}}$", "rarity": "epic", "why": "√8 = 2√2, so the top is half of the bottom" },
+      { "html": "$16^{-\\frac{1}{4}}$", "rarity": "epic", "why": "The fourth root of 16 is 2, and the minus makes it 1 ÷ 2" },
 
       {
         "html": "$8^{-\\frac{1}{3}}$",
@@ -51,28 +51,28 @@
         "mathillionNote": "Since sin(45°) = √2/2, squaring it gives 2/4 = 1/2."
       },
 
-      { "html": "$\\frac{2}{5}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$\\frac{3}{5}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$\\frac{4}{6}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$\\frac{2}{1}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "0.2", "rarity": "miss", "camoRarity": "common" },
-      { "html": "5%", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$\\frac{12}{25}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$\\frac{16}{34}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$0.25 \\times 4$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$\\sqrt{0.5}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$2^{-2}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{1}{\\sqrt{2}}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\sqrt{\\frac{1}{16}}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{\\sqrt{3}}{\\sqrt{6}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\sin(60^{\\circ})$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\tan(45^{\\circ})$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\cos(30^{\\circ})$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$16^{-\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$8^{-\\frac{2}{3}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$8^{-\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$32^{-\\frac{2}{5}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sin^{2}(60^{\\circ})$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$\\frac{2}{5}$", "rarity": "miss", "camoRarity": "common", "why": "2 ÷ 5 = 0.4" },
+      { "html": "$\\frac{3}{5}$", "rarity": "miss", "camoRarity": "common", "why": "3 ÷ 5 = 0.6" },
+      { "html": "$\\frac{4}{6}$", "rarity": "miss", "camoRarity": "common", "why": "It simplifies to 2/3" },
+      { "html": "$\\frac{2}{1}$", "rarity": "miss", "camoRarity": "common", "why": "2 ÷ 1 = 2" },
+      { "html": "0.2", "rarity": "miss", "camoRarity": "common", "why": "0.2 is 2 tenths, which is 1/5" },
+      { "html": "5%", "rarity": "miss", "camoRarity": "common", "why": "5% means 5 out of 100, which is 1/20" },
+      { "html": "$\\frac{12}{25}$", "rarity": "miss", "camoRarity": "uncommon", "why": "Half of 25 is 12.5, not 12" },
+      { "html": "$\\frac{16}{34}$", "rarity": "miss", "camoRarity": "uncommon", "why": "Half of 34 is 17, not 16" },
+      { "html": "$0.25 \\times 4$", "rarity": "miss", "camoRarity": "uncommon", "why": "0.25 × 4 = 1" },
+      { "html": "$\\sqrt{0.5}$", "rarity": "miss", "camoRarity": "rare", "why": "It’s about 0.71. Square rooting isn’t halving" },
+      { "html": "$2^{-2}$", "rarity": "miss", "camoRarity": "rare", "why": "2² = 4, and the minus makes it 1/4" },
+      { "html": "$\\frac{1}{\\sqrt{2}}$", "rarity": "miss", "camoRarity": "rare", "why": "√2 is about 1.41, and 1 ÷ 1.41 is about 0.71" },
+      { "html": "$\\sqrt{\\frac{1}{16}}$", "rarity": "miss", "camoRarity": "rare", "why": "1/4 × 1/4 = 1/16, so the square root is 1/4" },
+      { "html": "$\\frac{\\sqrt{3}}{\\sqrt{6}}$", "rarity": "miss", "camoRarity": "epic", "why": "It’s the square root of 3/6, which is about 0.71" },
+      { "html": "$\\sin(60^{\\circ})$", "rarity": "miss", "camoRarity": "epic", "why": "sin(60°) is about 0.87" },
+      { "html": "$\\tan(45^{\\circ})$", "rarity": "miss", "camoRarity": "epic", "why": "tan(45°) is exactly 1" },
+      { "html": "$\\cos(30^{\\circ})$", "rarity": "miss", "camoRarity": "epic", "why": "cos(30°) is about 0.87" },
+      { "html": "$16^{-\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "epic", "why": "The square root of 16 is 4, and the minus makes it 1/4" },
+      { "html": "$8^{-\\frac{2}{3}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "The cube root of 8 is 2, then 2² = 4, and the minus makes it 1/4" },
+      { "html": "$8^{-\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "√8 is about 2.83, and 1 ÷ 2.83 is about 0.35" },
+      { "html": "$32^{-\\frac{2}{5}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "The fifth root of 32 is 2, then 2² = 4, and the minus makes it 1/4" },
+      { "html": "$\\sin^{2}(60^{\\circ})$", "rarity": "miss", "camoRarity": "mathillion", "why": "sin(60°) is half of √3, and squaring that gives 3/4" }
     ]
   },
   {
@@ -87,29 +87,29 @@
     "inputMode": "grid",
     "prompt": "Tap a tile that simplifies to $x^{6}$",
     "tiles": [
-      { "html": "$x^{3} \\times x^{3}$", "rarity": "common" },
-      { "html": "$x^{4} \\times x^{2}$", "rarity": "common" },
-      { "html": "$x^{2} \\times x^{4}$", "rarity": "common" },
-      { "html": "$x^{8} \\div x^{2}$", "rarity": "common" },
-      { "html": "$x^{9} \\div x^{3}$", "rarity": "common" },
+      { "html": "$x^{3} \\times x^{3}$", "rarity": "common", "why": "Add the powers: 3 + 3 = 6" },
+      { "html": "$x^{4} \\times x^{2}$", "rarity": "common", "why": "Add the powers: 4 + 2 = 6" },
+      { "html": "$x^{2} \\times x^{4}$", "rarity": "common", "why": "Add the powers: 2 + 4 = 6" },
+      { "html": "$x^{8} \\div x^{2}$", "rarity": "common", "why": "Subtract the powers: 8 − 2 = 6" },
+      { "html": "$x^{9} \\div x^{3}$", "rarity": "common", "why": "Subtract the powers: 9 − 3 = 6" },
 
-      { "html": "$x^{5} \\times x$", "rarity": "uncommon" },
-      { "html": "$x^{7} \\div x$", "rarity": "uncommon" },
-      { "html": "$(x^{2})^{3}$", "rarity": "uncommon" },
-      { "html": "$(x^{3})^{2}$", "rarity": "uncommon" },
-      { "html": "$x^{6} \\times x^{0}$", "rarity": "uncommon" },
+      { "html": "$x^{5} \\times x$", "rarity": "uncommon", "why": "x on its own has a power of 1, and 5 + 1 = 6" },
+      { "html": "$x^{7} \\div x$", "rarity": "uncommon", "why": "x on its own has a power of 1, and 7 − 1 = 6" },
+      { "html": "$(x^{2})^{3}$", "rarity": "uncommon", "why": "Multiply the powers: 2 × 3 = 6" },
+      { "html": "$(x^{3})^{2}$", "rarity": "uncommon", "why": "Multiply the powers: 3 × 2 = 6" },
+      { "html": "$x^{6} \\times x^{0}$", "rarity": "uncommon", "why": "Add the powers: 6 + 0 = 6" },
 
-      { "html": "$\\frac{x^{10}}{x^{4}}$", "rarity": "rare" },
-      { "html": "$\\frac{x^{12}}{x^{6}}$", "rarity": "rare" },
-      { "html": "$x^{8} \\times x^{-2}$", "rarity": "rare" },
-      { "html": "$\\sqrt{x^{12}}$", "rarity": "rare" },
-      { "html": "$(x^{3})^{2} \\times x^{0}$", "rarity": "rare" },
+      { "html": "$\\frac{x^{10}}{x^{4}}$", "rarity": "rare", "why": "Subtract the powers: 10 − 4 = 6" },
+      { "html": "$\\frac{x^{12}}{x^{6}}$", "rarity": "rare", "why": "Subtract the powers: 12 − 6 = 6" },
+      { "html": "$x^{8} \\times x^{-2}$", "rarity": "rare", "why": "Add the powers: 8 + (−2) = 6" },
+      { "html": "$\\sqrt{x^{12}}$", "rarity": "rare", "why": "A square root halves the power: 12 ÷ 2 = 6" },
+      { "html": "$(x^{3})^{2} \\times x^{0}$", "rarity": "rare", "why": "Multiply, then add the powers: 3 × 2 + 0 = 6" },
 
-      { "html": "$\\frac{x^{4}}{x^{-2}}$", "rarity": "epic" },
-      { "html": "$\\frac{x^{2}}{x^{-4}}$", "rarity": "epic" },
-      { "html": "$\\frac{1}{x^{-6}}$", "rarity": "epic" },
-      { "html": "$(x^{18})^{\\frac{1}{3}}$", "rarity": "epic" },
-      { "html": "$(x^{9})^{\\frac{2}{3}}$", "rarity": "epic" },
+      { "html": "$\\frac{x^{4}}{x^{-2}}$", "rarity": "epic", "why": "Subtract the powers: 4 − (−2) = 6" },
+      { "html": "$\\frac{x^{2}}{x^{-4}}$", "rarity": "epic", "why": "Subtract the powers: 2 − (−4) = 6" },
+      { "html": "$\\frac{1}{x^{-6}}$", "rarity": "epic", "why": "1 is x⁰, and 0 − (−6) = 6" },
+      { "html": "$(x^{18})^{\\frac{1}{3}}$", "rarity": "epic", "why": "Multiply the powers: 18 × 1/3 = 6" },
+      { "html": "$(x^{9})^{\\frac{2}{3}}$", "rarity": "epic", "why": "Multiply the powers: 9 × 2/3 = 6" },
 
       {
         "html": "$(\\frac{1}{x^{2}})^{-3}$",
@@ -127,28 +127,28 @@
         "mathillionNote": "Multiplying the indices gives (-9) × (-2/3) = +6, so the expression equals x⁶."
       },
 
-      { "html": "$6x$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$x^{3} + x^{3}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$x^{6} \\div x$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$x^{2} \\times x^{3}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$x^{4} + x^{2}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$x^{5} \\times x^{0}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$(x^{3})^{3}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$(x^{2})^{4}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$x^{12} \\div x^{2}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$x^{4} \\times x^{-2}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{x^{12}}{x^{2}}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\sqrt{x^{36}}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$x^{9} \\times x^{-2}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{x^{8}}{x^{-2}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(x^{18})^{\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{x^{3}}{x^{-2}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{1}{x^{-5}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(x^{9})^{\\frac{1}{3}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(\\frac{1}{x^{3}})^{-3}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$(x^{-9})^{\\frac{2}{3}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$(\\frac{1}{x^{2}})^{3}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$(x^{-12})^{-\\frac{1}{3}}$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$6x$", "rarity": "miss", "camoRarity": "common", "why": "This is 6 lots of x, not x multiplied by itself" },
+      { "html": "$x^{3} + x^{3}$", "rarity": "miss", "camoRarity": "common", "why": "This is adding, not multiplying, so it’s 2x³" },
+      { "html": "$x^{6} \\div x$", "rarity": "miss", "camoRarity": "common", "why": "x on its own has a power of 1, and 6 − 1 = 5, so it’s x⁵" },
+      { "html": "$x^{2} \\times x^{3}$", "rarity": "miss", "camoRarity": "common", "why": "Add the powers: 2 + 3 = 5, so it’s x⁵" },
+      { "html": "$x^{4} + x^{2}$", "rarity": "miss", "camoRarity": "uncommon", "why": "This is adding, and x⁴ and x² aren’t like terms, so it doesn’t simplify" },
+      { "html": "$x^{5} \\times x^{0}$", "rarity": "miss", "camoRarity": "uncommon", "why": "Add the powers: 5 + 0 = 5, so it’s x⁵" },
+      { "html": "$(x^{3})^{3}$", "rarity": "miss", "camoRarity": "uncommon", "why": "Multiply the powers: 3 × 3 = 9, so it’s x⁹" },
+      { "html": "$(x^{2})^{4}$", "rarity": "miss", "camoRarity": "uncommon", "why": "Multiply the powers: 2 × 4 = 8, so it’s x⁸" },
+      { "html": "$x^{12} \\div x^{2}$", "rarity": "miss", "camoRarity": "uncommon", "why": "Subtract the powers: 12 − 2 = 10, so it’s x¹⁰" },
+      { "html": "$x^{4} \\times x^{-2}$", "rarity": "miss", "camoRarity": "rare", "why": "Add the powers: 4 + (−2) = 2, so it’s x²" },
+      { "html": "$\\frac{x^{12}}{x^{2}}$", "rarity": "miss", "camoRarity": "rare", "why": "Subtract the powers: 12 − 2 = 10, so it’s x¹⁰" },
+      { "html": "$\\sqrt{x^{36}}$", "rarity": "miss", "camoRarity": "rare", "why": "A square root halves the power: 36 ÷ 2 = 18, so it’s x¹⁸" },
+      { "html": "$x^{9} \\times x^{-2}$", "rarity": "miss", "camoRarity": "rare", "why": "Add the powers: 9 + (−2) = 7, so it’s x⁷" },
+      { "html": "$\\frac{x^{8}}{x^{-2}}$", "rarity": "miss", "camoRarity": "epic", "why": "Subtract the powers: 8 − (−2) = 10, so it’s x¹⁰" },
+      { "html": "$(x^{18})^{\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "epic", "why": "Multiply the powers: 18 × 1/2 = 9, so it’s x⁹" },
+      { "html": "$\\frac{x^{3}}{x^{-2}}$", "rarity": "miss", "camoRarity": "epic", "why": "Subtract the powers: 3 − (−2) = 5, so it’s x⁵" },
+      { "html": "$\\frac{1}{x^{-5}}$", "rarity": "miss", "camoRarity": "epic", "why": "1 is x⁰, and 0 − (−5) = 5, so it’s x⁵" },
+      { "html": "$(x^{9})^{\\frac{1}{3}}$", "rarity": "miss", "camoRarity": "epic", "why": "Multiply the powers: 9 × 1/3 = 3, so it’s x³" },
+      { "html": "$(\\frac{1}{x^{3}})^{-3}$", "rarity": "miss", "camoRarity": "mathillion", "why": "The fraction is x⁻³, and −3 × (−3) = 9, so it’s x⁹" },
+      { "html": "$(x^{-9})^{\\frac{2}{3}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "Multiply the powers: −9 × 2/3 = −6, so it’s x⁻⁶" },
+      { "html": "$(\\frac{1}{x^{2}})^{3}$", "rarity": "miss", "camoRarity": "mathillion", "why": "The fraction is x⁻², and −2 × 3 = −6, so it’s x⁻⁶" },
+      { "html": "$(x^{-12})^{-\\frac{1}{3}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "Multiply the powers: −12 × (−1/3) = 4, so it’s x⁴" }
     ]
   },
   {
@@ -163,29 +163,29 @@
     "inputMode": "grid",
     "prompt": "Tap a ratio equivalent to $2:3$",
     "tiles": [
-      { "html": "$4:6$", "rarity": "common" },
-      { "html": "$6:9$", "rarity": "common" },
-      { "html": "$10:15$", "rarity": "common" },
-      { "html": "$20:30$", "rarity": "common" },
-      { "html": "$200:300$", "rarity": "common" },
+      { "html": "$4:6$", "rarity": "common", "why": "Divide both sides by 2" },
+      { "html": "$6:9$", "rarity": "common", "why": "Divide both sides by 3" },
+      { "html": "$10:15$", "rarity": "common", "why": "Divide both sides by 5" },
+      { "html": "$20:30$", "rarity": "common", "why": "Divide both sides by 10" },
+      { "html": "$200:300$", "rarity": "common", "why": "Divide both sides by 100" },
 
-      { "html": "$8:12$", "rarity": "uncommon" },
-      { "html": "$12:18$", "rarity": "uncommon" },
-      { "html": "$14:21$", "rarity": "uncommon" },
-      { "html": "$16:24$", "rarity": "uncommon" },
-      { "html": "$18:27$", "rarity": "uncommon" },
+      { "html": "$8:12$", "rarity": "uncommon", "why": "Divide both sides by 4" },
+      { "html": "$12:18$", "rarity": "uncommon", "why": "Divide both sides by 6" },
+      { "html": "$14:21$", "rarity": "uncommon", "why": "Divide both sides by 7" },
+      { "html": "$16:24$", "rarity": "uncommon", "why": "Divide both sides by 8" },
+      { "html": "$18:27$", "rarity": "uncommon", "why": "Divide both sides by 9" },
 
-      { "html": "$1:1.5$", "rarity": "rare" },
-      { "html": "$0.2:0.3$", "rarity": "rare" },
-      { "html": "$0.4:0.6$", "rarity": "rare" },
-      { "html": "40%:60%", "rarity": "rare" },
-      { "html": "$2x:3x$", "rarity": "rare" },
+      { "html": "$1:1.5$", "rarity": "rare", "why": "Multiply both sides by 2" },
+      { "html": "$0.2:0.3$", "rarity": "rare", "why": "Multiply both sides by 10" },
+      { "html": "$0.4:0.6$", "rarity": "rare", "why": "Multiply both sides by 5" },
+      { "html": "40%:60%", "rarity": "rare", "why": "Divide both sides by 20" },
+      { "html": "$2x:3x$", "rarity": "rare", "why": "Divide both sides by x" },
 
-      { "html": "$\\frac{1}{3}:\\frac{1}{2}$", "rarity": "epic" },
-      { "html": "$\\frac{2}{3}:1$", "rarity": "epic" },
-      { "html": "$4:\\sqrt{36}$", "rarity": "epic" },
-      { "html": "$\\sqrt{4}:\\sqrt{9}$", "rarity": "epic" },
-      { "html": "$2^{2}:6$", "rarity": "epic" },
+      { "html": "$\\frac{1}{3}:\\frac{1}{2}$", "rarity": "epic", "why": "Multiply both sides by 6" },
+      { "html": "$\\frac{2}{3}:1$", "rarity": "epic", "why": "Multiply both sides by 3" },
+      { "html": "$4:\\sqrt{36}$", "rarity": "epic", "why": "√36 = 6, so it’s 4 : 6" },
+      { "html": "$\\sqrt{4}:\\sqrt{9}$", "rarity": "epic", "why": "√4 = 2 and √9 = 3" },
+      { "html": "$2^{2}:6$", "rarity": "epic", "why": "2² = 4, so it’s 4 : 6" },
 
       {
         "html": "$3^{-1}:2^{-1}$",
@@ -203,25 +203,25 @@
         "mathillionNote": "A power of 1/3 means cube root: ∛8 = 2 and ∛27 = 3, giving the ratio 2 : 3."
       },
 
-      { "html": "$3:2$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$4:9$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$4:8$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$12:16$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$15:20$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$18:24$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$0.2:0.4$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$1:2.5$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "20%:50%", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$3x:2x$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{1}{2}:\\frac{1}{3}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$2^{2}:3^{2}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\sqrt{2}:\\sqrt{3}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{2}{3}:\\frac{3}{2}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$4:\\sqrt{81}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$2^{-1}:3^{-1}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sqrt{8}:\\sqrt{12}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$8^{\\frac{1}{2}}:27^{\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$4^{-1}:6^{-1}$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$3:2$", "rarity": "miss", "camoRarity": "common", "why": "The order matters, and this one is the wrong way round" },
+      { "html": "$4:9$", "rarity": "miss", "camoRarity": "common", "why": "2 : 3 has been squared here, not multiplied. 2 × 2 = 4, but 3 × 2 isn’t 9" },
+      { "html": "$4:8$", "rarity": "miss", "camoRarity": "common", "why": "Divide both sides by 4 to get 1 : 2" },
+      { "html": "$12:16$", "rarity": "miss", "camoRarity": "uncommon", "why": "Divide both sides by 4 to get 3 : 4" },
+      { "html": "$15:20$", "rarity": "miss", "camoRarity": "uncommon", "why": "Divide both sides by 5 to get 3 : 4" },
+      { "html": "$18:24$", "rarity": "miss", "camoRarity": "uncommon", "why": "Divide both sides by 6 to get 3 : 4" },
+      { "html": "$0.2:0.4$", "rarity": "miss", "camoRarity": "rare", "why": "Divide both sides by 0.2 to get 1 : 2" },
+      { "html": "$1:2.5$", "rarity": "miss", "camoRarity": "rare", "why": "Multiply both sides by 2 to get 2 : 5" },
+      { "html": "20%:50%", "rarity": "miss", "camoRarity": "rare", "why": "Divide both sides by 10 to get 2 : 5" },
+      { "html": "$3x:2x$", "rarity": "miss", "camoRarity": "rare", "why": "Divide both sides by x to get 3 : 2, which is the wrong way round" },
+      { "html": "$\\frac{1}{2}:\\frac{1}{3}$", "rarity": "miss", "camoRarity": "epic", "why": "Multiply both sides by 6 to get 3 : 2, which is the wrong way round" },
+      { "html": "$2^{2}:3^{2}$", "rarity": "miss", "camoRarity": "epic", "why": "2² = 4 and 3² = 9, so it’s 4 : 9" },
+      { "html": "$\\sqrt{2}:\\sqrt{3}$", "rarity": "miss", "camoRarity": "epic", "why": "√2 : √3 is about 1.41 : 1.73, which is 2 : 2.45" },
+      { "html": "$\\frac{2}{3}:\\frac{3}{2}$", "rarity": "miss", "camoRarity": "epic", "why": "Multiply both sides by 6 to get 4 : 9" },
+      { "html": "$4:\\sqrt{81}$", "rarity": "miss", "camoRarity": "epic", "why": "√81 = 9, so it’s 4 : 9" },
+      { "html": "$2^{-1}:3^{-1}$", "rarity": "miss", "camoRarity": "mathillion", "why": "These are 1/2 and 1/3, and multiplying both by 6 gives 3 : 2" },
+      { "html": "$\\sqrt{8}:\\sqrt{12}$", "rarity": "miss", "camoRarity": "mathillion", "why": "It’s about 2.83 : 3.46, which is 2 : 2.45" },
+      { "html": "$8^{\\frac{1}{2}}:27^{\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "A power of 1/2 means square root, not cube root, so it’s about 2.83 : 5.20" },
+      { "html": "$4^{-1}:6^{-1}$", "rarity": "miss", "camoRarity": "mathillion", "why": "These are 1/4 and 1/6, and multiplying both by 12 gives 3 : 2" }
     ]
   },
   {
@@ -236,29 +236,29 @@
     "inputMode": "grid",
     "prompt": "Tap a line with gradient $2$",
     "tiles": [
-      { "html": "$y = 2x$", "rarity": "common" },
-      { "html": "$y = 2x + 1$", "rarity": "common" },
-      { "html": "$y = 2x - 5$", "rarity": "common" },
-      { "html": "$y = 2x + 7$", "rarity": "common" },
-      { "html": "$y = 3 + 2x$", "rarity": "common" },
+      { "html": "$y = 2x$", "rarity": "common", "why": "The number in front of x is 2" },
+      { "html": "$y = 2x + 1$", "rarity": "common", "why": "The number in front of x is 2" },
+      { "html": "$y = 2x - 5$", "rarity": "common", "why": "The number in front of x is 2" },
+      { "html": "$y = 2x + 7$", "rarity": "common", "why": "The number in front of x is 2" },
+      { "html": "$y = 3 + 2x$", "rarity": "common", "why": "The number in front of x is 2, even though it’s written second" },
 
-      { "html": "$2y = 4x + 6$", "rarity": "uncommon" },
-      { "html": "$3y = 6x - 9$", "rarity": "uncommon" },
-      { "html": "$y - 2x = 5$", "rarity": "uncommon" },
-      { "html": "$2x - y = 4$", "rarity": "uncommon" },
-      { "html": "$y = 2(x + 4)$", "rarity": "uncommon" },
+      { "html": "$2y = 4x + 6$", "rarity": "uncommon", "why": "Divide by 2 to get y = 2x + 3" },
+      { "html": "$3y = 6x - 9$", "rarity": "uncommon", "why": "Divide by 3 to get y = 2x − 3" },
+      { "html": "$y - 2x = 5$", "rarity": "uncommon", "why": "Add 2x to both sides to get y = 2x + 5" },
+      { "html": "$2x - y = 4$", "rarity": "uncommon", "why": "Rearrange it to get y = 2x − 4" },
+      { "html": "$y = 2(x + 4)$", "rarity": "uncommon", "why": "Multiply out the bracket to get y = 2x + 8" },
 
-      { "html": "$4x - 2y = 8$", "rarity": "rare" },
-      { "html": "$\\frac{y}{2} = x + 3$", "rarity": "rare" },
-      { "html": "$y = \\frac{4x + 2}{2}$", "rarity": "rare" },
-      { "html": "$5y = 10x + 1$", "rarity": "rare" },
-      { "html": "$2(x - 1) = y$", "rarity": "rare" },
+      { "html": "$4x - 2y = 8$", "rarity": "rare", "why": "Rearrange it to get 2y = 4x − 8, then divide by 2: y = 2x − 4" },
+      { "html": "$\\frac{y}{2} = x + 3$", "rarity": "rare", "why": "Multiply by 2 to get y = 2x + 6" },
+      { "html": "$y = \\frac{4x + 2}{2}$", "rarity": "rare", "why": "Divide each part by 2 to get y = 2x + 1" },
+      { "html": "$5y = 10x + 1$", "rarity": "rare", "why": "Divide by 5 to get y = 2x + 0.2" },
+      { "html": "$2(x - 1) = y$", "rarity": "rare", "why": "Multiply out the bracket to get y = 2x − 2" },
 
-      { "html": "$6x - 3y = 1$", "rarity": "epic" },
-      { "html": "$x = \\frac{y - 1}{2}$", "rarity": "epic" },
-      { "html": "$\\frac{1}{2}y = x + 4$", "rarity": "epic" },
-      { "html": "$0.5y - x = 2$", "rarity": "epic" },
-      { "html": "$y = \\frac{x}{0.5} + 3$", "rarity": "epic" },
+      { "html": "$6x - 3y = 1$", "rarity": "epic", "why": "Rearrange it to get 3y = 6x − 1, and 6 ÷ 3 = 2" },
+      { "html": "$x = \\frac{y - 1}{2}$", "rarity": "epic", "why": "Multiply by 2 and add 1 to get y = 2x + 1" },
+      { "html": "$\\frac{1}{2}y = x + 4$", "rarity": "epic", "why": "Multiply by 2 to get y = 2x + 8" },
+      { "html": "$0.5y - x = 2$", "rarity": "epic", "why": "Add x to both sides, then multiply by 2: y = 2x + 4" },
+      { "html": "$y = \\frac{x}{0.5} + 3$", "rarity": "epic", "why": "Dividing by 0.5 is the same as multiplying by 2, so y = 2x + 3" },
 
       {
         "html": "$\\frac{x}{3} - \\frac{y}{6} = 1$",
@@ -276,27 +276,27 @@
         "mathillionNote": "Since 2⁻¹ = 1/2, the equation is (1/2)y = x + 3. Doubling both sides gives y = 2x + 6 (gradient 2)."
       },
 
-      { "html": "$y = x + 2$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$y = -2x + 4$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$y = 2$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$x = 2$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$y = \\frac{1}{2}x + 2$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$2x + y = 5$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$2y = x + 4$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$y = x^{2}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$4x + 2y = 6$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{y}{2} = 2x + 1$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$x = 2y + 3$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$y = \\frac{4x + 2}{4}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$6x + 3y = 1$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$x = 2(y - 1)$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{1}{4}y = x + 2$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$0.5y + x = 2$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$y = \\frac{2x}{0.5} + 3$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{x}{3} + \\frac{y}{6} = 1$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{x}{4} = \\frac{y}{2} - 1$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$2^{-1}y + x = 3$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{x}{6} - \\frac{y}{3} = 1$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$y = x + 2$", "rarity": "miss", "camoRarity": "common", "why": "The number in front of x is 1. The 2 is where it crosses the y-axis" },
+      { "html": "$y = -2x + 4$", "rarity": "miss", "camoRarity": "common", "why": "The number in front of x is −2, so it goes down" },
+      { "html": "$y = 2$", "rarity": "miss", "camoRarity": "common", "why": "This is a flat line, so its gradient is 0" },
+      { "html": "$x = 2$", "rarity": "miss", "camoRarity": "common", "why": "This is a vertical line, so it doesn’t have a gradient" },
+      { "html": "$y = \\frac{1}{2}x + 2$", "rarity": "miss", "camoRarity": "uncommon", "why": "The number in front of x is 1/2" },
+      { "html": "$2x + y = 5$", "rarity": "miss", "camoRarity": "uncommon", "why": "Rearrange it to get y = −2x + 5, so the gradient is −2" },
+      { "html": "$2y = x + 4$", "rarity": "miss", "camoRarity": "uncommon", "why": "Divide by 2 to get y = 0.5x + 2, so the gradient is 0.5" },
+      { "html": "$y = x^{2}$", "rarity": "miss", "camoRarity": "uncommon", "why": "This is a curve, so its gradient keeps changing" },
+      { "html": "$4x + 2y = 6$", "rarity": "miss", "camoRarity": "rare", "why": "Rearrange it to get y = −2x + 3, so the gradient is −2" },
+      { "html": "$\\frac{y}{2} = 2x + 1$", "rarity": "miss", "camoRarity": "rare", "why": "Multiply by 2 to get y = 4x + 2, so the gradient is 4" },
+      { "html": "$x = 2y + 3$", "rarity": "miss", "camoRarity": "rare", "why": "Rearrange it to get y = 0.5x − 1.5, so the gradient is 0.5" },
+      { "html": "$y = \\frac{4x + 2}{4}$", "rarity": "miss", "camoRarity": "rare", "why": "Divide each part by 4 to get y = x + 0.5, so the gradient is 1" },
+      { "html": "$6x + 3y = 1$", "rarity": "miss", "camoRarity": "epic", "why": "Rearrange it to get 3y = −6x + 1, so the gradient is −2" },
+      { "html": "$x = 2(y - 1)$", "rarity": "miss", "camoRarity": "epic", "why": "Rearrange it to get y = 0.5x + 1, so the gradient is 0.5" },
+      { "html": "$\\frac{1}{4}y = x + 2$", "rarity": "miss", "camoRarity": "epic", "why": "Multiply by 4 to get y = 4x + 8, so the gradient is 4" },
+      { "html": "$0.5y + x = 2$", "rarity": "miss", "camoRarity": "epic", "why": "Rearrange it to get y = −2x + 4, so the gradient is −2" },
+      { "html": "$y = \\frac{2x}{0.5} + 3$", "rarity": "miss", "camoRarity": "epic", "why": "2x ÷ 0.5 = 4x, so the gradient is 4" },
+      { "html": "$\\frac{x}{3} + \\frac{y}{6} = 1$", "rarity": "miss", "camoRarity": "mathillion", "why": "Multiply by 6 to get 2x + y = 6, so the gradient is −2" },
+      { "html": "$\\frac{x}{4} = \\frac{y}{2} - 1$", "rarity": "miss", "camoRarity": "mathillion", "why": "Multiply by 4 to get x = 2y − 4, so the gradient is 0.5" },
+      { "html": "$2^{-1}y + x = 3$", "rarity": "miss", "camoRarity": "mathillion", "why": "Rearrange it to get y = −2x + 6, so the gradient is −2" },
+      { "html": "$\\frac{x}{6} - \\frac{y}{3} = 1$", "rarity": "miss", "camoRarity": "mathillion", "why": "Multiply by 6 to get x − 2y = 6, so the gradient is 0.5" }
     ]
   },
   {
@@ -311,29 +311,29 @@
     "inputMode": "grid",
     "prompt": "Tap a tile equal to $2.5 \\times 10^{3}$",
     "tiles": [
-      { "html": "$2500$", "rarity": "common" },
-      { "html": "$25 \\times 100$", "rarity": "common" },
-      { "html": "$250 \\times 10$", "rarity": "common" },
-      { "html": "$5000 \\div 2$", "rarity": "common" },
-      { "html": "$25 \\times 10^{2}$", "rarity": "common" },
+      { "html": "$2500$", "rarity": "common", "why": "2.5 × 1,000 = 2,500" },
+      { "html": "$25 \\times 100$", "rarity": "common", "why": "25 × 100 = 2,500" },
+      { "html": "$250 \\times 10$", "rarity": "common", "why": "250 × 10 = 2,500" },
+      { "html": "$5000 \\div 2$", "rarity": "common", "why": "5,000 ÷ 2 = 2,500" },
+      { "html": "$25 \\times 10^{2}$", "rarity": "common", "why": "25 × 100 = 2,500" },
 
-      { "html": "$50^{2}$", "rarity": "uncommon" },
-      { "html": "$0.25 \\times 10^{4}$", "rarity": "uncommon" },
-      { "html": "$250 \\times 10^{1}$", "rarity": "uncommon" },
-      { "html": "$10000 \\div 4$", "rarity": "uncommon" },
-      { "html": "$(5 \\times 10)^{2}$", "rarity": "uncommon" },
+      { "html": "$50^{2}$", "rarity": "uncommon", "why": "50 × 50 = 2,500" },
+      { "html": "$0.25 \\times 10^{4}$", "rarity": "uncommon", "why": "0.25 × 10,000 = 2,500" },
+      { "html": "$250 \\times 10^{1}$", "rarity": "uncommon", "why": "250 × 10 = 2,500" },
+      { "html": "$10000 \\div 4$", "rarity": "uncommon", "why": "10,000 ÷ 4 = 2,500" },
+      { "html": "$(5 \\times 10)^{2}$", "rarity": "uncommon", "why": "5 × 10 = 50, and 50² = 2,500" },
 
-      { "html": "$5^{2} \\times 10^{2}$", "rarity": "rare" },
-      { "html": "$\\frac{1}{4} \\times 10^{4}$", "rarity": "rare" },
-      { "html": "$2.5 \\div 10^{-3}$", "rarity": "rare" },
-      { "html": "$25 \\div 10^{-2}$", "rarity": "rare" },
-      { "html": "$25 \\div 0.01$", "rarity": "rare" },
+      { "html": "$5^{2} \\times 10^{2}$", "rarity": "rare", "why": "25 × 100 = 2,500" },
+      { "html": "$\\frac{1}{4} \\times 10^{4}$", "rarity": "rare", "why": "10,000 ÷ 4 = 2,500" },
+      { "html": "$2.5 \\div 10^{-3}$", "rarity": "rare", "why": "Dividing by 0.001 is the same as multiplying by 1,000, and 2.5 × 1,000 = 2,500" },
+      { "html": "$25 \\div 10^{-2}$", "rarity": "rare", "why": "Dividing by 0.01 is the same as multiplying by 100, and 25 × 100 = 2,500" },
+      { "html": "$25 \\div 0.01$", "rarity": "rare", "why": "Dividing by 0.01 is the same as multiplying by 100, and 25 × 100 = 2,500" },
 
-      { "html": "$2^{2} \\times 5^{4}$", "rarity": "epic" },
-      { "html": "$\\sqrt{6.25 \\times 10^{6}}$", "rarity": "epic" },
-      { "html": "$\\frac{7.5 \\times 10^{5}}{3 \\times 10^{2}}$", "rarity": "epic" },
-      { "html": "$\\frac{5 \\times 10^{5}}{2 \\times 10^{2}}$", "rarity": "epic" },
-      { "html": "$0.25 \\div 10^{-4}$", "rarity": "epic" },
+      { "html": "$2^{2} \\times 5^{4}$", "rarity": "epic", "why": "4 × 625 = 2,500" },
+      { "html": "$\\sqrt{6.25 \\times 10^{6}}$", "rarity": "epic", "why": "√6.25 = 2.5, and a square root halves the power: 6 ÷ 2 = 3" },
+      { "html": "$\\frac{7.5 \\times 10^{5}}{3 \\times 10^{2}}$", "rarity": "epic", "why": "7.5 ÷ 3 = 2.5, and 5 − 2 = 3 for the power" },
+      { "html": "$\\frac{5 \\times 10^{5}}{2 \\times 10^{2}}$", "rarity": "epic", "why": "5 ÷ 2 = 2.5, and 5 − 2 = 3 for the power" },
+      { "html": "$0.25 \\div 10^{-4}$", "rarity": "epic", "why": "Dividing by 0.0001 is the same as multiplying by 10,000, and 0.25 × 10,000 = 2,500" },
 
       {
         "html": "$\\frac{1}{4 \\times 10^{-4}}$",
@@ -351,26 +351,26 @@
         "mathillionNote": "Dividing gives (5 ÷ 2) × 10⁻¹⁻⁽⁻⁴⁾ = 2.5 × 10³ (2,500)."
       },
 
-      { "html": "$250$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$25000$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$2.5000$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$2.5 \\times 30$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$25 \\times 10^{3}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$0.25 \\times 10^{3}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$500^{2}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$2.5^{3}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$2.5 \\times 10^{-3}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$25 \\times 10^{-2}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$25 \\div 0.1$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\sqrt{6.25 \\times 10^{3}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$2^{4} \\times 5^{2}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{5 \\times 10^{3}}{20}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{5 \\times 10^{6}}{2 \\times 10^{2}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$0.25 \\div 10^{-3}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(2 \\times 10^{-2})^{2}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{1}{4 \\times 10^{-3}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$(2 \\times 10^{-3})^{-2}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{5 \\times 10^{-1}}{2 \\times 10^{-3}}$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$250$", "rarity": "miss", "camoRarity": "common", "why": "This is 10 times too small" },
+      { "html": "$25000$", "rarity": "miss", "camoRarity": "common", "why": "This is 10 times too big" },
+      { "html": "$2.5000$", "rarity": "miss", "camoRarity": "common", "why": "This is just 2.5, because zeros at the end of a decimal don’t change it" },
+      { "html": "$2.5 \\times 30$", "rarity": "miss", "camoRarity": "common", "why": "2.5 × 30 = 75, because 10³ is 1,000, not 30" },
+      { "html": "$25 \\times 10^{3}$", "rarity": "miss", "camoRarity": "uncommon", "why": "25 × 1,000 = 25,000" },
+      { "html": "$0.25 \\times 10^{3}$", "rarity": "miss", "camoRarity": "uncommon", "why": "0.25 × 1,000 = 250" },
+      { "html": "$500^{2}$", "rarity": "miss", "camoRarity": "uncommon", "why": "500 × 500 = 250,000" },
+      { "html": "$2.5^{3}$", "rarity": "miss", "camoRarity": "rare", "why": "2.5 × 2.5 × 2.5 = 15.625" },
+      { "html": "$2.5 \\times 10^{-3}$", "rarity": "miss", "camoRarity": "rare", "why": "2.5 ÷ 1,000 = 0.0025" },
+      { "html": "$25 \\times 10^{-2}$", "rarity": "miss", "camoRarity": "rare", "why": "25 ÷ 100 = 0.25" },
+      { "html": "$25 \\div 0.1$", "rarity": "miss", "camoRarity": "rare", "why": "Dividing by 0.1 is the same as multiplying by 10, and 25 × 10 = 250" },
+      { "html": "$\\sqrt{6.25 \\times 10^{3}}$", "rarity": "miss", "camoRarity": "epic", "why": "The square root of 6,250 is about 79" },
+      { "html": "$2^{4} \\times 5^{2}$", "rarity": "miss", "camoRarity": "epic", "why": "16 × 25 = 400" },
+      { "html": "$\\frac{5 \\times 10^{3}}{20}$", "rarity": "miss", "camoRarity": "epic", "why": "5,000 ÷ 20 = 250" },
+      { "html": "$\\frac{5 \\times 10^{6}}{2 \\times 10^{2}}$", "rarity": "miss", "camoRarity": "epic", "why": "5 ÷ 2 = 2.5, but 6 − 2 = 4 for the power, so it’s 25,000" },
+      { "html": "$0.25 \\div 10^{-3}$", "rarity": "miss", "camoRarity": "epic", "why": "Dividing by 0.001 is the same as multiplying by 1,000, and 0.25 × 1,000 = 250" },
+      { "html": "$(2 \\times 10^{-2})^{2}$", "rarity": "miss", "camoRarity": "mathillion", "why": "0.02 × 0.02 = 0.0004" },
+      { "html": "$\\frac{1}{4 \\times 10^{-3}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "1 ÷ 0.004 = 250" },
+      { "html": "$(2 \\times 10^{-3})^{-2}$", "rarity": "miss", "camoRarity": "mathillion", "why": "1 ÷ 0.002 = 500, and 500² = 250,000" },
+      { "html": "$\\frac{5 \\times 10^{-1}}{2 \\times 10^{-3}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "5 ÷ 2 = 2.5, but −1 − (−3) = 2 for the power, so it’s 250" }
     ]
   },
   {
@@ -385,29 +385,29 @@
     "inputMode": "grid",
     "prompt": "Tap a speed equal to $10\\text{ m/s}$",
     "tiles": [
-      { "html": "$\\frac{20\\text{ m}}{2\\text{ s}}$", "rarity": "common" },
-      { "html": "$\\frac{30\\text{ m}}{3\\text{ s}}$", "rarity": "common" },
-      { "html": "$\\frac{50\\text{ m}}{5\\text{ s}}$", "rarity": "common" },
-      { "html": "$\\frac{60\\text{ m}}{6\\text{ s}}$", "rarity": "common" },
-      { "html": "$\\frac{100\\text{ m}}{10\\text{ s}}$", "rarity": "common" },
+      { "html": "$\\frac{20\\text{ m}}{2\\text{ s}}$", "rarity": "common", "why": "20 ÷ 2 = 10" },
+      { "html": "$\\frac{30\\text{ m}}{3\\text{ s}}$", "rarity": "common", "why": "30 ÷ 3 = 10" },
+      { "html": "$\\frac{50\\text{ m}}{5\\text{ s}}$", "rarity": "common", "why": "50 ÷ 5 = 10" },
+      { "html": "$\\frac{60\\text{ m}}{6\\text{ s}}$", "rarity": "common", "why": "60 ÷ 6 = 10" },
+      { "html": "$\\frac{100\\text{ m}}{10\\text{ s}}$", "rarity": "common", "why": "100 ÷ 10 = 10" },
 
-      { "html": "$1000\\text{ cm/s}$", "rarity": "uncommon" },
-      { "html": "$600\\text{ m/min}$", "rarity": "uncommon" },
-      { "html": "$\\frac{5\\text{ m}}{0.5\\text{ s}}$", "rarity": "uncommon" },
-      { "html": "$\\frac{25\\text{ m}}{2.5\\text{ s}}$", "rarity": "uncommon" },
-      { "html": "$\\frac{1\\text{ km}}{100\\text{ s}}$", "rarity": "uncommon" },
+      { "html": "$1000\\text{ cm/s}$", "rarity": "uncommon", "why": "There are 100 cm in a metre, and 1,000 ÷ 100 = 10" },
+      { "html": "$600\\text{ m/min}$", "rarity": "uncommon", "why": "There are 60 seconds in a minute, and 600 ÷ 60 = 10" },
+      { "html": "$\\frac{5\\text{ m}}{0.5\\text{ s}}$", "rarity": "uncommon", "why": "5 ÷ 0.5 = 10" },
+      { "html": "$\\frac{25\\text{ m}}{2.5\\text{ s}}$", "rarity": "uncommon", "why": "25 ÷ 2.5 = 10" },
+      { "html": "$\\frac{1\\text{ km}}{100\\text{ s}}$", "rarity": "uncommon", "why": "1 km is 1,000 m, and 1,000 ÷ 100 = 10" },
 
-      { "html": "$36\\text{ km/h}$", "rarity": "rare" },
-      { "html": "$0.6\\text{ km/min}$", "rarity": "rare" },
-      { "html": "$\\frac{1200\\text{ m}}{2\\text{ min}}$", "rarity": "rare" },
-      { "html": "$\\frac{3\\text{ km}}{5\\text{ min}}$", "rarity": "rare" },
-      { "html": "$\\frac{300\\text{ m}}{0.5\\text{ min}}$", "rarity": "rare" },
+      { "html": "$36\\text{ km/h}$", "rarity": "rare", "why": "That’s 36,000 m in 3,600 seconds, and 36,000 ÷ 3,600 = 10" },
+      { "html": "$0.6\\text{ km/min}$", "rarity": "rare", "why": "That’s 600 m in 60 seconds, and 600 ÷ 60 = 10" },
+      { "html": "$\\frac{1200\\text{ m}}{2\\text{ min}}$", "rarity": "rare", "why": "2 minutes is 120 seconds, and 1,200 ÷ 120 = 10" },
+      { "html": "$\\frac{3\\text{ km}}{5\\text{ min}}$", "rarity": "rare", "why": "That’s 3,000 m in 300 seconds, and 3,000 ÷ 300 = 10" },
+      { "html": "$\\frac{300\\text{ m}}{0.5\\text{ min}}$", "rarity": "rare", "why": "Half a minute is 30 seconds, and 300 ÷ 30 = 10" },
 
-      { "html": "$\\frac{72\\text{ km}}{2\\text{ h}}$", "rarity": "epic" },
-      { "html": "$\\frac{18\\text{ km}}{0.5\\text{ h}}$", "rarity": "epic" },
-      { "html": "$\\frac{9\\text{ km}}{15\\text{ min}}$", "rarity": "epic" },
-      { "html": "$\\frac{1.8\\text{ km}}{3\\text{ min}}$", "rarity": "epic" },
-      { "html": "$10^{4}\\text{ mm/s}$", "rarity": "epic" },
+      { "html": "$\\frac{72\\text{ km}}{2\\text{ h}}$", "rarity": "epic", "why": "That’s 72,000 m in 7,200 seconds, and 72,000 ÷ 7,200 = 10" },
+      { "html": "$\\frac{18\\text{ km}}{0.5\\text{ h}}$", "rarity": "epic", "why": "That’s 18,000 m in 1,800 seconds, and 18,000 ÷ 1,800 = 10" },
+      { "html": "$\\frac{9\\text{ km}}{15\\text{ min}}$", "rarity": "epic", "why": "That’s 9,000 m in 900 seconds, and 9,000 ÷ 900 = 10" },
+      { "html": "$\\frac{1.8\\text{ km}}{3\\text{ min}}$", "rarity": "epic", "why": "That’s 1,800 m in 180 seconds, and 1,800 ÷ 180 = 10" },
+      { "html": "$10^{4}\\text{ mm/s}$", "rarity": "epic", "why": "There are 1,000 mm in a metre, and 10,000 ÷ 1,000 = 10" },
 
       {
         "html": "$\\frac{360\\text{ m}}{0.01\\text{ h}}$",
@@ -425,26 +425,26 @@
         "mathillionNote": "1 cm = 0.01 m, so 0.01 m ÷ 0.001 s = 10 m/s."
       },
 
-      { "html": "$\\frac{20\\text{ m}}{20\\text{ s}}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$\\frac{10\\text{ m}}{10\\text{ s}}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$\\frac{5\\text{ m}}{2\\text{ s}}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$10\\text{ km/h}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$100\\text{ cm/s}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$60\\text{ m/min}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$\\frac{1\\text{ km}}{10\\text{ s}}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$60\\text{ km/h}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$3.6\\text{ km/h}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$6\\text{ km/min}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{1200\\text{ m}}{3\\text{ min}}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{18\\text{ km}}{2\\text{ h}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{36\\text{ km}}{2\\text{ h}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$10^{3}\\text{ mm/s}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{9\\text{ km}}{10\\text{ min}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{1.8\\text{ km}}{5\\text{ min}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{1\\text{ cm}}{10^{-2}\\text{ s}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{360\\text{ m}}{0.1\\text{ h}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{360\\text{ km}}{1\\text{ day}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{1\\text{ cm}}{10^{-4}\\text{ s}}$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$\\frac{20\\text{ m}}{20\\text{ s}}$", "rarity": "miss", "camoRarity": "common", "why": "20 ÷ 20 = 1, so it’s 1 m/s" },
+      { "html": "$\\frac{10\\text{ m}}{10\\text{ s}}$", "rarity": "miss", "camoRarity": "common", "why": "10 ÷ 10 = 1, so it’s 1 m/s" },
+      { "html": "$\\frac{5\\text{ m}}{2\\text{ s}}$", "rarity": "miss", "camoRarity": "common", "why": "5 ÷ 2 = 2.5, so it’s 2.5 m/s" },
+      { "html": "$10\\text{ km/h}$", "rarity": "miss", "camoRarity": "uncommon", "why": "That’s 10,000 m in 3,600 seconds, which is about 2.8 m/s" },
+      { "html": "$100\\text{ cm/s}$", "rarity": "miss", "camoRarity": "uncommon", "why": "There are 100 cm in a metre, so it’s 1 m/s" },
+      { "html": "$60\\text{ m/min}$", "rarity": "miss", "camoRarity": "uncommon", "why": "There are 60 seconds in a minute, so it’s 1 m/s" },
+      { "html": "$\\frac{1\\text{ km}}{10\\text{ s}}$", "rarity": "miss", "camoRarity": "uncommon", "why": "1,000 ÷ 10 = 100, so it’s 100 m/s" },
+      { "html": "$60\\text{ km/h}$", "rarity": "miss", "camoRarity": "rare", "why": "That’s 60,000 m in 3,600 seconds, which is about 16.7 m/s" },
+      { "html": "$3.6\\text{ km/h}$", "rarity": "miss", "camoRarity": "rare", "why": "That’s 3,600 m in 3,600 seconds, so it’s 1 m/s" },
+      { "html": "$6\\text{ km/min}$", "rarity": "miss", "camoRarity": "rare", "why": "That’s 6,000 m in 60 seconds, so it’s 100 m/s" },
+      { "html": "$\\frac{1200\\text{ m}}{3\\text{ min}}$", "rarity": "miss", "camoRarity": "rare", "why": "3 minutes is 180 seconds, and 1,200 ÷ 180 is about 6.7" },
+      { "html": "$\\frac{18\\text{ km}}{2\\text{ h}}$", "rarity": "miss", "camoRarity": "epic", "why": "That’s 18,000 m in 7,200 seconds, so it’s 2.5 m/s" },
+      { "html": "$\\frac{36\\text{ km}}{2\\text{ h}}$", "rarity": "miss", "camoRarity": "epic", "why": "That’s 36,000 m in 7,200 seconds, so it’s 5 m/s" },
+      { "html": "$10^{3}\\text{ mm/s}$", "rarity": "miss", "camoRarity": "epic", "why": "There are 1,000 mm in a metre, so it’s 1 m/s" },
+      { "html": "$\\frac{9\\text{ km}}{10\\text{ min}}$", "rarity": "miss", "camoRarity": "epic", "why": "That’s 9,000 m in 600 seconds, so it’s 15 m/s" },
+      { "html": "$\\frac{1.8\\text{ km}}{5\\text{ min}}$", "rarity": "miss", "camoRarity": "epic", "why": "That’s 1,800 m in 300 seconds, so it’s 6 m/s" },
+      { "html": "$\\frac{1\\text{ cm}}{10^{-2}\\text{ s}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "That’s 0.01 m in 0.01 seconds, so it’s 1 m/s" },
+      { "html": "$\\frac{360\\text{ m}}{0.1\\text{ h}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "0.1 hours is 360 seconds, so it’s 1 m/s" },
+      { "html": "$\\frac{360\\text{ km}}{1\\text{ day}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "360 ÷ 24 = 15, so it’s 15 km/h, which is about 4.2 m/s" },
+      { "html": "$\\frac{1\\text{ cm}}{10^{-4}\\text{ s}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "That’s 0.01 m in 0.0001 seconds, so it’s 100 m/s" }
     ]
   },
   {
@@ -459,29 +459,29 @@
     "inputMode": "grid",
     "prompt": "Tap a pair of values $(x, y)$ that fits $$x^{2} + y^{2} = 25$$",
     "tiles": [
-      { "html": "$(3, 4)$", "rarity": "common" },
-      { "html": "$(4, 3)$", "rarity": "common" },
-      { "html": "$(0, 5)$", "rarity": "common" },
-      { "html": "$(5, 0)$", "rarity": "common" },
-      { "html": "$(-5, 0)$", "rarity": "common" },
+      { "html": "$(3, 4)$", "rarity": "common", "why": "9 + 16 = 25" },
+      { "html": "$(4, 3)$", "rarity": "common", "why": "16 + 9 = 25" },
+      { "html": "$(0, 5)$", "rarity": "common", "why": "0 + 25 = 25" },
+      { "html": "$(5, 0)$", "rarity": "common", "why": "25 + 0 = 25" },
+      { "html": "$(-5, 0)$", "rarity": "common", "why": "Squaring −5 gives 25, and 25 + 0 = 25" },
 
-      { "html": "$(0, -5)$", "rarity": "uncommon" },
-      { "html": "$(-3, 4)$", "rarity": "uncommon" },
-      { "html": "$(3, -4)$", "rarity": "uncommon" },
-      { "html": "$(-4, 3)$", "rarity": "uncommon" },
-      { "html": "$(4, -3)$", "rarity": "uncommon" },
+      { "html": "$(0, -5)$", "rarity": "uncommon", "why": "Squaring −5 gives 25, and 0 + 25 = 25" },
+      { "html": "$(-3, 4)$", "rarity": "uncommon", "why": "Squaring −3 gives 9, and 9 + 16 = 25" },
+      { "html": "$(3, -4)$", "rarity": "uncommon", "why": "Squaring −4 gives 16, and 9 + 16 = 25" },
+      { "html": "$(-4, 3)$", "rarity": "uncommon", "why": "Squaring −4 gives 16, and 16 + 9 = 25" },
+      { "html": "$(4, -3)$", "rarity": "uncommon", "why": "Squaring −3 gives 9, and 16 + 9 = 25" },
 
-      { "html": "$(-3, -4)$", "rarity": "rare" },
-      { "html": "$(-4, -3)$", "rarity": "rare" },
-      { "html": "$(1, \\sqrt{24})$", "rarity": "rare" },
-      { "html": "$(2, \\sqrt{21})$", "rarity": "rare" },
-      { "html": "$(\\sqrt{10}, \\sqrt{15})$", "rarity": "rare" },
+      { "html": "$(-3, -4)$", "rarity": "rare", "why": "Squaring a negative gives a positive, and 9 + 16 = 25" },
+      { "html": "$(-4, -3)$", "rarity": "rare", "why": "Squaring a negative gives a positive, and 16 + 9 = 25" },
+      { "html": "$(1, \\sqrt{24})$", "rarity": "rare", "why": "1 + 24 = 25" },
+      { "html": "$(2, \\sqrt{21})$", "rarity": "rare", "why": "4 + 21 = 25" },
+      { "html": "$(\\sqrt{10}, \\sqrt{15})$", "rarity": "rare", "why": "10 + 15 = 25" },
 
-      { "html": "$(\\sqrt{5}, 2\\sqrt{5})$", "rarity": "epic" },
-      { "html": "$(3\\sqrt{2}, \\sqrt{7})$", "rarity": "epic" },
-      { "html": "$(2\\sqrt{3}, \\sqrt{13})$", "rarity": "epic" },
-      { "html": "$(-2\\sqrt{2}, \\sqrt{17})$", "rarity": "epic" },
-      { "html": "$(2\\sqrt{6}, -1)$", "rarity": "epic" },
+      { "html": "$(\\sqrt{5}, 2\\sqrt{5})$", "rarity": "epic", "why": "(2√5)² = 4 × 5, which is 20, and 5 + 20 = 25" },
+      { "html": "$(3\\sqrt{2}, \\sqrt{7})$", "rarity": "epic", "why": "(3√2)² = 9 × 2, which is 18, and 18 + 7 = 25" },
+      { "html": "$(2\\sqrt{3}, \\sqrt{13})$", "rarity": "epic", "why": "(2√3)² = 4 × 3, which is 12, and 12 + 13 = 25" },
+      { "html": "$(-2\\sqrt{2}, \\sqrt{17})$", "rarity": "epic", "why": "(−2√2)² = 4 × 2, which is 8, and 8 + 17 = 25" },
+      { "html": "$(2\\sqrt{6}, -1)$", "rarity": "epic", "why": "(2√6)² = 4 × 6, which is 24, and 24 + 1 = 25" },
 
       {
         "html": "$(1.4, 4.8)$",
@@ -499,28 +499,28 @@
         "mathillionNote": "Squaring both coordinates gives 25/2 + 25/2 = 25 — the exact 45° point on a circle of radius 5."
       },
 
-      { "html": "$(5, 5)$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$(3, 5)$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$(2, 3)$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$(4, 4)$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$(0, 25)$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$(25, 0)$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$(-5, -5)$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$(12, 13)$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$(10, 15)$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$(2, \\sqrt{23})$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$(-3, -5)$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$(1, \\sqrt{26})$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$(\\sqrt{10}, \\sqrt{10})$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$(\\sqrt{5}, \\sqrt{5})$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(3, 2\\sqrt{2})$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(3\\sqrt{2}, \\sqrt{5})$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(2\\sqrt{3}, \\sqrt{11})$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(2\\sqrt{6}, 2)$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(\\frac{5}{2}, \\frac{5}{2})$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$(1.5, 3.5)$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$(\\frac{5}{\\sqrt{2}}, \\frac{5}{2})$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$(\\frac{6}{5}, \\frac{24}{5})$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$(5, 5)$", "rarity": "miss", "camoRarity": "common", "why": "25 + 25 = 50" },
+      { "html": "$(3, 5)$", "rarity": "miss", "camoRarity": "common", "why": "9 + 25 = 34" },
+      { "html": "$(2, 3)$", "rarity": "miss", "camoRarity": "common", "why": "4 + 9 = 13. It’s the squares that need to add up to 25" },
+      { "html": "$(4, 4)$", "rarity": "miss", "camoRarity": "common", "why": "16 + 16 = 32" },
+      { "html": "$(0, 25)$", "rarity": "miss", "camoRarity": "uncommon", "why": "25² = 625, which is far too big" },
+      { "html": "$(25, 0)$", "rarity": "miss", "camoRarity": "uncommon", "why": "25² = 625, which is far too big" },
+      { "html": "$(-5, -5)$", "rarity": "miss", "camoRarity": "uncommon", "why": "25 + 25 = 50" },
+      { "html": "$(12, 13)$", "rarity": "miss", "camoRarity": "uncommon", "why": "144 + 169 = 313" },
+      { "html": "$(10, 15)$", "rarity": "miss", "camoRarity": "uncommon", "why": "100 + 225 = 325. It’s the squares that need to add up to 25" },
+      { "html": "$(2, \\sqrt{23})$", "rarity": "miss", "camoRarity": "rare", "why": "4 + 23 = 27" },
+      { "html": "$(-3, -5)$", "rarity": "miss", "camoRarity": "rare", "why": "9 + 25 = 34" },
+      { "html": "$(1, \\sqrt{26})$", "rarity": "miss", "camoRarity": "rare", "why": "1 + 26 = 27" },
+      { "html": "$(\\sqrt{10}, \\sqrt{10})$", "rarity": "miss", "camoRarity": "rare", "why": "10 + 10 = 20" },
+      { "html": "$(\\sqrt{5}, \\sqrt{5})$", "rarity": "miss", "camoRarity": "epic", "why": "5 + 5 = 10" },
+      { "html": "$(3, 2\\sqrt{2})$", "rarity": "miss", "camoRarity": "epic", "why": "(2√2)² = 4 × 2, which is 8, and 9 + 8 = 17" },
+      { "html": "$(3\\sqrt{2}, \\sqrt{5})$", "rarity": "miss", "camoRarity": "epic", "why": "(3√2)² = 9 × 2, which is 18, and 18 + 5 = 23" },
+      { "html": "$(2\\sqrt{3}, \\sqrt{11})$", "rarity": "miss", "camoRarity": "epic", "why": "(2√3)² = 4 × 3, which is 12, and 12 + 11 = 23" },
+      { "html": "$(2\\sqrt{6}, 2)$", "rarity": "miss", "camoRarity": "epic", "why": "(2√6)² = 4 × 6, which is 24, and 24 + 4 = 28" },
+      { "html": "$(\\frac{5}{2}, \\frac{5}{2})$", "rarity": "miss", "camoRarity": "mathillion", "why": "6.25 + 6.25 = 12.5" },
+      { "html": "$(1.5, 3.5)$", "rarity": "miss", "camoRarity": "mathillion", "why": "2.25 + 12.25 = 14.5" },
+      { "html": "$(\\frac{5}{\\sqrt{2}}, \\frac{5}{2})$", "rarity": "miss", "camoRarity": "mathillion", "why": "12.5 + 6.25 = 18.75" },
+      { "html": "$(\\frac{6}{5}, \\frac{24}{5})$", "rarity": "miss", "camoRarity": "mathillion", "why": "1.44 + 23.04 = 24.48, which is close but not 25" }
     ]
   },
   {
@@ -535,29 +535,29 @@
     "inputMode": "grid",
     "prompt": "Tap a data set with a mean of $6$",
     "tiles": [
-      { "html": "$6, 6, 6$", "rarity": "common" },
-      { "html": "$5, 6, 7$", "rarity": "common" },
-      { "html": "$4, 6, 8$", "rarity": "common" },
-      { "html": "$2, 6, 10$", "rarity": "common" },
-      { "html": "$0, 6, 12$", "rarity": "common" },
+      { "html": "$6, 6, 6$", "rarity": "common", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$5, 6, 7$", "rarity": "common", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$4, 6, 8$", "rarity": "common", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$2, 6, 10$", "rarity": "common", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$0, 6, 12$", "rarity": "common", "why": "They add up to 18, and 18 ÷ 3 = 6" },
 
-      { "html": "$3, 5, 10$", "rarity": "uncommon" },
-      { "html": "$4, 5, 7, 8$", "rarity": "uncommon" },
-      { "html": "$2, 4, 8, 10$", "rarity": "uncommon" },
-      { "html": "$1, 5, 6, 12$", "rarity": "uncommon" },
-      { "html": "$3, 4, 6, 11$", "rarity": "uncommon" },
+      { "html": "$3, 5, 10$", "rarity": "uncommon", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$4, 5, 7, 8$", "rarity": "uncommon", "why": "They add up to 24, and 24 ÷ 4 = 6" },
+      { "html": "$2, 4, 8, 10$", "rarity": "uncommon", "why": "They add up to 24, and 24 ÷ 4 = 6" },
+      { "html": "$1, 5, 6, 12$", "rarity": "uncommon", "why": "They add up to 24, and 24 ÷ 4 = 6" },
+      { "html": "$3, 4, 6, 11$", "rarity": "uncommon", "why": "They add up to 24, and 24 ÷ 4 = 6" },
 
-      { "html": "$0, 0, 18$", "rarity": "rare" },
-      { "html": "$-2, 6, 14$", "rarity": "rare" },
-      { "html": "$4.5, 5.5, 8$", "rarity": "rare" },
-      { "html": "$1, 2, 15$", "rarity": "rare" },
-      { "html": "$2, 2, 2, 18$", "rarity": "rare" },
+      { "html": "$0, 0, 18$", "rarity": "rare", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$-2, 6, 14$", "rarity": "rare", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$4.5, 5.5, 8$", "rarity": "rare", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$1, 2, 15$", "rarity": "rare", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$2, 2, 2, 18$", "rarity": "rare", "why": "They add up to 24, and 24 ÷ 4 = 6" },
 
-      { "html": "$-4, 2, 8, 18$", "rarity": "epic" },
-      { "html": "$-6, 6, 18$", "rarity": "epic" },
-      { "html": "$1.5, 4.5, 12$", "rarity": "epic" },
-      { "html": "$-3, 5, 16$", "rarity": "epic" },
-      { "html": "$0, 0, 0, 24$", "rarity": "epic" },
+      { "html": "$-4, 2, 8, 18$", "rarity": "epic", "why": "They add up to 24, and 24 ÷ 4 = 6" },
+      { "html": "$-6, 6, 18$", "rarity": "epic", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$1.5, 4.5, 12$", "rarity": "epic", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$-3, 5, 16$", "rarity": "epic", "why": "They add up to 18, and 18 ÷ 3 = 6" },
+      { "html": "$0, 0, 0, 24$", "rarity": "epic", "why": "They add up to 24, and 24 ÷ 4 = 6" },
 
       {
         "html": "$9^{\\frac{1}{2}}, 27^{\\frac{2}{3}}$",
@@ -575,26 +575,26 @@
         "mathillionNote": "Evaluating the squares gives 1, 4, 9, and 10, which sum to 24 — giving a mean of 24 ÷ 4 = 6."
       },
 
-      { "html": "$1, 6, 8$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$2, 6, 6$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$6, 6, 9$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$1, 2, 3$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$3, 6, 12$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$2, 4, 8$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$5, 7, 11$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$1, 5, 7, 9$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$2, 5, 7, 12$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$0, 6, 6, 6$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$-2, 6, 12$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$-6, 6, 12$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$-4, 4, 8, 20$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$1.5, 4.5, 6$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$-3, 5, 13$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$0, 0, 0, 18$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$1, 2, \\dots, 12$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$8^{\\frac{2}{3}}, 27^{\\frac{2}{3}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$1^{2}, 2^{2}, 3^{2}, 4^{2}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$1, 2, \\dots, 10$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$1, 6, 8$", "rarity": "miss", "camoRarity": "common", "why": "They add up to 15, and 15 ÷ 3 = 5" },
+      { "html": "$2, 6, 6$", "rarity": "miss", "camoRarity": "common", "why": "They add up to 14, and 14 ÷ 3 is about 4.67" },
+      { "html": "$6, 6, 9$", "rarity": "miss", "camoRarity": "common", "why": "They add up to 21, and 21 ÷ 3 = 7" },
+      { "html": "$1, 2, 3$", "rarity": "miss", "camoRarity": "common", "why": "They add up to 6, and 6 ÷ 3 = 2" },
+      { "html": "$3, 6, 12$", "rarity": "miss", "camoRarity": "uncommon", "why": "They add up to 21, and 21 ÷ 3 = 7" },
+      { "html": "$2, 4, 8$", "rarity": "miss", "camoRarity": "uncommon", "why": "They add up to 14, and 14 ÷ 3 is about 4.67" },
+      { "html": "$5, 7, 11$", "rarity": "miss", "camoRarity": "uncommon", "why": "They add up to 23, and 23 ÷ 3 is about 7.67" },
+      { "html": "$1, 5, 7, 9$", "rarity": "miss", "camoRarity": "rare", "why": "They add up to 22, and 22 ÷ 4 = 5.5" },
+      { "html": "$2, 5, 7, 12$", "rarity": "miss", "camoRarity": "rare", "why": "They add up to 26, and 26 ÷ 4 = 6.5" },
+      { "html": "$0, 6, 6, 6$", "rarity": "miss", "camoRarity": "rare", "why": "They add up to 18, and 18 ÷ 4 = 4.5" },
+      { "html": "$-2, 6, 12$", "rarity": "miss", "camoRarity": "rare", "why": "They add up to 16, and 16 ÷ 3 is about 5.33" },
+      { "html": "$-6, 6, 12$", "rarity": "miss", "camoRarity": "epic", "why": "They add up to 12, and 12 ÷ 3 = 4" },
+      { "html": "$-4, 4, 8, 20$", "rarity": "miss", "camoRarity": "epic", "why": "They add up to 28, and 28 ÷ 4 = 7" },
+      { "html": "$1.5, 4.5, 6$", "rarity": "miss", "camoRarity": "epic", "why": "They add up to 12, and 12 ÷ 3 = 4" },
+      { "html": "$-3, 5, 13$", "rarity": "miss", "camoRarity": "epic", "why": "They add up to 15, and 15 ÷ 3 = 5" },
+      { "html": "$0, 0, 0, 18$", "rarity": "miss", "camoRarity": "epic", "why": "They add up to 18, and 18 ÷ 4 = 4.5" },
+      { "html": "$1, 2, \\dots, 12$", "rarity": "miss", "camoRarity": "mathillion", "why": "They add up to 78, and 78 ÷ 12 = 6.5" },
+      { "html": "$8^{\\frac{2}{3}}, 27^{\\frac{2}{3}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "They’re 4 and 9, which add up to 13, and 13 ÷ 2 = 6.5" },
+      { "html": "$1^{2}, 2^{2}, 3^{2}, 4^{2}$", "rarity": "miss", "camoRarity": "mathillion", "why": "They’re 1, 4, 9 and 16, which add up to 30, and 30 ÷ 4 = 7.5" },
+      { "html": "$1, 2, \\dots, 10$", "rarity": "miss", "camoRarity": "mathillion", "why": "They add up to 55, and 55 ÷ 10 = 5.5" }
     ]
   },
   {
@@ -611,83 +611,103 @@
     "tiles": [
       {
         "html": "$4, 5, 6$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "The middle number is 5"
       },
       {
         "html": "$1, 5, 9$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "The middle number is 5"
       },
       {
         "html": "$5, 5, 5$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "The middle number is 5"
       },
       {
         "html": "$2, 5, 7$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "The middle number is 5"
       },
       {
         "html": "$3, 5, 10$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "The middle number is 5"
       },
       {
         "html": "$5, 1, 8$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "In order, it’s 1, 5, 8. The middle number is 5"
       },
       {
         "html": "$9, 2, 5$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "In order, it’s 2, 5, 9. The middle number is 5"
       },
       {
         "html": "$4, 6$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "It’s halfway between 4 and 6, so the median is 5"
       },
       {
         "html": "$3, 7$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "It’s halfway between 3 and 7, so the median is 5"
       },
       {
         "html": "$1, 4, 6, 9$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "The middle two are 4 and 6, so the median is 5"
       },
       {
         "html": "$7, 5, 1, 9, 2$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "In order, it’s 1, 2, 5, 7, 9. The middle number is 5"
       },
       {
         "html": "$2, 3, 7, 20$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "The middle two are 3 and 7, so the median is 5"
       },
       {
         "html": "$5, 0, 5, 12$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "In order, it’s 0, 5, 5, 12. The middle two are 5 and 5, so the median is 5"
       },
       {
         "html": "$8, 5, 2, 1, 6$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "In order, it’s 1, 2, 5, 6, 8. The middle number is 5"
       },
       {
         "html": "$0, 1, 9, 10$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "The middle two are 1 and 9, so the median is 5"
       },
       {
         "html": "$9, 1, 8, 2$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "In order, it’s 1, 2, 8, 9. The middle two are 2 and 8, so the median is 5"
       },
       {
         "html": "$-3, 5, 40$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "The middle number is 5"
       },
       {
         "html": "$4.5, 5.5$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "It’s halfway between 4.5 and 5.5, so the median is 5"
       },
       {
         "html": "$12, 3, -2, 7$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "In order, it’s −2, 3, 7, 12. The middle two are 3 and 7, so the median is 5"
       },
       {
         "html": "$6, 0, 4, 100$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "In order, it’s 0, 4, 6, 100. The middle two are 4 and 6, so the median is 5"
       },
       {
         "html": "$2^{2}, \\sqrt{36}, 0, 3^{2}$",
@@ -704,27 +724,27 @@
         "rarity": "mathillion",
         "mathillionNote": "The values are 5, 8 and 1. In order they are 1, 5, 8, so the median is 5."
       },
-      { "html": "$1, 2, 5$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$4, 7$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$5, 6, 7$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$3, 6, 6$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$8, 5, 9$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$5, 2, 3$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$10, 5, 6$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$2, 5, 8, 9$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$1, 5, 2, 9$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$0, 4, 6, 6, 7$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$4, 5, 5, 6, 8, 9$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$7, 5, 1, 9, 6$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$9, 1, 8, 4$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$-3, 4, 40$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$4.5, 6.5$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$12, 3, -2, 5$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$6, 0, 5, 100$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$1, 2, \\dots, 10$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$2^{3}, 5, \\sqrt{49}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sqrt{25}, 2^{2}, 1^{5}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$2^{2}, \\sqrt{49}, 0, 3^{2}$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$1, 2, 5$", "rarity": "miss", "camoRarity": "common", "why": "The middle number is 2" },
+      { "html": "$4, 7$", "rarity": "miss", "camoRarity": "common", "why": "It’s halfway between 4 and 7, so the median is 5.5" },
+      { "html": "$5, 6, 7$", "rarity": "miss", "camoRarity": "common", "why": "The middle number is 6" },
+      { "html": "$3, 6, 6$", "rarity": "miss", "camoRarity": "common", "why": "The middle number is 6" },
+      { "html": "$8, 5, 9$", "rarity": "miss", "camoRarity": "uncommon", "why": "In order, it’s 5, 8, 9. The middle number is 8" },
+      { "html": "$5, 2, 3$", "rarity": "miss", "camoRarity": "uncommon", "why": "In order, it’s 2, 3, 5. The middle number is 3" },
+      { "html": "$10, 5, 6$", "rarity": "miss", "camoRarity": "uncommon", "why": "In order, it’s 5, 6, 10. The middle number is 6" },
+      { "html": "$2, 5, 8, 9$", "rarity": "miss", "camoRarity": "uncommon", "why": "The middle two are 5 and 8, so the median is 6.5" },
+      { "html": "$1, 5, 2, 9$", "rarity": "miss", "camoRarity": "rare", "why": "In order, it’s 1, 2, 5, 9. The middle two are 2 and 5, so the median is 3.5" },
+      { "html": "$0, 4, 6, 6, 7$", "rarity": "miss", "camoRarity": "rare", "why": "The middle number is 6" },
+      { "html": "$4, 5, 5, 6, 8, 9$", "rarity": "miss", "camoRarity": "rare", "why": "The middle two are 5 and 6, so the median is 5.5" },
+      { "html": "$7, 5, 1, 9, 6$", "rarity": "miss", "camoRarity": "rare", "why": "In order, it’s 1, 5, 6, 7, 9. The middle number is 6" },
+      { "html": "$9, 1, 8, 4$", "rarity": "miss", "camoRarity": "epic", "why": "In order, it’s 1, 4, 8, 9. The middle two are 4 and 8, so the median is 6" },
+      { "html": "$-3, 4, 40$", "rarity": "miss", "camoRarity": "epic", "why": "The middle number is 4" },
+      { "html": "$4.5, 6.5$", "rarity": "miss", "camoRarity": "epic", "why": "It’s halfway between 4.5 and 6.5, so the median is 5.5" },
+      { "html": "$12, 3, -2, 5$", "rarity": "miss", "camoRarity": "epic", "why": "In order, it’s −2, 3, 5, 12. The middle two are 3 and 5, so the median is 4" },
+      { "html": "$6, 0, 5, 100$", "rarity": "miss", "camoRarity": "epic", "why": "In order, it’s 0, 5, 6, 100. The middle two are 5 and 6, so the median is 5.5" },
+      { "html": "$1, 2, \\dots, 10$", "rarity": "miss", "camoRarity": "mathillion", "why": "There are 10 values, and the middle two are 5 and 6, so the median is 5.5" },
+      { "html": "$2^{3}, 5, \\sqrt{49}$", "rarity": "miss", "camoRarity": "mathillion", "why": "The values are 8, 5 and 7. In order they’re 5, 7, 8, so the median is 7" },
+      { "html": "$\\sqrt{25}, 2^{2}, 1^{5}$", "rarity": "miss", "camoRarity": "mathillion", "why": "The values are 5, 4 and 1. In order they’re 1, 4, 5, so the median is 4" },
+      { "html": "$2^{2}, \\sqrt{49}, 0, 3^{2}$", "rarity": "miss", "camoRarity": "mathillion", "why": "The values are 4, 7, 0 and 9. The middle two are 4 and 7, so the median is 5.5" }
     ]
   },
   {
@@ -741,83 +761,103 @@
     "tiles": [
       {
         "html": "$1, 5, 9$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "9 − 1 = 8"
       },
       {
         "html": "$2, 6, 10$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "10 − 2 = 8"
       },
       {
         "html": "$0, 4, 8$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "8 − 0 = 8"
       },
       {
         "html": "$3, 7, 11$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "11 − 3 = 8"
       },
       {
         "html": "$10, 15, 18$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "18 − 10 = 8"
       },
       {
         "html": "$9, 3, 1$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "9 − 1 = 8"
       },
       {
         "html": "$5, 12, 4$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "12 − 4 = 8"
       },
       {
         "html": "$7, 15, 9$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "15 − 7 = 8"
       },
       {
         "html": "$20, 12, 16$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "20 − 12 = 8"
       },
       {
         "html": "$6, 2, 10, 4$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "10 − 2 = 8"
       },
       {
         "html": "$-3, 0, 5$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "5 − (−3) = 8"
       },
       {
         "html": "$-4, 4$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "4 − (−4) = 8"
       },
       {
         "html": "$-8, -5, 0$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "0 − (−8) = 8"
       },
       {
         "html": "$13, 6, 14, 9$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "14 − 6 = 8"
       },
       {
         "html": "$31, 25, 33$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "33 − 25 = 8"
       },
       {
         "html": "$-1, 7, 3$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "7 − (−1) = 8"
       },
       {
         "html": "$-10, -2, -6$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "−2 − (−10) = 8"
       },
       {
         "html": "$1.5, 9.5, 4$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "9.5 − 1.5 = 8"
       },
       {
         "html": "$0.2, 3, 8.2$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "8.2 − 0.2 = 8"
       },
       {
         "html": "$-7, 1, -5, 0$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "1 − (−7) = 8"
       },
       {
         "html": "$3^{2}, 10^{0}, \\sqrt{16}$",
@@ -834,26 +874,26 @@
         "rarity": "mathillion",
         "mathillionNote": "The cube root of −27 is −3, so the range is 5 − (−3) = 8."
       },
-      { "html": "$8, 8, 8$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$1, 4, 8$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$2, 8, 9$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$0, 8, 9$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$8, 12, 18$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$10, 3, 12$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$5, 7, 14$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$-2, 3, 8$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$-8, 8$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$-4, 2, 5$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$13, 6, 15, 9$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$1.5, 6, 8.5$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$-1, 8, 3$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$-10, -1, -6$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$0.2, 3, 8.8$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$-7, 2, -5, 0$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$2^{3}, 3^{2}, 1, 0$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sqrt{64}, 1, 4$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$2^{-1}, 3, 8$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sqrt[3]{-8}, 5$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$8, 8, 8$", "rarity": "miss", "camoRarity": "common", "why": "8 − 8 = 0" },
+      { "html": "$1, 4, 8$", "rarity": "miss", "camoRarity": "common", "why": "8 − 1 = 7" },
+      { "html": "$2, 8, 9$", "rarity": "miss", "camoRarity": "common", "why": "9 − 2 = 7" },
+      { "html": "$0, 8, 9$", "rarity": "miss", "camoRarity": "common", "why": "9 − 0 = 9" },
+      { "html": "$8, 12, 18$", "rarity": "miss", "camoRarity": "uncommon", "why": "18 − 8 = 10" },
+      { "html": "$10, 3, 12$", "rarity": "miss", "camoRarity": "uncommon", "why": "12 − 3 = 9" },
+      { "html": "$5, 7, 14$", "rarity": "miss", "camoRarity": "uncommon", "why": "14 − 5 = 9" },
+      { "html": "$-2, 3, 8$", "rarity": "miss", "camoRarity": "rare", "why": "8 − (−2) = 10" },
+      { "html": "$-8, 8$", "rarity": "miss", "camoRarity": "rare", "why": "8 − (−8) = 16" },
+      { "html": "$-4, 2, 5$", "rarity": "miss", "camoRarity": "rare", "why": "5 − (−4) = 9" },
+      { "html": "$13, 6, 15, 9$", "rarity": "miss", "camoRarity": "rare", "why": "15 − 6 = 9" },
+      { "html": "$1.5, 6, 8.5$", "rarity": "miss", "camoRarity": "epic", "why": "8.5 − 1.5 = 7" },
+      { "html": "$-1, 8, 3$", "rarity": "miss", "camoRarity": "epic", "why": "8 − (−1) = 9" },
+      { "html": "$-10, -1, -6$", "rarity": "miss", "camoRarity": "epic", "why": "−1 − (−10) = 9" },
+      { "html": "$0.2, 3, 8.8$", "rarity": "miss", "camoRarity": "epic", "why": "8.8 − 0.2 = 8.6" },
+      { "html": "$-7, 2, -5, 0$", "rarity": "miss", "camoRarity": "epic", "why": "2 − (−7) = 9" },
+      { "html": "$2^{3}, 3^{2}, 1, 0$", "rarity": "miss", "camoRarity": "mathillion", "why": "The values are 8, 9, 1 and 0, and 9 − 0 = 9" },
+      { "html": "$\\sqrt{64}, 1, 4$", "rarity": "miss", "camoRarity": "mathillion", "why": "√64 = 8, and 8 − 1 = 7" },
+      { "html": "$2^{-1}, 3, 8$", "rarity": "miss", "camoRarity": "mathillion", "why": "2⁻¹ is one half, and 8 − 0.5 = 7.5" },
+      { "html": "$\\sqrt[3]{-8}, 5$", "rarity": "miss", "camoRarity": "mathillion", "why": "The cube root of −8 is −2, and 5 − (−2) = 7" }
     ]
   },
   {
@@ -870,83 +910,103 @@
     "tiles": [
       {
         "html": "10% of £240",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "240 ÷ 10 = 24"
       },
       {
         "html": "50% of £48",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "48 ÷ 2 = 24"
       },
       {
         "html": "Half of £48",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "48 ÷ 2 = 24"
       },
       {
         "html": "25% of £96",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "96 ÷ 4 = 24"
       },
       {
         "html": "£12 × 2",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "12 × 2 = 24"
       },
       {
         "html": "20% of £120",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "10% is £12, and 12 × 2 = 24"
       },
       {
         "html": "£20 + 20%",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "20% of £20 is £4, and 20 + 4 = 24"
       },
       {
         "html": "£30 − 20%",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "20% of £30 is £6, and 30 − 6 = 24"
       },
       {
         "html": "$\\frac{1}{3}$ of £72",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "72 ÷ 3 = 24"
       },
       {
         "html": "75% of £32",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "A quarter is £8, and 8 × 3 = 24"
       },
       {
         "html": "5% of £480",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "10% is £48, and 48 ÷ 2 = 24"
       },
       {
         "html": "£40 − 40%",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "40% of £40 is £16, and 40 − 16 = 24"
       },
       {
         "html": "£16 + 50%",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "50% of £16 is £8, and 16 + 8 = 24"
       },
       {
         "html": "$\\frac{3}{5}$ of £40",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "1/5 is £8, and 8 × 3 = 24"
       },
       {
         "html": "30% of £80",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "10% is £8, and 8 × 3 = 24"
       },
       {
         "html": "15% of £160",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "10% is £16 and 5% is £8, and 16 + 8 = 24"
       },
       {
         "html": "£32 − 25%",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "25% of £32 is £8, and 32 − 8 = 24"
       },
       {
         "html": "$\\frac{2}{7}$ of £84",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "1/7 is £12, and 12 × 2 = 24"
       },
       {
         "html": "2.5% of £960",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "10% is £96, and a quarter of that is £24"
       },
       {
         "html": "£60 − 60%",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "60% of £60 is £36, and 60 − 36 = 24"
       },
       {
         "html": "$33\\frac{1}{3}$% of £72",
@@ -963,26 +1023,26 @@
         "rarity": "mathillion",
         "mathillionNote": "One fifth of £15 is £3, and 8 × £3 = £24. A fraction greater than 1 gives an answer bigger than the £15 you started with."
       },
-      { "html": "10% of £24", "rarity": "miss", "camoRarity": "common" },
-      { "html": "20% of £100", "rarity": "miss", "camoRarity": "common" },
-      { "html": "25% of £100", "rarity": "miss", "camoRarity": "common" },
-      { "html": "£20 + 10%", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "£30 − 10%", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "£24 + 10%", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$\\frac{1}{4}$ of £84", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "5% of £240", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "£20 + 24%", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{2}{3}$ of £48", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "75% of £36", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "£40 − 24%", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "£32 − 20%", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "15% of £180", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "2.5% of £96", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{3}{7}$ of £63", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "240% of £1", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$33\\frac{1}{3}$% of £75", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{8}{5}$ of £20", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "120% of £24", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "10% of £24", "rarity": "miss", "camoRarity": "common", "why": "24 ÷ 10 = 2.4, so it’s £2.40" },
+      { "html": "20% of £100", "rarity": "miss", "camoRarity": "common", "why": "100 ÷ 5 = 20, so it’s £20" },
+      { "html": "25% of £100", "rarity": "miss", "camoRarity": "common", "why": "100 ÷ 4 = 25, so it’s £25" },
+      { "html": "£20 + 10%", "rarity": "miss", "camoRarity": "uncommon", "why": "10% of £20 is £2, so it’s £22" },
+      { "html": "£30 − 10%", "rarity": "miss", "camoRarity": "uncommon", "why": "10% of £30 is £3, so it’s £27" },
+      { "html": "£24 + 10%", "rarity": "miss", "camoRarity": "uncommon", "why": "10% of £24 is £2.40, so it’s £26.40" },
+      { "html": "$\\frac{1}{4}$ of £84", "rarity": "miss", "camoRarity": "uncommon", "why": "84 ÷ 4 = 21, so it’s £21" },
+      { "html": "5% of £240", "rarity": "miss", "camoRarity": "rare", "why": "10% is £24, so 5% is £12" },
+      { "html": "£20 + 24%", "rarity": "miss", "camoRarity": "rare", "why": "24% of £20 is £4.80, so it’s £24.80" },
+      { "html": "$\\frac{2}{3}$ of £48", "rarity": "miss", "camoRarity": "rare", "why": "1/3 is £16, and 16 × 2 = 32, so it’s £32" },
+      { "html": "75% of £36", "rarity": "miss", "camoRarity": "rare", "why": "A quarter is £9, and 9 × 3 = 27, so it’s £27" },
+      { "html": "£40 − 24%", "rarity": "miss", "camoRarity": "epic", "why": "24% of £40 is £9.60, so it’s £30.40" },
+      { "html": "£32 − 20%", "rarity": "miss", "camoRarity": "epic", "why": "20% of £32 is £6.40, so it’s £25.60" },
+      { "html": "15% of £180", "rarity": "miss", "camoRarity": "epic", "why": "10% is £18 and 5% is £9, so it’s £27" },
+      { "html": "2.5% of £96", "rarity": "miss", "camoRarity": "epic", "why": "10% is £9.60, and a quarter of that is £2.40" },
+      { "html": "$\\frac{3}{7}$ of £63", "rarity": "miss", "camoRarity": "epic", "why": "1/7 is £9, and 9 × 3 = 27, so it’s £27" },
+      { "html": "240% of £1", "rarity": "miss", "camoRarity": "mathillion", "why": "240% means 2.4 times as much, so it’s £2.40" },
+      { "html": "$33\\frac{1}{3}$% of £75", "rarity": "miss", "camoRarity": "mathillion", "why": "33⅓% is exactly a third, and 75 ÷ 3 = 25, so it’s £25" },
+      { "html": "$\\frac{8}{5}$ of £20", "rarity": "miss", "camoRarity": "mathillion", "why": "1/5 is £4, and 4 × 8 = 32, so it’s £32" },
+      { "html": "120% of £24", "rarity": "miss", "camoRarity": "mathillion", "why": "120% is more than the whole amount, so it’s £28.80" }
     ]
   },
   {
@@ -999,83 +1059,103 @@
     "tiles": [
       {
         "html": "$x + 3 = 7$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "4 + 3 = 7"
       },
       {
         "html": "$2x = 8$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "2 × 4 = 8"
       },
       {
         "html": "$x - 1 = 3$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "4 − 1 = 3"
       },
       {
         "html": "$10 - x = 6$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "10 − 4 = 6"
       },
       {
         "html": "$5x = 20$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "5 × 4 = 20"
       },
       {
         "html": "$2x + 1 = 9$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "2 × 4 + 1 = 9"
       },
       {
         "html": "$3x - 2 = 10$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "3 × 4 − 2 = 10"
       },
       {
         "html": "$\\frac{x}{2} = 2$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "4 ÷ 2 = 2"
       },
       {
         "html": "$20 - 3x = 8$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "20 − 3 × 4 = 8"
       },
       {
         "html": "$\\frac{12}{x} = 3$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "12 ÷ 4 = 3"
       },
       {
         "html": "$3(x - 2) = 6$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "3 × (4 − 2) = 6"
       },
       {
         "html": "$5x = 3x + 8$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "5 × 4 = 20, and 3 × 4 + 8 = 20"
       },
       {
         "html": "$x^{2} = 16$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "4² = 16"
       },
       {
         "html": "$\\frac{x + 6}{5} = 2$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "(4 + 6) ÷ 5 = 2"
       },
       {
         "html": "$x^{3} = 64$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "4 × 4 × 4 = 64"
       },
       {
         "html": "$2^{x} = 16$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "2 × 2 × 2 × 2 = 16"
       },
       {
         "html": "$\\sqrt{x} = 2$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "The square root of 4 is 2"
       },
       {
         "html": "$x^{2} = 4x$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "4² = 16, and 4 × 4 = 16"
       },
       {
         "html": "$x^{2} - 3x = 4$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "4² − 3 × 4 = 4"
       },
       {
         "html": "$\\frac{20}{x + 1} = x$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "20 ÷ (4 + 1) = 4"
       },
       {
         "html": "$x = 64^{\\frac{1}{3}}$",
@@ -1092,27 +1172,27 @@
         "rarity": "mathillion",
         "mathillionNote": "The power 3/2 means square root, then cube: √4 = 2 and 2³ = 8."
       },
-      { "html": "$x + 4 = 0$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$2x = 6$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$x - 4 = 4$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$3x + 1 = 12$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$\\frac{x}{4} = 4$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$2x - 8 = 8$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$5 - x = 9$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$\\frac{x}{8} = 2$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$2(x + 1) = 9$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$x^{2} = 8$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$5x = 3x + 4$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$x^{3} = 12$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$x^{2} = -4x$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\sqrt{x} = 16$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$4^{x} = 16$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$2^{x} = 8$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$x^{2} + 3x = 4$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$x^{-1} = -4$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$x = 64^{\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$x^{-1} = 0.4$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$x^{\\frac{3}{2}} = 64$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$x + 4 = 0$", "rarity": "miss", "camoRarity": "common", "why": "4 + 4 = 8, not 0. The solution is −4" },
+      { "html": "$2x = 6$", "rarity": "miss", "camoRarity": "common", "why": "2 × 4 = 8, not 6" },
+      { "html": "$x - 4 = 4$", "rarity": "miss", "camoRarity": "common", "why": "4 − 4 = 0, not 4" },
+      { "html": "$3x + 1 = 12$", "rarity": "miss", "camoRarity": "uncommon", "why": "3 × 4 + 1 = 13, not 12" },
+      { "html": "$\\frac{x}{4} = 4$", "rarity": "miss", "camoRarity": "uncommon", "why": "4 ÷ 4 = 1, not 4" },
+      { "html": "$2x - 8 = 8$", "rarity": "miss", "camoRarity": "uncommon", "why": "2 × 4 − 8 = 0, not 8" },
+      { "html": "$5 - x = 9$", "rarity": "miss", "camoRarity": "uncommon", "why": "5 − 4 = 1, not 9. The solution is −4" },
+      { "html": "$\\frac{x}{8} = 2$", "rarity": "miss", "camoRarity": "uncommon", "why": "4 ÷ 8 = 0.5, not 2" },
+      { "html": "$2(x + 1) = 9$", "rarity": "miss", "camoRarity": "rare", "why": "2 × (4 + 1) = 10, not 9" },
+      { "html": "$x^{2} = 8$", "rarity": "miss", "camoRarity": "rare", "why": "4² = 16, not 8" },
+      { "html": "$5x = 3x + 4$", "rarity": "miss", "camoRarity": "rare", "why": "5 × 4 = 20, but 3 × 4 + 4 = 16" },
+      { "html": "$x^{3} = 12$", "rarity": "miss", "camoRarity": "rare", "why": "4 × 4 × 4 = 64, not 12" },
+      { "html": "$x^{2} = -4x$", "rarity": "miss", "camoRarity": "epic", "why": "4² = 16, but −4 × 4 = −16" },
+      { "html": "$\\sqrt{x} = 16$", "rarity": "miss", "camoRarity": "epic", "why": "The square root of 4 is 2, not 16" },
+      { "html": "$4^{x} = 16$", "rarity": "miss", "camoRarity": "epic", "why": "4 × 4 × 4 × 4 = 256, not 16" },
+      { "html": "$2^{x} = 8$", "rarity": "miss", "camoRarity": "epic", "why": "2 × 2 × 2 × 2 = 16, not 8" },
+      { "html": "$x^{2} + 3x = 4$", "rarity": "miss", "camoRarity": "epic", "why": "4² + 3 × 4 = 28, not 4" },
+      { "html": "$x^{-1} = -4$", "rarity": "miss", "camoRarity": "mathillion", "why": "A power of −1 means 1 ÷ 4 = 0.25, not −4" },
+      { "html": "$x = 64^{\\frac{1}{2}}$", "rarity": "miss", "camoRarity": "mathillion", "why": "A power of 1/2 means square root, so x = 8" },
+      { "html": "$x^{-1} = 0.4$", "rarity": "miss", "camoRarity": "mathillion", "why": "A power of −1 means 1 ÷ 4 = 0.25, not 0.4" },
+      { "html": "$x^{\\frac{3}{2}} = 64$", "rarity": "miss", "camoRarity": "mathillion", "why": "The square root of 4 is 2, and 2³ = 8, not 64" }
     ]
   },
   {
@@ -1129,83 +1209,103 @@
     "tiles": [
       {
         "html": "$x + 14$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "−2 + 14 = 12"
       },
       {
         "html": "$10 - x$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "10 − (−2) = 12"
       },
       {
         "html": "$-6x$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "−6 × (−2) = 12"
       },
       {
         "html": "$16 + 2x$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "2 × (−2) = −4, and 16 − 4 = 12"
       },
       {
         "html": "$8 - 2x$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "2 × (−2) = −4, and 8 − (−4) = 12"
       },
       {
         "html": "$3x^{2}$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "(−2)² = 4, and 3 × 4 = 12"
       },
       {
         "html": "$x^{2} + 8$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "(−2)² = 4, and 4 + 8 = 12"
       },
       {
         "html": "$2 - 5x$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "5 × (−2) = −10, and 2 − (−10) = 12"
       },
       {
         "html": "$16 - x^{2}$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "(−2)² = 4, and 16 − 4 = 12"
       },
       {
         "html": "$4(x + 5)$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "−2 + 5 = 3, and 4 × 3 = 12"
       },
       {
         "html": "$x^{2} - 4x$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "(−2)² = 4 and 4 × (−2) = −8, so it’s 4 − (−8) = 12"
       },
       {
         "html": "$2x^{2} + 4$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "(−2)² = 4, and 2 × 4 + 4 = 12"
       },
       {
         "html": "$4 - x^{3}$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "(−2)³ = −8, and 4 − (−8) = 12"
       },
       {
         "html": "$\\frac{-24}{x}$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "−24 ÷ (−2) = 12"
       },
       {
         "html": "$x^{3} + 20$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "(−2)³ = −8, and −8 + 20 = 12"
       },
       {
         "html": "$x^{4} - 4$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "(−2)⁴ = 16, and 16 − 4 = 12"
       },
       {
         "html": "$x(x - 4)$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "−2 × (−2 − 4) = 12"
       },
       {
         "html": "$(x - 1)^{2} + 3$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "(−2 − 1)² = 9, and 9 + 3 = 12"
       },
       {
         "html": "$48 \\times 2^{x}$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "A power of −2 gives 1/4, and 48 ÷ 4 = 12"
       },
       {
         "html": "$x^{2} - x^{3}$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "(−2)² = 4 and (−2)³ = −8, so it’s 4 − (−8) = 12"
       },
       {
         "html": "$48x^{-2}$",
@@ -1222,27 +1322,27 @@
         "rarity": "mathillion",
         "mathillionNote": "140 − 2 × (−2) = 144, and √144 = 12."
       },
-      { "html": "$6x$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$10 + x$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$14 - x$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$8 + 2x$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$-3x^{2}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$8 - x^{2}$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$x^{2} - 8$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$2 + 5x$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$x^{3} + 4$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$x^{2} + 4x$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{24}{x}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$(3x)^{2}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$x(x + 4)$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$x^{4} + 4$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$(x - 1)^{2} - 3$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$12 \\times 2^{x}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$x^{3} - x^{2}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$3 \\times 2^{x}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$48x^{-1}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$6 \\times 2^{-x}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sqrt{140 + 2x}$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$6x$", "rarity": "miss", "camoRarity": "common", "why": "6 × (−2) = −12" },
+      { "html": "$10 + x$", "rarity": "miss", "camoRarity": "common", "why": "10 + (−2) = 8" },
+      { "html": "$14 - x$", "rarity": "miss", "camoRarity": "common", "why": "14 − (−2) = 16" },
+      { "html": "$8 + 2x$", "rarity": "miss", "camoRarity": "common", "why": "2 × (−2) = −4, and 8 − 4 = 4" },
+      { "html": "$-3x^{2}$", "rarity": "miss", "camoRarity": "uncommon", "why": "(−2)² = 4, and −3 × 4 = −12" },
+      { "html": "$8 - x^{2}$", "rarity": "miss", "camoRarity": "uncommon", "why": "(−2)² = 4, and 8 − 4 = 4" },
+      { "html": "$x^{2} - 8$", "rarity": "miss", "camoRarity": "uncommon", "why": "(−2)² = 4, and 4 − 8 = −4" },
+      { "html": "$2 + 5x$", "rarity": "miss", "camoRarity": "uncommon", "why": "5 × (−2) = −10, and 2 − 10 = −8" },
+      { "html": "$x^{3} + 4$", "rarity": "miss", "camoRarity": "rare", "why": "(−2)³ = −8, and −8 + 4 = −4" },
+      { "html": "$x^{2} + 4x$", "rarity": "miss", "camoRarity": "rare", "why": "(−2)² = 4 and 4 × (−2) = −8, so it’s 4 − 8 = −4" },
+      { "html": "$\\frac{24}{x}$", "rarity": "miss", "camoRarity": "rare", "why": "24 ÷ (−2) = −12" },
+      { "html": "$(3x)^{2}$", "rarity": "miss", "camoRarity": "rare", "why": "3 × (−2) = −6, and (−6)² = 36" },
+      { "html": "$x(x + 4)$", "rarity": "miss", "camoRarity": "epic", "why": "−2 × (−2 + 4) = −4" },
+      { "html": "$x^{4} + 4$", "rarity": "miss", "camoRarity": "epic", "why": "(−2)⁴ = 16, and 16 + 4 = 20" },
+      { "html": "$(x - 1)^{2} - 3$", "rarity": "miss", "camoRarity": "epic", "why": "(−2 − 1)² = 9, and 9 − 3 = 6" },
+      { "html": "$12 \\times 2^{x}$", "rarity": "miss", "camoRarity": "epic", "why": "A power of −2 gives 1/4, and 12 ÷ 4 = 3" },
+      { "html": "$x^{3} - x^{2}$", "rarity": "miss", "camoRarity": "epic", "why": "(−2)³ = −8 and (−2)² = 4, so it’s −8 − 4 = −12" },
+      { "html": "$3 \\times 2^{x}$", "rarity": "miss", "camoRarity": "mathillion", "why": "A power of −2 gives 1/4, and 3 ÷ 4 = 0.75" },
+      { "html": "$48x^{-1}$", "rarity": "miss", "camoRarity": "mathillion", "why": "A power of −1 means 48 ÷ (−2) = −24" },
+      { "html": "$6 \\times 2^{-x}$", "rarity": "miss", "camoRarity": "mathillion", "why": "−x is 2, and 6 × 4 = 24" },
+      { "html": "$\\sqrt{140 + 2x}$", "rarity": "miss", "camoRarity": "mathillion", "why": "140 + 2 × (−2) = 136, and its square root is about 11.7" }
     ]
   },
   {
@@ -1259,83 +1359,103 @@
     "tiles": [
       {
         "html": "$3, 4, 5$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "3² + 4² = 25, and 5² = 25"
       },
       {
         "html": "$6, 8, 10$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "6² + 8² = 100, and 10² = 100"
       },
       {
         "html": "$5, 12, 13$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "5² + 12² = 169, and 13² = 169"
       },
       {
         "html": "$30, 40, 50$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "30² + 40² = 2,500, and 50² = 2,500"
       },
       {
         "html": "$9, 12, 15$",
-        "rarity": "common"
+        "rarity": "common",
+        "why": "9² + 12² = 225, and 15² = 225"
       },
       {
         "html": "$8, 15, 17$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "8² + 15² = 289, and 17² = 289"
       },
       {
         "html": "$12, 16, 20$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "12² + 16² = 400, and 20² = 400"
       },
       {
         "html": "$15, 20, 25$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "15² + 20² = 625, and 25² = 625"
       },
       {
         "html": "$10, 24, 26$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "10² + 24² = 676, and 26² = 676"
       },
       {
         "html": "$300, 400, 500$",
-        "rarity": "uncommon"
+        "rarity": "uncommon",
+        "why": "300² + 400² = 250,000, and 500² = 250,000"
       },
       {
         "html": "$7, 24, 25$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "7² + 24² = 625, and 25² = 625"
       },
       {
         "html": "$0.3, 0.4, 0.5$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "0.3² + 0.4² = 0.25, and 0.5² = 0.25"
       },
       {
         "html": "$1.5, 2, 2.5$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "1.5² + 2² = 6.25, and 2.5² = 6.25"
       },
       {
         "html": "$18, 24, 30$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "18² + 24² = 900, and 30² = 900"
       },
       {
         "html": "$15, 36, 39$",
-        "rarity": "rare"
+        "rarity": "rare",
+        "why": "15² + 36² = 1,521, and 39² = 1,521"
       },
       {
         "html": "$9, 40, 41$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "9² + 40² = 1,681, and 41² = 1,681"
       },
       {
         "html": "$20, 21, 29$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "20² + 21² = 841, and 29² = 841"
       },
       {
         "html": "$2.5, 6, 6.5$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "2.5² + 6² = 42.25, and 6.5² = 42.25"
       },
       {
         "html": "$11, 60, 61$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "11² + 60² = 3,721, and 61² = 3,721"
       },
       {
         "html": "$12, 35, 37$",
-        "rarity": "epic"
+        "rarity": "epic",
+        "why": "12² + 35² = 1,369, and 37² = 1,369"
       },
       {
         "html": "$1, 1, \\sqrt{2}$",
@@ -1352,28 +1472,28 @@
         "rarity": "mathillion",
         "mathillionNote": "2² + 3² = 4 + 9 = 13, so the hypotenuse is √13."
       },
-      { "html": "$4, 5, 6$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$6, 7, 8$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$5, 5, 5$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$1, 2, 3$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$5, 10, 15$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$8, 12, 15$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$7, 8, 9$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$6, 9, 12$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$12, 15, 18$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$10, 12, 13$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$9, 16, 25$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$0.3, 0.4, 0.6$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$7, 23, 25$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$9, 40, 42$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$20, 21, 28$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$2.5, 6, 7$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$11, 59, 61$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$12, 35, 38$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$1, 2, \\sqrt{6}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$1, 1, 2$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$2, 3, \\sqrt{12}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$1, \\sqrt{2}, 2$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$4, 5, 6$", "rarity": "miss", "camoRarity": "common", "why": "4² + 5² = 41, but 6² = 36" },
+      { "html": "$6, 7, 8$", "rarity": "miss", "camoRarity": "common", "why": "6² + 7² = 85, but 8² = 64" },
+      { "html": "$5, 5, 5$", "rarity": "miss", "camoRarity": "common", "why": "5² + 5² = 50, but 5² = 25" },
+      { "html": "$1, 2, 3$", "rarity": "miss", "camoRarity": "common", "why": "1² + 2² = 5, but 3² = 9" },
+      { "html": "$5, 10, 15$", "rarity": "miss", "camoRarity": "uncommon", "why": "5² + 10² = 125, but 15² = 225" },
+      { "html": "$8, 12, 15$", "rarity": "miss", "camoRarity": "uncommon", "why": "8² + 12² = 208, but 15² = 225" },
+      { "html": "$7, 8, 9$", "rarity": "miss", "camoRarity": "uncommon", "why": "7² + 8² = 113, but 9² = 81" },
+      { "html": "$6, 9, 12$", "rarity": "miss", "camoRarity": "uncommon", "why": "6² + 9² = 117, but 12² = 144" },
+      { "html": "$12, 15, 18$", "rarity": "miss", "camoRarity": "uncommon", "why": "12² + 15² = 369, but 18² = 324" },
+      { "html": "$10, 12, 13$", "rarity": "miss", "camoRarity": "rare", "why": "10² + 12² = 244, but 13² = 169" },
+      { "html": "$9, 16, 25$", "rarity": "miss", "camoRarity": "rare", "why": "9² + 16² = 337, but 25² = 625" },
+      { "html": "$0.3, 0.4, 0.6$", "rarity": "miss", "camoRarity": "rare", "why": "0.3² + 0.4² = 0.25, but 0.6² = 0.36" },
+      { "html": "$7, 23, 25$", "rarity": "miss", "camoRarity": "rare", "why": "7² + 23² = 578, but 25² = 625" },
+      { "html": "$9, 40, 42$", "rarity": "miss", "camoRarity": "epic", "why": "9² + 40² = 1,681, but 42² = 1,764" },
+      { "html": "$20, 21, 28$", "rarity": "miss", "camoRarity": "epic", "why": "20² + 21² = 841, but 28² = 784" },
+      { "html": "$2.5, 6, 7$", "rarity": "miss", "camoRarity": "epic", "why": "2.5² + 6² = 42.25, but 7² = 49" },
+      { "html": "$11, 59, 61$", "rarity": "miss", "camoRarity": "epic", "why": "11² + 59² = 3,602, but 61² = 3,721" },
+      { "html": "$12, 35, 38$", "rarity": "miss", "camoRarity": "epic", "why": "12² + 35² = 1,369, but 38² = 1,444" },
+      { "html": "$1, 2, \\sqrt{6}$", "rarity": "miss", "camoRarity": "mathillion", "why": "1 + 4 = 5, but the longest side squared is 6" },
+      { "html": "$1, 1, 2$", "rarity": "miss", "camoRarity": "mathillion", "why": "1² + 1² = 2, but 2² = 4" },
+      { "html": "$2, 3, \\sqrt{12}$", "rarity": "miss", "camoRarity": "mathillion", "why": "4 + 9 = 13, but the longest side squared is 12" },
+      { "html": "$1, \\sqrt{2}, 2$", "rarity": "miss", "camoRarity": "mathillion", "why": "1 + 2 = 3, but 2² = 4" }
     ]
   },
   {
@@ -1388,52 +1508,52 @@
     "inputMode": "grid",
     "prompt": "Tap a 20% increase",
     "tiles": [
-      { "html": "£10<br>→ £12", "rarity": "common" },
-      { "html": "£100<br>→ £120", "rarity": "common" },
-      { "html": "$50$<br>$\\to 60$", "rarity": "common" },
-      { "html": "£20<br>→ £24", "rarity": "common" },
-      { "html": "$5$<br>$\\to 6$", "rarity": "common" },
-      { "html": "£30<br>→ £36", "rarity": "uncommon" },
-      { "html": "$200$<br>$\\to 240$", "rarity": "uncommon" },
-      { "html": "$40$<br>$\\to 48$", "rarity": "uncommon" },
-      { "html": "$25$<br>$\\to 30$", "rarity": "uncommon" },
-      { "html": "£15<br>→ £18", "rarity": "uncommon" },
-      { "html": "$35$<br>$\\to 42$", "rarity": "rare" },
-      { "html": "£1.50<br>→ £1.80", "rarity": "rare" },
-      { "html": "$0.5$<br>$\\to 0.6$", "rarity": "rare" },
-      { "html": "$x$<br>$\\to 1.2x$", "rarity": "rare" },
-      { "html": "50 min<br>→ 1 hour", "rarity": "rare" },
-      { "html": "$\\frac{2}{3}$<br>$\\to \\frac{4}{5}$", "rarity": "epic" },
-      { "html": "$\\frac{1}{4}$<br>$\\to \\frac{3}{10}$", "rarity": "epic" },
-      { "html": "0.25 kg<br>→ 300 g", "rarity": "epic" },
-      { "html": "$\\sqrt{25}$<br>$\\to 6$", "rarity": "epic" },
-      { "html": "$2.5x$<br>$\\to 3x$", "rarity": "epic" },
-      { "html": "$\\sqrt{50}$<br>$\\to \\sqrt{72}$", "rarity": "mathillion", "mathillionNote": "These are 5√2 and 6√2 in disguise. There’s a legend that the Greek who proved √2 is irrational was drowned at sea for it." },
-      { "html": "$\\frac{5}{6}$<br>$\\to 1$", "rarity": "mathillion", "mathillionNote": "Going back the other way isn’t a 20% decrease. It’s about 16.7%." },
-      { "html": "2.5 days<br>→ 72 hours", "rarity": "mathillion", "mathillionNote": "Days are slowly getting longer. About 600 million years ago, a day lasted only about 22 hours." },
-      { "html": "£100<br>→ £20", "rarity": "miss", "camoRarity": "common" },
-      { "html": "£10<br>→ £30", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$20$<br>$\\to 40$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "£50<br>→ £70", "rarity": "miss", "camoRarity": "common" },
-      { "html": "£20<br>→ £25", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$40$<br>$\\to 50$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "£30<br>→ £50", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$60$<br>$\\to 50$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$80$<br>$\\to 100$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "£1<br>→ £1.02", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "£1.50<br>→ £1.70", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$x$<br>$\\to x+20$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "40 min<br>→ 1 hour", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$\\frac{2}{3}$<br>$\\to \\frac{3}{4}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{1}{4}$<br>$\\to \\frac{9}{20}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "0.25 kg<br>→ 270 g", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\sqrt{16}$<br>$\\to 5$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$2.5x$<br>$\\to 2.7x$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\sqrt{50}$<br>$\\to \\sqrt{60}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sqrt{20}$<br>$\\to \\sqrt{24}$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{4}{5}$<br>$\\to 1$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "2 days<br>→ 60 hours", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "1.5 days<br>→ 48 hours", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "£10<br>→ £12", "rarity": "common", "why": "20% of £10 is £2, and 10 + 2 = 12" },
+      { "html": "£100<br>→ £120", "rarity": "common", "why": "20% of £100 is £20, and 100 + 20 = 120" },
+      { "html": "$50$<br>$\\to 60$", "rarity": "common", "why": "20% of 50 is 10, and 50 + 10 = 60" },
+      { "html": "£20<br>→ £24", "rarity": "common", "why": "20% of £20 is £4, and 20 + 4 = 24" },
+      { "html": "$5$<br>$\\to 6$", "rarity": "common", "why": "20% of 5 is 1, and 5 + 1 = 6" },
+      { "html": "£30<br>→ £36", "rarity": "uncommon", "why": "20% of £30 is £6, and 30 + 6 = 36" },
+      { "html": "$200$<br>$\\to 240$", "rarity": "uncommon", "why": "20% of 200 is 40, and 200 + 40 = 240" },
+      { "html": "$40$<br>$\\to 48$", "rarity": "uncommon", "why": "20% of 40 is 8, and 40 + 8 = 48" },
+      { "html": "$25$<br>$\\to 30$", "rarity": "uncommon", "why": "20% of 25 is 5, and 25 + 5 = 30" },
+      { "html": "£15<br>→ £18", "rarity": "uncommon", "why": "20% of £15 is £3, and 15 + 3 = 18" },
+      { "html": "$35$<br>$\\to 42$", "rarity": "rare", "why": "20% of 35 is 7, and 35 + 7 = 42" },
+      { "html": "£1.50<br>→ £1.80", "rarity": "rare", "why": "20% of £1.50 is 30p, which makes £1.80" },
+      { "html": "$0.5$<br>$\\to 0.6$", "rarity": "rare", "why": "20% of 0.5 is 0.1, and 0.5 + 0.1 = 0.6" },
+      { "html": "$x$<br>$\\to 1.2x$", "rarity": "rare", "why": "100% + 20% = 120%, which is 1.2 times as much" },
+      { "html": "50 min<br>→ 1 hour", "rarity": "rare", "why": "20% of 50 is 10, and 50 + 10 = 60 minutes" },
+      { "html": "$\\frac{2}{3}$<br>$\\to \\frac{4}{5}$", "rarity": "epic", "why": "2/3 × 1.2 = 4/5" },
+      { "html": "$\\frac{1}{4}$<br>$\\to \\frac{3}{10}$", "rarity": "epic", "why": "1/4 × 1.2 = 3/10" },
+      { "html": "0.25 kg<br>→ 300 g", "rarity": "epic", "why": "0.25 kg is 250 g, and 250 × 1.2 = 300" },
+      { "html": "$\\sqrt{25}$<br>$\\to 6$", "rarity": "epic", "why": "√25 = 5, and 5 × 1.2 = 6" },
+      { "html": "$2.5x$<br>$\\to 3x$", "rarity": "epic", "why": "2.5 × 1.2 = 3" },
+      { "html": "$\\sqrt{50}$<br>$\\to \\sqrt{72}$", "rarity": "mathillion", "mathillionNote": "These are 5√2 and 6√2 in disguise. There’s a legend that the Greek who proved √2 is irrational was drowned at sea for it.", "why": "√50 = 5√2 and √72 = 6√2, and 6 ÷ 5 = 1.2" },
+      { "html": "$\\frac{5}{6}$<br>$\\to 1$", "rarity": "mathillion", "mathillionNote": "Going back the other way isn’t a 20% decrease. It’s about 16.7%.", "why": "5/6 × 1.2 = 1" },
+      { "html": "2.5 days<br>→ 72 hours", "rarity": "mathillion", "mathillionNote": "Days are slowly getting longer. About 600 million years ago, a day lasted only about 22 hours.", "why": "2.5 days is 60 hours, and 60 × 1.2 = 72" },
+      { "html": "£100<br>→ £20", "rarity": "miss", "camoRarity": "common", "why": "This is an 80% decrease. It ends up at 20%" },
+      { "html": "£10<br>→ £30", "rarity": "miss", "camoRarity": "common", "why": "It goes up by £20, not 20%. This is a 200% increase" },
+      { "html": "$20$<br>$\\to 40$", "rarity": "miss", "camoRarity": "common", "why": "It goes up by 20, not 20%. This is a 100% increase" },
+      { "html": "£50<br>→ £70", "rarity": "miss", "camoRarity": "common", "why": "It goes up by £20, not 20%. This is a 40% increase" },
+      { "html": "£20<br>→ £25", "rarity": "miss", "camoRarity": "uncommon", "why": "5 ÷ 20 = 0.25, so it’s a 25% increase" },
+      { "html": "$40$<br>$\\to 50$", "rarity": "miss", "camoRarity": "uncommon", "why": "10 ÷ 40 = 0.25, so it’s a 25% increase" },
+      { "html": "£30<br>→ £50", "rarity": "miss", "camoRarity": "uncommon", "why": "It goes up by £20, not 20%. This is about a 67% increase" },
+      { "html": "$60$<br>$\\to 50$", "rarity": "miss", "camoRarity": "uncommon", "why": "It goes down, so it’s a decrease of about 17%" },
+      { "html": "$80$<br>$\\to 100$", "rarity": "miss", "camoRarity": "rare", "why": "20 ÷ 80 = 0.25, so it’s a 25% increase" },
+      { "html": "£1<br>→ £1.02", "rarity": "miss", "camoRarity": "rare", "why": "It goes up by 2p, which is a 2% increase" },
+      { "html": "£1.50<br>→ £1.70", "rarity": "miss", "camoRarity": "rare", "why": "It goes up by 20p, not 20%. This is about a 13% increase" },
+      { "html": "$x$<br>$\\to x+20$", "rarity": "miss", "camoRarity": "rare", "why": "This adds 20, not 20%" },
+      { "html": "40 min<br>→ 1 hour", "rarity": "miss", "camoRarity": "rare", "why": "It goes up by 20 minutes, not 20%. This is a 50% increase" },
+      { "html": "$\\frac{2}{3}$<br>$\\to \\frac{3}{4}$", "rarity": "miss", "camoRarity": "epic", "why": "2/3 × 1.125 = 3/4, so it’s a 12.5% increase" },
+      { "html": "$\\frac{1}{4}$<br>$\\to \\frac{9}{20}$", "rarity": "miss", "camoRarity": "epic", "why": "1/4 × 1.8 = 9/20, so it’s an 80% increase" },
+      { "html": "0.25 kg<br>→ 270 g", "rarity": "miss", "camoRarity": "epic", "why": "0.25 kg is 250 g, and 20 ÷ 250 = 0.08, so it’s an 8% increase" },
+      { "html": "$\\sqrt{16}$<br>$\\to 5$", "rarity": "miss", "camoRarity": "epic", "why": "√16 = 4, and 5 ÷ 4 = 1.25, so it’s a 25% increase" },
+      { "html": "$2.5x$<br>$\\to 2.7x$", "rarity": "miss", "camoRarity": "epic", "why": "2.7 ÷ 2.5 = 1.08, so it’s an 8% increase" },
+      { "html": "$\\sqrt{50}$<br>$\\to \\sqrt{60}$", "rarity": "miss", "camoRarity": "mathillion", "why": "60 is 20% more than 50, but their square roots only go up by about 9.5%" },
+      { "html": "$\\sqrt{20}$<br>$\\to \\sqrt{24}$", "rarity": "miss", "camoRarity": "mathillion", "why": "24 is 20% more than 20, but their square roots only go up by about 9.5%" },
+      { "html": "$\\frac{4}{5}$<br>$\\to 1$", "rarity": "miss", "camoRarity": "mathillion", "why": "4/5 × 1.25 = 1, so it’s a 25% increase" },
+      { "html": "2 days<br>→ 60 hours", "rarity": "miss", "camoRarity": "mathillion", "why": "2 days is 48 hours, and 60 ÷ 48 = 1.25, so it’s a 25% increase" },
+      { "html": "1.5 days<br>→ 48 hours", "rarity": "miss", "camoRarity": "mathillion", "why": "1.5 days is 36 hours, and 48 ÷ 36 is about 1.33, so it’s about a 33% increase" }
     ]
   },
   {
@@ -1448,51 +1568,51 @@
     "inputMode": "grid",
     "prompt": "Tap an equation where $y$ is inversely proportional to $x$",
     "tiles": [
-      { "html": "$y=\\frac{5}{x}$", "rarity": "common" },
-      { "html": "$y=\\frac{1}{x}$", "rarity": "common" },
-      { "html": "$y=\\frac{12}{x}$", "rarity": "common" },
-      { "html": "$xy=10$", "rarity": "common" },
-      { "html": "$y=\\frac{100}{x}$", "rarity": "common" },
-      { "html": "$xy=1$", "rarity": "uncommon" },
-      { "html": "$x=\\frac{4}{y}$", "rarity": "uncommon" },
-      { "html": "$y=\\frac{0.5}{x}$", "rarity": "uncommon" },
-      { "html": "$yx=36$", "rarity": "uncommon" },
-      { "html": "$x=\\frac{1}{y}$", "rarity": "uncommon" },
-      { "html": "$y=3x^{-1}$", "rarity": "rare" },
-      { "html": "$y=\\frac{2}{3x}$", "rarity": "rare" },
-      { "html": "$2xy=9$", "rarity": "rare" },
-      { "html": "$y=7\\div x$", "rarity": "rare" },
-      { "html": "$xy-8=0$", "rarity": "rare" },
-      { "html": "$\\frac{1}{y}=2x$", "rarity": "epic" },
-      { "html": "$\\frac{y}{4}=\\frac{1}{x}$", "rarity": "epic" },
-      { "html": "$\\frac{x}{3}=\\frac{2}{y}$", "rarity": "epic" },
-      { "html": "$5-xy=0$", "rarity": "epic" },
+      { "html": "$y=\\frac{5}{x}$", "rarity": "common", "why": "Multiply both sides by x to get xy = 5" },
+      { "html": "$y=\\frac{1}{x}$", "rarity": "common", "why": "Multiply both sides by x to get xy = 1" },
+      { "html": "$y=\\frac{12}{x}$", "rarity": "common", "why": "Multiply both sides by x to get xy = 12" },
+      { "html": "$xy=10$", "rarity": "common", "why": "x × y is always 10, so doubling x halves y" },
+      { "html": "$y=\\frac{100}{x}$", "rarity": "common", "why": "Multiply both sides by x to get xy = 100" },
+      { "html": "$xy=1$", "rarity": "uncommon", "why": "x × y is always 1, so doubling x halves y" },
+      { "html": "$x=\\frac{4}{y}$", "rarity": "uncommon", "why": "Multiply both sides by y to get xy = 4" },
+      { "html": "$y=\\frac{0.5}{x}$", "rarity": "uncommon", "why": "Multiply both sides by x to get xy = 0.5" },
+      { "html": "$yx=36$", "rarity": "uncommon", "why": "y × x is always 36, so doubling x halves y" },
+      { "html": "$x=\\frac{1}{y}$", "rarity": "uncommon", "why": "Multiply both sides by y to get xy = 1" },
+      { "html": "$y=3x^{-1}$", "rarity": "rare", "why": "x⁻¹ means 1 ÷ x, so this is xy = 3" },
+      { "html": "$y=\\frac{2}{3x}$", "rarity": "rare", "why": "Multiply both sides by x to get xy = 2/3" },
+      { "html": "$2xy=9$", "rarity": "rare", "why": "Divide both sides by 2 to get xy = 4.5" },
+      { "html": "$y=7\\div x$", "rarity": "rare", "why": "Multiply both sides by x to get xy = 7" },
+      { "html": "$xy-8=0$", "rarity": "rare", "why": "Add 8 to both sides to get xy = 8" },
+      { "html": "$\\frac{1}{y}=2x$", "rarity": "epic", "why": "Multiply by y and divide by 2 to get xy = 1/2" },
+      { "html": "$\\frac{y}{4}=\\frac{1}{x}$", "rarity": "epic", "why": "Multiply by 4 and by x to get xy = 4" },
+      { "html": "$\\frac{x}{3}=\\frac{2}{y}$", "rarity": "epic", "why": "Multiply by 3 and by y to get xy = 6" },
+      { "html": "$5-xy=0$", "rarity": "epic", "why": "Add xy to both sides to get xy = 5" },
       { "html": "$x(y+1)$<br>$=x+6$", "rarity": "mathillion", "mathillionNote": "Multiply out the bracket and an x disappears from both sides, leaving xy = 6." },
       { "html": "$(x+y)^{2}$<br>$=x^{2}+y^{2}+8$", "rarity": "mathillion", "mathillionNote": "The squares cancel too, leaving xy = 4." },
       { "html": "$\\sqrt{xy}=3$", "rarity": "mathillion", "mathillionNote": "Squaring both sides leaves xy = 9." },
-      { "html": "$y=5x$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$y=\\frac{x}{5}$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$x+y=10$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$y=x$", "rarity": "miss", "camoRarity": "common" },
-      { "html": "$y=10-x$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$x=4y$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$y=0.5x$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$y=x-1$", "rarity": "miss", "camoRarity": "uncommon" },
-      { "html": "$y=\\frac{5}{x}+1$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$y=3-x^{-1}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$2x+y=9$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$y=\\frac{1}{x^{2}}$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$y=7-x$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$y=\\frac{1}{x+2}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{y}{4}=x$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{x}{3}=\\frac{y}{2}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$y=\\frac{5}{\\sqrt{x}}$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$\\frac{1}{y}=2+x$", "rarity": "miss", "camoRarity": "epic" },
-      { "html": "$x(y+1)$<br>$=6$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$(x+y)^{2}$<br>$=25$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$3xy^{2}=12$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\frac{1}{x}+\\frac{1}{y}=1$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sqrt{x+y}=3$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$y=5x$", "rarity": "miss", "camoRarity": "common", "why": "When x doubles, y doubles too, so it’s directly proportional" },
+      { "html": "$y=\\frac{x}{5}$", "rarity": "miss", "camoRarity": "common", "why": "When x doubles, y doubles too, so it’s directly proportional" },
+      { "html": "$x+y=10$", "rarity": "miss", "camoRarity": "common", "why": "The sum of x and y stays the same, not x × y" },
+      { "html": "$y=x$", "rarity": "miss", "camoRarity": "common", "why": "When x doubles, y doubles too, so it’s directly proportional" },
+      { "html": "$y=10-x$", "rarity": "miss", "camoRarity": "uncommon", "why": "y goes down as x goes up, but it’s a straight line, so doubling x doesn’t halve y" },
+      { "html": "$x=4y$", "rarity": "miss", "camoRarity": "uncommon", "why": "When x doubles, y doubles too, so it’s directly proportional" },
+      { "html": "$y=0.5x$", "rarity": "miss", "camoRarity": "uncommon", "why": "When x doubles, y doubles too, so it’s directly proportional" },
+      { "html": "$y=x-1$", "rarity": "miss", "camoRarity": "uncommon", "why": "This is a straight line, so doubling x doesn’t halve y" },
+      { "html": "$y=\\frac{5}{x}+1$", "rarity": "miss", "camoRarity": "rare", "why": "The extra 1 means doubling x doesn’t halve y" },
+      { "html": "$y=3-x^{-1}$", "rarity": "miss", "camoRarity": "rare", "why": "y gets bigger as x gets bigger, and the 3 means doubling x doesn’t halve y" },
+      { "html": "$2x+y=9$", "rarity": "miss", "camoRarity": "rare", "why": "This is a straight line, so doubling x doesn’t halve y" },
+      { "html": "$y=\\frac{1}{x^{2}}$", "rarity": "miss", "camoRarity": "rare", "why": "y is inversely proportional to x², not x. Doubling x divides y by 4" },
+      { "html": "$y=7-x$", "rarity": "miss", "camoRarity": "rare", "why": "This is a straight line, so doubling x doesn’t halve y" },
+      { "html": "$y=\\frac{1}{x+2}$", "rarity": "miss", "camoRarity": "epic", "why": "y is inversely proportional to x + 2, not x" },
+      { "html": "$\\frac{y}{4}=x$", "rarity": "miss", "camoRarity": "epic", "why": "Multiply by 4 to get y = 4x, so it’s directly proportional" },
+      { "html": "$\\frac{x}{3}=\\frac{y}{2}$", "rarity": "miss", "camoRarity": "epic", "why": "Multiply both sides by 2 to get y as a multiple of x, so it’s directly proportional" },
+      { "html": "$y=\\frac{5}{\\sqrt{x}}$", "rarity": "miss", "camoRarity": "epic", "why": "y is inversely proportional to the square root of x, not x" },
+      { "html": "$\\frac{1}{y}=2+x$", "rarity": "miss", "camoRarity": "epic", "why": "y is inversely proportional to 2 + x, not x" },
+      { "html": "$x(y+1)$<br>$=6$", "rarity": "miss", "camoRarity": "mathillion", "why": "Multiply out the bracket to get xy + x = 6. The extra x means xy isn’t constant" },
+      { "html": "$(x+y)^{2}$<br>$=25$", "rarity": "miss", "camoRarity": "mathillion", "why": "Square root both sides to get x + y = 5 or −5, so it’s x + y that stays the same" },
+      { "html": "$3xy^{2}=12$", "rarity": "miss", "camoRarity": "mathillion", "why": "Divide by 3 to get xy² = 4, so x is inversely proportional to y², not y" },
+      { "html": "$\\frac{1}{x}+\\frac{1}{y}=1$", "rarity": "miss", "camoRarity": "mathillion", "why": "Multiply by xy to get y + x = xy, so xy isn’t constant" },
+      { "html": "$\\sqrt{x+y}=3$", "rarity": "miss", "camoRarity": "mathillion", "why": "Square both sides to get x + y = 9, so it’s x + y that stays the same" }
     ]
   }
 ]

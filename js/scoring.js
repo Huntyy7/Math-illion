@@ -10,6 +10,8 @@ import { checkChallenge, isEpicWork, isTackedOn } from './challenge.js';
 import { CHECKLIST_RANKS, checkChecklist, getRulesMet, readChecklist } from './checklist.js';
 import { explainGaps, readGaps } from './fillGaps.js';
 
+/** The message for a wrong answer when there's nothing more to say about it. */
+export const NOT_LISTED = 'Not in the accepted answer bank.';
 export const TIER_ORDER = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 const NUMBER_RACK_DEFAULT_OPS = ['+', '−', '×', '÷', '^', '(', ')'];
@@ -5313,7 +5315,7 @@ export function scoreAnswer(question, rawInput, rarityMeta) {
   return buildResult(
     'miss',
     rarityMeta,
-    'Not in the accepted answer bank.',
+    NOT_LISTED,
     suggestion
   );
 }

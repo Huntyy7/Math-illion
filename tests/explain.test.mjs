@@ -26,7 +26,7 @@ function work(side) {
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (run) => `**${[...run].map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d)).join('')}`)
     .replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
   assert.match(sum, /^[\d\s.()*/+-]+$/);
-  return Function(`return ${sum}`)();
+  return Function(`return ${sum.replace(/(\d)\s*\((?=\d)/g, '$1*(')}`)();
 }
 
 test('every number answer has a reason, which always agrees with the score', () => {
@@ -61,6 +61,27 @@ test('every sum in a reason is right', () => {
     }
   }
   assert.ok(total > 10_000, `Only ${total} sums were checked`);
+});
+
+test('every Grid Hunt tile has a reason, right or wrong, and its sums are right', () => {
+  const side = String.raw`[−-]?[\d(][\d\s.,()⁰¹²³⁴⁵⁶⁷⁸⁹×÷+−/]*`;
+  let total = 0;
+  for (const question of questions.filter(({ type }) => type === 'grid_hunt')) {
+    for (const tile of question.tiles) {
+      const reason = tile.why || tile.mathillionNote;
+      assert.ok(reason && !/[$\\]/.test(reason), `${question.id}: ${tile.html}`);
+      const html = show(question, tile.html, tile.rarity);
+      assert.match(html, tile.rarity === 'miss' ? /Why it doesn’t work<\/strong> \S/ : /Why it works<\/strong> \S/, `${question.id}: ${tile.html}`);
+      for (const part of (tile.why ?? '').split(/[.,:]? (?=[a-zA-Z])|[.,;:] /)) {
+        const [sum] = /√/.test(part) ? [] : part.match(new RegExp(`${side}(= ${side})+$`)) ?? [];
+        if (!sum) continue;
+        const values = sum.split('=').map(work);
+        for (const value of values) assert.ok(Math.abs(value - values[0]) < 0.006, `${question.id}: ${reason}`);
+        total++;
+      }
+    }
+  }
+  assert.ok(total > 450, `Only ${total} sums were checked`);
 });
 
 test('answers that can’t be read have nothing to say', () => {
@@ -110,5 +131,31 @@ test('every Visual Grid Hunt tile has a reason, right or wrong', () => {
       assert.match(html, tile.rarity === 'miss' ? /Why it doesn’t work<\/strong> \S/ : /Why it works<\/strong> \S/, tile.id);
       assert.doesNotMatch(html, /camo|misconception|trap:|chiral/i, tile.id);
     }
+  }
+});
+
+test('V019 checks each circle for a number written in words', () => {
+  const question = find('V019');
+  for (const word of listed(question)) assert.ok(explainAnswer(question, word, true), word);
+  assert.deepEqual(explainAnswer(question, 'Twenty-one', false).checks.map(([isMet]) => isMet), [false, true]);
+  assert.deepEqual(explainAnswer(question, 'three', false).checks.map(([isMet]) => isMet), [true, false]);
+  assert.equal(explainAnswer(question, 'zebra', false), null);
+});
+
+test('other wrong tries say what the game said at the time', () => {
+  const tries = {
+    FG001: ['3,4', /3% of 4 is 0.12, not 12/],
+    DE004: ['2+3', /must contain the variable /],
+    NR001: ['2 + 3', /Your expression equals 5, not 36/],
+    LC001: ['zebra', /must contain the letter P/],
+    LR001: ['zebra', /Only use letters from the rack/]
+  };
+  for (const [id, [triedAnswer, reason]] of Object.entries(tries)) {
+    const html = show(find(id), '', 'miss', { timedOut: true, triedAnswer, triedDisplay: triedAnswer });
+    assert.match(html, /Your last try:/, id);
+    assert.match(html, reason, id);
+  }
+  for (const [id, word] of [['LC001', 'pppp'], ['CR001', 'zebra']]) {
+    assert.doesNotMatch(show(find(id), '', 'miss', { timedOut: true, triedAnswer: word, triedDisplay: word }), /last try|accepted answer/, id);
   }
 });

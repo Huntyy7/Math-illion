@@ -7,7 +7,7 @@
 
 import { describeRule } from './challenge.js';
 import { getTileSvg } from './tileSvgRenderer.js';
-import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
+import { NOT_LISTED, SWEEP_SIZE, normalizeFoundKey, scoreAnswer } from './scoring.js';
 import { getBestItems } from './stats.js';
 import { HOME_TEST_NOTE } from './testing.js';
 import { renderSweep } from './cleanSweep.js';
@@ -15,6 +15,8 @@ import { getChecklistIssue, getRules, getRulesMet, renderChecklist, renderCheckl
 import { explainAnswer } from './explain.js';
 import { renderGaps, showGaps } from './fillGaps.js';
 
+/** For a wrong answer to these, the message from scoring it says why. */
+const SCORED_REASONS = ['fill_gaps', 'dynamic_eval', 'number_rack', 'letter_constraint', 'letter_rack'];
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
 export const QUESTION_TYPE_LABELS = {
@@ -2316,7 +2318,7 @@ export function renderAmbiguousPrompt(message = 'Be more specific') {
 /** `isOver` keeps the message on screen once time has run out. */
 export function renderRetryPrompt({ submittedText, result, question = null, isOver = false }) {
   const hint =
-    result.feedback && result.feedback !== 'Not in the accepted answer bank.'
+    result.feedback && result.feedback !== NOT_LISTED
       ? result.feedback
       : isOver ? 'Not quite.' : 'Not quite — try again before time runs out!';
   const previewHtml = submittedText
@@ -2520,7 +2522,7 @@ function formatSummaryAnswer(value, question) {
  * Why the player's own answer works or doesn't: `checks` has a [isMet, reason] for each part of the
  * question, and `reason` covers the whole answer. Either can be missing.
  */
-function getAnswerReasons({ question, answer, result }) {
+function getAnswerReasons({ question, answer, result }, rarityMeta) {
   if (!answer) return {};
   if (question.type === 'checklist') {
     return {
@@ -2528,19 +2530,37 @@ function getAnswerReasons({ question, answer, result }) {
       reason: getChecklistIssue(question, answer)
     };
   }
+  if (question.type === 'grid_hunt') {
+    // A few Obsurd notes are facts about the answer, so those tiles have a `why` as well
+    const tile = question.tiles.find((item) => getTileKey(item) === answer);
+    return { reason: tile?.why || tile?.mathillionNote };
+  }
   if (question.type === 'visual_grid_hunt') {
     const tile = findVisualTileById(question, answer);
     return { reason: tile?.mathillionNote || tile?.calc };
   }
+  if (SCORED_REASONS.includes(question.type)) {
+    if (result.rarity !== 'miss') return {};
+    const { rarity, feedback, suggestion } = scoreAnswer(question, answer, rarityMeta);
+    // A word that just isn't on the list might still be a good answer, so nothing is said about it
+    return rarity !== 'miss' || suggestion || feedback === NOT_LISTED ? {} : { reason: feedback };
+  }
   return explainAnswer(question, answer, result.rarity !== 'miss') ?? {};
 }
 
+/** A reason can use y and xy in its working, so they're set in the same font as x. */
+const formatReason = (text) =>
+  formatMathHtml(text).replace(
+    /(<[^>]+>)|(?<![a-zA-Z])(x?y)(?![a-zA-Z])/g,
+    (match, tag) => (tag ? tag : `<var class="math-var">${match}</var>`)
+  );
+
 /** What the prompt leaves to the rest of the question, because only the prompt is shown in the summary. */
-function renderReviewDetails(entry) {
+function renderReviewDetails(entry, rarityMeta) {
   const { question, answer, result, timedOut, skipped } = entry;
   // With no answer locked in, it's their last wrong try that gets explained
   const isTry = timedOut || skipped;
-  const { checks, reason } = getAnswerReasons({ question, result, answer: isTry ? entry.triedAnswer : answer });
+  const { checks, reason } = getAnswerReasons({ question, result, answer: isTry ? entry.triedAnswer : answer }, rarityMeta);
   const list = (tag, name, label, items, gold) =>
     `<${tag} class="${name}" aria-label="${label}">${items.map((item) => `<li${item === gold ? ' class="is-gold"' : ''}>${formatMathHtml(item)}</li>`).join('')}</${tag}>`;
   /** The same, with a tick or cross on each part once there's an answer to check. */
@@ -2553,7 +2573,7 @@ function renderReviewDetails(entry) {
     return `<${tag} class="${name}" aria-label="${label}">${itemsHtml}</${tag}>`;
   };
   const why = reason
-    ? `<p class="review-why"><strong>${result.rarity === 'miss' ? 'Why it doesn’t work' : 'Why it works'}</strong> ${formatMathHtml(reason)}</p>`
+    ? `<p class="review-why"><strong>${result.rarity === 'miss' ? 'Why it doesn’t work' : 'Why it works'}</strong> ${formatReason(reason)}</p>`
     : '';
   const lastTry = isTry && (checks || reason)
     ? `<p class="review-try review-preview">Your last try: ${formatSummaryAnswer(entry.triedDisplay || entry.triedAnswer, question)}</p>`
@@ -2725,7 +2745,7 @@ export function renderSummary({
 
           <div class="review-body">
             <p class="review-prompt">${formatMathHtml(question.prompt)}</p>
-            ${renderReviewDetails(entry)}
+            ${renderReviewDetails(entry, rarityMeta)}
             ${renderFoundSoFar({
               question,
               foundByRarity,
