@@ -2858,6 +2858,24 @@
   text-align: center;
 }
 
+.review-circles {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.review-circles li {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border, #dcdce2);
+  border-radius: 999px;
+  font-size: 0.88rem;
+  line-height: 1.3;
+  color: var(--text, #111116);
+  text-align: center;
+}
+
 .found-section {
   padding-top: 0.6rem;
   border-top: 1px dashed var(--border, #dcdce2);

@@ -2515,6 +2515,13 @@ function formatSummaryAnswer(value, question) {
   return formatMathHtml(str.charAt(0).toUpperCase() + str.slice(1));
 }
 
+/** What each circle says, because the Venn itself isn't shown in the summary. */
+function renderVennReview({ type, leftLabel, rightLabel, thirdLabel }) {
+  if (type !== 'venn') return '';
+  const labels = [leftLabel, rightLabel, thirdLabel].filter(Boolean);
+  return `<ul class="review-circles" aria-label="What each circle says">${labels.map((label) => `<li>${formatMathHtml(label)}</li>`).join('')}</ul>`;
+}
+
 function renderFoundSoFar({
   question,
   foundByRarity,
@@ -2653,6 +2660,7 @@ export function renderSummary({
 
           <div class="review-body">
             <p class="review-prompt">${formatMathHtml(question.prompt)}</p>
+            ${renderVennReview(question)}
             ${renderFoundSoFar({
               question,
               foundByRarity,

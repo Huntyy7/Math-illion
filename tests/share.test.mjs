@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SHARE_LINK, buildShareText, shareText } from '../js/share.js';
 import { renderSummary } from '../js/renderers.js';
-import { TIERS, config } from './helpers.mjs';
+import { TIERS, config, questions } from './helpers.mjs';
 
 const day = { day: 9, score: 285, maxScore: 500, rarities: ['epic', 'uncommon', 'common', 'miss', 'mathillion'] };
 
@@ -40,6 +40,16 @@ test('Share result is on a finished day, but not in Test Mode', () => {
   });
   assert.match(summary(false), /data-action="share-result"/);
   assert.doesNotMatch(summary(true), /share-result/);
+});
+
+test('the summary says what each circle of a Venn was', () => {
+  const show = (question) => renderSummary({
+    dayEntry: { day: 9 }, isToday: true, totalScore: 0, dayRecord: { bestScore: 0 }, rarityMeta: config.rarityMeta,
+    history: [{ question, skipped: true, result: { rarity: 'miss', points: 0, css: 'miss', label: 'Miss' } }]
+  });
+  const circles = (id) => show(questions.find((q) => q.id === id)).match(/class="review-circles".*?<\/ul>/s)?.[0].match(/<li>/g).length;
+  assert.deepEqual(['V004', 'V024', 'CR001'].map(circles), [2, 3, undefined]);
+  assert.match(show(questions.find((q) => q.id === 'V004')), /Odd number between 1 and 150/);
 });
 
 test('the link preview picture exists at the size given', () => {
