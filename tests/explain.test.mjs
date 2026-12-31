@@ -81,8 +81,17 @@ test('the summary says why an answer works or doesn’t', () => {
   assert.match(show(find('NG001'), '9'), /Why it doesn’t work<\/strong> 3 goes into 9/);
   const venn = show(find('V002'), '7');
   assert.equal(venn.match(/class="is-missed"/g).length, 2);
-  assert.doesNotMatch(show(find('V002'), '', 'miss', { skipped: true }), /is-m|Why it/);
-  assert.doesNotMatch(show(find('V002'), '7', 'miss', { timedOut: true }), /is-m|Why it/);
+  assert.doesNotMatch(show(find('V002'), '', 'miss', { skipped: true }), /is-m|Why it|last try/);
+  assert.doesNotMatch(show(find('V002'), '', 'miss', { timedOut: true, triedAnswer: '' }), /is-m|Why it|last try/);
+});
+
+test('the last wrong try is explained when time runs out or it’s skipped', () => {
+  for (const how of [{ timedOut: true }, { skipped: true }]) {
+    const html = show(find('NG001'), '', 'miss', { ...how, triedAnswer: '91', triedDisplay: '91' });
+    assert.match(html, /Your last try: 91[\s\S]*Why it doesn’t work<\/strong> 7 goes into 91/);
+    assert.equal(show(find('V002'), '', 'miss', { ...how, triedAnswer: '7', triedDisplay: '7' }).match(/class="is-missed"/g).length, 2);
+  }
+  assert.doesNotMatch(show(find('CR001'), '', 'miss', { timedOut: true, triedAnswer: 'zebra', triedDisplay: 'zebra' }), /last try/);
 });
 
 test('the explained questions are all the number ones', () => assert.ok(numeric.length > 60));

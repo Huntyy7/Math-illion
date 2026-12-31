@@ -2520,8 +2520,8 @@ function formatSummaryAnswer(value, question) {
  * Why the player's own answer works or doesn't: `checks` has a [isMet, reason] for each part of the
  * question, and `reason` covers the whole answer. Either can be missing.
  */
-function getAnswerReasons({ question, answer, result, timedOut, skipped }) {
-  if (!answer || timedOut || skipped) return {};
+function getAnswerReasons({ question, answer, result }) {
+  if (!answer) return {};
   if (question.type === 'checklist') {
     return {
       checks: getRulesMet(question, answer)?.map((isMet) => [isMet]),
@@ -2537,8 +2537,10 @@ function getAnswerReasons({ question, answer, result, timedOut, skipped }) {
 
 /** What the prompt leaves to the rest of the question, because only the prompt is shown in the summary. */
 function renderReviewDetails(entry) {
-  const { question, answer, result } = entry;
-  const { checks, reason } = getAnswerReasons(entry);
+  const { question, answer, result, timedOut, skipped } = entry;
+  // With no answer locked in, it's their last wrong try that gets explained
+  const isTry = timedOut || skipped;
+  const { checks, reason } = getAnswerReasons({ question, result, answer: isTry ? entry.triedAnswer : answer });
   const list = (tag, name, label, items, gold) =>
     `<${tag} class="${name}" aria-label="${label}">${items.map((item) => `<li${item === gold ? ' class="is-gold"' : ''}>${formatMathHtml(item)}</li>`).join('')}</${tag}>`;
   /** The same, with a tick or cross on each part once there's an answer to check. */
@@ -2553,7 +2555,10 @@ function renderReviewDetails(entry) {
   const why = reason
     ? `<p class="review-why"><strong>${result.rarity === 'miss' ? 'Why it doesn’t work' : 'Why it works'}</strong> ${formatMathHtml(reason)}</p>`
     : '';
-  return renderReviewParts({ question, answer, list, checkedList }) + why;
+  const lastTry = isTry && (checks || reason)
+    ? `<p class="review-try review-preview">Your last try: ${formatSummaryAnswer(entry.triedDisplay || entry.triedAnswer, question)}</p>`
+    : '';
+  return lastTry + renderReviewParts({ question, answer, list, checkedList }) + why;
 }
 
 function renderReviewParts({ question, answer, list, checkedList }) {

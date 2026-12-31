@@ -2502,6 +2502,7 @@ function showQuestion(saved = null) {
   state.questionStartedAt = null;
   const question = state.roundQuestions[state.currentIndex];
   state.locked = false;
+  state.lastTry = null;
   state.pendingDuplicateKey = null;
   state.selectedTileIndex = null;
   state.sweepTiles = new Set();
@@ -2838,7 +2839,7 @@ function handleSubmission({ timedOut = false } = {}) {
   const isTiles = isGridQuestion(question) || isSweepQuestion(question);
   if (!timedOut && !isTiles && result.points === 0) {
     const hint = result.ambiguous ? 'Be more specific.' : result.suggestion ? `Did you mean ${result.suggestion}?` : result.feedback;
-    state.lastTry = { submittedText: gapsHint ? '' : answerDisplay, result: { feedback: hint } };
+    state.lastTry = { answer, answerDisplay, submittedText: gapsHint ? '' : answerDisplay, result: { feedback: hint } };
     clearPendingDuplicate(question);
     clearInputsForRetry(question);
 
@@ -2897,6 +2898,9 @@ function handleSubmission({ timedOut = false } = {}) {
     spellcheckSlot?.innerHTML.trim() || (gapsHint ?? feedbackSlot)?.querySelector('.feedback-box:not(.duplicate-box)')
   );
   const lastTry = timedOut && result.points === 0 && isStillShowing ? state.lastTry : null;
+  // The summary explains whatever was typed when time ran out, or the last wrong answer if that was nothing
+  const triedAnswer = answer || (state.lastTry?.answer ?? '');
+  const triedDisplay = answer ? answerDisplay : (state.lastTry?.answerDisplay ?? '');
   state.lastTry = null;
   clearPendingDuplicate(question);
 
@@ -2990,6 +2994,7 @@ function handleSubmission({ timedOut = false } = {}) {
     result,
     timedOut: finalTimedOut,
     skipped: false,
+    ...(finalTimedOut && { triedAnswer, triedDisplay }),
     isNewDiscovery,
     timeTakenSec
   });
@@ -3062,10 +3067,13 @@ function handleSkipQuestion() {
     result,
     timedOut: false,
     skipped: true,
+    triedAnswer: state.lastTry?.answer ?? '',
+    triedDisplay: state.lastTry?.answerDisplay ?? '',
     isNewDiscovery: false,
     timeTakenSec: undefined
   });
   if (state.isRoundSaved) saveRoundAnswer(state.activeDay.day, state.history.at(-1));
+  state.lastTry = null;
 
   advanceRound();
 }

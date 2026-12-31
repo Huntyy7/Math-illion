@@ -2916,6 +2916,12 @@
   color: var(--text-muted, #52525b);
 }
 
+.review-try {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 0.75rem;
+}
+
 .review-why {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.7rem;

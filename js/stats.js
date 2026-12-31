@@ -189,6 +189,8 @@ function normalizeRound(raw) {
       ...normalizeItem(item),
       answer: String(item?.answer ?? ''),
       answerDisplay: String(item?.answerDisplay ?? ''),
+      triedAnswer: String(item?.triedAnswer ?? ''),
+      triedDisplay: String(item?.triedDisplay ?? ''),
       isNewDiscovery: Boolean(item?.isNewDiscovery)
     }));
   if (items.some((item, i) => item.questionId !== questionIds[i])) return null;
@@ -329,8 +331,9 @@ export function normalizeImportedStats(raw) {
   }
   for (const { round } of Object.values(stats.days)) {
     for (const item of round?.items ?? []) {
-      if (hasMarkup(item.answerDisplay)) item.answerDisplay = '';
-      if (hasMarkup(item.answer)) item.answer = '';
+      for (const key of ['answer', 'answerDisplay', 'triedAnswer', 'triedDisplay']) {
+        if (hasMarkup(item[key])) item[key] = '';
+      }
     }
   }
   return { ...stats, authMode: 'guest', sessionToken: null, lastSyncedAt: null };
@@ -1034,6 +1037,8 @@ export function saveRoundAnswer(day, entry) {
       ...item,
       answer: String(entry.answer ?? ''),
       answerDisplay: String(entry.answerDisplay ?? ''),
+      triedAnswer: String(entry.triedAnswer ?? ''),
+      triedDisplay: String(entry.triedDisplay ?? ''),
       isNewDiscovery: Boolean(entry.isNewDiscovery)
     });
     round.current = null;

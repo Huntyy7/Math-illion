@@ -102,6 +102,15 @@ test('a saved question cannot be answered twice', () => {
   assert.deepEqual(loadStats().days[1].round.items.map((i) => i.points), [0]);
 });
 
+test('the last wrong try is kept for the summary, but cleared with the round', () => {
+  start(1);
+  saveRoundAnswer(1, { ...entry('CR001', 'miss', 0), timedOut: true, triedAnswer: '91', triedDisplay: '91' });
+  const [item] = start(1).round.items;
+  assert.deepEqual([item.triedAnswer, item.triedDisplay], ['91', '91']);
+  recordRunComplete({ day: 1, date: '2027-01-01', score: 0, isToday: true, history: [{ ...entry('CR001', 'miss', 0), triedAnswer: 'secret' }] });
+  assert.doesNotMatch(JSON.stringify(loadStats()), /tried|secret/);
+});
+
 test('finishing clears the saved round, and replays start fresh', () => {
   start(1);
   recordRunComplete({ day: 1, date: '2027-01-01', score: 10, isToday: true, history: [entry('CR001')] });
