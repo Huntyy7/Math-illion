@@ -813,7 +813,7 @@
     "type": "number_gen",
     "typeLabel": "Number Generation",
     "strand": "Number",
-    "topics": ["powers"],
+    "topics": ["powers", "rounding"],
     "tier": "Foundation",
     "difficulty": 1,
     "timeLimit": 30,

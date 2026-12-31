@@ -68,12 +68,13 @@ const CONFIG = {
   ],
 
   // Grouped buckets (13 raw types -> 10 scheduling buckets).
-  // Each bucket is used once a day at most, so Clean Sweep never shares a day with a grid hunt
+  // Each bucket is used once a day at most, so Clean Sweep never shares a day with a grid hunt,
+  // and Dynamic Evaluation never shares one with Number Rack, as both are about building a calculation
   typeAliases: {
     visual_grid_hunt: 'grid_hunt',
     clean_sweep: 'grid_hunt',
-    letter_rack: 'rack',
-    number_rack: 'rack'
+    dynamic_eval: 'calculation',
+    number_rack: 'calculation'
   },
 
   // Expected raw types (used only to warn you if a file has a typo)
@@ -512,7 +513,7 @@ export function buildSchedule({ questions, existingDays, todayUTC, startDateOver
       const bLast = lastUsed(bId);
       if (aLast !== bLast) return aLast - bLast;
 
-      // 3. Inside grouped buckets (the grid hunts and Clean Sweep, or the two racks),
+      // 3. Inside grouped buckets (the grid hunts and Clean Sweep, or Dynamic Evaluation and Number Rack),
       //    prefer the sub-type that was used less recently so they alternate smoothly
       const aRawLast = rawTypeLastUsedDay.get(a.type.trim()) ?? -1;
       const bRawLast = rawTypeLastUsedDay.get(b.type.trim()) ?? -1;

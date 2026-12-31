@@ -100,6 +100,15 @@ test('Clean Sweep is never on the same day as a grid hunt', () => {
   assert.ok(tiles.some((types) => types[0] === 'clean_sweep'));
 });
 
+test('Dynamic Evaluation and Number Rack are never on the same day, but the two racks can be', () => {
+  const typeOf = new Map(questions.map((q) => [q.id, q.type]));
+  const days = mature.map((d) => d.questions.map((id) => typeOf.get(id)));
+  const together = (a, b) => days.filter((types) => types.includes(a) && types.includes(b)).length;
+  assert.equal(together('dynamic_eval', 'number_rack'), 0);
+  assert.ok(together('letter_rack', 'number_rack') > 0);
+  for (const type of ['dynamic_eval', 'number_rack', 'letter_rack']) assert.ok(days.flat().includes(type), type);
+});
+
 test('running the scheduler twice on the same day changes nothing', () => {
   const today = addDays(START, 120);
   assert.deepEqual(run(questions, mature, today), mature);

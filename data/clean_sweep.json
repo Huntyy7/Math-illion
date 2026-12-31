@@ -291,7 +291,7 @@
     "type": "clean_sweep",
     "typeLabel": "Clean Sweep",
     "strand": "Number",
-    "topics": [],
+    "topics": ["rounding"],
     "tier": "Foundation",
     "difficulty": 2,
     "timeLimit": 60,

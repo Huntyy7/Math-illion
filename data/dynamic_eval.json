@@ -156,7 +156,7 @@
     "type": "dynamic_eval",
     "typeLabel": "Dynamic Evaluation",
     "strand": "Number",
-    "topics": ["make-a-number"],
+    "topics": ["make-a-number", "powers"],
     "tier": "Higher",
     "difficulty": 3,
     "timeLimit": 60,
