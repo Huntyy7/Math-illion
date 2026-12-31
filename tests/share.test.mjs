@@ -53,7 +53,8 @@ test('the summary shows the parts of a question that its prompt leaves out', () 
     assert.doesNotMatch(html, /undefined|null|NaN/, question.id);
     assert.equal((html.match(/<li[ >]/g) ?? []).length, items[question.type]?.(question) ?? 0, question.id);
     assert.equal(html.includes('is-gold'), Boolean(question.requiredLetter), question.id);
-    assert.equal(html.includes('review-rule"'), question.type === 'fill_gaps', question.id);
+    assert.equal(html.includes('review-rule"'), Boolean(question.rule), question.id);
+    assert.equal(html.includes('review-target'), Boolean(question.outline) || question.type === 'number_rack', question.id);
     assert.equal(html.includes('Target:'), question.type === 'number_rack', question.id);
   }
 });

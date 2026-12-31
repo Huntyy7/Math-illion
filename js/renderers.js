@@ -2519,20 +2519,21 @@ function formatSummaryAnswer(value, question) {
 function renderReviewDetails(question) {
   const list = (tag, name, label, items, gold) =>
     `<${tag} class="${name}" aria-label="${label}">${items.map((item) => `<li${item === gold ? ' class="is-gold"' : ''}>${formatMathHtml(item)}</li>`).join('')}</${tag}>`;
+  const rule = `${question.outline ? `<p class="review-target">${formatMathHtml(question.outline)}</p>` : ''}
+    <p class="review-rule">${formatMathHtml(question.rule ?? '')}</p>`;
   switch (question.type) {
     case 'venn':
       return list('ul', 'review-circles', 'What each circle says',
         [question.leftLabel, question.rightLabel, question.thirdLabel].filter(Boolean));
     case 'checklist':
-      return list('ol', 'review-rules', 'The rules', getRules(question));
+      return rule + list('ol', 'review-rules', 'The rules', getRules(question));
     case 'number_rack':
       return `<p class="review-target">Target: <strong>${formatMathHtml(question.targetDisplay)}</strong></p>
         ${list('ul', 'review-tiles', 'The number tiles', question.numbers.map(String))}`;
     case 'letter_rack':
       return list('ul', 'review-tiles', 'The letters', question.rack, question.requiredLetter);
     case 'fill_gaps':
-      return `${question.outline ? `<p class="review-target">${formatMathHtml(question.outline)}</p>` : ''}
-        <p class="review-rule">${formatMathHtml(question.rule)}</p>`;
+      return rule;
     default:
       return '';
   }
