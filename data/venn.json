@@ -1122,5 +1122,29 @@
       "epic": ["31", "41", "45", "49", "53"],
       "mathillion": ["57"]
     }
+  },
+  {
+    "id": "V031",
+    "type": "venn",
+    "typeLabel": "Venn Intersection",
+    "strand": "Ratio & Proportion",
+    "topics": ["speed"],
+    "tier": "Crossover",
+    "difficulty": 3,
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole-number speed in km/h that fits in all three circles",
+    "placeholder": "Enter a speed in km/h",
+    "leftLabel": "Faster than 5 metres per second",
+    "rightLabel": "Goes a whole number of km in 10 minutes",
+    "thirdLabel": "Slower than 70 miles per hour (5 miles = 8 km)",
+    "mathillionNote": "Wind at 108 km/h is a “violent storm”, which is force 11 on the Beaufort scale. Only a hurricane, force 12, is stronger.",
+    "tiers": {
+      "common": ["30", "60"],
+      "uncommon": ["36", "48", "90"],
+      "rare": ["24", "42", "54", "72"],
+      "epic": ["66", "78", "84", "96", "102"],
+      "mathillion": ["108"]
+    }
   }
 ]

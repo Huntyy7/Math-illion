@@ -1061,7 +1061,9 @@ function formatGridTileHtml(rawHtml) {
     const katexReady = str.replace(/(^|[^\\])%/g, '$1\\%');
     return formatMathHtml(`$${katexReady}$`);
   }
-  return formatMathHtml(str);
+  const html = formatMathHtml(str);
+  // Two lines need a wrapper, or the break between two pieces of maths is ignored
+  return html.includes('<br>') ? `<span>${html}</span>` : html;
 }
 
 function renderGridHunt(tiles) {

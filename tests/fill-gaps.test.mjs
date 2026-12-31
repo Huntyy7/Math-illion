@@ -30,7 +30,8 @@ const RULES = {
   roots: [() => pairs(50, (a, b) => [a, b, Math.sqrt(a * b)]), ([a, b, c]) => a < b && isWhole(c)],
   sale: [() => range(1, 99).map((off) => [7200 / (100 - off), off]), ([price]) => isWhole(price)],
   sequence: [() => range(1, 54).map((b) => [55 - 2 * b, b, 55 - b]), ([a]) => a > 0],
-  powers: [() => pairs(50, (a, c) => [a, c * c - a ** 3, c]), ([, b]) => b >= 1 && b <= 50]
+  powers: [() => pairs(50, (a, c) => [a, c * c - a ** 3, c]), ([, b]) => b >= 1 && b <= 50],
+  journey: [() => pairs(420, (speed, hours) => [hours, (25200 / speed) - 60 * hours, speed]), ([, m]) => isWhole(m) && m >= 1 && m <= 59]
 };
 
 test('every right answer is listed once, and nothing else is', () => {
@@ -87,7 +88,9 @@ test('wrong answers say what is wrong', () => {
     ['roots', '7,8,9', '√7 × √8 isn’t 9.'],
     ['sale', '7,8', '£7 with 8% off is £6.44, not £72.'],
     ['sequence', '7,8,9', '7 + 8 is 15, so the third term can’t be 9.'],
-    ['powers', '7,8,9', '7³ + 8 isn’t equal to 9².']
+    ['powers', '7,8,9', '7³ + 8 isn’t equal to 9².'],
+    ['journey', '2,30,100', 'In that time at 100 km/h, the train travels 250 km, not 420\u00a0km.'],
+    ['journey', '4,60,84', 'Use 1 to 59 minutes.']
   ]) {
     const result = score(byLayout(layout), answer);
     assert.equal(result.points, 0, answer);
@@ -110,7 +113,8 @@ test('answers are written out in full', () => {
     ['recurring', '12,27,4', '$\\frac{12}{27} = 0.\\dot{4}$'],
     ['outcomes', '1,1,12', '1 coin and 1 dice: 12'],
     ['sale', '7200,99', '£7,200 with 99% off'],
-    ['mean', '8,8,12', '4, 8, 8, 12']
+    ['mean', '8,8,12', '4, 8, 8, 12'],
+    ['journey', '1,24,300', '1 h 24 min at 300 km/h']
   ]) assert.equal(showGaps(byLayout(layout), answer), text);
 });
 

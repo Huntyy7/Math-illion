@@ -369,5 +369,26 @@
       "possibility space diagram": "Sample space diagram"
     },
     "ambiguous": ["graph", "chart", "diagram", "plot"]
+  },
+  {
+    "id": "CE015",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Ratio & Proportion",
+    "topics": ["ratio"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Give a counter example to the statement: <em>“If a school club has boys and girls in the ratio 3 : 4, the number of children is odd.”</em> (under 200)",
+    "placeholder": "Enter a number of children",
+    "mathillionNote": "There are exactly 168 hours in a week, and exactly 168 prime numbers below 1,000.",
+    "tiers": {
+      "common": ["14", "28"],
+      "uncommon": ["42", "70", "140"],
+      "rare": ["56", "84", "98"],
+      "epic": ["112", "126", "154", "182", "196"],
+      "mathillion": ["168"]
+    }
   }
 ]

@@ -1,7 +1,7 @@
 {
   "version": 2,
   "season": 1,
-  "build": "a092ea0fbf1d",
+  "build": "75aa86670375",
   "days": "data/days.json",
   "rarityMeta": {
     "common":     { "label": "Common",               "points": 10,  "css": "common" },

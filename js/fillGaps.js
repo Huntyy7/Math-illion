@@ -152,6 +152,17 @@ const LAYOUTS = {
     draw: (g) => line(g(0) + '<sup>3</sup>' + word('+') + g(1) + word('=') + g(2) + '<sup>2</sup>', true),
     show: ([a, b, c]) => `${a}³ + ${b} = ${c}²`,
     explain: ([a, b, c]) => `${a}³ + ${b} isn’t equal to ${c}².`
+  },
+  journey: {
+    draw: (g) => `
+      <div class="gap-rows">
+        <p>${g(0)} hours ${g(1)} min</p><p>at ${g(2)} km/h</p>
+      </div>`,
+    show: ([hours, minutes, speed]) => `${hours} h ${minutes} min at ${speed} km/h`,
+    explain: ([hours, minutes, speed], { target }) =>
+      minutes > 59
+        ? 'Use 1 to 59 minutes.'
+        : `In that time at ${speed} km/h, the train travels ${count(Math.round((hours * 60 + minutes) * speed / 6) / 10)} km, not ${target}\u00a0km.`
   }
 };
 

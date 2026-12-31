@@ -776,14 +776,14 @@
     "difficulty": 2,
     "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "A car travels 240 km at a constant speed in a whole number of hours. Write a possible whole-number speed in km/h",
+    "prompt": "A car travels 240 km at a constant speed in a whole number of hours. Write a possible whole-number speed above 10 km/h",
     "placeholder": "Enter a speed in km/h",
     "mathillionNote": "16 km/h is almost exactly 10 mph, because 5 miles is about 8 km.",
     "tiers": {
-      "common": ["60", "120", "80"],
-      "uncommon": ["40", "30", "240"],
-      "rare": ["20", "24", "48", "10"],
-      "epic": ["1", "2", "3", "4", "5", "6", "8", "12", "15"],
+      "common": ["60", "120"],
+      "uncommon": ["40", "80", "240"],
+      "rare": ["20", "24", "30"],
+      "epic": ["12", "15", "48"],
       "mathillion": ["16"]
     }
   },
@@ -911,6 +911,48 @@
       "rare": ["21", "27", "30", "60", "90"],
       "epic": ["33", "39", "42", "45", "48", "51", "54", "57", "63", "66", "69", "72", "75", "78", "81", "84", "87", "93", "96", "99"],
       "mathillion": ["36"]
+    }
+  },
+  {
+    "id": "NG027",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Ratio & Proportion",
+    "topics": ["percentages", "fractions", "primes"],
+    "tier": "Crossover",
+    "difficulty": 2,
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "Write a whole-number percentage that has a prime numerator when it’s written as a fraction in its simplest form",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "Before the first stars formed, about 92% of all the atoms in the universe were hydrogen, the lightest element of all.",
+    "tiers": {
+      "common": ["75", "60", "40", "30", "70"],
+      "uncommon": ["15", "8", "12", "35", "3", "7", "14"],
+      "rare": ["6", "28", "44", "55", "65", "11", "13", "17", "19", "22", "26", "85", "95"],
+      "epic": ["23", "29", "31", "34", "37", "38", "41", "43", "46", "47", "52", "53", "58", "59", "61", "62", "67", "68", "71", "73", "74", "76", "79", "82", "83", "86", "89", "94", "97"],
+      "mathillion": ["92"]
+    }
+  },
+  {
+    "id": "NG028",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Ratio & Proportion",
+    "topics": ["ratio", "factors-and-multiples"],
+    "tier": "Foundation",
+    "difficulty": 1,
+    "timeLimit": 30,
+    "inputMode": "numeric",
+    "prompt": "Write a whole number (less than 100) for the gap, so that <nobr>□ : 30</nobr> is already in its simplest form",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "49 is the only square number that works, apart from 1.",
+    "tiers": {
+      "common": ["1", "7", "11", "13"],
+      "uncommon": ["17", "19", "23", "29", "31"],
+      "rare": ["37", "41", "43", "47"],
+      "epic": ["53", "59", "61", "67", "71", "73", "77", "79", "83", "89", "91", "97"],
+      "mathillion": ["49"]
     }
   }
 ]
