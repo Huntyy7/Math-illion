@@ -5,7 +5,7 @@
 export const IS_PUBLIC_TESTING = true;
 
 export const HOME_TEST_NOTE = IS_PUBLIC_TESTING
-  ? `<p class="test-note"><strong>Public testing:</strong> scores save on this device and will be wiped at launch. Accounts aren’t open yet. Spotted a problem? <button type="button" data-open="report">Report a bug</button></p>`
+  ? `<p class="test-note"><strong>Public testing:</strong> features may change, and scores will be wiped at launch. Scores save on this device, as accounts aren’t open yet. Spotted a problem? <button type="button" data-open="report">Report a bug</button></p>`
   : '';
 
 export const LEADERBOARD_TEST_NOTE = IS_PUBLIC_TESTING
