@@ -221,16 +221,19 @@ function fitGridTiles() {
     .map((tile) => ({ tile, inner: tile.querySelector('.grid-tile-inner') }))
     .filter(({ inner }) => inner);
   tiles.forEach(({ inner }) => (inner.style.fontSize = ''));
-  // Leaves a gap at each side, so nothing touches the edge
+  // Each tile's text fills the space it has. Long ones shrink, and short ones grow up to a limit,
+  // which is higher for fractions because their numbers start off smaller
   const scales = tiles.map(({ tile, inner }) => {
-    const maxWidth = tile.clientWidth - 10;
-    return maxWidth > 0 ? Math.max(0.6, Math.min(1, maxWidth / inner.scrollWidth)) : 1;
+    const { paddingTop, paddingBottom } = getComputedStyle(tile);
+    const width = tile.clientWidth - 10;
+    const height = tile.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+    if (width <= 0) return 1;
+    const mostGrowth = inner.querySelector('.mfrac, .math-frac') ? 1.45 : 1.2;
+    const growth = Math.max(1, Math.min(mostGrowth, height / inner.scrollHeight));
+    return Math.max(0.6, Math.min(growth, width / inner.scrollWidth));
   });
-  // If one tile has to be much smaller, the rest shrink a little too, so the board looks even
-  const most = Math.min(...scales) < 0.75 ? 0.85 : 1;
   tiles.forEach(({ inner }, i) => {
-    const scale = Math.min(scales[i], most);
-    if (scale < 1) inner.style.fontSize = `${(scale * 100).toFixed(1)}%`;
+    if (Math.abs(scales[i] - 1) > 0.01) inner.style.fontSize = `${(scales[i] * 100).toFixed(1)}%`;
   });
 }
 
