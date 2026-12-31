@@ -776,14 +776,14 @@
     "difficulty": 2,
     "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "A car travels 240 km at a constant speed in a whole number of hours. Write a possible whole-number speed in km/h",
+    "prompt": "A car travels 240 km at a constant speed in a whole number of hours. Write a possible whole-number speed above 10 km/h",
     "placeholder": "Enter a speed in km/h",
     "mathillionNote": "16 km/h is almost exactly 10 mph, because 5 miles is about 8 km.",
     "tiers": {
-      "common": ["60", "120", "80"],
-      "uncommon": ["40", "30", "240"],
-      "rare": ["20", "24", "48", "10"],
-      "epic": ["1", "2", "3", "4", "5", "6", "8", "12", "15"],
+      "common": ["60", "120"],
+      "uncommon": ["40", "80", "240"],
+      "rare": ["20", "24", "30"],
+      "epic": ["12", "15", "48"],
       "mathillion": ["16"]
     }
   },

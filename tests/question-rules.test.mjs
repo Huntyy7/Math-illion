@@ -85,6 +85,7 @@ test('ratio questions list every right answer and no wrong ones', () => {
   const hcf = (a, b) => (b ? hcf(b, a % b) : a);
   const isPrime = (n) => n > 1 && upTo(n, (d) => n % d === 0).length === 2;
   const rules = {
+    NG020: upTo(240, (n) => n > 10 && 240 % n === 0),
     NG027: upTo(100, (n) => isPrime(n / hcf(n, 100))),
     NG028: upTo(99, (n) => hcf(n, 30) === 1),
     CE015: upTo(199, (n) => n % 7 === 0 && n % 2 === 0)
