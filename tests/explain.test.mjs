@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { explainAnswer } from '../js/explain.js';
+import { renderSummary } from '../js/renderers.js';
+import { scoreAnswer } from '../js/scoring.js';
+import { TIERS, config, questions } from './helpers.mjs';
+
+const numeric = questions.filter(({ type, inputMode }) =>
+  ['number_gen', 'counterexample', 'venn'].includes(type) && ['numeric', 'fraction'].includes(inputMode));
+const listed = (question) => TIERS.flatMap((tier) => question.tiers[tier] ?? []);
+const isRight = (question, answer) => scoreAnswer(question, answer, config.rarityMeta).rarity !== 'miss';
+const getText = ({ checks = [], reason }) => [...checks.map(([, why]) => why), reason].filter(Boolean);
+
+/** Every right answer, then a wide range of guesses. */
+function getGuesses(question) {
+  const guesses = question.inputMode === 'fraction'
+    ? Array.from({ length: 28 }, (_, b) => Array.from({ length: b + 2 }, (_, a) => `${a + 1}/${b + 1}`)).flat()
+    : [...Array.from({ length: 1005 }, (_, i) => i + 1), 1024, 1296, 5000, 9999, 12000].map(String);
+  return new Set([...listed(question).map(String), ...guesses]);
+}
+
+/** Works out one side of an equation such as "180 − 360 ÷ 12" or "2³ × 3". */
+function work(side) {
+  const sum = side
+    .replace(/,/g, '')
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (run) => `**${[...run].map((d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(d)).join('')}`)
+    .replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
+  assert.match(sum, /^[\d\s.()*/+-]+$/);
+  return Function(`return ${sum}`)();
+}
+
+test('every number answer has a reason, which always agrees with the score', () => {
+  for (const question of numeric) {
+    for (const answer of getGuesses(question)) {
+      const explained = explainAnswer(question, answer, isRight(question, answer));
+      assert.ok(explained && getText(explained).length, `${question.id}: ${answer}`);
+      const text = getText(explained).join(' | ');
+      assert.doesNotMatch(text, /undefined|null|NaN|Infinity/, `${question.id}: ${answer}`);
+      if (explained.checks) {
+        assert.equal(explained.checks.length, question.thirdLabel ? 3 : 2, question.id);
+      }
+    }
+  }
+});
+
+test('every sum in a reason is right', () => {
+  let total = 0;
+  const side = String.raw`[\d(][\d\s.,()⁰¹²³⁴⁵⁶⁷⁸⁹×÷+−/]*`;
+  for (const question of numeric) {
+    for (const answer of getGuesses(question)) {
+      for (const text of getText(explainAnswer(question, answer, isRight(question, answer)))) {
+        for (const part of text.replace(/°/g, '').split(/[.,:]? (?=[a-zI])|[.,;:] /)) {
+          // Leaves out money, surds, cut-off decimals and "1 + 2 + 3 + …"
+          const [sum] = part.match(new RegExp(`(?<![√£…] ?)${side}(= ${side})+$`)) ?? [];
+          if (!sum || /[£√…%]/.test(part)) continue;
+          const values = sum.split('=').map(work);
+          for (const value of values) assert.ok(Math.abs(value - values[0]) < 0.01, `${question.id} ${answer}: ${text}`);
+          total++;
+        }
+      }
+    }
+  }
+  assert.ok(total > 10_000, `Only ${total} sums were checked`);
+});
+
+test('answers that can’t be read have nothing to say', () => {
+  const prime = numeric.find(({ id }) => id === 'NG001');
+  for (const answer of ['', 'seven', '0', '-7', '99999999999']) assert.equal(explainAnswer(prime, answer, false), null, answer);
+  assert.equal(explainAnswer(prime, '9', true), null, 'a reason never disagrees with the score');
+  assert.equal(explainAnswer(prime, '7.5', false).reason, 'It needs to be a whole number');
+});
+
+const show = (question, answer, rarity = 'miss', extra = {}) => renderSummary({
+  dayEntry: { day: 9 }, isToday: true, totalScore: 0, dayRecord: { bestScore: 0 }, rarityMeta: config.rarityMeta,
+  history: [{ question, answer, answerDisplay: answer, result: { rarity, points: 0, css: rarity, label: rarity }, ...extra }]
+});
+const find = (id) => questions.find((question) => question.id === id);
+
+test('the summary says why an answer works or doesn’t', () => {
+  assert.match(show(find('NG001'), '7', 'common'), /Why it works<\/strong> The only factors of 7/);
+  assert.match(show(find('NG001'), '9'), /Why it doesn’t work<\/strong> 3 goes into 9/);
+  const venn = show(find('V002'), '7');
+  assert.equal(venn.match(/class="is-missed"/g).length, 2);
+  assert.doesNotMatch(show(find('V002'), '', 'miss', { skipped: true }), /is-m|Why it/);
+  assert.doesNotMatch(show(find('V002'), '7', 'miss', { timedOut: true }), /is-m|Why it/);
+});
+
+test('the explained questions are all the number ones', () => assert.ok(numeric.length > 60));
+
+test('a Checklist answer has a tick or cross on each rule', () => {
+  for (const question of questions.filter(({ type }) => type === 'checklist')) {
+    const marks = show(question, question.tiers.mathillion[0], 'mathillion').match(/class="is-met"/g) ?? [];
+    assert.equal(marks.length, 5, question.id);
+  }
+});
+
+test('every Visual Grid Hunt tile has a reason, right or wrong', () => {
+  for (const question of questions.filter(({ type }) => type === 'visual_grid_hunt')) {
+    for (const tile of question.tiles) {
+      const html = show(question, tile.id, tile.rarity);
+      assert.match(html, tile.rarity === 'miss' ? /Why it doesn’t work<\/strong> \S/ : /Why it works<\/strong> \S/, tile.id);
+      assert.doesNotMatch(html, /camo|misconception|trap:|chiral/i, tile.id);
+    }
+  }
+});

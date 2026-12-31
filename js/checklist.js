@@ -259,6 +259,12 @@ export function readChecklist(question, answer) {
 /** Why an answer isn't allowed, or an empty string if it is. */
 export const checkChecklist = (question, numbers) => LAYOUTS[question.layout].check?.(numbers) ?? '';
 
+/** Why a full answer couldn't be marked against the rules, such as angles that don't make a triangle. */
+export function getChecklistIssue(question, answer) {
+  const numbers = readChecklist(question, answer);
+  return numbers ? checkChecklist(question, numbers) : '';
+}
+
 /** Which of the five rules an answer matches, or null if it isn't a full answer. */
 export function getRulesMet(question, answer) {
   const numbers = readChecklist(question, answer);
