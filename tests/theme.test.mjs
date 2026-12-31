@@ -6,7 +6,7 @@ import { THEME_KEY, getTheme } from '../js/theme.js';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const css = read('css/components.css');
 const list = (block) => new Map([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]));
-const light = list(css.match(/:root,\n\.visual-tile-graphic \{([^}]+)\}/)[1]);
+const light = list(css.match(/:root,\n\.visual-tile-graphic[^{]*\{([^}]+)\}/)[1]);
 const dark = list(css.match(/:root\[data-theme='dark'\] \{([^}]+)\}/)[1]);
 
 const luminance = (hex) => {

@@ -45,7 +45,7 @@ export function normalizeText(value) {
     .trim();
 }
 
-function normalizeInput(raw, inputMode, answerFormat = '') {
+export function normalizeInput(raw, inputMode, answerFormat = '') {
   const str = String(raw ?? '').trim();
   if (answerFormat === 'unit') return normalizeUnit(str);
   if (inputMode === 'fraction' || inputMode === 'math' || inputMode === 'exponent') {

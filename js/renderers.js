@@ -11,7 +11,8 @@ import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
 import { getBestItems } from './stats.js';
 import { HOME_TEST_NOTE } from './testing.js';
 import { renderSweep } from './cleanSweep.js';
-import { getRules, renderChecklist, renderChecklistPad, showChecklist } from './checklist.js';
+import { getChecklistIssue, getRules, getRulesMet, renderChecklist, renderChecklistPad, showChecklist } from './checklist.js';
+import { explainAnswer } from './explain.js';
 import { renderGaps, showGaps } from './fillGaps.js';
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
@@ -2515,18 +2516,55 @@ function formatSummaryAnswer(value, question) {
   return formatMathHtml(str.charAt(0).toUpperCase() + str.slice(1));
 }
 
+/**
+ * Why the player's own answer works or doesn't: `checks` has a [isMet, reason] for each part of the
+ * question, and `reason` covers the whole answer. Either can be missing.
+ */
+function getAnswerReasons({ question, answer, result, timedOut, skipped }) {
+  if (!answer || timedOut || skipped) return {};
+  if (question.type === 'checklist') {
+    return {
+      checks: getRulesMet(question, answer)?.map((isMet) => [isMet]),
+      reason: getChecklistIssue(question, answer)
+    };
+  }
+  if (question.type === 'visual_grid_hunt') {
+    const tile = findVisualTileById(question, answer);
+    return { reason: tile?.mathillionNote || tile?.calc };
+  }
+  return explainAnswer(question, answer, result.rarity !== 'miss') ?? {};
+}
+
 /** What the prompt leaves to the rest of the question, because only the prompt is shown in the summary. */
-function renderReviewDetails({ question, answer }) {
+function renderReviewDetails(entry) {
+  const { question, answer, result } = entry;
+  const { checks, reason } = getAnswerReasons(entry);
   const list = (tag, name, label, items, gold) =>
     `<${tag} class="${name}" aria-label="${label}">${items.map((item) => `<li${item === gold ? ' class="is-gold"' : ''}>${formatMathHtml(item)}</li>`).join('')}</${tag}>`;
+  /** The same, with a tick or cross on each part once there's an answer to check. */
+  const checkedList = (tag, name, label, items) => {
+    if (!checks) return list(tag, name, label, items);
+    const itemsHtml = items.map((item, i) => {
+      const [isMet, why] = checks[i];
+      return `<li class="${isMet ? 'is-met' : 'is-missed'}">${formatMathHtml(item)} <span class="review-mark" aria-hidden="true">${isMet ? '✓' : '✗'}</span><span class="visually-hidden">${isMet ? 'Matched' : 'Not matched'}</span>${why ? `<span class="review-reason">${formatMathHtml(why)}</span>` : ''}</li>`;
+    }).join('');
+    return `<${tag} class="${name}" aria-label="${label}">${itemsHtml}</${tag}>`;
+  };
+  const why = reason
+    ? `<p class="review-why"><strong>${result.rarity === 'miss' ? 'Why it doesn’t work' : 'Why it works'}</strong> ${formatMathHtml(reason)}</p>`
+    : '';
+  return renderReviewParts({ question, answer, list, checkedList }) + why;
+}
+
+function renderReviewParts({ question, answer, list, checkedList }) {
   const rule = `${question.outline ? `<p class="review-target">${formatMathHtml(question.outline)}</p>` : ''}
     <p class="review-rule">${formatMathHtml(question.rule ?? '')}</p>`;
   switch (question.type) {
     case 'venn':
-      return list('ul', 'review-circles', 'What each circle says',
+      return checkedList('ul', 'review-circles', 'What each circle says',
         [question.leftLabel, question.rightLabel, question.thirdLabel].filter(Boolean));
     case 'checklist':
-      return rule + list('ol', 'review-rules', 'The rules', getRules(question));
+      return rule + checkedList('ol', 'review-rules', 'The rules', getRules(question));
     case 'number_rack':
       return `<p class="review-target">Target: <strong>${formatMathHtml(question.targetDisplay)}</strong></p>
         ${list('ul', 'review-tiles', 'The number tiles', question.numbers.map(String))}`;
