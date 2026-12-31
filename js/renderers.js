@@ -610,18 +610,6 @@ export function withCurlyX(html) {
 /* =========================================
    2. Home, Archive Page, Loading & Error Views
    ========================================= */
-function countDayMathillions(stats, dayEntry) {
-  const questionIds = Array.isArray(dayEntry?.questions)
-    ? [...new Set(dayEntry.questions)]
-    : [];
-  const foundAnswers = stats?.foundAnswers || {};
-
-  return questionIds.reduce((total, qId) => {
-    const found = foundAnswers[qId]?.mathillion;
-    return total + (Array.isArray(found) ? found.length : 0);
-  }, 0);
-}
-
 export function renderLoading() {
   return `
     <section class="card" style="text-align:center;">
@@ -658,9 +646,9 @@ function renderRoundNote(record) {
 }
 
 /** Five face-down cards, one per question. Each turns over to show how the first try went. */
-function renderTodayCards(todayDay, record, isAnimated) {
+function renderDayCards(dayEntry, record, isAnimated) {
   const items = record?.round?.items || record?.firstRunBreakdown || [];
-  const cards = todayDay.questions.map((id, i) => {
+  const cards = dayEntry.questions.map((id, i) => {
     const item = items.find(({ questionId }) => questionId === id);
     const tier = STATS_RARITY_META.find(({ key }) => key === item?.rarity);
     const label = item ? `Question ${i + 1}: ${tier.label}, ${item.points} points` : `Question ${i + 1}: not played yet`;
@@ -676,6 +664,13 @@ function renderTodayCards(todayDay, record, isAnimated) {
   });
   return `<ol class="today-tiles ${isAnimated ? 'is-animated' : ''}">${cards.join('')}</ol>`;
 }
+
+const renderDayScores = (record, bestLabel) => (record?.completed
+  ? `<p class="today-scores">
+      <span><strong>${record.firstScore}</strong> first score</span>
+      <span><strong>${record.bestScore}</strong> ${bestLabel}</span>
+    </p>`
+  : '');
 
 export function renderHome({ stats, todayDay, testCount = 0, isMergeOffered = false, note = '', username = '', isAnimated = true }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
@@ -700,15 +695,8 @@ export function renderHome({ stats, todayDay, testCount = 0, isMergeOffered = fa
         <strong class="is-mathillion no-break">Absolutely Obsurd</strong> answer for <strong class="is-mathillion no-break">100 pts</strong>?
       </p>
 
-      ${renderTodayCards(todayDay, todayRec, isAnimated)}
-      ${
-        todayRec?.completed
-          ? `<p class="today-scores">
-              <span><strong>${todayRec.firstScore}</strong> first score</span>
-              <span><strong>${todayRec.bestScore}</strong> today’s best</span>
-            </p>`
-          : ''
-      }
+      ${renderDayCards(todayDay, todayRec, isAnimated)}
+      ${renderDayScores(todayRec, 'today’s best')}
 
       <button class="btn btn-primary home-play-btn" type="button" data-action="play-day" data-day="${todayDay.day}">
         ${getPlayLabel(todayRec, 'Today’s Game')}
@@ -955,24 +943,16 @@ function renderCalendar({ stats, previousDays, selected, today, maxRoundScore })
     </div>`;
 }
 
-/** The chosen day's scores and its Play button. */
+/** The chosen day's cards and scores, like the homepage, with its Play button. */
 function renderArchiveDay({ stats, entry, note, canAddGuest }) {
   const rec = stats.days?.[entry.day] || null;
-  const boxes = [
-    [rec?.firstScore ?? '—', 'First Score'],
-    [rec?.completed ? rec.bestScore : '—', 'Best Score'],
-    [countDayMathillions(stats, entry), 'Obsurd answers']
-  ];
+  // Some early saves have a score but not how each question went
+  const hasCards = !rec?.completed || rec.firstRunBreakdown;
   return `
-    <div class="cal-detail" id="cal-detail">
+    <div class="cal-detail">
       <h3>Day ${entry.day}<span>${formatDate(entry.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span></h3>
-      <div class="stats-strip">
-        ${boxes.map(([value, label]) => `
-          <div class="stat-box">
-            <div class="stat-val">${value}</div>
-            <div class="stat-lbl">${label}</div>
-          </div>`).join('')}
-      </div>
+      ${hasCards ? renderDayCards(entry, rec, true) : ''}
+      ${renderDayScores(rec, 'best score')}
       <button class="btn btn-primary" type="button" data-action="play-day" data-day="${entry.day}">
         ${getPlayLabel(rec, `Day ${entry.day}`)}
       </button>

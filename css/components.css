@@ -344,7 +344,7 @@
 
 .cal-detail {
   margin: 0.85rem 0 0.6rem;
-  padding: 0.85rem 0.95rem 0.95rem;
+  padding: 0.85rem 0.75rem;
   border: 1px solid var(--border, #dcdce2);
   border-radius: 12px;
 }
@@ -364,8 +364,25 @@
   font-weight: 600;
 }
 
-.cal-detail .stats-strip {
-  margin-bottom: 0.85rem;
+/* A smaller set of the homepage cards */
+.cal-detail .today-tiles {
+  gap: 0.3rem;
+  max-width: 310px;
+  margin: 0 auto 0.75rem;
+}
+
+.cal-detail .today-tile-back {
+  font-size: clamp(0.46rem, 2.35vw, 0.57rem);
+}
+
+.cal-detail .today-tile-back strong {
+  font-size: 1.05rem;
+}
+
+.cal-detail .today-scores {
+  gap: 0.25rem 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
 }
 
 /* =========================================
