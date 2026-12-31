@@ -156,7 +156,7 @@ const LAYOUTS = {
   journey: {
     draw: (g) => `
       <div class="gap-rows">
-        <p>${g(0)} hours ${g(1)} minutes</p><p>at ${g(2)} km/h</p>
+        <p>${g(0)} hours ${g(1)} min</p><p>at ${g(2)} km/h</p>
       </div>`,
     show: ([hours, minutes, speed]) => `${hours} h ${minutes} min at ${speed} km/h`,
     explain: ([hours, minutes, speed], { target }) =>

@@ -109,13 +109,13 @@ test('CS016: only the right tiles make an amount smaller', () => {
 test('GH015: only the right tiles are a 20% increase', () => {
   const UNITS = { min: 1, hour: 60, hours: 60, days: 1440, g: 1, kg: 1000 };
   const read = (text) => {
-    const [value, unit] = text.trim().replace(/[£$x]/g, '').replace('½', '.5').split(' ');
+    const [value, unit] = text.replace(/[£$x]/g, '').trim().split(' ');
     const root = value.match(/\\sqrt\{(\d+)\}/);
     return (root ? Math.sqrt(root[1]) : readValue(value)) * (UNITS[unit] ?? 1);
   };
   for (const { html, rarity } of getTiles('GH015')) {
     if (html.includes('x+')) continue;
-    const [from, to] = html.replace('<br>', ' ').replace('\\to', '→').replace('$x ', '$1x ').split('→').map(read);
+    const [from, to] = html.replace('$x$', '$1x$').replace('\\to', '').replace('→', '').split('<br>').map(read);
     assert.ok(from > 0 && to > 0, html);
     assert.equal(Math.abs(to / from - 1.2) < 1e-9, rarity !== 'miss', html);
   }

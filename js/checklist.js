@@ -240,7 +240,7 @@ export const LAYOUTS = {
       ['There are 60 to 100 teeth in total', (a) => sum(a) >= 60 && sum(a) <= 100],
       ['The big gear has over 3 times as many', ([a, b]) => a > 3 * b],
       ['The ratio big : small doesn’t simplify', (a) => getHcf(...a) === 1],
-      ['Take 2 off the small gear: ratio is 4 : 1', ([a, b]) => a === 4 * (b - 2)]
+      ['Take 2 off the small gear: it’s 4 : 1', ([a, b]) => a === 4 * (b - 2)]
     ]
   }
 };

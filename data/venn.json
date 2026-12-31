@@ -1137,7 +1137,7 @@
     "placeholder": "Enter a speed in km/h",
     "leftLabel": "Faster than 5 metres per second",
     "rightLabel": "Goes a whole number of km in 10 minutes",
-    "thirdLabel": "Slower than 70 miles per hour (5 miles = 8 km)",
+    "thirdLabel": "Slower than 70 miles per hour (5 miles = 8 km)",
     "mathillionNote": "Wind at 108 km/h is a “violent storm”, which is force 11 on the Beaufort scale. Only a hurricane, force 12, is stronger.",
     "tiers": {
       "common": ["30", "60"],
