@@ -50,9 +50,7 @@ function prime(n) {
   if (n === 1) return [false, '1 only has one factor, so it isn’t prime'];
   const pair = getFactorPair(n);
   if (pair) return [false, `${pair[0]} × ${pair[1]} = ${fmt(n)}, so it isn’t prime`];
-  if (n < 25) return [true, `The only factors of ${n} are 1 and ${n}, so it’s prime`];
-  const tried = upTo(Math.floor(Math.sqrt(n))).filter(isPrime);
-  return [true, `None of ${joinWords(tried, 'or')} goes into ${fmt(n)}, so it’s prime`];
+  return [true, `The only factors of ${n} are 1 and ${n}, so it’s prime`];
 }
 
 const notPrime = (n) => {
@@ -239,7 +237,7 @@ const NUMBER_RULES = {
     if (n < 9) return [false, 'Even a triangular prism has more than that'];
     return n % 3 === 0
       ? [true, `If each end has ${n / 3} sides, that’s ${n / 3} edges on each end and ${n / 3} joining them: 3 × ${n / 3} = ${n}`]
-      : [false, `The number of edges is always a multiple of 3, and ${multipleOf(3)(n)[1]}`];
+      : [false, 'No prism has that many edges'];
   },
   NG027: (n) => {
     const top = n / hcf(n, 100);
@@ -304,7 +302,7 @@ const NUMBER_RULES = {
   CE009: (n) => {
     if (n < 3) return [false, 'A polygon needs at least 3 sides'];
     const angle = 180 - 360 / n;
-    return [!isWhole(angle), `Each angle is 180 − 360 ÷ ${n} = ${isWhole(angle) ? `${angle}°, which fits the statement` : `${angle.toFixed(2)}…°`}`];
+    return [!isWhole(angle), `Each angle is 180 − (360 ÷ ${n}) = ${isWhole(angle) ? `${angle}°, which fits the statement` : `${angle.toFixed(2)}…°`}`];
   },
   CE010: (n) => {
     const total = digitSum(n);
@@ -331,6 +329,9 @@ const NUMBER_RULES = {
    ========================================= */
 /** Compares a with b, in a sentence that's true either way. */
 const compare = (isMet, a, b, unit = '') => [isMet, `${fmt(a)}${unit} is ${a > b ? 'more' : a < b ? 'less' : 'the same, not more or less'}${a === b ? '' : ` than ${fmt(b)}${unit}`}`];
+
+/** Never gives the mean itself, because working it out is the question. */
+const againstMean = (n, mean) => `${n} is ${n > mean ? 'higher than' : n < mean ? 'lower than' : 'the same as'} the mean`;
 
 const VENN_RULES = {
   V002: [multipleOf(3), factorOf(3600)],
@@ -365,7 +366,7 @@ const VENN_RULES = {
   ],
   V015: [even, (n) => [digitSum(n) === 10, showDigitSum(n)]],
   V016: [
-    (n) => [n > 40, `The mean is 40, and ${n === 40 ? 'another 40 keeps it the same' : `${n} is ${n > 40 ? 'more' : 'less'} than that`}`],
+    (n) => [n > 40, againstMean(n, 40)],
     multipleOf(4)
   ],
   V023: [
@@ -378,13 +379,13 @@ const VENN_RULES = {
   V024: [multipleOf(7), even, (n) => [String(n).includes('5'), n < 10 ? `Its only digit is ${n}` : `Its digits are ${joinWords(digitsOf(n))}`]],
   V025: [multipleOf(4), multipleOf(6), multipleOf(10)],
   V028: [
-    (n) => [n < 130, `The mean is 130, and ${n === 130 ? 'another 130 keeps it the same' : `${n} is ${n < 130 ? 'less' : 'more'} than that`}`],
+    (n) => [n < 130, againstMean(n, 130)],
     (n) => {
       const sorted = [40, 60, 290, n].sort((a, b) => a - b);
       const median = (sorted[1] + sorted[2]) / 2;
-      return [median > 60, `It was 60. Now the middle two are ${sorted[1]} and ${sorted[2]}, so it’s ${fmt(median)}`];
+      return [median > 60, `The median ${median > 60 ? 'goes up' : median < 60 ? 'goes down' : 'stays the same'}`];
     },
-    (n) => [(390 + n) % 4 === 0, `(390 + ${n}) ÷ 4 = ${fmt((390 + n) / 4)}`]
+    (n) => [(390 + n) % 4 === 0, `The new mean is${(390 + n) % 4 ? 'n’t' : ''} a whole number`]
   ],
   V029: [obtuse, multipleOf(10), interiorAngle],
   V030: [
@@ -393,9 +394,9 @@ const VENN_RULES = {
     linear(4, 1)
   ],
   V031: [
-    (n) => [n > 18, `5 m/s is 18 km/h, and ${n} is ${n > 18 ? 'more' : n < 18 ? 'less' : 'the same'}`],
-    (n) => [n % 6 === 0, `There are six lots of 10 minutes in an hour, and ${n} ÷ 6 = ${fmt(n / 6)}`],
-    (n) => [n < 112, `70 mph is 112 km/h, and ${n} is ${n < 112 ? 'less' : n > 112 ? 'more' : 'the same'}`]
+    (n) => [n > 18, `${n} km/h is ${n > 18 ? 'faster than' : n < 18 ? 'slower than' : 'exactly'} 5 m/s`],
+    (n) => [n % 6 === 0, `It goes ${n % 6 ? 'about ' : ''}${fmt(n / 6)} km in 10 minutes`],
+    (n) => [n < 112, `${n} km/h is ${n < 112 ? 'slower than' : n > 112 ? 'faster than' : 'exactly'} 70 mph`]
   ]
 };
 
