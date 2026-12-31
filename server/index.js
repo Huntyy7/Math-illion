@@ -12,6 +12,7 @@ import * as progress from './progress.js';
 import { sendQuestionReminder } from './reminders.js';
 import { sendReport } from './reports.js';
 import { updateSchema } from './schema.js';
+import { addToTotals, getTotals } from './totals.js';
 
 let schemaReady = null;
 
@@ -59,7 +60,9 @@ const ROUTES = {
   'POST /api/merge': progress.mergeGuestStats,
   'GET /api/leaderboard': getLeaderboard,
   'POST /api/leaderboard': setJoined,
-  'POST /api/report': sendReport
+  'POST /api/report': sendReport,
+  'POST /api/totals': addToTotals,
+  'GET /api/totals': getTotals
 };
 
 const MERGE_BODY_LENGTH = 200000;

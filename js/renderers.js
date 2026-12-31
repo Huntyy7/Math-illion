@@ -16,7 +16,7 @@ import { renderGaps, showGaps } from './fillGaps.js';
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
 
-const QUESTION_TYPE_LABELS = {
+export const QUESTION_TYPE_LABELS = {
   category_recall: 'Category Recall',
   number_gen: 'Number Gen',
   letter_constraint: 'Letter Constraint',
@@ -679,7 +679,7 @@ const renderDayScores = (record, bestLabel) => (record?.completed
     </p>`
   : '');
 
-export function renderHome({ stats, todayDay, testCount = 0, isMergeOffered = false, note = '', username = '', isAnimated = true }) {
+export function renderHome({ stats, todayDay, testCount = 0, isTotalsOn = true, isMergeOffered = false, note = '', username = '', isAnimated = true }) {
   const todayRec = stats.days?.[String(todayDay.day)] || null;
 
   return `
@@ -718,9 +718,18 @@ export function renderHome({ stats, todayDay, testCount = 0, isMergeOffered = fa
       testCount
         ? `<button class="btn btn-secondary home-test-btn" type="button" data-action="play-all-test">
       Test Mode: All Questions (${testCount})
-    </button>`
+    </button>
+    <button class="btn btn-secondary home-test-btn" type="button" data-action="show-totals">Player Totals</button>`
         : ''
     }
+    <p class="home-totals">
+      ${
+        isTotalsOn
+          ? 'Your results are added to anonymous totals, to help improve the questions.'
+          : 'Your results aren’t added to the anonymous totals.'
+      }
+      <button type="button" class="home-footer-link" data-action="switch-totals" data-on="${!isTotalsOn}">Turn ${isTotalsOn ? 'off' : 'on'}</button>
+    </p>
     <p class="home-footer">
       <a href="privacy.html" class="home-footer-link">Privacy</a>
       <button type="button" class="home-footer-link" data-open="report">Report a bug</button>
@@ -3233,7 +3242,7 @@ export function renderStats(container, summary, uiState = {}, handlers = {}) {
       <p class="stats-privacy">Obsurd doesn’t ask for your name or email, and doesn’t use tracking cookies. ${
         identity.isLoggedIn
           ? 'Your stats are saved to your account.'
-          : 'Your stats stay in this browser unless you copy or download a backup.'
+          : 'Your stats stay in this browser unless you copy or download a backup. Only the anonymous totals described on the homepage are sent.'
       } <a href="privacy.html">Read the privacy notice</a>.</p>
     </div>
   `;

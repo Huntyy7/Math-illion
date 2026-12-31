@@ -26,6 +26,7 @@ Cloudflare deploys the server from this repository when `main` changes, using `w
 - Test Mode only shows for one account. Its username is a secret called `TESTER` in Cloudflare, so change that too if the username changes. It must be a secret, as deploying replaces plain text variables.
 - `server/progress.js` saves rounds to accounts and merges in guest stats, using the day rules in `js/stats.js`.
 - `server/leaderboard.js` ranks accounts that have joined the leaderboard. `js/leaderboardView.js` draws the page.
+- `server/totals.js` adds up anonymous results, sent by `js/totals.js`. Only the `TESTER` account can see them, on the Player Totals page (`js/totalsView.js`), and that account's own games aren't counted.
 - `server/schema.js` is the database layout. The server applies new steps itself, so add steps to the end and never edit live ones.
 - `server/questions.js` lists the question banks. A new bank file must be added there as well as in `data/config.json`; a test fails if it's missed.
 - Opening the server's address shows whether the database and scoring are working.
