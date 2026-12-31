@@ -137,7 +137,9 @@ export function revealSweep({ selected, wrong, result, timedOut, rarityMeta, sou
   };
   const drawCard = (colour, title, text) => {
     card.style.setProperty('--r', colour);
-    card.innerHTML = `<strong>${title}</strong><span>${escapeHtml(text)}</span>`;
+    card.innerHTML = `<strong>${title}</strong><span>${escapeHtml(text)}</span>${
+      isDone ? '' : '<button type="button" class="sweep-skip" data-action="skip-reveal">Tap to skip</button>'
+    }`;
   };
   const colourTiles = (colour) =>
     picked.forEach((tile) => {

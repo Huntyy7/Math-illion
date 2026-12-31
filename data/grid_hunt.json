@@ -1458,7 +1458,7 @@
       { "html": "$y=\\frac{0.5}{x}$", "rarity": "uncommon" },
       { "html": "$yx=36$", "rarity": "uncommon" },
       { "html": "$x=\\frac{1}{y}$", "rarity": "uncommon" },
-      { "html": "$y=$<br>$3x^{-1}$", "rarity": "rare" },
+      { "html": "$y=3x^{-1}$", "rarity": "rare" },
       { "html": "$y=\\frac{2}{3x}$", "rarity": "rare" },
       { "html": "$2xy=9$", "rarity": "rare" },
       { "html": "$y=7\\div x$", "rarity": "rare" },
@@ -1468,8 +1468,8 @@
       { "html": "$\\frac{x}{3}=\\frac{2}{y}$", "rarity": "epic" },
       { "html": "$5-xy=0$", "rarity": "epic" },
       { "html": "$x(y+1)$<br>$=x+6$", "rarity": "mathillion", "mathillionNote": "Multiply out the bracket and an x disappears from both sides, leaving xy = 6." },
-      { "html": "$(x+y)^{2}$<br>$=x^{2}+y^{2}$<br>$+\\,8$", "rarity": "mathillion", "mathillionNote": "The squares cancel too, leaving xy = 4." },
-      { "html": "$\\sqrt{xy}$<br>$=3$", "rarity": "mathillion", "mathillionNote": "Squaring both sides leaves xy = 9." },
+      { "html": "$(x+y)^{2}$<br>$=x^{2}+y^{2}+8$", "rarity": "mathillion", "mathillionNote": "The squares cancel too, leaving xy = 4." },
+      { "html": "$\\sqrt{xy}=3$", "rarity": "mathillion", "mathillionNote": "Squaring both sides leaves xy = 9." },
       { "html": "$y=5x$", "rarity": "miss", "camoRarity": "common" },
       { "html": "$y=\\frac{x}{5}$", "rarity": "miss", "camoRarity": "common" },
       { "html": "$x+y=10$", "rarity": "miss", "camoRarity": "common" },
@@ -1479,7 +1479,7 @@
       { "html": "$y=0.5x$", "rarity": "miss", "camoRarity": "uncommon" },
       { "html": "$y=x-1$", "rarity": "miss", "camoRarity": "uncommon" },
       { "html": "$y=\\frac{5}{x}+1$", "rarity": "miss", "camoRarity": "rare" },
-      { "html": "$y=$<br>$3-x^{-1}$", "rarity": "miss", "camoRarity": "rare" },
+      { "html": "$y=3-x^{-1}$", "rarity": "miss", "camoRarity": "rare" },
       { "html": "$2x+y=9$", "rarity": "miss", "camoRarity": "rare" },
       { "html": "$y=\\frac{1}{x^{2}}$", "rarity": "miss", "camoRarity": "rare" },
       { "html": "$y=7-x$", "rarity": "miss", "camoRarity": "rare" },
@@ -1492,7 +1492,7 @@
       { "html": "$(x+y)^{2}$<br>$=25$", "rarity": "miss", "camoRarity": "mathillion" },
       { "html": "$3xy^{2}=12$", "rarity": "miss", "camoRarity": "mathillion" },
       { "html": "$\\frac{1}{x}+\\frac{1}{y}=1$", "rarity": "miss", "camoRarity": "mathillion" },
-      { "html": "$\\sqrt{x+y}$<br>$=3$", "rarity": "miss", "camoRarity": "mathillion" }
+      { "html": "$\\sqrt{x+y}=3$", "rarity": "miss", "camoRarity": "mathillion" }
     ]
   }
 ]

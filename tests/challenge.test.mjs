@@ -155,3 +155,16 @@ test('one digit that isn’t allowed is pointed out, if it’s the only problem'
   // Two wrong digits, a missing part, or a part that does nothing isn't close enough for this message
   for (const answer of ['tan(45)−3=x', '3^2−9−2=x', '3^3−29=x']) assert.equal(noteFor('DE008', tan, answer), '', answer);
 });
+
+test('an answer that comes down to 1 over something is still read properly', () => {
+  const question = asked.find(({ id }) => id === 'DE008');
+  assert.equal(question.challenge.text, 'Use only 3s, with x as a power');
+  const scoreIt = (answer) => score(question, answer);
+  for (const answer of ['3^x=(3÷3)/(3^2)', '3^x=3÷3÷3^2', '3^x=3/(3×3^2)']) {
+    assert.equal(scoreIt(answer).points, 60, answer);
+    assert.equal(scoreIt(answer).scoreNote,
+      'So close to the Obsurd Challenge! You used a 2, but only 3s are allowed. Powers count too.', answer);
+  }
+  for (const answer of ['3^x=(3÷3)/(3×3)', '3^x=3/(3×3×3)', '3^x=3/3^3']) assert.equal(scoreIt(answer).points, 100, answer);
+  for (const answer of ['3^x=1/3^2', '3^x=1/9']) assert.equal(scoreIt(answer).points, 60, answer);
+});
