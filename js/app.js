@@ -217,16 +217,20 @@ function syncVisualViewport() {
 
 function fitGridTiles() {
   fitSweepTiles();
-  rootEl.querySelectorAll('.grid-tile').forEach((tile) => {
-    if (tile.classList.contains('visual-grid-tile')) return;
-    const inner = tile.querySelector('.grid-tile-inner');
-    if (!inner) return;
-    inner.style.fontSize = '';
-    const maxWidth = tile.clientWidth - 4;
-    if (maxWidth > 0 && inner.scrollWidth > maxWidth) {
-      const scale = Math.max(0.72, maxWidth / inner.scrollWidth);
-      inner.style.fontSize = `${(scale * 100).toFixed(1)}%`;
-    }
+  const tiles = [...rootEl.querySelectorAll('.grid-tile:not(.visual-grid-tile)')]
+    .map((tile) => ({ tile, inner: tile.querySelector('.grid-tile-inner') }))
+    .filter(({ inner }) => inner);
+  tiles.forEach(({ inner }) => (inner.style.fontSize = ''));
+  // Leaves a gap at each side, so nothing touches the edge
+  const scales = tiles.map(({ tile, inner }) => {
+    const maxWidth = tile.clientWidth - 10;
+    return maxWidth > 0 ? Math.max(0.6, Math.min(1, maxWidth / inner.scrollWidth)) : 1;
+  });
+  // If one tile has to be much smaller, the rest shrink a little too, so the board looks even
+  const most = Math.min(...scales) < 0.75 ? 0.85 : 1;
+  tiles.forEach(({ inner }, i) => {
+    const scale = Math.min(scales[i], most);
+    if (scale < 1) inner.style.fontSize = `${(scale * 100).toFixed(1)}%`;
   });
 }
 
@@ -3377,6 +3381,8 @@ window.addEventListener('online', () => {
 });
 window.addEventListener('scroll', syncVisualViewport, { passive: true });
 window.addEventListener('resize', fitGridTiles);
+// The maths fonts can arrive after the tiles were measured, which changes their widths
+document.fonts?.addEventListener?.('loadingdone', fitGridTiles);
 
 async function init() {
   mountSoundToggle();

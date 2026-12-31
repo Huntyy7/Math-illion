@@ -1005,7 +1005,7 @@
 .sweep-result {
   display: grid;
   align-content: center;
-  min-height: 88px;
+  min-height: 130px;
   margin-bottom: 0.75rem;
   padding: 0.75rem;
   border: 2px solid var(--r);
@@ -1020,6 +1020,21 @@
   color: var(--r);
   font-size: 1.6rem;
   line-height: 1.15;
+}
+
+.sweep-skip {
+  justify-self: center;
+  margin-top: 6px;
+  padding: 5px 16px;
+  border: 1.5px solid var(--border, #dcdce2);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted, #52525b);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .sweep.is-bust .sweep-steps span {
