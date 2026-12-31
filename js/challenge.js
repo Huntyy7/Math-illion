@@ -132,6 +132,10 @@ function removePadding(root, points, evaluate, trig) {
     if (parts.length > 10) return;
     for (let picks = 1; picks < 2 ** parts.length - 1; picks++) {
       const isPicked = (_, index) => picks & (1 << index);
+      // The 1 in 1 ÷ 3² has to stay, as there's nothing else on top
+      const isOnlyTop = !isSum && parts.every((part, index) =>
+        isPicked(part, index) ? part.sign > 0 && part.node.type === 'num' : part.sign < 0);
+      if (isOnlyTop) continue;
       if (isNothing(parts.filter(isPicked), isSum, points, evaluate, trig)) shorter.push(rebuild(join(parts.filter((part, index) => !isPicked(part, index)), ops)));
     }
   };
