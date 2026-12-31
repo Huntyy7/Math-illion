@@ -410,7 +410,15 @@ const simplified = ([a, b]) => {
   const common = hcf(a, b);
   return common === 1 ? null : `${a}/${b} simplifies to ${a / common}/${b / common}`;
 };
-const stops = ([, b]) => primeFactors(b).every(([d]) => d === 2 || d === 5);
+/** Whether it's a terminating decimal, and how you can tell. */
+const terminates = ([a, b]) => {
+  const isMet = primeFactors(b / hcf(a, b)).every(([d]) => d === 2 || d === 5);
+  return [isMet, `${showDecimal([a, b])}${isMet ? '' : ', which goes on forever'}`];
+};
+const recurs = (value) => {
+  const [isMet, reason] = terminates(value);
+  return [!isMet, reason];
+};
 const isBetween = (low, high) => ([a, b]) => [a / b > low && a / b < high, showDecimal([a, b])];
 
 const FRACTION_RULES = {
@@ -423,10 +431,7 @@ const FRACTION_RULES = {
     }
   ],
   V006: [
-    ([a, b]) => {
-      const common = hcf(a, b);
-      return [stops([a, b / common]), showDecimal([a, b])];
-    },
+    terminates,
     ([, b]) => [b >= 10 && b <= 25, `${b} is${b >= 10 && b <= 25 ? '' : 'n’t'} between 10 and 25`]
   ],
   V011: [
@@ -435,7 +440,7 @@ const FRACTION_RULES = {
   ],
   V026: [
     isBetween(0.5, 1),
-    ([a, b]) => [!stops([a, b / hcf(a, b)]), showDecimal([a, b])],
+    recurs,
     ([, b]) => [b <= 15, `${b} is ${b < 15 ? 'less than 15' : b > 15 ? 'more than 15' : 'exactly 15'}`]
   ]
 };
