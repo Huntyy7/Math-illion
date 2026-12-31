@@ -48,3 +48,10 @@ test('the game is light unless dark was chosen', () => {
   assert.equal(getTheme({ dataset: {} }), 'light');
   assert.equal(getTheme({ dataset: { theme: 'dark' } }), 'dark');
 });
+
+test('tapping quickly twice never zooms in, on any page', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  assert.match(read('css/theme.css'), /\n\* \{\n  touch-action: manipulation;\n\}/);
+  const others = `${read('css/theme.css')}${read('css/components.css')}`.match(/touch-action: (?!manipulation)[^;]+/g);
+  assert.equal(others, null);
+});

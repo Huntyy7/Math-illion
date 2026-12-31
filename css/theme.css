@@ -11,6 +11,11 @@
   box-sizing: border-box;
 }
 
+/* Tapping quickly twice, such as on a keypad, never zooms in. Pinching to zoom still works. */
+* {
+  touch-action: manipulation;
+}
+
 html,
 body {
   margin: 0;

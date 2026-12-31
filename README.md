@@ -5,7 +5,9 @@ A daily GCSE maths game where rarer answers score more.
 1. In `data/config.json`, add 1 to `season`. This clears everyone's saved scores, streaks and discoveries, but keeps usernames.
 2. In GitHub Actions, run **Auto-Schedule Daily Questions** with `reset_apply` and the new start date.
 
-Do both together, so old scores don't appear against the new Day 1.
+3. In the same pull request as step 1, set `IS_PUBLIC_TESTING` in `js/testing.js` to `false` and `SIGN_UPS_OPEN` in `wrangler.jsonc` to `yes`. This clears the yellow testing notes and opens accounts. A test fails if the two don't match. Also remove the testing sentence from `privacy.html`.
+
+Do them together, so old scores don't appear against the new Day 1.
 
 ## Changing the code
 After changing `index.html` or anything in `js/` or `css/`, run `npm run build-id`. It saves a fingerprint of the code in `js/build.js` and `data/config.json`; a test fails if it's missed. If a player's browser has old code when they open the game, the two don't match, so `js/updateCode.js` fetches the new code and reloads.
