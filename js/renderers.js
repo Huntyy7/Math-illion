@@ -11,7 +11,7 @@ import { SWEEP_SIZE, normalizeFoundKey } from './scoring.js';
 import { getBestItems } from './stats.js';
 import { HOME_TEST_NOTE } from './testing.js';
 import { renderSweep } from './cleanSweep.js';
-import { renderChecklist, renderChecklistPad, showChecklist } from './checklist.js';
+import { getRules, renderChecklist, renderChecklistPad, showChecklist } from './checklist.js';
 import { renderGaps, showGaps } from './fillGaps.js';
 
 const REVIEW_TIERS = ['mathillion', 'epic', 'rare', 'uncommon', 'common'];
@@ -2515,6 +2515,35 @@ function formatSummaryAnswer(value, question) {
   return formatMathHtml(str.charAt(0).toUpperCase() + str.slice(1));
 }
 
+/** What the prompt leaves to the rest of the question, because only the prompt is shown in the summary. */
+function renderReviewDetails({ question, answer }) {
+  const list = (tag, name, label, items, gold) =>
+    `<${tag} class="${name}" aria-label="${label}">${items.map((item) => `<li${item === gold ? ' class="is-gold"' : ''}>${formatMathHtml(item)}</li>`).join('')}</${tag}>`;
+  const rule = `${question.outline ? `<p class="review-target">${formatMathHtml(question.outline)}</p>` : ''}
+    <p class="review-rule">${formatMathHtml(question.rule ?? '')}</p>`;
+  switch (question.type) {
+    case 'venn':
+      return list('ul', 'review-circles', 'What each circle says',
+        [question.leftLabel, question.rightLabel, question.thirdLabel].filter(Boolean));
+    case 'checklist':
+      return rule + list('ol', 'review-rules', 'The rules', getRules(question));
+    case 'number_rack':
+      return `<p class="review-target">Target: <strong>${formatMathHtml(question.targetDisplay)}</strong></p>
+        ${list('ul', 'review-tiles', 'The number tiles', question.numbers.map(String))}`;
+    case 'letter_rack':
+      return list('ul', 'review-tiles', 'The letters', question.rack, question.requiredLetter);
+    case 'fill_gaps':
+      return rule;
+    case 'clean_sweep':
+      // Only the number of wrong tiles is ever shown, so replays are still a challenge
+      return answer
+        ? `<p class="review-rule">Tiles you tapped</p>${list('ul', 'review-tiles', 'Tiles you tapped', JSON.parse(answer))}`
+        : '';
+    default:
+      return '';
+  }
+}
+
 function renderFoundSoFar({
   question,
   foundByRarity,
@@ -2653,6 +2682,7 @@ export function renderSummary({
 
           <div class="review-body">
             <p class="review-prompt">${formatMathHtml(question.prompt)}</p>
+            ${renderReviewDetails(entry)}
             ${renderFoundSoFar({
               question,
               foundByRarity,
