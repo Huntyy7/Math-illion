@@ -29,7 +29,7 @@
     "type": "fill_gaps",
     "typeLabel": "Fill the Gaps",
     "strand": "Geometry & Measures",
-    "topics": ["factors-and-multiples"],
+    "topics": ["factors-and-multiples", "area-and-perimeter"],
     "tier": "Foundation",
     "difficulty": 1,
     "timeLimit": 60,

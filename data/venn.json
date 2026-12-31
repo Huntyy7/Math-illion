@@ -1102,7 +1102,7 @@
     "type": "venn",
     "typeLabel": "Venn Intersection",
     "strand": "Algebra",
-    "topics": ["sequences"],
+    "topics": ["sequences", "equations"],
     "tier": "Crossover",
     "difficulty": 2,
     "timeLimit": 45,

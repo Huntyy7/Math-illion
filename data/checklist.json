@@ -374,7 +374,7 @@
     "strand": "Geometry & Measures",
     "topics": [
       "shapes"
-    ],
+    , "pythagoras"],
     "tier": "Crossover",
     "difficulty": 3,
     "timeLimit": 60,
