@@ -421,5 +421,25 @@
         "3,4,12"
       ]
     }
+  },
+  {
+    "id": "CL016",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Ratio & Proportion",
+    "topics": ["ratio"],
+    "tier": "Crossover",
+    "difficulty": 2,
+    "timeLimit": 60,
+    "inputMode": "gaps",
+    "prompt": "Choose the number of teeth on two gears that turn together",
+    "leadIn": 10,
+    "rule": "Whole numbers only.",
+    "layout": "gears",
+    "gaps": ["Teeth on the big gear", "Teeth on the small gear"],
+    "mathillionNote": "The same two teeth only meet again after the small gear has turned 76 times. Engineers often choose gears like this, so that all the teeth wear out evenly.",
+    "tiers": {
+      "mathillion": ["76,21"]
+    }
   }
 ]

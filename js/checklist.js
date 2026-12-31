@@ -231,6 +231,17 @@ export const LAYOUTS = {
       ['A 12.5 cm pencil fits inside', ([a, b, c]) => a * a + b * b + c * c >= 12.5 ** 2],
       ['The surface area is under 200 cm²', ([a, b, c]) => 2 * (a * b + b * c + a * c) < 200]
     ]
+  },
+  gears: {
+    draw: (g) => line(joined(word('Big'), g(0)) + joined(word('Small'), g(1)), ' is-small is-worded'),
+    show: ([big, small]) => `${big} and ${small} teeth`,
+    rules: [
+      ['The big gear has more teeth', ([a, b]) => a > b],
+      ['There are 60 to 100 teeth in total', (a) => sum(a) >= 60 && sum(a) <= 100],
+      ['The big gear has over 3 times as many', ([a, b]) => a > 3 * b],
+      ['The ratio big : small doesn’t simplify', (a) => getHcf(...a) === 1],
+      ['Take 2 off the small gear: ratio is 4 : 1', ([a, b]) => a === 4 * (b - 2)]
+    ]
   }
 };
 

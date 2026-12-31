@@ -79,3 +79,44 @@ test('V014 accepts every obtuse multiple of 6 or 7, and nothing else', () => {
   const expected = Array.from({ length: 89 }, (_, i) => i + 91).filter((n) => n % 6 === 0 || n % 7 === 0);
   assert.deepEqual(listed, expected);
 });
+
+test('ratio questions list every right answer and no wrong ones', () => {
+  const upTo = (max, rule) => Array.from({ length: max }, (_, i) => i + 1).filter(rule);
+  const hcf = (a, b) => (b ? hcf(b, a % b) : a);
+  const isPrime = (n) => n > 1 && upTo(n, (d) => n % d === 0).length === 2;
+  const rules = {
+    NG027: upTo(100, (n) => isPrime(n / hcf(n, 100))),
+    NG028: upTo(99, (n) => hcf(n, 30) === 1),
+    CE015: upTo(199, (n) => n % 7 === 0 && n % 2 === 0)
+  };
+  for (const [id, expected] of Object.entries(rules)) {
+    const listed = LEVELS.flatMap((level) => questions.find((q) => q.id === id).tiers[level]).map(Number);
+    assert.deepEqual(listed.sort((a, b) => a - b), expected, id);
+  }
+});
+
+const getTiles = (id) => questions.find((q) => q.id === id).tiles;
+const readValue = (tex) => Number(tex.replace(/\\frac\{(\d+)\}\{(\d+)\}/, (_, a, b) => a / b));
+
+test('CS016: only the right tiles make an amount smaller', () => {
+  for (const { html, level } of getTiles('CS016')) {
+    const [a, b] = html.split('<br>then ').map((part) => readValue(part.replace(/\$|\\times\\,/g, '')));
+    const isRight = ['easy', 'medium', 'hard', 'top'].includes(level);
+    assert.equal(a * b < 1 - 1e-9, isRight, html);
+  }
+});
+
+test('GH015: only the right tiles are a 20% increase', () => {
+  const UNITS = { min: 1, hour: 60, hours: 60, days: 1440, g: 1, kg: 1000 };
+  const read = (text) => {
+    const [value, unit] = text.trim().replace(/[£$x]/g, '').replace('½', '.5').split(' ');
+    const root = value.match(/\\sqrt\{(\d+)\}/);
+    return (root ? Math.sqrt(root[1]) : readValue(value)) * (UNITS[unit] ?? 1);
+  };
+  for (const { html, rarity } of getTiles('GH015')) {
+    if (html.includes('x+')) continue;
+    const [from, to] = html.replace('<br>', ' ').replace('\\to', '→').replace('$x ', '$1x ').split('→').map(read);
+    assert.ok(from > 0 && to > 0, html);
+    assert.equal(Math.abs(to / from - 1.2) < 1e-9, rarity !== 'miss', html);
+  }
+});

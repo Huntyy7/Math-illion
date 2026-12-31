@@ -24,7 +24,8 @@ const RULES = {
     (n) => Number.isInteger(mean([...DATA, n]))],
   V029: [359, (n) => n > 90 && n < 180, multiple(10),
     (n) => n < 180 && 360 % (180 - n) === 0 && 360 / (180 - n) >= 3],
-  V030: [59, (x) => 3 * x - 5 > 40, (x) => x * x < 1000, (x) => x >= 5 && (x - 5) % 4 === 0]
+  V030: [59, (x) => 3 * x - 5 > 40, (x) => x * x < 1000, (x) => x >= 5 && (x - 5) % 4 === 0],
+  V031: [300, (kmh) => kmh / 3.6 > 5, (kmh) => Number.isInteger(kmh / 6), (kmh) => kmh < (70 * 8) / 5]
 };
 
 test('three-circle number questions list every right answer and no wrong ones', () => {

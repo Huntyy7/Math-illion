@@ -35,11 +35,12 @@ const FULL = {
   twoNumbers: [() => inOrder(2, 190, 310).filter(([a, b]) => a !== b), '220,284 232,236 244,260 268,272'],
   primeFactors: [() => inAnyOrder([1, 9], [1, 9], [1, 9]), '1,2,3 3,2,1 3,4,1 5,2,1'],
   rightTriangle: [() => inOrder(2, 1, 60), '15,20 16,30 18,24 20,21'],
-  cuboid: [() => inOrder(3, 1, 40), '2,3,18 2,4,15 2,5,12 3,4,12']
+  cuboid: [() => inOrder(3, 1, 40), '2,3,18 2,4,15 2,5,12 3,4,12'],
+  gears: [() => inAnyOrder([1, 110], [1, 110]), '52,15 60,17 68,19 76,21']
 };
 
 test('exactly the right answers match all five rules', () => {
-  assert.equal(checklists.length, 15);
+  assert.equal(checklists.length, 16);
   for (const q of checklists) {
     const [all, expected] = FULL[q.layout];
     const full = all().map((a) => a.join(',')).filter((answer) => getRulesMet(q, answer)?.every(Boolean));
