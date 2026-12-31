@@ -385,7 +385,7 @@ const VENN_RULES = {
       const median = (sorted[1] + sorted[2]) / 2;
       return [median > 60, `The median ${median > 60 ? 'goes up' : median < 60 ? 'goes down' : 'stays the same'}`];
     },
-    (n) => [(390 + n) % 4 === 0, `The new mean is${(390 + n) % 4 ? 'n’t' : ''} a whole number`]
+    (n) => [(390 + n) % 4 === 0, `The new mean is ${fmt((390 + n) / 4)}`]
   ],
   V029: [obtuse, multipleOf(10), interiorAngle],
   V030: [
