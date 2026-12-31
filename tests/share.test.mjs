@@ -59,6 +59,19 @@ test('the summary shows the parts of a question that its prompt leaves out', () 
   }
 });
 
+test('the Clean Sweep summary shows the tapped tiles, but not which were wrong', () => {
+  const question = questions.find(({ type }) => type === 'clean_sweep');
+  const pick = (level) => question.tiles.find((tile) => tile.level === level).html;
+  const show = (answer) => renderSummary({
+    dayEntry: { day: 9 }, isToday: true, totalScore: 0, dayRecord: { bestScore: 0 }, rarityMeta: config.rarityMeta,
+    history: [{ question, answer, result: { rarity: 'miss', points: 0, css: 'miss', label: 'Miss' } }]
+  });
+  const html = show(JSON.stringify([pick('easy'), pick('plain')]));
+  const items = html.match(/<li[^>]*>/g);
+  assert.deepEqual(items, ['<li>', '<li>']);
+  assert.doesNotMatch(show(''), /Tiles you tapped/);
+});
+
 test('the link preview picture exists at the size given', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const [, path] = html.match(/og:image" content="https:\/\/obsurd\.co\.uk\/([^"]+)"/);

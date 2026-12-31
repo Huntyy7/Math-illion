@@ -2516,7 +2516,7 @@ function formatSummaryAnswer(value, question) {
 }
 
 /** What the prompt leaves to the rest of the question, because only the prompt is shown in the summary. */
-function renderReviewDetails(question) {
+function renderReviewDetails({ question, answer }) {
   const list = (tag, name, label, items, gold) =>
     `<${tag} class="${name}" aria-label="${label}">${items.map((item) => `<li${item === gold ? ' class="is-gold"' : ''}>${formatMathHtml(item)}</li>`).join('')}</${tag}>`;
   const rule = `${question.outline ? `<p class="review-target">${formatMathHtml(question.outline)}</p>` : ''}
@@ -2534,6 +2534,11 @@ function renderReviewDetails(question) {
       return list('ul', 'review-tiles', 'The letters', question.rack, question.requiredLetter);
     case 'fill_gaps':
       return rule;
+    case 'clean_sweep':
+      // Only the number of wrong tiles is ever shown, so replays are still a challenge
+      return answer
+        ? `<p class="review-rule">Tiles you tapped</p>${list('ul', 'review-tiles', 'Tiles you tapped', JSON.parse(answer))}`
+        : '';
     default:
       return '';
   }
@@ -2677,7 +2682,7 @@ export function renderSummary({
 
           <div class="review-body">
             <p class="review-prompt">${formatMathHtml(question.prompt)}</p>
-            ${renderReviewDetails(question)}
+            ${renderReviewDetails(entry)}
             ${renderFoundSoFar({
               question,
               foundByRarity,
