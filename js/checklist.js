@@ -277,11 +277,13 @@ export function showChecklist(question, answer) {
    ========================================= */
 const hasPoint = (question) => Boolean(LAYOUTS[question.layout].hasPoint);
 
+export const getRules = (question) => LAYOUTS[question.layout].rules.map(([text]) => text);
+
 /** The rules and boxes. They stay in view during the countdown, so there's time to read them. */
 export const renderChecklist = (question, formatText) => `
   <p class="rules-goal">Match as many as you can.</p>
   <ol class="rules" id="rules">
-    ${LAYOUTS[question.layout].rules.map(([text]) =>
+    ${getRules(question).map((text) =>
       `<li><span class="rule-box" aria-hidden="true"></span><span>${formatText(text)}</span></li>`).join('')}
   </ol>
   <div class="gaps is-checklist" id="gaps">

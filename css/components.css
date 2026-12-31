@@ -2858,7 +2858,8 @@
   text-align: center;
 }
 
-.review-circles {
+.review-circles,
+.review-tiles {
   display: grid;
   gap: 0.4rem;
   margin: 0 0 0.75rem;
@@ -2866,7 +2867,8 @@
   list-style: none;
 }
 
-.review-circles li {
+.review-circles li,
+.review-tiles li {
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--border, #dcdce2);
   border-radius: 999px;
@@ -2874,6 +2876,49 @@
   line-height: 1.3;
   color: var(--text, #111116);
   text-align: center;
+}
+
+.review-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.review-tiles li {
+  min-width: 2.1rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.review-tiles .is-gold {
+  background: var(--gold-2);
+  border-color: #d97706;
+  color: var(--brown-text);
+}
+
+.review-rules,
+.review-rule,
+.review-target {
+  margin: 0 0 0.75rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text, #111116);
+}
+
+.review-rules {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 1.4rem;
+}
+
+.review-rule,
+.review-target {
+  text-align: center;
+}
+
+.review-target {
+  font-size: 1rem;
 }
 
 .found-section {

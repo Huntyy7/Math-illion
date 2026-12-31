@@ -42,14 +42,20 @@ test('Share result is on a finished day, but not in Test Mode', () => {
   assert.doesNotMatch(summary(true), /share-result/);
 });
 
-test('the summary says what each circle of a Venn was', () => {
+test('the summary shows the parts of a question that its prompt leaves out', () => {
   const show = (question) => renderSummary({
     dayEntry: { day: 9 }, isToday: true, totalScore: 0, dayRecord: { bestScore: 0 }, rarityMeta: config.rarityMeta,
     history: [{ question, skipped: true, result: { rarity: 'miss', points: 0, css: 'miss', label: 'Miss' } }]
   });
-  const circles = (id) => show(questions.find((q) => q.id === id)).match(/class="review-circles".*?<\/ul>/s)?.[0].match(/<li>/g).length;
-  assert.deepEqual(['V004', 'V024', 'CR001'].map(circles), [2, 3, undefined]);
-  assert.match(show(questions.find((q) => q.id === 'V004')), /Odd number between 1 and 150/);
+  const items = { venn: ({ thirdLabel }) => (thirdLabel ? 3 : 2), checklist: () => 5, letter_rack: ({ rack }) => rack.length, number_rack: ({ numbers }) => numbers.length };
+  for (const question of questions) {
+    const html = show(question);
+    assert.doesNotMatch(html, /undefined|null|NaN/, question.id);
+    assert.equal((html.match(/<li[ >]/g) ?? []).length, items[question.type]?.(question) ?? 0, question.id);
+    assert.equal(html.includes('is-gold'), Boolean(question.requiredLetter), question.id);
+    assert.equal(html.includes('review-rule"'), question.type === 'fill_gaps', question.id);
+    assert.equal(html.includes('Target:'), question.type === 'number_rack', question.id);
+  }
 });
 
 test('the link preview picture exists at the size given', () => {
