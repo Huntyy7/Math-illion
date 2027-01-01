@@ -44,6 +44,25 @@ const COLUMNS = ['Played', 'Avg pts', 'Wrong', 'Skipped', 'Ran out', 'Obsurd', '
 const toCells = (row) =>
   [row.played, Math.round(row.points), row.missed, row.skipped, row.timedOut, row.top, row.seconds];
 
+/** How everyone did on one question. `rows` only has first tries. */
+export function renderQuestionTotals(rows, rarityMeta) {
+  const row = summarise(rows, rarityMeta);
+  if (!row.played) return '<p>Nobody has finished a game with this question yet.</p>';
+  const sum = (key) => rows.reduce((total, item) => total + item[key], 0);
+  const found = Object.entries(rarityMeta).filter(([key]) => key !== 'miss');
+  return `
+    <p class="account-hint">First tries only. Average points are out of 100.</p>
+    ${table(['Result', 'Number'], [
+      ['Times played', row.played],
+      ['Average points', Math.round(row.points)],
+      ['Average seconds', row.seconds],
+      ...found.map(([key, { label }]) => [label, `${sum(key)} (${percent(sum(key), row.played)})`]),
+      ['Wrong', row.missed],
+      ['Skipped', row.skipped],
+      ['Ran out of time', row.timedOut]
+    ])}`;
+}
+
 export function renderTotals({ dates, questions }, { questionMap, typeNames, rarityMeta }) {
   const sum = (key) => dates.reduce((total, row) => total + row[key], 0);
   const known = questions.filter((row) => row.is_first && questionMap.has(row.question_id));
@@ -55,7 +74,10 @@ export function renderTotals({ dates, questions }, { questionMap, typeNames, rar
     .map((row) => [row.question_id, summarise([row], rarityMeta)])
     .filter(([, { played }]) => played >= FEW_PLAYS)
     .sort(byPoints);
-  const list = (rows) => table(['Question', ...COLUMNS], rows.map(([id, row]) => [id, ...toCells(row)]));
+  const list = (rows) => table(['Question', ...COLUMNS], rows.map(([id, row]) => [
+    `<button type="button" class="totals-link" data-action="look-up" data-id="${escapeHtml(id)}">${escapeHtml(id)}</button>`,
+    ...toCells(row)
+  ]));
 
   return `
     <section class="stats-card">

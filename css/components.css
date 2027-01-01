@@ -4,7 +4,8 @@
    ========================================= */
 :root,
 .visual-tile-graphic,
-.review-preview svg:not(.katex svg) {
+.review-preview svg:not(.katex svg),
+.lookup-tiles svg:not(.katex svg) {
   color-scheme: light;
   --surface: #ffffff;
   --surface-alt: #f7f7fa;
@@ -88,7 +89,7 @@
   color: var(--text);
 }
 
-:root[data-theme='dark'] .review-preview svg:not(.katex svg) {
+:root[data-theme='dark'] :is(.review-preview, .lookup-tiles) svg:not(.katex svg) {
   background: #ffffff;
   color: #111116;
 }
@@ -3113,27 +3114,41 @@
   transform: scale(0.97);
 }
 
-.test-jump-bar {
+/* The owner's bar under each question in Test Mode (js/testMode.js) */
+.test-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   margin-top: 1rem;
   padding: 0.65rem 0.85rem;
-  border-top: 1px dashed rgba(148, 163, 184, 0.35);
+  border-top: 1px dashed var(--border);
+}
+
+.test-bar-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
   font-size: 0.85rem;
   color: var(--text-muted);
 }
 
-.test-jump-bar select {
+/* 16px stops iPhones zooming in when it's tapped */
+.test-bar select {
   flex: 1;
-  max-width: 240px;
-  padding: 0.45rem 0.6rem;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
-  background: transparent;
-  color: inherit;
-  font-size: 0.85rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.test-bar .stats-btn {
+  flex: none;
+  min-height: 40px;
 }
 
 .katex svg {
@@ -4594,6 +4609,214 @@ body:is([data-view='play'], [data-view='preview']) .app-shell {
 .home-test-btn {
   margin-top: 0.85rem;
   border-style: dashed;
+}
+
+/* The owner's question lookup (js/testMode.js) */
+.lookup-page :is(p, h3, dl, dd, ul, ol) {
+  margin: 0;
+}
+
+.lookup-page h3 {
+  font-size: 1rem;
+}
+
+.lookup-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.lookup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lookup-count,
+.lookup-none,
+:is(.lookup-page, .test-bar) .account-hint {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.lookup-none {
+  text-align: center;
+}
+
+.lookup-copied:empty,
+.lookup-verdict:empty {
+  display: none;
+}
+
+.lookup-timer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 32px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.lookup-timer input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--stats-accent);
+}
+
+.stats-card.lookup-list {
+  gap: 0;
+  padding: 0 1rem;
+}
+
+.lookup-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lookup-row:last-child {
+  border-bottom: 0;
+}
+
+.lookup-page small {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.lookup-row small b {
+  color: var(--red-text);
+}
+
+.lookup-row span small,
+.lookup-prompt small {
+  display: block;
+}
+
+.lookup-prompt {
+  line-height: 1.4;
+}
+
+.lookup-details div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.lookup-details dt {
+  color: var(--text-muted);
+}
+
+.lookup-details dd {
+  font-weight: 600;
+}
+
+.lookup-rule,
+.lookup-rules,
+.lookup-verdict {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.lookup-rules {
+  padding-left: 1.4rem;
+}
+
+.lookup-group {
+  border-top: 1px solid var(--border);
+  padding-top: 0.7rem;
+}
+
+.lookup-group summary {
+  min-height: 28px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lookup-group .lookup-rule {
+  margin-top: 0.4rem;
+}
+
+.lookup-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.5rem 0 0;
+  list-style: none;
+}
+
+.lookup-answers li {
+  max-width: 100%;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.lookup-tiles {
+  padding: 0.3rem 0 0;
+  list-style: none;
+}
+
+.lookup-tiles li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.lookup-tiles li:last-child {
+  border-bottom: 0;
+}
+
+.lookup-tiles li > span {
+  flex: 0 0 38%;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.lookup-tiles svg:not(.katex svg) {
+  display: block;
+  border-radius: 7px;
+  width: 100%;
+  max-width: 120px;
+  height: auto;
+}
+
+.lookup-tiles p {
+  min-width: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.totals-link {
+  padding: 0.3rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* Discoveries */
