@@ -6,7 +6,7 @@
  *
  * Each rule returns [isMet, reason]. A Venn has a list of rules, one for each circle in order.
  */
-import { normalizeInput } from './scoring.js';
+import { normalizeInput, normalizeText } from './scoring.js';
 
 const fmt = (n) => Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 });
 const isWhole = Number.isInteger;
@@ -450,6 +450,21 @@ const FRACTION_RULES = {
 const tidy = (text) =>
   text.replace(/(?<![\d./,])[1-9]\d{3,}(?!\/)/g, (digits) => fmt(digits)).replace(/ ([×÷]) /g, '\u00a0$1\u00a0');
 
+const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+/** Every number up to 99 in words, with a space rather than a hyphen. */
+const NUMBER_WORDS = upTo(99).map((n) => (n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]} ${ONES[n % 10]}`.trim()));
+
+/** For V019: a prime number, in words, with an N in its spelling. */
+function explainNumberWord(answer) {
+  const word = normalizeText(answer);
+  const n = NUMBER_WORDS.indexOf(word) + 1;
+  if (!n) return null;
+  const hasN = word.includes('n');
+  return [prime(n), [hasN, `“${word.replace(' ', '-')}” ${hasN ? 'has an N in it' : 'doesn’t have an N in it'}`]];
+}
+
 /** "It needs to be less than 500", for answers past the limit in the question. */
 function checkLimit({ prompt }, n) {
   const [, words, text] = prompt.match(/(less than|under|(?<!add )up to) ([\d,]+)/) ?? [];
@@ -465,6 +480,10 @@ function checkLimit({ prompt }, n) {
  */
 export function explainAnswer(question, answer, isRight) {
   const { id, inputMode, exactlyTwo } = question;
+  if (id === 'V019') {
+    const checks = explainNumberWord(answer);
+    return checks?.every(([isMet]) => isMet) === isRight ? { checks } : null;
+  }
   const typed = normalizeInput(answer, inputMode, question.answerFormat);
   let value;
   let extra = null;
