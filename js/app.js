@@ -144,6 +144,7 @@ const state = {
   days: [],
   activeDay: null,
   isTestMode: false,
+  isTimerOff: false,
   // True while a first attempt is being saved question by question
   isRoundSaved: false,
   // Fixed when the round starts, so finishing after midnight still counts for the streak
@@ -581,6 +582,11 @@ function startRoundTimer(question, elapsedMs = 0) {
   if (fillEl) fillEl.classList.remove('is-primed');
 
   state.questionStartedAt = performance.now() - elapsedMs;
+
+  if (state.isTestMode && state.isTimerOff) {
+    showTimerOff();
+    return;
+  }
 
   timer.start(question.timeLimit, {
     elapsedMs,
@@ -2420,62 +2426,93 @@ function startDay(dayNumber) {
   showQuestion(round?.current);
 }
 
-function startAllQuestionsTest() {
+// Only the owner needs this, so nobody else downloads it
+let testMode = null;
+
+async function openLookup({ id = null, onBack = null } = {}) {
+  if (!canUseTestMode()) return;
+  leaveRound();
+  setView('lookup');
+  rootEl.innerHTML = renderLoading();
+  try {
+    testMode ??= await import('./testMode.js');
+  } catch {
+    rootEl.innerHTML = renderError('Couldn’t load this page. Check your connection and try again.');
+    return;
+  }
+  // They may have gone to another page while it loaded
+  if (document.body.dataset.view !== 'lookup') return;
+  const { questions, questionMap, days } = state;
+  testMode.showLookup(rootEl, {
+    data: { questions, questionMap, days, rarityMeta: state.config.rarityMeta },
+    onPlay: startTest,
+    renderMath,
+    id,
+    onBack
+  });
+  window.scrollTo({ top: 0 });
+}
+
+function openTotals() {
+  leaveRound();
+  setView('totals');
+  showTotals(rootEl, { questionMap: state.questionMap, typeNames: QUESTION_TYPE_LABELS, rarityMeta: state.config.rarityMeta });
+  window.scrollTo({ top: 0 });
+}
+
+function startTest(questions, { isTimerOff }) {
   unlockAudio();
   cancelLeadIn();
   cancelRevealAnimation();
-  if (!state.questions.length || !canUseTestMode()) return;
+  if (!questions.length || !canUseTestMode()) return;
 
   state.isTestMode = true;
+  state.isTimerOff = isTimerOff;
   state.isRoundSaved = false;
   state.activeDay = {
     day: 0,
     date: getTodayKey(),
-    questions: state.questions.map((q) => q.id)
+    questions: questions.map((q) => q.id)
   };
   state.currentAttempt = 1;
-  state.roundQuestions = state.questions.map(pickRandomChallenge);
+  state.roundQuestions = questions.map(pickRandomChallenge);
   state.currentIndex = 0;
   state.history = [];
 
   showQuestion();
+  window.scrollTo({ top: 0 });
 }
 
-function mountTestJumpBar() {
+function mountTestBar() {
   if (!state.isTestMode) return;
-
-  const existing = document.getElementById('test-jump-bar');
-  if (existing) existing.remove();
-
-  const bar = document.createElement('div');
-  bar.id = 'test-jump-bar';
-  bar.className = 'test-jump-bar';
-
-  const optionsHtml = state.roundQuestions
-    .map((q, idx) => {
-      const cleanPrompt = String(q.prompt || '').replace(/<[^>]+>/g, ' ').replace(/\$/g, '').slice(0, 34);
-      const selected = idx === state.currentIndex ? ' selected' : '';
-      return `<option value="${idx}"${selected}>${idx + 1}. ${escapeHtml(q.id)} — ${escapeHtml(cleanPrompt)}</option>`;
-    })
-    .join('');
-
-  bar.innerHTML = `
-    <label for="test-jump-select">Go to page:</label>
-    <select id="test-jump-select" aria-label="Jump to question">${optionsHtml}</select>
-  `;
-
-  const select = bar.querySelector('#test-jump-select');
-  select.addEventListener('change', () => {
-    const targetIdx = Number(select.value);
-    if (Number.isNaN(targetIdx) || targetIdx < 0 || targetIdx >= state.roundQuestions.length) return;
-    timer.stop();
-    cancelLeadIn();
-    cancelRevealAnimation();
-    state.currentIndex = targetIdx;
-    showQuestion();
+  testMode.mountTestBar(rootEl, {
+    questions: state.roundQuestions,
+    index: state.currentIndex,
+    onJump(index) {
+      timer.stop();
+      state.currentIndex = index;
+      showQuestion();
+    },
+    onNote() {
+      if (state.locked) return;
+      // Counts as a tap, so the answer box takes focus now and not after the note has it
+      finishLeadIn({ byUserGesture: true });
+      timer.stop();
+      showTimerOff();
+    }
   });
+}
 
-  rootEl.appendChild(bar);
+/** Test Mode can be played without the timer. */
+function showTimerOff() {
+  for (const id of ['timer-pill', 'floating-timer-pill']) {
+    const pillEl = document.getElementById(id);
+    if (!pillEl) continue;
+    pillEl.textContent = '⏱ Off';
+    pillEl.classList.remove('is-urgent');
+  }
+  const fillEl = document.getElementById('timer-fill');
+  if (fillEl) fillEl.style.width = '0%';
 }
 
 function getBestFoundTier(question) {
@@ -2530,11 +2567,13 @@ function showQuestion(saved = null) {
     bestTier: getBestFoundTier(question),
     rarityMeta: state.config.rarityMeta
   });
-  mountTestJumpBar();
+  mountTestBar();
   renderMath(rootEl);
 
   startLeadIn(question);
-  if (saved) {
+  if (state.isTestMode && state.isTimerOff) {
+    finishLeadIn();
+  } else if (saved) {
     // The clock kept running while the player was away
     finishLeadIn({ elapsedMs: Math.max(0, Date.now() - saved.startsAt) });
   } else {
@@ -3269,14 +3308,17 @@ rootEl.addEventListener('click', (event) => {
     case 'start-day':
       startDay(Number(target.dataset.day));
       break;
-    case 'play-all-test':
-      startAllQuestionsTest();
+    case 'show-lookup':
+      openLookup();
+      break;
+    case 'look-up':
+      openLookup({ id: target.dataset.id, onBack: openTotals });
+      break;
+    case 'replay-test':
+      startTest(state.activeDay.questions.map((id) => state.questionMap.get(id)), { isTimerOff: state.isTimerOff });
       break;
     case 'show-totals':
-      leaveRound();
-      setView('totals');
-      showTotals(rootEl, { questionMap: state.questionMap, typeNames: QUESTION_TYPE_LABELS, rarityMeta: state.config.rarityMeta });
-      window.scrollTo({ top: 0 });
+      openTotals();
       break;
     case 'switch-totals':
       setTotals(target.dataset.on === 'true');

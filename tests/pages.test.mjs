@@ -99,8 +99,8 @@ test('the day preview lists the question types in order without showing the ques
 });
 
 test('the homepage has no Test Mode button unless it is asked for', () => {
-  assert.doesNotMatch(renderHome({ stats: { days: {} }, todayDay }), /test mode|play-all-test/i);
-  assert.match(renderHome({ stats: { days: {} }, todayDay, testCount: 230 }), /Test Mode: All Questions \(230\)/);
+  assert.doesNotMatch(renderHome({ stats: { days: {} }, todayDay }), /test mode|show-lookup/i);
+  assert.match(renderHome({ stats: { days: {} }, todayDay, testCount: 230 }), /show-lookup[\s\S]*Questions and Test Mode \(230\)/);
 });
 
 const archiveDays = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-02-01']

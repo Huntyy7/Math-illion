@@ -719,8 +719,8 @@ export function renderHome({ stats, todayDay, testCount = 0, isTotalsOn = true, 
     </section>
     ${
       testCount
-        ? `<button class="btn btn-secondary home-test-btn" type="button" data-action="play-all-test">
-      Test Mode: All Questions (${testCount})
+        ? `<button class="btn btn-secondary home-test-btn" type="button" data-action="show-lookup">
+      Questions and Test Mode (${testCount})
     </button>
     <button class="btn btn-secondary home-test-btn" type="button" data-action="show-totals">Player Totals</button>`
         : ''
@@ -864,7 +864,7 @@ export function renderDiscoveryResults({ stats, days, questionMap, filters }) {
         ({ question, type, counts, reached }) => `
           <section class="stats-card discovery-card">
             <p class="discovery-type">${escapeHtml(type)}</p>
-            <h3>${renderDiscoveryPrompt(question)}</h3>
+            <h3>${renderQuestionPrompt(question)}</h3>
             <ul class="discovery-tiers">
               ${DISCOVERY_TIERS()
                 .map(
@@ -880,7 +880,8 @@ export function renderDiscoveryResults({ stats, days, questionMap, filters }) {
 }
 
 /** Adds what a prompt leaves to the rest of the question, such as the rack letters or Venn labels. */
-function renderDiscoveryPrompt(question) {
+/** The prompt, with the letters, circles or numbers that go with it. */
+export function renderQuestionPrompt(question) {
   if (question.type === 'number_rack') {
     return `Make ${escapeHtml(question.targetDisplay)} using ${question.numbers.map(escapeHtml).join(', ')}`;
   }
@@ -2473,7 +2474,7 @@ function findVisualTileById(question, tileId) {
   return null;
 }
 
-function formatSummaryAnswer(value, question) {
+export function formatSummaryAnswer(value, question) {
   const str = String(value ?? '').trim();
   if (!str) return '';
   if (question?.type === 'fill_gaps') return formatMathHtml(showGaps(question, str));
@@ -2705,7 +2706,7 @@ export function renderSummary({
 }) {
   const maxScore = history.length * (rarityMeta.mathillion?.points || 100);
   const replayLabel = isTestMode
-    ? 'Replay All Questions'
+    ? 'Replay these questions'
     : isToday
       ? 'Replay Today’s Game'
       : `Replay Day ${dayEntry.day}`;
@@ -2763,7 +2764,7 @@ export function renderSummary({
   return `
     <section class="card">
       <div class="score-hero">
-        <span class="q-type-tag">${isTestMode ? 'Test Mode · All Questions' : `Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}`}</span>
+        <span class="q-type-tag">${isTestMode ? 'Test Mode' : `Day ${dayEntry.day} · ${isToday ? 'Today’s Game' : 'Archive Complete'}`}</span>
         <div class="score-big">${totalScore} <span class="muted" style="font-size:1rem; font-weight:700;">/ ${maxScore}</span></div>
         ${personalBestHtml}
         ${isTestMode ? '' : '<p id="place-slot" class="place-slot" role="status"></p>'}
@@ -2775,14 +2776,14 @@ export function renderSummary({
         <button
           class="btn btn-primary"
           type="button"
-          data-action="${isTestMode ? 'play-all-test' : 'play-day'}"
+          data-action="${isTestMode ? 'replay-test' : 'play-day'}"
           ${isTestMode ? '' : `data-day="${dayEntry.day}"`}
         >
           ${replayLabel}
         </button>
         ${
           isTestMode
-            ? ''
+            ? '<button class="btn btn-secondary" type="button" data-action="show-lookup">Back to questions</button>'
             : `<button class="btn btn-secondary" type="button" data-action="share-result">Share result</button>
                <div id="share-slot" class="share-slot" role="status"></div>
                <button class="btn btn-secondary" type="button" data-action="open-leaderboard" data-day="${dayEntry.day}">Leaderboard</button>`
