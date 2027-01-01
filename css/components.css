@@ -976,6 +976,11 @@
   color: var(--text-muted, #52525b);
 }
 
+.sweep-hint small {
+  display: block;
+  font-size: 0.85rem;
+}
+
 #feedback-slot.is-waiting {
   visibility: hidden;
 }

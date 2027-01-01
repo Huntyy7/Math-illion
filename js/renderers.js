@@ -2213,7 +2213,7 @@ export function renderQuestion({
     mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles, question));
   } else if (question.type === 'clean_sweep') {
     mechanicHtml =
-      `<p class="sweep-hint">${SWEEP_SIZE} of these 12 are correct</p>` +
+      `<p class="sweep-hint">${SWEEP_SIZE} of these 12 are correct<small>One wrong tile and you score 0</small></p>` +
       renderLeadInStage(renderSweep(tiles, rarityMeta));
   } else if (question.type === 'fill_gaps') {
     mechanicHtml =
