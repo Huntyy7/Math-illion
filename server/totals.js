@@ -27,8 +27,20 @@ function readItem(raw, questionId) {
     skipped: Number(skipped),
     timedOut: Number(isMiss && !skipped && raw.timedOut === true),
     seconds: isTimed ? Math.round(Math.min(time, limit)) : 0,
-    timed: Number(isTimed)
+    timed: Number(isTimed),
+    gain: 0
   };
+}
+
+/** How much a replay changed each question of a best game, or null if it wasn't a new best. */
+function readGains(raw, items) {
+  const gains = raw.map(({ gain }) => gain);
+  // The points before must have been between 0 and the most there are
+  const isPossible = gains.every((gain, i) => {
+    const before = config.rarityMeta[items[i].rarity].points - gain;
+    return Number.isInteger(gain) && before >= 0 && before <= config.rarityMeta.mathillion.points;
+  });
+  return isPossible && gains.reduce((a, b) => a + b, 0) > 0 ? gains : null;
 }
 
 /** Adds one finished game to the totals. It is never linked to an account. */
@@ -42,10 +54,12 @@ export async function addToTotals(ctx) {
   if (!Array.isArray(body.items) || body.items.length !== entry.questions.length) {
     throw new ApiError(400, 'bad_request');
   }
+  const isFirst = Number(body.isFirstTry === true);
   const items = entry.questions.map((id, i) => readItem(body.items[i], id));
+  const gains = isFirst ? null : readGains(body.items, items);
+  items.forEach((item, i) => { item.gain = gains?.[i] ?? 0; });
   await countAttempt(ctx, await getSecret(db), 'totalsByNetwork', network);
 
-  const isFirst = Number(body.isFirstTry === true);
   const score = items.reduce((sum, { rarity }) => sum + config.rarityMeta[rarity].points, 0);
   const add = (column) => `${column} = ${column} + excluded.${column}`;
   const counts = RARITIES.map((rarity) => `value ->> 'rarity' = '${rarity}'`);
@@ -53,12 +67,13 @@ export async function addToTotals(ctx) {
     db
       .prepare(
         `INSERT INTO question_totals (season, question_id, is_first, played, ${RARITIES.join(', ')},
-           skipped, timed_out, seconds, timed)
+           skipped, timed_out, seconds, timed, gain)
          SELECT ?1, value ->> 'questionId', ?2, 1, ${counts.join(', ')},
-           value ->> 'skipped', value ->> 'timedOut', value ->> 'seconds', value ->> 'timed'
+           value ->> 'skipped', value ->> 'timedOut', value ->> 'seconds', value ->> 'timed',
+           value ->> 'gain'
          FROM json_each(?3) WHERE true
          ON CONFLICT DO UPDATE SET
-           ${['played', ...RARITIES, 'skipped', 'timed_out', 'seconds', 'timed'].map(add).join(', ')}`
+           ${['played', ...RARITIES, 'skipped', 'timed_out', 'seconds', 'timed', 'gain'].map(add).join(', ')}`
       )
       .bind(config.season, isFirst, JSON.stringify(items)),
     db
@@ -68,7 +83,19 @@ export async function addToTotals(ctx) {
          ON CONFLICT DO UPDATE SET
            ${['games', 'first_games', 'first_score', 'new_players'].map(add).join(', ')}`
       )
-      .bind(config.season, date, isFirst, isFirst * score, Number(body.isNewPlayer === true))
+      .bind(config.season, date, isFirst, isFirst * score, Number(body.isNewPlayer === true)),
+    db
+      .prepare(
+        `INSERT INTO day_totals (season, day, first_games, first_score, replays, replayers, gain)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT DO UPDATE SET
+           ${['first_games', 'first_score', 'replays', 'replayers', 'gain'].map(add).join(', ')}`
+      )
+      .bind(
+        config.season, entry.day, isFirst, isFirst * score, 1 - isFirst,
+        // Only a second try is a new person replaying
+        Number(!isFirst && body.isSecondTry === true), items.reduce((sum, { gain }) => sum + gain, 0)
+      )
   ]);
   return { ok: true };
 }
@@ -78,9 +105,10 @@ export async function getTotals(ctx) {
   const player = await requirePlayer(ctx);
   if (!isTester(ctx, player)) throw new ApiError(404, 'not_found');
   const list = async (sql) => (await ctx.db.prepare(sql).bind(config.season).all()).results;
-  const [dates, questions] = await Promise.all([
+  const [dates, questions, gameDays] = await Promise.all([
     list('SELECT * FROM date_totals WHERE season = ? ORDER BY date DESC'),
-    list('SELECT * FROM question_totals WHERE season = ? ORDER BY question_id')
+    list('SELECT * FROM question_totals WHERE season = ? ORDER BY question_id'),
+    list('SELECT * FROM day_totals WHERE season = ? ORDER BY day DESC')
   ]);
-  return { dates, questions };
+  return { dates, questions, days: gameDays };
 }

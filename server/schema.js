@@ -148,6 +148,21 @@ export const MIGRATIONS = [
       new_players INTEGER NOT NULL,
       PRIMARY KEY (season, date)
     ) STRICT, WITHOUT ROWID`
+  ],
+  [
+    // `gain` is how many points replays have added to best games. All the first scores plus all
+    // the gains is all the best scores, so they can be averaged without knowing who got them
+    'ALTER TABLE question_totals ADD COLUMN gain INTEGER NOT NULL DEFAULT 0',
+    `CREATE TABLE day_totals (
+      season INTEGER NOT NULL,
+      day INTEGER NOT NULL,
+      first_games INTEGER NOT NULL,
+      first_score INTEGER NOT NULL,
+      replays INTEGER NOT NULL,
+      replayers INTEGER NOT NULL,
+      gain INTEGER NOT NULL,
+      PRIMARY KEY (season, day)
+    ) STRICT, WITHOUT ROWID`
   ]
 ];
 

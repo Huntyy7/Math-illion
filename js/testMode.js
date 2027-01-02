@@ -346,7 +346,7 @@ export function showLookup(root, { data, onPlay, renderMath, id = null, onBack =
     let html;
     try {
       const { questions: rows } = await request('totals', { token: loadStats().sessionToken });
-      html = renderQuestionTotals(rows.filter((row) => row.is_first && row.question_id === questionId), rarityMeta);
+      html = renderQuestionTotals(rows.filter((row) => row.question_id === questionId), rarityMeta);
     } catch (error) {
       html = `<p class="account-status is-error" role="alert">${escapeHtml(error.message)}</p>`;
     }
