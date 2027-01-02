@@ -102,10 +102,11 @@ test('each question’s totals are shown, and Player totals links to them', () =
     question_id: 'CR001', is_first: 1, played: 10, common: 4, uncommon: 2, rare: 1, epic: 0, mathillion: 1, miss: 2,
     skipped: 1, timed_out: 1, seconds: 90, timed: 9
   };
-  const html = renderQuestionTotals([row], rarityMeta);
-  assert.match(html, /Times played<\/th><td>10/);
-  assert.match(html, /Average points<\/th><td>26/);
-  assert.match(html, /Absolutely Obsurd<\/th><td>1 \(10%\)/);
+  const html = renderQuestionTotals([row, { ...row, is_first: 0, played: 5, common: 1, miss: 0, skipped: 0, timed_out: 0, mathillion: 4, gain: 300 }], rarityMeta);
+  assert.match(html, /Times played<\/th><td>10<\/td><td>5/);
+  assert.match(html, /Average points<\/th><td>26<\/td><td>/);
+  assert.match(html, /Average best<\/th><td>56/);
+  assert.match(html, /Absolutely Obsurd<\/th><td>1 \(10%\)<\/td><td>4 \(80%\)/);
   assert.match(renderQuestionTotals([], rarityMeta), /Nobody has finished/);
   assert.match(
     renderTotals({ dates: [], questions: [row] }, { questionMap, typeNames: {}, rarityMeta }),

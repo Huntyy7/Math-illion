@@ -4,8 +4,8 @@ import { config, days, questions } from './helpers.mjs';
 import { NAME, NAME_2, setUp } from './test-server.mjs';
 import { addToTotals } from '../server/totals.js';
 import { renderHome } from '../js/renderers.js';
-import { areTotalsOn, sendTotals, setTotals } from '../js/totals.js';
-import { renderTotals, summarise } from '../js/totalsView.js';
+import { areTotalsOn, getGains, sendTotals, setTotals } from '../js/totals.js';
+import { getAverageBest, renderTotals, summarise } from '../js/totalsView.js';
 
 const [entry] = days;
 const now = Date.parse(`${entry.date}T12:00:00Z`);
@@ -29,10 +29,44 @@ test('finished games are added together, and nothing says who played', async () 
   assert.deepEqual([row(0, 1).played, row(0, 1).common, row(0, 1).miss, row(0, 1).skipped, row(0, 1).seconds, row(0, 1).timed], [2, 1, 1, 1, 10, 1]);
   assert.equal(row(1, 1).timed_out, 1);
   assert.deepEqual([row(0, 0).played, row(0, 0).mathillion], [1, 1]);
-  for (const table of ['question_totals', 'date_totals']) {
+  for (const table of ['question_totals', 'date_totals', 'day_totals']) {
     const columns = all(`PRAGMA table_info(${table})`).map(({ name }) => name).join();
     assert.doesNotMatch(columns, /player_id|username|answer|network/);
   }
+});
+
+test('best scores can be averaged from first tries and what replays added', async () => {
+  const { db, all } = await setUp();
+  const replay = (rarity, gains, extra = {}) => game(rarity, {
+    isFirstTry: false, isNewPlayer: false, items: entry.questions.map((id, i) => item(id, rarity, { gain: gains[i] })), ...extra
+  });
+  // One player goes from 50 to 300 to 425, and another stays on 300
+  await send(db, game('common'));
+  await send(db, game('rare'));
+  await send(db, replay('rare', [50, 50, 50, 50, 50], { isSecondTry: true }));
+  await send(db, replay('epic', [25, 25, 25, 25, 25]));
+  const expected = { season: config.season, day: entry.day, first_games: 2, first_score: 350, replays: 2, replayers: 1, gain: 375 };
+  assert.deepEqual({ ...all('SELECT * FROM day_totals')[0] }, expected);
+  const rows = all(`SELECT * FROM question_totals WHERE question_id = '${entry.questions[0]}'`);
+  assert.equal(getAverageBest(rows, config.rarityMeta), 73);
+
+  // Impossible gains, a game that got worse, and a first try add nothing
+  for (const gains of [[61, 0, 0, 0, 0], [-41, 50, 0, 0, 0], [0.5, 0, 0, 0, 0], ['9', 0, 0, 0, 0], [-10, 0, 0, 0, 0], []]) {
+    await send(db, replay('rare', gains));
+  }
+  await send(db, replay('rare', [50, 50, 50, 50, 50], { isFirstTry: true }));
+  assert.equal(all('SELECT gain FROM day_totals')[0].gain, 375);
+  await send(db, replay('rare', [60, 60, -40, 0, 0]));
+  assert.equal(all('SELECT gain FROM day_totals')[0].gain, 455);
+});
+
+test('a replay only sends gains when it beats the best game', () => {
+  const play = (...points) => points.map((n, i) => ({ question: { id: `Q${i}` }, result: { points: n } }));
+  const best = [{ questionId: 'Q0', points: 60 }, { questionId: 'Q1', points: 10 }];
+  assert.deepEqual(getGains(play(30, 85), best), [-30, 75]);
+  assert.deepEqual(getGains(play(60, 10), best), [0, 0]);
+  assert.deepEqual(getGains(play(30, 10), best), [0, 0]);
+  assert.deepEqual(getGains(play(30, 10), null), [0, 0]);
 });
 
 test('games count where the day has already started, ahead of the UK', async () => {
@@ -67,7 +101,7 @@ test('only the owner can see the totals', async () => {
   assert.equal((await call('totals', null, { token: other, tester: NAME })).status, 404);
   assert.equal((await call('totals', null, { token })).status, 404);
   const reply = await call('totals', null, { token, tester: NAME });
-  assert.deepEqual([reply.status, reply.dates, reply.questions], [200, [], []]);
+  assert.deepEqual([reply.status, reply.dates, reply.questions, reply.days], [200, [], [], []]);
 });
 
 test('the browser sends results only, counts a player once, and stops when turned off', async () => {
@@ -85,7 +119,7 @@ test('the browser sends results only, counts a player once, and stops when turne
   };
   try {
     const history = [{ question: { id: 'CR001' }, answer: 'my secret', answerDisplay: 'my secret', result: { rarity: 'epic', points: 85 }, timeTakenSec: 4 }];
-    const play = () => sendTotals({ season: 1, day: 1, isFirstTry: true, history });
+    const play = () => sendTotals({ season: 1, day: 1, tryNumber: 1, previousBest: null, history });
     await play();
     await play();
     assert.deepEqual(sent.map(({ body }) => body.isNewPlayer), [true, false]);
@@ -124,4 +158,24 @@ test('the totals page puts the hardest first', () => {
   });
   assert.ok(html.indexOf('category_recall') < html.indexOf('number_gen'));
   assert.ok(html.indexOf('CR001') < html.indexOf('NG001'));
+});
+
+test('the totals page shows how often days are replayed, and can switch to replays', () => {
+  const zero = { uncommon: 0, rare: 0, epic: 0, mathillion: 0, miss: 0, skipped: 0, timed_out: 0, seconds: 0, timed: 0 };
+  const data = {
+    dates: [{ date: '2027-01-01', games: 50, first_games: 40, first_score: 8000, new_players: 30 }],
+    days: [{ day: 7, first_games: 40, first_score: 8000, replays: 10, replayers: 6, gain: 800 }],
+    questions: [
+      { ...zero, question_id: 'CR001', is_first: 1, played: 40, common: 40, gain: 0 },
+      { ...zero, question_id: 'NG001', is_first: 0, played: 10, common: 10, gain: 0 }
+    ]
+  };
+  const show = (scope) => renderTotals(data, { questionMap: new Map(questions.map((q) => [q.id, q])), typeNames: {}, rarityMeta: config.rarityMeta }, scope);
+  const first = show();
+  assert.match(first, /Games that are replays<\/th><td>20%/);
+  assert.match(first, /Day\u00a07<\/th><td>40<\/td><td>6 \(15%\)<\/td><td>10<\/td><td>200<\/td><td>220</);
+  assert.match(first, />CR001</);
+  assert.doesNotMatch(first, />NG001</);
+  assert.match(show('replays'), />NG001</);
+  assert.doesNotMatch(show('replays'), />CR001</);
 });

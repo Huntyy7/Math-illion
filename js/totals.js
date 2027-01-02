@@ -37,22 +37,37 @@ function canRemember() {
   }
 }
 
-export async function sendTotals({ season, day, isFirstTry, history }) {
+/**
+ * How much each question changed when a replay beat their best game. Some can go down, but
+ * together they always go up. It's nothing for a first try, or a replay that wasn't a new best.
+ */
+export function getGains(history, previousBest) {
+  const gains = history.map(({ question, result }) => {
+    const before = previousBest?.find((item) => item.questionId === question.id);
+    return before ? result.points - before.points : 0;
+  });
+  return gains.reduce((a, b) => a + b, 0) > 0 ? gains : gains.map(() => 0);
+}
+
+export async function sendTotals({ season, day, tryNumber, previousBest, history }) {
   if (!canRemember() || !areTotalsOn()) return;
+  const gains = getGains(history, previousBest);
   const isNewPlayer = read(COUNTED_KEY) !== '1';
   try {
     await request('totals', {
       body: {
         season,
         day,
-        isFirstTry,
+        isFirstTry: tryNumber === 1,
+        isSecondTry: tryNumber === 2,
         isNewPlayer,
-        items: history.map(({ question, result, skipped, timedOut, timeTakenSec }) => ({
+        items: history.map(({ question, result, skipped, timedOut, timeTakenSec }, i) => ({
           questionId: question.id,
           rarity: result.rarity,
           skipped: Boolean(skipped),
           timedOut: Boolean(timedOut),
-          timeTakenSec: timeTakenSec ?? null
+          timeTakenSec: timeTakenSec ?? null,
+          gain: gains[i]
         }))
       }
     });
