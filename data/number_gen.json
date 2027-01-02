@@ -965,7 +965,7 @@
     "difficulty": 3,
     "timeLimit": 45,
     "inputMode": "numeric",
-    "prompt": "A bag has 4 red counters and some blue ones. You take two at random, without replacement. P(both red) is more than $\\frac{1}{100}$. Write how many counters could be in the bag at the start",
+    "prompt": "A bag has 4 red counters and some blue ones. You take two at random, without replacement. P(both red) is more than <nobr>$\\frac{1}{100}$.</nobr> Write how many counters could be in the bag at the start",
     "placeholder": "Enter a whole number",
     "mathillionNote": "There are exactly 35 different shapes you can make by joining six squares edge to edge. Only 11 of them fold up into a cube.",
     "tiers": {
