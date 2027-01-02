@@ -31,7 +31,12 @@ const RULES = {
   sale: [() => range(1, 99).map((off) => [7200 / (100 - off), off]), ([price]) => isWhole(price)],
   sequence: [() => range(1, 54).map((b) => [55 - 2 * b, b, 55 - b]), ([a]) => a > 0],
   powers: [() => pairs(50, (a, c) => [a, c * c - a ** 3, c]), ([, b]) => b >= 1 && b <= 50],
-  journey: [() => pairs(420, (speed, hours) => [hours, (25200 / speed) - 60 * hours, speed]), ([, m]) => isWhole(m) && m >= 1 && m <= 59]
+  journey: [() => pairs(420, (speed, hours) => [hours, (25200 / speed) - 60 * hours, speed]), ([, m]) => isWhole(m) && m >= 1 && m <= 59],
+  // Once two of the gaps are known, the totals of 15 matches and 30 goals fix two more
+  goals: [() => pairs(15, (a, b) => range(1, 15).map((c) => {
+    const e = 30 - b - 2 * c - 3 * (15 - a - b - c);
+    return [a, b, c, 15 - a - b - c - e, e];
+  })).flat(), (f) => Math.min(...f) >= 1]
 };
 
 test('every right answer is listed once, and nothing else is', () => {
@@ -90,7 +95,9 @@ test('wrong answers say what is wrong', () => {
     ['sequence', '7,8,9', '7 + 8 is 15, so the third term can’t be 9.'],
     ['powers', '7,8,9', '7³ + 8 isn’t equal to 9².'],
     ['journey', '2,30,100', 'In that time at 100 km/h, the train travels 250 km, not 420\u00a0km.'],
-    ['journey', '4,60,84', 'Use 1 to 59 minutes.']
+    ['journey', '4,60,84', 'Use 1 to 59 minutes.'],
+    ['goals', '3,3,3,3,4', 'That’s 16 matches, not 15.'],
+    ['goals', '3,3,3,4,2', 'That’s a mean of 1.93 goals, not 2.']
   ]) {
     const result = score(byLayout(layout), answer);
     assert.equal(result.points, 0, answer);
@@ -114,7 +121,8 @@ test('answers are written out in full', () => {
     ['outcomes', '1,1,12', '1 coin and 1 dice: 12'],
     ['sale', '7200,99', '£7,200 with 99% off'],
     ['mean', '8,8,12', '4, 8, 8, 12'],
-    ['journey', '1,24,300', '1 h 24 min at 300 km/h']
+    ['journey', '1,24,300', '1 h 24 min at 300 km/h'],
+    ['goals', '1,7,2,1,4', '1, 7, 2, 1, 4']
   ]) assert.equal(showGaps(byLayout(layout), answer), text);
 });
 

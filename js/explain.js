@@ -252,6 +252,13 @@ const NUMBER_RULES = {
       ? [true, `30 = 2 × 3 × 5, and none of those goes into ${n}`]
       : [false, `Both sides divide by ${common}, so it simplifies to ${n / common} : ${30 / common}`];
   },
+  NG029: (n) => {
+    if (n < 5) return [false, 'It needs 4 red counters and some blue ones'];
+    const isMet = n * (n - 1) < 1200;
+    return [isMet, isMet
+      ? `P(both red) = 4/${n} × 3/${n - 1} = 12/${n * (n - 1)}, which is more than 1/100`
+      : 'With that many counters, P(both red) is less than 1/100'];
+  },
 
   CE001: (n) => {
     if (n % 10 !== 3) return [false, `${fmt(n)} doesn’t end in 3`];
@@ -321,6 +328,11 @@ const NUMBER_RULES = {
   CE015: (n) => {
     if (n % 7) return [false, `There are 7 parts, and ${multipleOf(7)(n)[1]}`];
     return [n % 2 === 0, `${(3 * n) / 7} boys and ${(4 * n) / 7} girls makes ${n}, which is ${n % 2 ? 'odd, so it fits the statement' : 'even'}`];
+  },
+  CE016: (n) => {
+    if (n <= 70) return [false, `The mean ${n < 70 ? 'goes down' : 'stays the same'}, and the statement is about when it goes up`];
+    if (n > 90) return [false, 'The mean and the median both go up, which fits the statement'];
+    return [true, `The mean goes up, but the median ${n < 90 ? 'goes down' : 'stays the same'}`];
   }
 };
 
@@ -332,6 +344,12 @@ const compare = (isMet, a, b, unit = '') => [isMet, `${fmt(a)}${unit} is ${a > b
 
 /** Never gives the mean itself, because working it out is the question. */
 const againstMean = (n, mean) => `${n} is ${n > mean ? 'higher than' : n < mean ? 'lower than' : 'the same as'} the mean`;
+
+/** Compares a probability of `part` out of n with 1 out of `k`. */
+const againstFraction = (event, part, n, k, test) => {
+  const scaled = part * k;
+  return [test(scaled, n), `P(${event}) is ${part}/${n}, which is ${scaled < n ? 'less than' : scaled > n ? 'more than' : 'exactly'} 1/${k}`];
+};
 
 const VENN_RULES = {
   V002: [multipleOf(3), factorOf(3600)],
@@ -397,6 +415,11 @@ const VENN_RULES = {
     (n) => [n > 18, `${n} km/h is ${n > 18 ? 'faster than' : n < 18 ? 'slower than' : 'exactly'} 5 m/s`],
     (n) => [n % 6 === 0, `It goes ${n % 6 ? 'about ' : ''}${fmt(n / 6)} km in 10 minutes`],
     (n) => [n < 112, `${n} km/h is ${n < 112 ? 'slower than' : n > 112 ? 'faster than' : 'exactly'} 70 mph`]
+  ],
+  V032: [
+    (n) => againstFraction('even', Math.floor(n / 2), n, 2, (a, b) => a < b),
+    (n) => againstFraction('multiple of 3', Math.floor(n / 3), n, 3, (a, b) => a === b),
+    (n) => againstFraction('square number', Math.floor(Math.sqrt(n)), n, 5, (a, b) => a < b)
   ]
 };
 

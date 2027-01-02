@@ -163,6 +163,21 @@ const LAYOUTS = {
       minutes > 59
         ? 'Use 1 to 59 minutes.'
         : `In that time at ${speed} km/h, the train travels ${count(Math.round((hours * 60 + minutes) * speed / 6) / 10)} km, not ${target}\u00a0km.`
+  },
+  goals: {
+    draw: (g) => `
+      <div class="gap-table">
+        <b>Goals</b>${[0, 1, 2, 3, 4].map((n) => `<b>${n}</b>`).join('')}
+        <b>Matches</b>${[0, 1, 2, 3, 4].map(g).join('')}
+      </div>`,
+    show: (n) => n.join(', '),
+    explain: (n, { target }) => {
+      const matches = n.reduce((a, b) => a + b, 0);
+      const goals = n.reduce((total, x, i) => total + x * i, 0);
+      return matches !== 15
+        ? `That’s ${count(matches)} matches, not 15.`
+        : `That’s a mean of ${count(Math.round((goals / matches) * 100) / 100)} goals, not ${target}.`;
+    }
   }
 };
 

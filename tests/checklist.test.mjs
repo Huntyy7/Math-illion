@@ -10,12 +10,12 @@ const checklists = questions.filter((q) => q.type === 'checklist');
 const byLayout = (layout) => checklists.find((q) => q.layout === layout);
 const best = (q) => q.tiers.mathillion[0];
 
+const range = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 /** Every set of numbers between the limits. With one pair of limits, sets are in size order. */
 const inOrder = (length, from, to) =>
   length ? inOrder(length - 1, from, to).flatMap((a) => range(a.at(-1) ?? from, to).map((n) => [...a, n])) : [[]];
 const inAnyOrder = (...limits) =>
   limits.reduce((sets, [from, to]) => sets.flatMap((a) => range(from, to).map((n) => [...a, n])), [[]]);
-const range = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 
 // For each question, the answers to try and every one that should match all five rules.
 // The lists were found separately, by the program that was used to design the questions
@@ -36,11 +36,18 @@ const FULL = {
   primeFactors: [() => inAnyOrder([1, 9], [1, 9], [1, 9]), '1,2,3 3,2,1 3,4,1 5,2,1'],
   rightTriangle: [() => inOrder(2, 1, 60), '15,20 16,30 18,24 20,21'],
   cuboid: [() => inOrder(3, 1, 40), '2,3,18 2,4,15 2,5,12 3,4,12'],
-  gears: [() => inAnyOrder([1, 110], [1, 110]), '52,15 60,17 68,19 76,21']
+  gears: [() => inAnyOrder([1, 110], [1, 110]), '52,15 60,17 68,19 76,21'],
+  // There’s no end to the answers here, so these are the box plots that start from 10 or 11 or 12
+  boxPlot: [
+    () => inAnyOrder([10, 12], [9, 27], [9, 37], [18, 37]).flatMap((a) => [-1, 0, 1].map((n) => [...a, 3 * a[0] + n])),
+    range(10, 12).flatMap((low) => range(Math.max(low, 12), 3 * low - 10).flatMap((lq) =>
+      range(lq + 6, lq + 10).map((median) => [low, lq, median, lq + 10, 3 * low].join(','))))
+      .filter((a) => !a.startsWith('10,')).join(' ')
+  ]
 };
 
 test('exactly the right answers match all five rules', () => {
-  assert.equal(checklists.length, 16);
+  assert.equal(checklists.length, 17);
   for (const q of checklists) {
     const [all, expected] = FULL[q.layout];
     const full = all().map((a) => a.join(',')).filter((answer) => getRulesMet(q, answer)?.every(Boolean));
@@ -81,7 +88,8 @@ test('answers that aren’t allowed say why', () => {
     ['twoNumbers', '220,220', 'Your two numbers must be different.'],
     ['primeFactors', '12,2,1', 'Use powers from 1 to 9.'],
     ['standardForm', '8.64,4.5', 'The power must be a whole number.'],
-    ['standardForm', '8.64,99', 'Use a power up to 20.']
+    ['standardForm', '8.64,99', 'Use a power up to 20.'],
+    ['boxPlot', '12,13,20,19,36', 'Your numbers can’t go down from left to right.']
   ]) {
     const result = score(byLayout(layout), answer);
     assert.deepEqual([result.points, result.feedback], [0, feedback]);

@@ -242,6 +242,22 @@ export const LAYOUTS = {
       ['The ratio big : small doesn’t simplify', (a) => getHcf(...a) === 1],
       ['Take 2 off the small gear: it’s 4 : 1', ([a, b]) => a === 4 * (b - 2)]
     ]
+  },
+  boxPlot: {
+    draw: (g) => `
+      <div class="gap-plot">
+        <svg viewBox="0 0 280 34" aria-hidden="true"><path d="M28 17H84M196 17H252M28 7V27M252 7V27"/><path class="is-box" d="M84 3H196V31H84ZM140 3V31"/></svg>
+        ${['Lowest', 'Lower quartile', 'Median', 'Upper quartile', 'Highest'].map((name, i) => `<span>${g(i)}<b>${name}</b></span>`).join('')}
+      </div>`,
+    show: list,
+    check: (a) => (a.some((n, i) => n < a[i - 1]) ? 'Your numbers can’t go down from left to right.' : ''),
+    rules: [
+      ['The range is more than 20', (a) => a[4] - a[0] > 20],
+      ['At least 75% of the data is 12 or more', (a) => a[1] >= 12],
+      ['The median is nearer the upper quartile', (a) => a[3] - a[2] < a[2] - a[1]],
+      ['The interquartile range is 10', (a) => a[3] - a[1] === 10],
+      ['The highest is 3 times the lowest', (a) => a[4] === 3 * a[0]]
+    ]
   }
 };
 

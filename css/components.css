@@ -5472,9 +5472,62 @@ body[data-view='preview'] .app-shell {
   grid-column: 1 / -1;
 }
 
+.gap-table {
+  display: grid;
+  grid-template-columns: auto repeat(5, minmax(0, 52px));
+  place-items: center;
+  gap: 6px;
+  font-size: 16px;
+}
+
+.gap-table .gap {
+  width: 100%;
+}
+
+.gap-plot {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: min(100%, 320px);
+}
+
+.gap-plot svg {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.gap-plot path {
+  fill: none;
+  stroke: var(--text, #111116);
+  stroke-width: 2.2;
+}
+
+.gap-plot .is-box {
+  fill: var(--pink-1);
+}
+
+.gap-plot span {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.gap-plot .gap {
+  width: calc(100% - 6px);
+}
+
 @media (max-width: 350px) {
   .gap-line.is-row .gap {
     width: 45px;
+  }
+
+  .gap-table {
+    gap: 4px;
+    font-size: 14px;
   }
 
   .gap-line sup .gap {

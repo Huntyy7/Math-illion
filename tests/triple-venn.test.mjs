@@ -16,6 +16,9 @@ const median = (list) => {
 const DATA = [40, 60, 290];
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 
+/** The probability of landing on a number that fits, on a fair spinner numbered from 1 to n. */
+const chance = (n, fits) => Array.from({ length: n }, (_, i) => i + 1).filter(fits).length / n;
+
 // Each question's circles as rules, and the numbers to try
 const RULES = {
   V024: [999, multiple(7), multiple(2), (n) => String(n).includes('5')],
@@ -25,7 +28,9 @@ const RULES = {
   V029: [359, (n) => n > 90 && n < 180, multiple(10),
     (n) => n < 180 && 360 % (180 - n) === 0 && 360 / (180 - n) >= 3],
   V030: [59, (x) => 3 * x - 5 > 40, (x) => x * x < 1000, (x) => x >= 5 && (x - 5) % 4 === 0],
-  V031: [300, (kmh) => kmh / 3.6 > 5, (kmh) => Number.isInteger(kmh / 6), (kmh) => kmh < (70 * 8) / 5]
+  V031: [300, (kmh) => kmh / 3.6 > 5, (kmh) => Number.isInteger(kmh / 6), (kmh) => kmh < (70 * 8) / 5],
+  V032: [99, (n) => chance(n, (i) => i % 2 === 0) < 1 / 2, (n) => 3 * chance(n, (i) => i % 3 === 0) === 1,
+    (n) => chance(n, (i) => Number.isInteger(Math.sqrt(i))) < 1 / 5]
 };
 
 test('three-circle number questions list every right answer and no wrong ones', () => {

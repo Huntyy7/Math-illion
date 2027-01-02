@@ -390,5 +390,26 @@
       "epic": ["112", "126", "154", "182", "196"],
       "mathillion": ["168"]
     }
+  },
+  {
+    "id": "CE016",
+    "type": "counterexample",
+    "typeLabel": "Counter Example",
+    "strand": "Probability & Statistics",
+    "topics": ["averages"],
+    "tier": "Crossover",
+    "difficulty": 3,
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "A player scores 0, 80, 100 and 100 in four games. Give a counter example to the statement: <em>“If their next score brings the mean up, it brings the median up too.”</em> (a whole number)",
+    "placeholder": "Enter a score",
+    "mathillionNote": "About 71% of the Earth’s surface is covered by water.",
+    "tiers": {
+      "common": ["80", "75"],
+      "uncommon": ["85", "90", "78", "72"],
+      "rare": ["74", "76", "79", "81", "82", "88"],
+      "epic": ["73", "77", "83", "84", "86", "87", "89"],
+      "mathillion": ["71"]
+    }
   }
 ]

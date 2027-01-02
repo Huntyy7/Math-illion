@@ -441,5 +441,25 @@
     "tiers": {
       "mathillion": ["76,21"]
     }
+  },
+  {
+    "id": "CL017",
+    "type": "checklist",
+    "typeLabel": "Checklist",
+    "strand": "Probability & Statistics",
+    "topics": ["charts", "averages"],
+    "tier": "Higher",
+    "difficulty": 2,
+    "timeLimit": 60,
+    "inputMode": "gaps",
+    "prompt": "Choose five numbers for a box plot",
+    "leadIn": 10,
+    "rule": "Whole numbers only.",
+    "layout": "boxPlot",
+    "gaps": ["Lowest", "Lower quartile", "Median", "Upper quartile", "Highest"],
+    "mathillionNote": "The last section of this box plot is 13 times as wide as the first, but each one still holds a quarter of the data.",
+    "tiers": {
+      "mathillion": ["12,13,20,23,36"]
+    }
   }
 ]

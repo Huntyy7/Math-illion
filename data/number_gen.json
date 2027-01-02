@@ -954,5 +954,26 @@
       "epic": ["53", "59", "61", "67", "71", "73", "77", "79", "83", "89", "91", "97"],
       "mathillion": ["49"]
     }
+  },
+  {
+    "id": "NG029",
+    "type": "number_gen",
+    "typeLabel": "Number Generation",
+    "strand": "Probability & Statistics",
+    "topics": ["probability"],
+    "tier": "Higher",
+    "difficulty": 3,
+    "timeLimit": 45,
+    "inputMode": "numeric",
+    "prompt": "A bag has 4 red counters and some blue ones. You take two at random, without replacement. P(both red) is more than $\\frac{1}{100}$. Write how many counters could be in the bag at the start",
+    "placeholder": "Enter a whole number",
+    "mathillionNote": "There are exactly 35 different shapes you can make by joining six squares edge to edge. Only 11 of them fold up into a cube.",
+    "tiers": {
+      "common": ["5", "6", "10"],
+      "uncommon": ["7", "8", "9", "12", "15", "20"],
+      "rare": ["11", "13", "14", "16", "18", "24", "25", "30"],
+      "epic": ["17", "19", "21", "22", "23", "26", "27", "28", "29", "31", "32", "33", "34"],
+      "mathillion": ["35"]
+    }
   }
 ]

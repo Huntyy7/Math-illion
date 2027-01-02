@@ -121,3 +121,67 @@ test('GH015: only the right tiles are a 20% increase', () => {
     assert.equal(Math.abs(to / from - 1.2) < 1e-9, rarity !== 'miss', html);
   }
 });
+
+test('probability and statistics questions list every right answer and no wrong ones', () => {
+  const upTo = (max) => Array.from({ length: max }, (_, i) => i + 1);
+  const average = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+  const median = (list) => {
+    const sorted = [...list].sort((a, b) => a - b);
+    return average([sorted[(sorted.length - 1) >> 1], sorted[sorted.length >> 1]]);
+  };
+  const scores = [0, 80, 100, 100];
+  const rules = {
+    NG029: upTo(500).filter((n) => n > 4 && (4 / n) * (3 / (n - 1)) > 1 / 100),
+    CE016: upTo(500).filter((n) => average([...scores, n]) > average(scores) && median([...scores, n]) <= median(scores))
+  };
+  for (const [id, expected] of Object.entries(rules)) {
+    const listed = LEVELS.flatMap((level) => questions.find((q) => q.id === id).tiers[level]).map(Number);
+    assert.deepEqual(listed.sort((a, b) => a - b), expected, id);
+  }
+});
+
+test('CS017: only the right pairs add up to 1 and could both be probabilities', () => {
+  for (const { html, level } of getTiles('CS017')) {
+    const [a, b] = html.replaceAll('$', '').replaceAll('dfrac', 'frac').split(' and ')
+      .map((text) => (text.endsWith('%') ? Number(text.slice(0, -2)) / 100 : readValue(text)));
+    assert.ok(Number.isFinite(a + b), html);
+    const isRight = Math.abs(a + b - 1) < 1e-9 && a >= 0 && b >= 0;
+    assert.equal(isRight, ['easy', 'medium', 'hard', 'top'].includes(level), html);
+  }
+});
+
+test('GH017: only the right tiles have a probability of 1/2', () => {
+  const upTo = (max) => Array.from({ length: max }, (_, i) => i + 1);
+  const isPrime = (n) => upTo(n).filter((d) => n % d === 0).length === 2;
+  const roll = (count, sides) => (count ? roll(count - 1, sides).flatMap((a) => sides.map((side) => [...a, side])) : [[]]);
+  const count = (list, item) => list.filter((x) => x === item).length;
+  const SPECIAL = {
+    'Card<br>red': 1 / 2, 'Card<br>a heart': 1 / 4,
+    '1, 2 or 3': ([n]) => n <= 3, '1 or 2': ([n]) => n <= 2, 'a six': ([n]) => n === 6, 'a 5': ([n]) => n === 5,
+    even: ([n]) => n % 2 === 0, odd: ([n]) => n % 2 === 1, prime: ([n]) => isPrime(n), 'square number': ([n]) => Number.isInteger(Math.sqrt(n)),
+    heads: ([a]) => a === 'H', tails: ([a]) => a === 'T', 'both the same': ([a, b]) => a === b,
+    'all the same': (a) => new Set(a).size === 1, 'mostly heads': (a) => count(a, 'H') > count(a, 'T'),
+    'even no. of heads': (a) => count(a, 'H') % 2 === 0, 'even total': ([a, b]) => (a + b) % 2 === 0, 'total over 7': ([a, b]) => a + b > 7,
+    '1 head, 1 tail': (a) => count(a, 'H') === 1, '2 heads': (a) => count(a, 'H') === 2,
+    'at least 1 head': (a) => a.includes('H'), '2 heads, 2 tails': (a) => count(a, 'H') === 2
+  };
+  const PATTERNS = [
+    [/^over (\d+)$/, (k) => ([n]) => n > k], [/^under (\d+)$/, (k) => ([n]) => n < k],
+    [/^(\d+) or less$/, (k) => ([n]) => n <= k], [/^(\d+) or more$/, (k) => ([n]) => n >= k],
+    [/^factor of (\d+)$/, (k) => ([n]) => k % n === 0], [/^multiple of (\d+)$/, (k) => ([n]) => n % k === 0]
+  ];
+  for (const { html, rarity } of getTiles('GH017')) {
+    const [what, ...lines] = html.split('<br>');
+    const event = lines.join(' ');
+    const pattern = PATTERNS.find(([regex]) => regex.test(event));
+    const fits = SPECIAL[html] ?? SPECIAL[event] ?? pattern[1](Number(event.match(pattern[0])[1]));
+    const sides = /oin/.test(what) ? ['H', 'T'] : upTo(Number(what.match(/^1 to (\d+)$/)?.[1] ?? 6));
+    const outcomes = roll(Number(what.match(/^(\d+) (?:coins|dice)$/)?.[1] ?? 1), sides);
+    const chance = typeof fits === 'number' ? fits : outcomes.filter(fits).length / outcomes.length;
+    assert.equal(chance === 1 / 2, rarity !== 'miss', `${html}: ${chance}`);
+  }
+});
+
+test('VGH011: the right tiles all have a mode of 3', () => {
+  for (const { id, rarity, value } of getTiles('VGH011')) assert.equal(value === 3, rarity !== 'miss', id);
+});

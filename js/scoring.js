@@ -290,6 +290,7 @@ function normalizeExplicitConstraint(raw) {
 
   const cfg = {
     startsWith: toLetterArray(raw.startsWith),
+    secondLetter: toLetterArray(raw.secondLetter),
     forbidStart: toLetterArray(raw.forbidStart),
     endsWith: toLetterArray(raw.endsWith),
     forbidEnd: toLetterArray(raw.forbidEnd),
@@ -330,6 +331,8 @@ function inferLetterConstraint(question) {
 
   const cfg = {
     startsWith: [],
+    // "with A as its second letter"
+    secondLetter: toLetterArray(prompt.match(/\bwith\s+([A-Z])\s+as\s+(?:its|the)\s+second\s+letter\b/)?.[1]),
     forbidStart: [],
     endsWith: [],
     forbidEnd: [],
@@ -492,6 +495,14 @@ export function validateLetterConstraint(question, rawInput, normInput = null) {
       valid: false,
       reason: 'wrong_start',
       feedback: `Your answer must start with ${label}.`
+    };
+  }
+
+  if (cfg.secondLetter.length && !cfg.secondLetter.includes(letters[1])) {
+    return {
+      valid: false,
+      reason: 'wrong_second',
+      feedback: `The second letter of your answer must be ${cfg.secondLetter[0].toUpperCase()}.`
     };
   }
 

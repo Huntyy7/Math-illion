@@ -2208,7 +2208,8 @@ export function renderQuestion({
   let mechanicHtml = '';
 
   if (question.type === 'grid_hunt') {
-    mechanicHtml = renderLeadInStage(renderGridHunt(tiles));
+    const rule = question.rule ? `<p class="gap-rule">${formatMathHtml(question.rule)}</p>` : '';
+    mechanicHtml = rule + renderLeadInStage(renderGridHunt(tiles));
   } else if (question.type === 'visual_grid_hunt') {
     const dealtTiles = tiles.length ? tiles : dealVisualGrid(question);
     mechanicHtml = renderLeadInStage(renderVisualGridHunt(dealtTiles, question));
@@ -2597,7 +2598,8 @@ function renderReviewParts({ question, answer, list, checkedList }) {
     case 'letter_rack':
       return list('ul', 'review-tiles', 'The letters', question.rack, question.requiredLetter);
     case 'fill_gaps':
-      return rule;
+    case 'grid_hunt':
+      return question.rule ? rule : '';
     case 'clean_sweep':
       // Only the number of wrong tiles is ever shown, so replays are still a challenge
       return answer
