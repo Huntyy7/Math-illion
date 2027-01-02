@@ -38,6 +38,7 @@ import {
   recordFoundAnswer,
   recordRunStart,
   recordRunComplete,
+  getBestItems,
   getStatsSummary,
   rerollPlayerName,
   resetLocalStats,
@@ -3190,6 +3191,7 @@ function finishRound() {
 
   const isToday = state.startedAsToday;
 
+  const previousBest = getBestItems(loadStats().days[state.activeDay.day] ?? {});
   const { stats, dayRecord, isNewBest } = recordRunComplete({
     day: state.activeDay.day,
     date: state.activeDay.date,
@@ -3223,7 +3225,8 @@ function finishRound() {
     sendTotals({
       season: state.config.season,
       day: state.activeDay.day,
-      isFirstTry: dayRecord.completedRuns === 1,
+      tryNumber: dayRecord.completedRuns,
+      previousBest,
       history: state.history
     });
   }

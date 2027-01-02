@@ -4049,6 +4049,16 @@
   font-size: 0.84rem;
 }
 
+.totals-scopes {
+  justify-self: center;
+  align-self: center;
+}
+
+.totals-scopes .stats-seg-btn {
+  min-height: 40px;
+  padding: 0 1.1rem;
+}
+
 .totals-scroll {
   overflow-x: auto;
 }
